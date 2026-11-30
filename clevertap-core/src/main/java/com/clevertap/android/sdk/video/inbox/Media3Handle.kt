@@ -167,11 +167,7 @@ internal class Media3Handle: InboxVideoPlayerHandle {
         }
     }
 
-    /**
-     * A video starts after 1.5 s of data instead of 2.5 s, and after a stall at 2.5 s instead of 5 s, which brings the
-     * first frame earlier on slow networks. The buffer stays at the 50 s of the default: a smaller one made a video
-     * that is shown again after a scroll start slower.
-     */
+    /** Only for Media3: starts after 1.5 s of data (2.5 s after a stall) and buffers 50 s, ExoPlayer 2 keeps its default. */
     private fun createLoadControl() = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             MIN_BUFFER_MS,
