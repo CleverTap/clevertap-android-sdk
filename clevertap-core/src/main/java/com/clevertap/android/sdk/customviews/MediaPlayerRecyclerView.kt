@@ -38,9 +38,13 @@ class MediaPlayerRecyclerView : RecyclerView {
     private val onScrollListener: OnScrollListener = object : OnScrollListener() {
         override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
             super.onScrollStateChanged(recyclerView, newState)
-            if (newState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+            if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
+                // The user took over the scroll, so the waiting start of the chosen row must not run mid-gesture
+                handler.removeCallbacks(playChosenRow)
+            } else if (newState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
                 dropPickedVideoIfAway()
                 playVideo()
+                handler.removeCallbacks(playChosenRow)
             }
         }
     }
@@ -119,7 +123,7 @@ class MediaPlayerRecyclerView : RecyclerView {
 
     private var pickedVideo: PickedVideo? = null
 
-    /** True while [playRow] runs: the user has just pressed the play button, so the row is on screen. */
+    /** True while the chosen row starts after the press of its play button, so it plays even if its middle is not on screen yet. */
     private var pickedJustNow = false
 
     /**

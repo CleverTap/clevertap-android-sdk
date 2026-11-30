@@ -172,11 +172,13 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     private fun rowsShowingVideo() = adapter.holders.count { it.showsVideo }
 
     /** What RecyclerView does when a scroll comes to rest. */
-    private fun listStopsScrolling() {
+    private fun listStopsScrolling() = listChangesScrollState(RecyclerView.SCROLL_STATE_IDLE)
+
+    private fun listChangesScrollState(state: Int) {
         val listeners = RecyclerView::class.java.getDeclaredField("mScrollListeners")
             .apply { isAccessible = true }.get(list) as List<*>
         listeners.filterIsInstance<RecyclerView.OnScrollListener>()
-            .forEach { it.onScrollStateChanged(list, RecyclerView.SCROLL_STATE_IDLE) }
+            .forEach { it.onScrollStateChanged(list, state) }
     }
 
     private fun scrollPastTwoRows() = list.scrollBy(0, SCROLL_PAST_TWO_ROWS)
@@ -1204,6 +1206,20 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         assertEquals(1, chosen.attachCount)
         assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the waiting start of the chosen row does not run when the user takes over the scroll`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { }
+        list.playRow(chosen)
+
+        listChangesScrollState(RecyclerView.SCROLL_STATE_DRAGGING)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(0, chosen.attachCount)
     }
 
     @Test
