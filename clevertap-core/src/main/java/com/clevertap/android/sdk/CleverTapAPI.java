@@ -1022,6 +1022,8 @@ public class CleverTapAPI implements CTInboxActivity.InboxActivityListener {
 
     @SuppressWarnings("WeakerAccess")
     public static void onActivityPaused() {
+        // Works even when no instance exists yet, so a later instance is not replayed for a background app. (SDK-6397)
+        CoreMetaData.setAppForeground(false);
         for (CleverTapAPI instance : CleverTapInstanceStore.all()) {
             try {
                 if (instance != null) {

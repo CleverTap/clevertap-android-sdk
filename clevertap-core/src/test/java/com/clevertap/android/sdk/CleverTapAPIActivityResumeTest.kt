@@ -24,6 +24,8 @@ class CleverTapAPIActivityResumeTest : BaseTestCase() {
         CleverTapAPI.setInstances(null)
         CoreMetaData.setCurrentActivity(null)
         CoreMetaData.setAppForeground(false)
+        CoreMetaData.setActivityCount(0)
+        CoreMetaData.setInitialAppEnteredForegroundTime(0)
     }
 
     /** The shared test manifest has a default account. This bug only exists for apps that have none. */
@@ -57,6 +59,8 @@ class CleverTapAPIActivityResumeTest : BaseTestCase() {
         CleverTapAPI.setInstances(null)
         CoreMetaData.setCurrentActivity(null)
         CoreMetaData.setAppForeground(false)
+        CoreMetaData.setActivityCount(0)
+        CoreMetaData.setInitialAppEnteredForegroundTime(0)
     }
 
     @Test
@@ -136,5 +140,16 @@ class CleverTapAPIActivityResumeTest : BaseTestCase() {
         val instances = CleverTapAPI.getInstances()
         assertEquals(1, instances.size)
         assertTrue(instances.values.first().coreState.coreMetaData.isAppLaunchPushed)
+    }
+
+    @Test
+    fun test_instanceWithConfig_whenAppWentToBackgroundBeforeInstanceExisted_doesNotRunActivityResumedStep() {
+        val activity = activityController.create().resume().get()
+        CleverTapAPI.onActivityResumed(activity)
+        CleverTapAPI.onActivityPaused() // Home pressed, no instance exists yet
+
+        val instance = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+
+        assertFalse(instance.coreState.coreMetaData.isAppLaunchPushed)
     }
 }
