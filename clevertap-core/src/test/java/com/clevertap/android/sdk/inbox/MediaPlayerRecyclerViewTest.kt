@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.clevertap.android.sdk.customviews.InboxVideoStates
 import com.clevertap.android.sdk.customviews.MediaPlayerRecyclerView
-import com.clevertap.android.sdk.customviews.scrollNeededToCenter
+import com.clevertap.android.sdk.customviews.scrollNeededToShow
 import com.clevertap.android.sdk.video.InboxVideoPlayerHandle
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
@@ -1141,7 +1141,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `a row cut off at the top is scrolled to the middle first and its video starts when the scroll stops`() {
+    fun `a row cut off at the top is scrolled into view first and its video starts when the scroll stops`() {
         showList(rows = 6)
         scrollPastTwoRows() // the third row spans -100 to 500
         val chosen = rowAt(2)
@@ -1150,11 +1150,11 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playRow(chosen)
 
-        // The middle of the 1920 px list leaves 660 px above a 600 px row, so the content moves down by 760
-        assertEquals(listOf(-760), distances)
+        // Only the 100 px that are cut off at the top are scrolled
+        assertEquals(listOf(-100), distances)
         assertEquals("the video must wait for the scroll", 0, chosen.attachCount)
 
-        list.scrollBy(0, -760) // what the scroll does
+        list.scrollBy(0, -100) // what the scroll does
         listStopsScrolling()
 
         assertEquals(1, chosen.attachCount)
@@ -1239,39 +1239,39 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `the scroll needed to centre a video is zero when it is all in view`() {
-        assertEquals(0, scrollNeededToCenter(mediaTop = 0, mediaBottom = 600, areaTop = 0, areaBottom = 1920))
-        assertEquals(0, scrollNeededToCenter(mediaTop = 300, mediaBottom = 900, areaTop = 0, areaBottom = 1000))
-        assertEquals(0, scrollNeededToCenter(mediaTop = 100, mediaBottom = 900, areaTop = 100, areaBottom = 900))
+    fun `the scroll needed to show a video is zero when it is all in view`() {
+        assertEquals(0, scrollNeededToShow(mediaTop = 0, mediaBottom = 600, areaTop = 0, areaBottom = 1920))
+        assertEquals(0, scrollNeededToShow(mediaTop = 300, mediaBottom = 900, areaTop = 0, areaBottom = 1000))
+        assertEquals(0, scrollNeededToShow(mediaTop = 100, mediaBottom = 900, areaTop = 100, areaBottom = 900))
     }
 
     @Test
-    fun `the scroll needed to centre a video that is cut off at the top moves the content down`() {
-        // 600 px of media in 1000 px: it should start at 200, it starts at -100
-        assertEquals(-300, scrollNeededToCenter(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 1000))
+    fun `the scroll needed to show a video that is cut off at the top moves the content down`() {
+        // Only the 100 px that are cut off are scrolled
+        assertEquals(-100, scrollNeededToShow(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 1000))
     }
 
     @Test
-    fun `the scroll needed to centre a video that is cut off at the bottom moves the content up`() {
-        assertEquals(500, scrollNeededToCenter(mediaTop = 700, mediaBottom = 1300, areaTop = 0, areaBottom = 1000))
+    fun `the scroll needed to show a video that is cut off at the bottom moves the content up`() {
+        assertEquals(300, scrollNeededToShow(mediaTop = 700, mediaBottom = 1300, areaTop = 0, areaBottom = 1000))
     }
 
     @Test
-    fun `the scroll needed to centre a video leaves out the padding of the list`() {
-        // The area is 100 to 900: 600 px of media should start at 200
-        assertEquals(-250, scrollNeededToCenter(mediaTop = -50, mediaBottom = 550, areaTop = 100, areaBottom = 900))
+    fun `the scroll needed to show a video leaves out the padding of the list`() {
+        // The area is 100 to 900: the media starts at -50, so 150 px are scrolled
+        assertEquals(-150, scrollNeededToShow(mediaTop = -50, mediaBottom = 550, areaTop = 100, areaBottom = 900))
     }
 
     @Test
     fun `a video that is taller than the list is scrolled to show its top`() {
-        assertEquals(-50, scrollNeededToCenter(mediaTop = -50, mediaBottom = 1100, areaTop = 0, areaBottom = 1000))
-        assertEquals(400, scrollNeededToCenter(mediaTop = 400, mediaBottom = 1500, areaTop = 0, areaBottom = 1000))
+        assertEquals(-50, scrollNeededToShow(mediaTop = -50, mediaBottom = 1100, areaTop = 0, areaBottom = 1000))
+        assertEquals(400, scrollNeededToShow(mediaTop = 400, mediaBottom = 1500, areaTop = 0, areaBottom = 1000))
     }
 
     @Test
     fun `no scroll is needed for media or a list without a size`() {
-        assertEquals(0, scrollNeededToCenter(mediaTop = 0, mediaBottom = 0, areaTop = 0, areaBottom = 1000))
-        assertEquals(0, scrollNeededToCenter(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 0))
+        assertEquals(0, scrollNeededToShow(mediaTop = 0, mediaBottom = 0, areaTop = 0, areaBottom = 1000))
+        assertEquals(0, scrollNeededToShow(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 0))
     }
 
     @Test

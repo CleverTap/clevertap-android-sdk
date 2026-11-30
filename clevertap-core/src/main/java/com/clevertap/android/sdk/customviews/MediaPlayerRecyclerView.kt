@@ -123,8 +123,8 @@ class MediaPlayerRecyclerView : RecyclerView {
     private var pickedJustNow = false
 
     /**
-     * Plays the row whose play button the user pressed. When its media is cut off, the list first scrolls a
-     * little so that the video comes to the middle, and the video starts when the scroll stops. The choice
+     * Plays the row whose play button the user pressed. When its media is cut off, the list first scrolls just
+     * enough to show all of it, and the video starts when the scroll stops. The choice
      * stays while the middle of the row's media is on screen, also across [releasePlayer] and
      * [onRestartPlayer], and is dropped when the list stops scrolling with the row away.
      */
@@ -135,7 +135,7 @@ class MediaPlayerRecyclerView : RecyclerView {
             return
         }
         val messageId = holder.messageId ?: return
-        val scrollNeeded = scrollNeededToCenter(holder)
+        val scrollNeeded = scrollNeededToShow(holder)
         pickedVideo = PickedVideo(messageId, holder.mediaUrl)
         handler.removeCallbacks(playChosenRow)
         if (scrollNeeded != 0 && canScrollVertically(Integer.signum(scrollNeeded))) {
@@ -163,12 +163,12 @@ class MediaPlayerRecyclerView : RecyclerView {
         }
     }
 
-    /** How the list scrolls to centre a chosen row; tests replace it, because a list that is not on screen does not animate. */
+    /** How the list scrolls to show a chosen row; tests replace it, because a list that is not on screen does not animate. */
     @VisibleForTesting
     internal var scrollBy: (Int) -> Unit = { distance -> smoothScrollBy(0, distance) }
 
-    /** How far to scroll to bring the media of [holder] to the middle of the list; 0 when it is all in view. */
-    private fun scrollNeededToCenter(holder: CTInboxBaseMessageViewHolder): Int {
+    /** How far to scroll to bring the media of [holder] fully into view; 0 when it is all in view. */
+    private fun scrollNeededToShow(holder: CTInboxBaseMessageViewHolder): Int {
         val media = holder.mediaView ?: return 0
         if (holder.itemView.parent !== this || media.height == 0) {
             return 0
@@ -176,7 +176,7 @@ class MediaPlayerRecyclerView : RecyclerView {
         val bounds = Rect()
         media.getDrawingRect(bounds)
         offsetDescendantRectToMyCoords(media, bounds)
-        return scrollNeededToCenter(bounds.top, bounds.bottom, paddingTop, height - paddingBottom)
+        return scrollNeededToShow(bounds.top, bounds.bottom, paddingTop, height - paddingBottom)
     }
 
     /** The chosen video for a screen that is rebuilt, as after a rotation; null when the user has chosen none. */
@@ -442,11 +442,12 @@ class MediaPlayerRecyclerView : RecyclerView {
 }
 
 /**
- * How far to scroll so that the media from [mediaTop] to [mediaBottom] sits in the middle of the visible area
- * from [areaTop] to [areaBottom]: positive moves the content up, negative moves it down. 0 when the media is
- * all in view already. Media that is taller than the area cannot be centred, so its top is shown.
+ * How far to scroll so that the media from [mediaTop] to [mediaBottom] is fully inside the visible area from
+ * [areaTop] to [areaBottom], by moving it as little as possible: positive moves the content up, negative moves it
+ * down. 0 when the media is all in view already. Media that is taller than the area cannot be fully shown, so its
+ * top is shown.
  */
-internal fun scrollNeededToCenter(mediaTop: Int, mediaBottom: Int, areaTop: Int, areaBottom: Int): Int {
+internal fun scrollNeededToShow(mediaTop: Int, mediaBottom: Int, areaTop: Int, areaBottom: Int): Int {
     val area = areaBottom - areaTop
     val media = mediaBottom - mediaTop
     if (area <= 0 || media <= 0) {
@@ -455,6 +456,8 @@ internal fun scrollNeededToCenter(mediaTop: Int, mediaBottom: Int, areaTop: Int,
     if (mediaTop >= areaTop && mediaBottom <= areaBottom) {
         return 0
     }
-    val target = if (media >= area) areaTop else areaTop + (area - media) / 2
-    return mediaTop - target
+    return when {
+        media >= area || mediaTop < areaTop -> mediaTop - areaTop
+        else -> mediaBottom - areaBottom
+    }
 }
