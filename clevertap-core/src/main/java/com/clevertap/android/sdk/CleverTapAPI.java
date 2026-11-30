@@ -980,6 +980,18 @@ public class CleverTapAPI implements CTInboxActivity.InboxActivityListener {
                     created[0] = true;
                     return new CleverTapAPI(context, config, cleverTapID);
                 });
+        if (created[0]) {
+            // The screen resumed before this instance existed, so it missed the "activity resumed" step.
+            // Run it now so App Launched is sent and pending in-apps can show. (SDK-6397)
+            Activity resumedActivity = CoreMetaData.getCurrentActivity();
+            if (resumedActivity != null && CoreMetaData.isAppForeground()) {
+                try {
+                    instance.coreState.getActivityLifeCycleManager().activityResumed(resumedActivity);
+                } catch (Throwable t) {
+                    Logger.v("Throwable - " + t.getLocalizedMessage());
+                }
+            }
+        }
         if (!created[0] && instance.getConfig().getEnableCustomCleverTapId() && Utils
                 .validateCTID(cleverTapID) && instance.isErrorDeviceId()) {
             instance.coreState.getLoginController().asyncProfileSwitchUser(null, null, cleverTapID);
@@ -1038,11 +1050,8 @@ public class CleverTapAPI implements CTInboxActivity.InboxActivityListener {
 
         CoreMetaData.setAppForeground(true);
 
-        if (CleverTapInstanceStore.isEmpty()) {
-            Logger.v("Instances is null in onActivityResumed!");
-            return;
-        }
-
+        // Remember the current screen even when no instance exists yet (no default account in the manifest).
+        // An instance created later in code needs it to show in-apps. (SDK-6397)
         String currentActivityName = CoreMetaData.getCurrentActivityName();
         CoreMetaData.setCurrentActivity(activity);
         if (currentActivityName == null || !currentActivityName.equals(activity.getLocalClassName())) {
@@ -1052,6 +1061,11 @@ public class CleverTapAPI implements CTInboxActivity.InboxActivityListener {
         if (CoreMetaData.getInitialAppEnteredForegroundTime() <= 0) {
             int initialAppEnteredForegroundTime = clevertapClock.currentTimeSecondsInt();
             CoreMetaData.setInitialAppEnteredForegroundTime(initialAppEnteredForegroundTime);
+        }
+
+        if (CleverTapInstanceStore.isEmpty()) {
+            Logger.v("Instances is null in onActivityResumed!");
+            return;
         }
 
         for (CleverTapAPI instance : CleverTapInstanceStore.all()) {

@@ -14,6 +14,9 @@
 * **Faster Event Delivery On Background:** Queued events are now sent as soon as the app moves to the background, instead of waiting for the next scheduled flush.
 
 #### Bug Fixes
+* **In-Apps And App Launched Without A Default Account:** Fixes In-Apps not showing, and the `App Launched` event not
+  being sent, for an account created in code after the first screen is already open, when the app has no account ID and
+  token in the `AndroidManifest.xml`. Until now this only started working after the app went to the background and came back.
 * **Push Primer On Foldables:** Fixes the app closing when the push primer is shown after a fold.
 * **Half-Interstitial In-App:** Fixes the In-App being cut off in portrait on unfolded foldables.
 * **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
