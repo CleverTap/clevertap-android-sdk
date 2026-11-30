@@ -416,6 +416,8 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     fun `a hide of the spinner queued when the player left does not win over the next player`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
         val spinner = holder.progressBarFrameLayout
+        // A view that is not on a window only queues a post until it is attached, so the queue would never run
+        org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(spinner)
         addPlayer()
         holder.playerRemoved() // queues the hide of the spinner
 

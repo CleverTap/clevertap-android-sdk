@@ -1340,14 +1340,18 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `a row that is no longer in the list cannot be chosen`() {
-        showList(rows = 3)
-        val row = rowAt(1)
-        list.layoutManager!!.removeView(row.itemView) // detached, so it has no adapter position
+    fun `an older waiting start does not start the newer choice early`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        list.scrollBy = { }
+        list.playRow(rowAt(2))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+        val newer = rowAt(5) // cut off at the bottom, so it waits too
 
-        list.playRow(row)
+        list.playRow(newer) // its own wait starts now and ends 1 s later
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
 
-        assertEquals(0, row.attachCount)
+        assertEquals("the first wait ended, but it belongs to the old choice", 0, newer.attachCount)
     }
 
     @Test
