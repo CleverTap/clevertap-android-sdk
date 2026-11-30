@@ -3,6 +3,7 @@ package com.clevertap.android.sdk
 import android.os.Bundle
 import com.clevertap.android.shared.test.BaseTestCase
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -31,6 +32,20 @@ class CleverTapAPIActivityResumeTest : BaseTestCase() {
             .getInternalMutablePackageInfo(application.packageName)
         packageInfo.applicationInfo?.metaData = Bundle()
         application.applicationInfo.metaData = Bundle()
+        ManifestInfo.clearPreloadedManifestInfo()
+        CleverTapAPI.defaultConfig = null
+    }
+
+    /** Puts a default account back, like an app that has the account ID and token in its manifest. */
+    private fun addDefaultAccountToManifest() {
+        val metaData = Bundle().apply {
+            putString("CLEVERTAP_ACCOUNT_ID", "defaultAcc")
+            putString("CLEVERTAP_TOKEN", "defaultToken")
+        }
+        val packageInfo = Shadows.shadowOf(application.packageManager)
+            .getInternalMutablePackageInfo(application.packageName)
+        packageInfo.applicationInfo?.metaData = metaData
+        application.applicationInfo.metaData = metaData
         ManifestInfo.clearPreloadedManifestInfo()
         CleverTapAPI.defaultConfig = null
     }
@@ -70,5 +85,56 @@ class CleverTapAPIActivityResumeTest : BaseTestCase() {
 
         assertFalse(instance.coreState.coreMetaData.isAppLaunchPushed)
         assertNull(CoreMetaData.getCurrentActivity())
+    }
+
+    @Test
+    fun test_instanceWithConfig_whenAppIsInBackground_doesNotRunActivityResumedStep() {
+        val activity = activityController.create().resume().get()
+        CleverTapAPI.onActivityResumed(activity)
+        CoreMetaData.setAppForeground(false) // user left the app before the account was created
+
+        val instance = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+
+        assertFalse(instance.coreState.coreMetaData.isAppLaunchPushed)
+    }
+
+    @Test
+    fun test_instanceWithConfig_whenInstanceAlreadyExists_doesNotRunActivityResumedStepAgain() {
+        val activity = activityController.create().resume().get()
+        CleverTapAPI.onActivityResumed(activity)
+        val instance = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+        assertTrue(instance.coreState.coreMetaData.isAppLaunchPushed)
+        instance.coreState.coreMetaData.setAppLaunchPushed(false) // so a second run would be visible
+
+        val sameInstance = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+
+        assertSame(instance, sameInstance)
+        assertFalse(sameInstance.coreState.coreMetaData.isAppLaunchPushed)
+    }
+
+    @Test
+    fun test_instanceWithConfig_whenTwoAccountsCreatedAfterScreenResumed_bothRunActivityResumedStep() {
+        val activity = activityController.create().resume().get()
+        CleverTapAPI.onActivityResumed(activity)
+        val configB = CleverTapInstanceConfig.createInstance(application, "accountB", "tokenB")
+
+        val instanceA = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+        val instanceB = CleverTapAPI.instanceWithConfig(application, configB)
+
+        assertTrue(instanceA.coreState.coreMetaData.isAppLaunchPushed)
+        assertTrue(instanceB.coreState.coreMetaData.isAppLaunchPushed)
+    }
+
+    @Test
+    fun test_onActivityResumed_whenAppHasDefaultAccount_createsOneInstanceAndSendsAppLaunched() {
+        addDefaultAccountToManifest()
+
+        val activity = activityController.create().resume().get()
+
+        CleverTapAPI.onActivityResumed(activity)
+
+        val instances = CleverTapAPI.getInstances()
+        assertEquals(1, instances.size)
+        assertTrue(instances.values.first().coreState.coreMetaData.isAppLaunchPushed)
     }
 }
