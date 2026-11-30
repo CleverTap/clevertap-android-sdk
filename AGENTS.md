@@ -88,6 +88,12 @@ Project skills are in `.claude/skills/`. Use the one that matches the task.
 | `verify-no-behaviour-change` | Proving a cleanup or refactor changed nothing |
 | `crash-repro-ticket` | Investigating a crash report and writing the ticket |
 | `release` | Releasing a module (manual only, asks before each step) |
+| `proguard-and-shrinking-check` | Reflection, optional dependencies, `getIdentifier`, new resources, or `consumer-rules.pro` and `keep.xml` changes |
+| `public-api-check` | A change to a public class, a removed or renamed member, or a "no API change" claim |
+| `hybrid-sdk-impact` | A change that Flutter, React Native, Cordova or .NET may feel (API, listeners, class names, minSdk, Kotlin, AGP) |
+| `push-template-test` | Changing `clevertap-pushtemplates` or a notification layout, and firing a payload on a device |
+| `dependency-upgrade` | Bumping a library, AGP, Gradle, Kotlin, compileSdk or minSdk |
+| `new-android-version-impact` | Supporting a new Android version or bumping compileSdk or targetSdk |
 
 ## SDK rules
 
