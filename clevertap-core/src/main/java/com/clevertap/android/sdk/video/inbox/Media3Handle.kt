@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
@@ -47,6 +48,7 @@ internal class Media3Handle: InboxVideoPlayerHandle {
         val dataSourceFactory = DefaultDataSource.Factory(context, dsf)
 
         player = ExoPlayer.Builder(context)
+            .setLoadControl(createLoadControl())
             .setTrackSelector(trackSelector)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .build()
@@ -163,5 +165,26 @@ internal class Media3Handle: InboxVideoPlayerHandle {
                 ep.volume = playerVolume()
             }
         }
+    }
+
+    /**
+     * A video starts after 1.5 s of data instead of 2.5 s, and after a stall at 2.5 s instead of 5 s, which brings the
+     * first frame earlier on slow networks. The buffer stays at the 50 s of the default: a smaller one made a video
+     * that is shown again after a scroll start slower.
+     */
+    private fun createLoadControl() = DefaultLoadControl.Builder()
+        .setBufferDurationsMs(
+            MIN_BUFFER_MS,
+            MAX_BUFFER_MS,
+            BUFFER_FOR_PLAYBACK_MS,
+            BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS
+        )
+        .build()
+
+    private companion object {
+        const val MIN_BUFFER_MS = 50_000
+        const val MAX_BUFFER_MS = 50_000
+        const val BUFFER_FOR_PLAYBACK_MS = 1_500
+        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_500
     }
 }
