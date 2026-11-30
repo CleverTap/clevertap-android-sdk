@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.clevertap.android.sdk.customviews.InboxVideoStates
 import com.clevertap.android.sdk.customviews.MediaPlayerRecyclerView
+import com.clevertap.android.sdk.customviews.scrollNeededToCenter
 import com.clevertap.android.sdk.video.InboxVideoPlayerHandle
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
@@ -66,6 +67,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         override fun needsMediaPlayer() = isVideoRow
 
         override fun shouldAutoPlay() = true
+
+        /** The whole row stands for the media area. */
+        override fun getMediaView(): View = itemView
 
         /** The middle of the row stands for the middle of its media. */
         override fun isMediaVisible(): Boolean {
@@ -1011,25 +1015,29 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `a play button pressed on a row that shows less than a video needs still plays it`() {
+    fun `a chosen row that shows less than a video needs still plays after the scroll or the timeout`() {
         showList(rows = 6)
         val chosen = rowAt(1)
         list.scrollBy(0, SCROLL_LEAVING_LITTLE_OF_SECOND_ROW) // 350 px of the row are left, a video needs 400
         assertSame(chosen, rowAt(1))
+        list.scrollBy = { } // the list does not scroll
 
         list.playRow(chosen)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
 
         assertEquals(1, chosen.attachCount)
         assertEquals(1, rowsShowingVideo())
     }
 
     @Test
-    fun `a play button pressed on a row whose middle is off screen plays it until the list stops scrolling`() {
+    fun `a chosen row whose middle is off screen plays but is dropped when the list stops scrolling`() {
         showList(rows = 6)
         val chosen = rowAt(1)
         list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_GONE)
+        list.scrollBy = { } // the list does not scroll
 
         list.playRow(chosen)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
         assertEquals("the user pressed it, so it plays", 1, chosen.attachCount)
 
         listStopsScrolling()
@@ -1130,6 +1138,140 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         assertEquals(0, chosen.attachCount)
         assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a row cut off at the top is scrolled to the middle first and its video starts when the scroll stops`() {
+        showList(rows = 6)
+        scrollPastTwoRows() // the third row spans -100 to 500
+        val chosen = rowAt(2)
+        val distances = mutableListOf<Int>()
+        list.scrollBy = { distances += it }
+
+        list.playRow(chosen)
+
+        // The middle of the 1920 px list leaves 660 px above a 600 px row, so the content moves down by 760
+        assertEquals(listOf(-760), distances)
+        assertEquals("the video must wait for the scroll", 0, chosen.attachCount)
+
+        list.scrollBy(0, -760) // what the scroll does
+        listStopsScrolling()
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(View.VISIBLE, chosen.container.visibility)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a row that is in view plays at once and the list does not scroll`() {
+        showList(rows = 6)
+        val distances = mutableListOf<Int>()
+        list.scrollBy = { distances += it }
+
+        list.playRow(rowAt(1))
+
+        assertTrue("the list must not scroll", distances.isEmpty())
+        assertEquals(1, rowAt(1).attachCount)
+    }
+
+    @Test
+    fun `a chosen video starts after a short time when the list does not scroll`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { } // the scroll never happens
+        list.playRow(chosen)
+        assertEquals(0, chosen.attachCount)
+
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the chosen video does not start twice when the scroll stops before the timeout`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { }
+        list.playRow(chosen)
+        list.scrollBy(0, -760)
+        listStopsScrolling()
+        assertEquals(1, chosen.attachCount)
+
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `choosing another row while the list scrolls starts only the last one`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val first = rowAt(2)
+        val second = rowAt(3)
+        list.scrollBy = { }
+
+        list.playRow(first)
+        list.playRow(second)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(0, first.attachCount)
+        assertEquals(1, second.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a release while the list scrolls cancels the start of the chosen video`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { }
+        list.playRow(chosen)
+
+        list.releasePlayer()
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(0, chosen.attachCount)
+        assertEquals(0, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the scroll needed to centre a video is zero when it is all in view`() {
+        assertEquals(0, scrollNeededToCenter(mediaTop = 0, mediaBottom = 600, areaTop = 0, areaBottom = 1920))
+        assertEquals(0, scrollNeededToCenter(mediaTop = 300, mediaBottom = 900, areaTop = 0, areaBottom = 1000))
+        assertEquals(0, scrollNeededToCenter(mediaTop = 100, mediaBottom = 900, areaTop = 100, areaBottom = 900))
+    }
+
+    @Test
+    fun `the scroll needed to centre a video that is cut off at the top moves the content down`() {
+        // 600 px of media in 1000 px: it should start at 200, it starts at -100
+        assertEquals(-300, scrollNeededToCenter(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 1000))
+    }
+
+    @Test
+    fun `the scroll needed to centre a video that is cut off at the bottom moves the content up`() {
+        assertEquals(500, scrollNeededToCenter(mediaTop = 700, mediaBottom = 1300, areaTop = 0, areaBottom = 1000))
+    }
+
+    @Test
+    fun `the scroll needed to centre a video leaves out the padding of the list`() {
+        // The area is 100 to 900: 600 px of media should start at 200
+        assertEquals(-250, scrollNeededToCenter(mediaTop = -50, mediaBottom = 550, areaTop = 100, areaBottom = 900))
+    }
+
+    @Test
+    fun `a video that is taller than the list is scrolled to show its top`() {
+        assertEquals(-50, scrollNeededToCenter(mediaTop = -50, mediaBottom = 1100, areaTop = 0, areaBottom = 1000))
+        assertEquals(400, scrollNeededToCenter(mediaTop = 400, mediaBottom = 1500, areaTop = 0, areaBottom = 1000))
+    }
+
+    @Test
+    fun `no scroll is needed for media or a list without a size`() {
+        assertEquals(0, scrollNeededToCenter(mediaTop = 0, mediaBottom = 0, areaTop = 0, areaBottom = 1000))
+        assertEquals(0, scrollNeededToCenter(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 0))
     }
 
     @Test

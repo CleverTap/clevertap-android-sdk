@@ -343,6 +343,11 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         }
     }
 
+    /** The media area of the row (poster, placeholder and player), or null when the row has none. */
+    public View getMediaView() {
+        return mediaLayout;
+    }
+
     /** True while the middle of the media area, where the play button sits, is on screen. */
     public boolean isMediaVisible() {
         if (mediaLayout == null || mediaLayout.getHeight() == 0) {
