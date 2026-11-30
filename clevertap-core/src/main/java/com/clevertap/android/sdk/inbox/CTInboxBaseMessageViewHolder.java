@@ -151,6 +151,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
 
         if (progressBarFrameLayout != null) {
             progressBarFrameLayout.removeCallbacks(hideProgress); // a hide queued by playerRemoved() must not win
+            progressBarFrameLayout.setClickable(true); // a tap while the video loads must not open the row's action
             progressBarFrameLayout.setVisibility(View.VISIBLE);
         }
         if (firstContentItem.mediaIsVideo()) {

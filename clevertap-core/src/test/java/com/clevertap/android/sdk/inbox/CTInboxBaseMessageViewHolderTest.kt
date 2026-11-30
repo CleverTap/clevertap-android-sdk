@@ -300,6 +300,17 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     }
 
     @Test
+    fun `the spinner takes the taps while the video loads so they do not reach the row`() {
+        bindWithMediaArea(videoMessage("msg_V"))
+        val spinner = holder.progressBarFrameLayout
+        assertFalse(spinner.isClickable)
+
+        addPlayer()
+
+        assertTrue(spinner.isClickable)
+    }
+
+    @Test
     fun `a row that has the player hides its play button and shows it again when the player leaves`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
         val button = playButton(views)!!
