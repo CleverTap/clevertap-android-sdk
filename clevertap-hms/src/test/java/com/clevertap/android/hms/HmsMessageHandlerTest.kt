@@ -1,8 +1,7 @@
 package com.clevertap.android.hms
 
 import android.os.Bundle
-import com.clevertap.android.hms.HmsConstants.Companion.HPS
-import io.mockk.mockkObject
+import com.clevertap.android.hms.HmsConstants.HPS
 import com.clevertap.android.hms.HmsTestConstants.Companion.HMS_TOKEN
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Constants
@@ -12,15 +11,15 @@ import com.clevertap.android.shared.test.TestApplication
 import com.huawei.hms.push.RemoteMessage
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
+import io.mockk.verify
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import io.mockk.verify
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
@@ -59,8 +58,8 @@ class HmsMessageHandlerTest : BaseTestCase() {
     @Test
     fun testCreateNotification_Valid_Message() {
         val bundle = Bundle()
-        bundle.putString(Constants.NOTIFICATION_TAG,"tag")
-        bundle.putString(Constants.NOTIF_MSG,"msg")
+        bundle.putString(Constants.NOTIFICATION_TAG, "tag")
+        bundle.putString(Constants.NOTIF_MSG, "msg")
         every { parser.toBundle(any()) } returns bundle
         val isSuccess = mHandlerCT.createNotification(application, RemoteMessage(bundle))
         assertTrue(isSuccess)
@@ -70,8 +69,8 @@ class HmsMessageHandlerTest : BaseTestCase() {
     fun testCreateNotification_Valid_Message_With_Account_ID() {
         val bundle = Bundle()
         bundle.putString(Constants.WZRK_ACCT_ID_KEY, "Some Value")
-        bundle.putString(Constants.NOTIFICATION_TAG,"tag")
-        bundle.putString(Constants.NOTIF_MSG,"msg")
+        bundle.putString(Constants.NOTIFICATION_TAG, "tag")
+        bundle.putString(Constants.NOTIF_MSG, "msg")
         every { parser.toBundle(any()) } returns bundle
         val isSuccess = mHandlerCT.createNotification(application, RemoteMessage(Bundle()))
         assertTrue(isSuccess)
@@ -85,9 +84,8 @@ class HmsMessageHandlerTest : BaseTestCase() {
     @Test
     fun testOnNewToken_Failure() {
         mockkObject(CleverTapAPI.Companion) {
-            every {
-                CleverTapAPI.tokenRefresh(any(), eq(HMS_TOKEN), eq(HPS))
-            } throws RuntimeException("Something Went Wrong")
+            every { CleverTapAPI.tokenRefresh(any(), eq(HMS_TOKEN), eq(HPS)) } throws
+                RuntimeException("Something Went Wrong")
             assertFalse(mHandlerCT.onNewToken(application, HMS_TOKEN))
         }
     }

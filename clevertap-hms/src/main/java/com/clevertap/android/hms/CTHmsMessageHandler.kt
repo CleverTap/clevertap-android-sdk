@@ -1,8 +1,8 @@
 package com.clevertap.android.hms
 
 import android.content.Context
-import com.clevertap.android.hms.HmsConstants.Companion.HMS_LOG_TAG
-import com.clevertap.android.hms.HmsConstants.Companion.HPS
+import com.clevertap.android.hms.HmsConstants.HMS_LOG_TAG
+import com.clevertap.android.hms.HmsConstants.HPS
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.interfaces.INotificationParser
@@ -12,11 +12,10 @@ import com.clevertap.android.sdk.pushnotification.PushNotificationHandler
 import com.clevertap.android.sdk.pushnotification.fcm.IFcmMessageHandler
 import com.huawei.hms.push.RemoteMessage
 
-/**
- * implementation of [IFcmMessageHandler] and [IPushAmpHandler] for huawei notification message
- */
-public open class CTHmsMessageHandler internal constructor(
-    private val mParser: INotificationParser<RemoteMessage>
+/** implementation of [IFcmMessageHandler] and [IPushAmpHandler] for huawei notification message */
+public open class CTHmsMessageHandler
+internal constructor(
+    private val mParser: INotificationParser<RemoteMessage>,
 ) : IHmsMessageHandler, IPushAmpHandler<RemoteMessage?> {
 
     public constructor() : this(HmsNotificationParser())
@@ -27,8 +26,8 @@ public open class CTHmsMessageHandler internal constructor(
      * Use this method if you have custom implementation of huawei messaging service and wants to create push-template
      * notification/non push-template notification using CleverTap
      *
-     * **Note: Starting from core v5.1.0, this method runs on the caller's thread. Make sure to call it
-     * in onMessageReceive() of messaging service.**
+     * **Note: Starting from core v5.1.0, this method runs on the caller's thread. Make sure to call it in
+     * onMessageReceive() of messaging service.**
      */
     override fun createNotification(context: Context?, remoteMessage: RemoteMessage?): Boolean {
         var isSuccess = false
@@ -37,8 +36,9 @@ public open class CTHmsMessageHandler internal constructor(
         val messageBundle = remoteMessage?.let { mParser.toBundle(it) }
         if (messageBundle != null) {
             try {
-                isSuccess = PushNotificationHandler
-                    .getPushNotificationHandler().onMessageReceived(context, messageBundle, HPS.type)
+                isSuccess =
+                    PushNotificationHandler.getPushNotificationHandler()
+                        .onMessageReceived(context, messageBundle, HPS.type)
             } catch (e: Throwable) {
                 Logger.d(LOG_TAG, HMS_LOG_TAG + "Error Creating Notification", e)
             }
@@ -46,15 +46,11 @@ public open class CTHmsMessageHandler internal constructor(
         return isSuccess
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
     override fun onNewToken(context: Context?, token: String?): Boolean {
         var isSuccess = false
         try {
-            PushNotificationHandler
-                .getPushNotificationHandler()
-                .onNewToken(context, token, HPS)
+            PushNotificationHandler.getPushNotificationHandler().onNewToken(context, token, HPS)
             Logger.d(LOG_TAG, HMS_LOG_TAG + "onNewToken: " + token)
             isSuccess = true
         } catch (throwable: Throwable) {

@@ -10,23 +10,23 @@ import com.clevertap.android.sdk.product_config.CTProductConfigConstants.PRODUCT
 import com.clevertap.android.sdk.product_config.CTProductConfigConstants.PRODUCT_CONFIG_WINDOW_LENGTH_MINS
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.utils.FileUtils
-import org.json.JSONException
-import org.json.JSONObject
 import java.util.Collections
 import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
+import org.json.JSONException
+import org.json.JSONObject
 
-/**
- * Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
- */
+/** Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
 @Suppress("DEPRECATION")
 @Deprecated("This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-public open class ProductConfigSettings @Deprecated(
-    "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK."
-) internal constructor(
+public open class ProductConfigSettings
+@Deprecated(
+    "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.",
+)
+internal constructor(
     private var guidValue: String?,
     private val config: CleverTapInstanceConfig,
-    private val fileUtils: FileUtils
+    private val fileUtils: FileUtils,
 ) {
 
     private val settingsMap: MutableMap<String, String> = Collections.synchronizedMap(HashMap())
@@ -41,21 +41,24 @@ public open class ProductConfigSettings @Deprecated(
     internal fun eraseStoredSettingsFile(fileUtils: FileUtils?) {
         requireNotNull(fileUtils) { "FileUtils can't be null" }
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
-        task.execute("ProductConfigSettings#eraseStoredSettingsFile", object : Callable<Void?> {
-            override fun call(): Void? {
-                // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                synchronized(this) {
-                    try {
-                        val fileName = fullPath
-                        fileUtils.deleteFile(fileName)
-                        config.logger.verbose(logTag, "Deleted settings file$fileName")
-                    } catch (e: Exception) {
-                        config.logger.verbose(logTag, "Error while resetting settings", e)
+        task.execute(
+            "ProductConfigSettings#eraseStoredSettingsFile",
+            object : Callable<Void?> {
+                override fun call(): Void? {
+                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                    synchronized(this) {
+                        try {
+                            val fileName = fullPath
+                            fileUtils.deleteFile(fileName)
+                            config.logger.verbose(logTag, "Deleted settings file$fileName")
+                        } catch (e: Exception) {
+                            config.logger.verbose(logTag, "Error while resetting settings", e)
+                        }
+                        return null
                     }
-                    return null
                 }
-            }
-        })
+            },
+        )
     }
 
     internal val dirName: String
@@ -64,9 +67,7 @@ public open class ProductConfigSettings @Deprecated(
     internal val fullPath: String
         get() = "$dirName/${CTProductConfigConstants.FILE_NAME_CONFIG_SETTINGS}"
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun getGuid(): String? = guidValue
 
@@ -93,10 +94,10 @@ public open class ProductConfigSettings @Deprecated(
     }
 
     internal var lastFetchTimeStampInMillis: Long
-        @Synchronized get() = readSetting(KEY_LAST_FETCHED_TIMESTAMP, 0L, "GetLastFetchTimeStampInMillis") {
-            it.toDouble().toLong()
-        }
-        @Synchronized set(timeStampInMillis) {
+        @Synchronized
+        get() = readSetting(KEY_LAST_FETCHED_TIMESTAMP, 0L, "GetLastFetchTimeStampInMillis") { it.toDouble().toLong() }
+        @Synchronized
+        set(timeStampInMillis) {
             if (timeStampInMillis >= 0 && lastFetchTimeStampInMillis != timeStampInMillis) {
                 settingsMap[KEY_LAST_FETCHED_TIMESTAMP] = timeStampInMillis.toString()
                 updateConfigToFile()
@@ -119,10 +120,7 @@ public open class ProductConfigSettings @Deprecated(
         config.logger.verbose(logTag, "Settings loaded with default values: $settingsMap")
     }
 
-    /**
-     * loads settings from file.
-     * It's a sync call, please make sure to call this from a background thread
-     */
+    /** loads settings from file. It's a sync call, please make sure to call this from a background thread */
     @Synchronized
     internal fun loadSettings(fileUtils: FileUtils?) {
         requireNotNull(fileUtils) { "fileutils can't be null" }
@@ -142,12 +140,13 @@ public open class ProductConfigSettings @Deprecated(
             if (key.isNullOrEmpty()) {
                 continue
             }
-            val value = try {
-                jsonObject.get(key).toString()
-            } catch (e: Exception) {
-                config.logger.verbose(logTag, "Failed loading setting for key $key", e)
-                continue
-            }
+            val value =
+                try {
+                    jsonObject.get(key).toString()
+                } catch (e: Exception) {
+                    config.logger.verbose(logTag, "Failed loading setting for key $key", e)
+                    continue
+                }
             if (value.isNotEmpty()) {
                 settingsMap[key] = value
             }
@@ -170,9 +169,10 @@ public open class ProductConfigSettings @Deprecated(
                     continue
                 }
                 val value = arp.get(key)
-                if (value is Number &&
-                    (PRODUCT_CONFIG_NO_OF_CALLS.equals(key, ignoreCase = true) ||
-                        PRODUCT_CONFIG_WINDOW_LENGTH_MINS.equals(key, ignoreCase = true))
+                if (
+                    value is Number &&
+                        (PRODUCT_CONFIG_NO_OF_CALLS.equals(key, ignoreCase = true) ||
+                            PRODUCT_CONFIG_WINDOW_LENGTH_MINS.equals(key, ignoreCase = true))
                 ) {
                     setProductConfigValuesFromARP(key, value.toDouble().toInt())
                 }
@@ -190,14 +190,18 @@ public open class ProductConfigSettings @Deprecated(
     }
 
     private val minFetchIntervalInSeconds: Long
-        get() = readSetting(
-            PRODUCT_CONFIG_MIN_INTERVAL_IN_SECONDS,
-            DEFAULT_MIN_FETCH_INTERVAL_SECONDS,
-            "GetMinFetchIntervalInSeconds"
-        ) { it.toDouble().toLong() }
+        get() =
+            readSetting(
+                PRODUCT_CONFIG_MIN_INTERVAL_IN_SECONDS,
+                DEFAULT_MIN_FETCH_INTERVAL_SECONDS,
+                "GetMinFetchIntervalInSeconds",
+            ) {
+                it.toDouble().toLong()
+            }
 
     private val noOfCallsInAllowedWindow: Int
-        @Synchronized get() =
+        @Synchronized
+        get() =
             readSetting(PRODUCT_CONFIG_NO_OF_CALLS, DEFAULT_NO_OF_CALLS, "GetNoOfCallsInAllowedWindow") {
                 it.toDouble().toInt()
             }
@@ -211,11 +215,15 @@ public open class ProductConfigSettings @Deprecated(
     }
 
     private val windowIntervalInMinutes: Int
-        @Synchronized get() = readSetting(
-            PRODUCT_CONFIG_WINDOW_LENGTH_MINS,
-            DEFAULT_WINDOW_LENGTH_MINS,
-            "GetWindowIntervalInMinutes"
-        ) { it.toDouble().toInt() }
+        @Synchronized
+        get() =
+            readSetting(
+                PRODUCT_CONFIG_WINDOW_LENGTH_MINS,
+                DEFAULT_WINDOW_LENGTH_MINS,
+                "GetWindowIntervalInMinutes",
+            ) {
+                it.toDouble().toInt()
+            }
 
     @Synchronized
     private fun setWindowIntervalInMinutes(intervalInMinutes: Int) {
@@ -226,8 +234,8 @@ public open class ProductConfigSettings @Deprecated(
     }
 
     /**
-     * Parses the setting stored under [key], or returns [default] when it is missing/empty or fails to
-     * parse (logged as "<[failureLogPrefix]> failed").
+     * Parses the setting stored under [key], or returns [default] when it is missing/empty or fails to parse (logged as
+     * "<[failureLogPrefix]> failed").
      */
     private inline fun <T> readSetting(key: String, default: T, failureLogPrefix: String, parse: (String) -> T): T {
         val value = settingsMap[key]
@@ -253,28 +261,30 @@ public open class ProductConfigSettings @Deprecated(
     @Synchronized
     private fun updateConfigToFile() {
         val task = CTExecutorFactory.executors(config).ioTask<Boolean>()
-        task.addOnSuccessListener { isSuccess ->
-            if (isSuccess) {
-                config.logger.verbose(logTag, "Product Config settings: writing Success $settingsMap")
-            } else {
-                config.logger.verbose(logTag, "Product Config settings: writing Failed")
+        task
+            .addOnSuccessListener { isSuccess ->
+                if (isSuccess) {
+                    config.logger.verbose(logTag, "Product Config settings: writing Success $settingsMap")
+                } else {
+                    config.logger.verbose(logTag, "Product Config settings: writing Failed")
+                }
             }
-        }.execute("ProductConfigSettings#updateConfigToFile") {
-            try {
-                //Ensure that we are not saving min interval in seconds
-                val toWriteMap = HashMap(settingsMap)
-                toWriteMap.remove(PRODUCT_CONFIG_MIN_INTERVAL_IN_SECONDS)
+            .execute("ProductConfigSettings#updateConfigToFile") {
+                try {
+                    // Ensure that we are not saving min interval in seconds
+                    val toWriteMap = HashMap(settingsMap)
+                    toWriteMap.remove(PRODUCT_CONFIG_MIN_INTERVAL_IN_SECONDS)
 
-                fileUtils.writeJsonToFile(
-                    dirName,
-                    CTProductConfigConstants.FILE_NAME_CONFIG_SETTINGS,
-                    JSONObject(toWriteMap as Map<*, *>)
-                )
-                true
-            } catch (e: Exception) {
-                config.logger.verbose(logTag, "UpdateConfigToFile failed", e)
-                false
+                    fileUtils.writeJsonToFile(
+                        dirName,
+                        CTProductConfigConstants.FILE_NAME_CONFIG_SETTINGS,
+                        JSONObject(toWriteMap as Map<*, *>),
+                    )
+                    true
+                } catch (e: Exception) {
+                    config.logger.verbose(logTag, "UpdateConfigToFile failed", e)
+                    false
+                }
             }
-        }
     }
 }

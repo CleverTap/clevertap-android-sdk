@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk.cryption
 
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class EncryptionLevelTest {
 
@@ -20,9 +20,9 @@ class EncryptionLevelTest {
 
     @Test
     fun `EncryptionLevel - check correct to int values`() {
-        assertEquals(1,MEDIUM.intValue())
-        assertEquals(2,FULL_DATA.intValue())
-        assertEquals(0,NONE.intValue())
+        assertEquals(1, MEDIUM.intValue())
+        assertEquals(2, FULL_DATA.intValue())
+        assertEquals(0, NONE.intValue())
     }
 
     @Test

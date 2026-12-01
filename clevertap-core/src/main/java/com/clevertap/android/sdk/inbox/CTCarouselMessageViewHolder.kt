@@ -7,25 +7,21 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import androidx.core.content.res.ResourcesCompat
 import androidx.viewpager.widget.ViewPager
 import com.clevertap.android.sdk.Constants.APP_INBOX_ITEM_INDEX
 import com.clevertap.android.sdk.R
-import androidx.annotation.RestrictTo
 
-/**
- * Viewholder class for Carousels
- */
+/** Viewholder class for Carousels */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageViewHolder(itemView) {
 
-    /**
-     * Custom PageChangeListener for Carousel
-     */
+    /** Custom PageChangeListener for Carousel */
     private inner class CarouselPageChangeListener(
         private val context: Context,
         private val dots: Array<ImageView>,
-        private val inboxMessage: CTInboxMessage
+        private val inboxMessage: CTInboxMessage,
     ) : ViewPager.SimpleOnPageChangeListener() {
 
         init {
@@ -37,7 +33,7 @@ internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageV
                 dot.setImageDrawable(ResourcesCompat.getDrawable(context.resources, R.drawable.ct_unselected_dot, null))
             }
             dots[position].setImageDrawable(
-                ResourcesCompat.getDrawable(context.resources, R.drawable.ct_selected_dot, null)
+                ResourcesCompat.getDrawable(context.resources, R.drawable.ct_selected_dot, null),
             )
             val content = inboxMessage.inboxMessageContents[position]
             title.text = content.title
@@ -47,7 +43,7 @@ internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageV
             imageViewPager.setAccessibilityState(
                 getImageContentDescription(context, inboxMessage, position),
                 position,
-                inboxMessage.inboxMessageContents.size
+                inboxMessage.inboxMessageContents.size,
             )
         }
     }
@@ -69,7 +65,7 @@ internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageV
     override fun configureWithMessage(
         inboxMessage: CTInboxMessage,
         parent: CTInboxListViewFragment,
-        position: Int
+        position: Int,
     ) {
         super.configureWithMessage(inboxMessage, parent, position)
         // Java dereferenced the activity unchecked as well; a bound list always has one.
@@ -87,7 +83,7 @@ internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageV
         timestamp.setTextColor(Color.parseColor(content.titleColor))
         clickLayout.setBackgroundColor(Color.parseColor(inboxMessage.bgColor))
 
-        //Loads the viewpager
+        // Loads the viewpager
         val layoutParams = imageViewPager.layoutParams as LinearLayout.LayoutParams?
         val carouselViewPagerAdapter =
             CTCarouselViewPagerAdapter(appContext, parent, inboxMessage, layoutParams, position)
@@ -99,7 +95,7 @@ internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageV
             activePageChangeListener = null
         }
         imageViewPager.adapter = carouselViewPagerAdapter
-        //Adds the dots for the carousel
+        // Adds the dots for the carousel
         val dotsCount = inboxMessage.inboxMessageContents.size
         if (sliderDots.childCount > 0) {
             sliderDots.removeAllViews()
@@ -114,13 +110,14 @@ internal class CTCarouselMessageViewHolder(itemView: View) : CTInboxBaseMessageV
         // the adapter swap can overwrite it.
         imageViewPager.setAccessibilityState(getImageContentDescription(appContext, inboxMessage, 0), 0, dotsCount)
 
-        val bodyClickListener = CTInboxButtonClickListener(
-            position = position,
-            inboxMessage = inboxMessage,
-            fragment = parent,
-            viewPager = imageViewPager,
-            buttonIndex = APP_INBOX_ITEM_INDEX
-        )
+        val bodyClickListener =
+            CTInboxButtonClickListener(
+                position = position,
+                inboxMessage = inboxMessage,
+                fragment = parent,
+                viewPager = imageViewPager,
+                buttonIndex = APP_INBOX_ITEM_INDEX,
+            )
         clickLayout.setOnClickListener(bodyClickListener)
         // The adapter hides each page from the accessibility tree, which also hides the page's
         // own click listener. Without this a TalkBack user can page through the carousel but

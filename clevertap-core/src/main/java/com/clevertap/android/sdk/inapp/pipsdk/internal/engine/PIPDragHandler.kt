@@ -4,16 +4,17 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.Insets
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import kotlin.math.abs
-import androidx.annotation.RestrictTo
 
 /**
- * Handles drag-to-reposition and tap detection for [com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPCompactView].
+ * Handles drag-to-reposition and tap detection for
+ * [com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPCompactView].
  *
- * Usage: call [onInterceptDown] from [View.onInterceptTouchEvent] ACTION_DOWN,
- * [shouldIntercept] for ACTION_MOVE, and [onTouchEvent] from [View.onTouchEvent].
+ * Usage: call [onInterceptDown] from [View.onInterceptTouchEvent] ACTION_DOWN, [shouldIntercept] for ACTION_MOVE, and
+ * [onTouchEvent] from [View.onTouchEvent].
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPDragHandler(
@@ -75,7 +76,8 @@ internal class PIPDragHandler(
                 }
                 isDragging
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
                 if (isDragging) {
                     snapToNearest()
                 } else {
@@ -92,19 +94,21 @@ internal class PIPDragHandler(
         val parent = view.parent as? ViewGroup ?: return
         val hMarginPx = getHorizontalEdgeMarginPercent().percentOf(parent.width)
         val vMarginPx = getVerticalEdgeMarginPercent().percentOf(parent.height)
-        val anchors = PIPPositionResolver.resolveAnchors(
-            parent.width, parent.height,
-            view.width, view.height,
-            hMarginPx, vMarginPx,
-            getSafeInsets(),
-            getBottomOffsetPx(),
-        )
+        val anchors =
+            PIPPositionResolver.resolveAnchors(
+                parent.width,
+                parent.height,
+                view.width,
+                view.height,
+                hMarginPx,
+                vMarginPx,
+                getSafeInsets(),
+                getBottomOffsetPx(),
+            )
         val centerX = view.x + view.width / 2f
         val centerY = view.y + view.height / 2f
         val target = PIPPositionResolver.nearestPosition(centerX, centerY, anchors, view.width, view.height)
         val anchor = anchors[target] ?: return
-        PIPAnimator.animateSnap(view, anchor.x, anchor.y) {
-            onSnapComplete(target)
-        }
+        PIPAnimator.animateSnap(view, anchor.x, anchor.y) { onSnapComplete(target) }
     }
 }

@@ -1,12 +1,12 @@
 package com.clevertap.android.sdk.inapp
 
-
 import android.app.Activity
 import android.content.Context
 import android.location.Location
 import android.os.Bundle
 import android.os.Looper
 import androidx.annotation.MainThread
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import androidx.fragment.app.FragmentActivity
@@ -14,8 +14,6 @@ import com.clevertap.android.sdk.AnalyticsManager
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
-import com.clevertap.android.sdk.validation.ValidationResult
-import com.clevertap.android.sdk.validation.ValidationResultStack
 import com.clevertap.android.sdk.ControllerManager
 import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.DeviceInfo
@@ -62,13 +60,14 @@ import com.clevertap.android.sdk.network.ContentFetchItem
 import com.clevertap.android.sdk.network.NetworkMonitor
 import com.clevertap.android.sdk.task.CTExecutors
 import com.clevertap.android.sdk.utils.Clock
+import com.clevertap.android.sdk.validation.ValidationResult
+import com.clevertap.android.sdk.validation.ValidationResultStack
 import com.clevertap.android.sdk.variables.JsonUtil
-import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.util.Collections
 import java.util.concurrent.TimeUnit
-import androidx.annotation.RestrictTo
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppController(
@@ -96,23 +95,21 @@ internal class InAppController(
 ) : InAppListener, PIPShowFailureHandler, ChangeUserCallback {
 
     /**
-     * Gets the result of [restoreDisplayedInApp] on the main thread: the restored In-App, or null
-     * when it cannot be restored. Return true when the In-App is shown, false to drop it.
+     * Gets the result of [restoreDisplayedInApp] on the main thread: the restored In-App, or null when it cannot be
+     * restored. Return true when the In-App is shown, false to drop it.
      */
     fun interface RestoredInAppListener {
-        @MainThread
-        fun onRestoreResult(inApp: CTInAppNotification?): Boolean
+        @MainThread fun onRestoreResult(inApp: CTInAppNotification?): Boolean
     }
 
     // Strong reference: InAppNotificationInflater holds its listener weakly. Only the latest restore
     // is kept: a new one starts only from a new In-App screen, and the old screen is gone by then.
-    @Volatile
-    private var restoreReadyListener: InAppNotificationInflater.InAppNotificationReadyListener? = null
+    @Volatile private var restoreReadyListener: InAppNotificationInflater.InAppNotificationReadyListener? = null
 
     private enum class InAppState {
         DISCARDED,
         SUSPENDED,
-        RESUMED
+        RESUMED,
     }
 
     private var inAppDisplayListener: WeakReference<InAppDisplayListener>? = null
@@ -141,8 +138,7 @@ internal class InAppController(
         // earlier would reset to passthrough and let a late /content show a second app-launch in-app.
         private const val APP_LAUNCH_ARBITRATION_MAX_LIFETIME_MS = 25_000L
 
-        private val pendingNotifications =
-            Collections.synchronizedList(ArrayList<CTInAppNotification>())
+        private val pendingNotifications = Collections.synchronizedList(ArrayList<CTInAppNotification>())
 
         @VisibleForTesting
         @Volatile
@@ -152,9 +148,9 @@ internal class InAppController(
         /**
          * Returns the in-app on screen when its campaign id matches [inAppId], else null.
          *
-         * In-app screens and fragments receive only this id instead of the whole
-         * [CTInAppNotification], so large HTML is never sent through Binder
-         * (TransactionTooLargeException, SDK-6299). It is null after the app process was killed.
+         * In-app screens and fragments receive only this id instead of the whole [CTInAppNotification], so large HTML
+         * is never sent through Binder (TransactionTooLargeException, SDK-6299). It is null after the app process was
+         * killed.
          */
         @JvmStatic
         fun getDisplayingInApp(inAppId: String?): CTInAppNotification? {
@@ -174,7 +170,8 @@ internal class InAppController(
         val appLaunchedProperties = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
         val clientSideInAppsToDisplay =
             evaluationManager.evaluateOnAppLaunchedClientSide(
-                appLaunchedProperties, coreMetaData.locationFromUser
+                appLaunchedProperties,
+                coreMetaData.locationFromUser,
             )
         if (clientSideInAppsToDisplay.immediateInApps.isNotEmpty()) {
             addInAppNotificationsToQueue(clientSideInAppsToDisplay.immediateInApps)
@@ -188,17 +185,17 @@ internal class InAppController(
     private val defaultLogTag = config.accountId
 
     // Holds the /a1 app-launch winner until the /content winner is known, then shows at most one.
-    private val appLaunchArbitrator = AppLaunchInAppArbitrator(
-        logger = logger,
-        logTag = defaultLogTag,
-        timeoutMs = APP_LAUNCH_ARBITRATION_TIMEOUT_MS,
-        hardTeardownMs = APP_LAUNCH_ARBITRATION_MAX_LIFETIME_MS,
-        sortByPriority = evaluationManager::sortByPriority,
-        showWinner = { winner -> addInAppNotificationsToQueue(listOf(winner)) }
-    )
+    private val appLaunchArbitrator =
+        AppLaunchInAppArbitrator(
+            logger = logger,
+            logTag = defaultLogTag,
+            timeoutMs = APP_LAUNCH_ARBITRATION_TIMEOUT_MS,
+            hardTeardownMs = APP_LAUNCH_ARBITRATION_MAX_LIFETIME_MS,
+            sortByPriority = evaluationManager::sortByPriority,
+            showWinner = { winner -> addInAppNotificationsToQueue(listOf(winner)) },
+        )
 
-    @Volatile
-    private var inAppState = InAppState.RESUMED
+    @Volatile private var inAppState = InAppState.RESUMED
 
     private val inAppExcludedActivityNames = getExcludedActivitiesSet(manifestInfo)
 
@@ -206,17 +203,15 @@ internal class InAppController(
     // overlay when the host Activity is not a FragmentActivity. Enabled by the gaming wrapper SDKs.
     private val fragmentlessInAppBannersEnabled = manifestInfo.isFragmentlessInAppBannersEnabled
 
-    /**
-     * Schedule multiple delayed in-apps for display after their respective delays
-     */
+    /** Schedule multiple delayed in-apps for display after their respective delays */
     @WorkerThread
     fun scheduleDelayedInAppsForAllModes(
         delayedInApps: List<JSONObject>,
-        shouldUpdateTTL: Boolean = true
+        shouldUpdateTTL: Boolean = true,
     ) {
         logger.verbose(
             config.accountId,
-            "[InAppController]: Scheduling ${delayedInApps.size} delayed in-apps"
+            "[InAppController]: Scheduling ${delayedInApps.size} delayed in-apps",
         )
 
         inAppDelayManager.schedule(delayedInApps) { result ->
@@ -224,16 +219,15 @@ internal class InAppController(
                 is DelayedInAppResult.Success -> {
                     logger.verbose(
                         config.accountId,
-                        "[InAppController]: Successfully retrieved delayed in-app ${result.inAppId}"
+                        "[InAppController]: Successfully retrieved delayed in-app ${result.inAppId}",
                     )
 
                     val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
                     task.execute("InAppController#executeDelayedInAppCallback-${result.inAppId}") {
-
                         if (shouldUpdateTTL) {
-                            logger.verbose(config.accountId,"updating ttl for delayed in-apps")
-                            //result.inApp.put(Constants.WZRK_TIME_TO_LIVE_OFFSET,60L)// 60 sec ttl for testing
-                            //Calculate fresh TTL after delay completes
+                            logger.verbose(config.accountId, "updating ttl for delayed in-apps")
+                            // result.inApp.put(Constants.WZRK_TIME_TO_LIVE_OFFSET,60L)// 60 sec ttl for testing
+                            // Calculate fresh TTL after delay completes
                             evaluationManager.updateTTL(result.inApp)
                         }
 
@@ -246,14 +240,14 @@ internal class InAppController(
                     logger.verbose(
                         config.accountId,
                         "[InAppController]: Error for delayed in-app ${result.inAppId}: ${result.reason}",
-                        result.throwable
+                        result.throwable,
                     )
                 }
 
                 is DelayedInAppResult.Discarded -> {
                     logger.verbose(
                         config.accountId,
-                        "[InAppController]: in-app discarded ${result.id}: ${result.reason}"
+                        "[InAppController]: in-app discarded ${result.id}: ${result.reason}",
                     )
                 }
             }
@@ -264,7 +258,7 @@ internal class InAppController(
     fun scheduleInActionInApps(inActionMetadata: List<JSONObject>) {
         logger.verbose(
             config.accountId,
-            "[InAppController]: Scheduling ${inActionMetadata.size} in-action in-apps"
+            "[InAppController]: Scheduling ${inActionMetadata.size} in-action in-apps",
         )
 
         inAppInActionManager.schedule(inActionMetadata) { result ->
@@ -273,36 +267,34 @@ internal class InAppController(
                     // After inaction duration expires, fetch content from backend
                     logger.verbose(
                         defaultLogTag,
-                        "[InAppController]: In-action duration expired for targetId: ${result.targetId}, calling fetch API"
+                        "[InAppController]: In-action duration expired for targetId: ${result.targetId}, calling fetch API",
                     )
                     fetchInActionInApp(result.targetId)
                 }
                 is InActionResult.Error -> {
                     logger.verbose(
                         defaultLogTag,
-                        "[InAppController]Error scheduling in-action in-app: ${result.message} for targetId: ${result.targetId}"
+                        "[InAppController]Error scheduling in-action in-app: ${result.message} for targetId: ${result.targetId}",
                     )
                 }
                 is InActionResult.Cancelled -> {
                     logger.verbose(
                         defaultLogTag,
-                        "[InAppController]In-action in-app cancelled for targetId: ${result.targetId}"
+                        "[InAppController]In-action in-app cancelled for targetId: ${result.targetId}",
                     )
                 }
 
                 is InActionResult.Discarded -> {
                     logger.verbose(
                         defaultLogTag,
-                        "[InAppController]In-action: in-app discarded ${result.targetId}: ${result.reason}"
+                        "[InAppController]In-action: in-app discarded ${result.targetId}: ${result.reason}",
                     )
                 }
             }
         }
     }
 
-    /**
-     * Get count of currently active delayed in-apps
-     */
+    /** Get count of currently active delayed in-apps */
     fun getActiveDelayedInAppsCount(): Int {
         return inAppDelayManager.getActiveCount()
     }
@@ -313,9 +305,10 @@ internal class InAppController(
         // always show the primer when fallback to settings is enabled
         inAppActionHandler.launchPushPermissionPrompt(
             fallbackToSettings,
-            fallbackToSettings //alwaysRequestIfNotGranted
-        )
-        { activity -> prepareNotificationForDisplay(jsonObject) }
+            fallbackToSettings, // alwaysRequestIfNotGranted
+        ) { activity ->
+            prepareNotificationForDisplay(jsonObject)
+        }
     }
 
     fun promptPermission(showFallbackSettings: Boolean) {
@@ -331,13 +324,14 @@ internal class InAppController(
         action: CTInAppAction,
         callToAction: String,
         additionalData: Bundle?,
-        activityContext: Context?
+        activityContext: Context?,
     ): Bundle {
-        val data = if (additionalData != null) {
-            Bundle(additionalData)
-        } else {
-            Bundle()
-        }
+        val data =
+            if (additionalData != null) {
+                Bundle(additionalData)
+            } else {
+                Bundle()
+            }
         data.putString(Constants.NOTIFICATION_ID_TAG, inAppNotification.campaignId)
         data.putString(Constants.KEY_C2A, callToAction)
 
@@ -396,8 +390,7 @@ internal class InAppController(
                 val keyValues = action.keyValues
                 if (keyValues?.isNotEmpty() == true) {
                     if (callbackManager.inAppNotificationButtonListener != null) {
-                        callbackManager.inAppNotificationButtonListener
-                            ?.onInAppButtonClick(keyValues)
+                        callbackManager.inAppNotificationButtonListener?.onInAppButtonClick(keyValues)
                     }
                 }
             }
@@ -411,32 +404,35 @@ internal class InAppController(
     }
 
     /**
-     * Maps a media-error synthetic-close [callToAction] to a structured [ValidationResult] and pushes it
-     * onto the validation stack, so it rides along on the next queued event as the top-level `wzrk_error`.
-     * No event is raised here. Returns true if the callToAction was a media-error descriptor.
+     * Maps a media-error synthetic-close [callToAction] to a structured [ValidationResult] and pushes it onto the
+     * validation stack, so it rides along on the next queued event as the top-level `wzrk_error`. No event is raised
+     * here. Returns true if the callToAction was a media-error descriptor.
      */
     private fun reportMediaErrorIfAny(callToAction: String): Boolean {
-        val validationResult = when (callToAction) {
-            Constants.INAPP_CTA_IMAGE_ERROR_DISMISS -> ValidationResult(
-                Constants.INAPP_IMAGE_LOAD_FAILED_ERROR_CODE,
-                Constants.INAPP_IMAGE_LOAD_FAILED_ERROR_MSG
-            )
+        val validationResult =
+            when (callToAction) {
+                Constants.INAPP_CTA_IMAGE_ERROR_DISMISS ->
+                    ValidationResult(
+                        Constants.INAPP_IMAGE_LOAD_FAILED_ERROR_CODE,
+                        Constants.INAPP_IMAGE_LOAD_FAILED_ERROR_MSG,
+                    )
 
-            Constants.INAPP_CTA_VIDEO_ERROR_DISMISS -> ValidationResult(
-                Constants.INAPP_VIDEO_LOAD_FAILED_ERROR_CODE,
-                Constants.INAPP_VIDEO_LOAD_FAILED_ERROR_MSG
-            )
+                Constants.INAPP_CTA_VIDEO_ERROR_DISMISS ->
+                    ValidationResult(
+                        Constants.INAPP_VIDEO_LOAD_FAILED_ERROR_CODE,
+                        Constants.INAPP_VIDEO_LOAD_FAILED_ERROR_MSG,
+                    )
 
-            else -> return false
-        }
+                else -> return false
+            }
         logger.debug("InApp media failed to load, reporting wzrk_error ${validationResult.errorCode}")
         validationResultStack.pushValidationResult(validationResult)
         return true
     }
 
     /**
-     * Adds `wzrk_action` (the action type) and `wzrk_data` (the action payload) to the clicked-event
-     * extras. `wzrk_data` for a key-values action is a nested object.
+     * Adds `wzrk_action` (the action type) and `wzrk_data` (the action payload) to the clicked-event extras.
+     * `wzrk_data` for a key-values action is a nested object.
      */
     private fun addActionDescriptors(data: Bundle, action: CTInAppAction, type: InAppActionType?) {
         if (type == null) {
@@ -445,14 +441,14 @@ internal class InAppController(
         data.putString(Constants.KEY_WZRK_ACTION, type.toString())
         when (type) {
             InAppActionType.OPEN_URL ->
-                action.actionUrl?.takeIf { it.isNotEmpty() }
-                    ?.let { data.putString(Constants.KEY_WZRK_DATA, it) }
+                action.actionUrl?.takeIf { it.isNotEmpty() }?.let { data.putString(Constants.KEY_WZRK_DATA, it) }
 
-            InAppActionType.CLOSE ->
-                data.putString(Constants.KEY_WZRK_DATA, Constants.INAPP_WZRK_DATA_CLOSE)
+            InAppActionType.CLOSE -> data.putString(Constants.KEY_WZRK_DATA, Constants.INAPP_WZRK_DATA_CLOSE)
 
             InAppActionType.CUSTOM_CODE ->
-                action.customTemplateInAppData?.templateName?.takeIf { it.isNotEmpty() }
+                action.customTemplateInAppData
+                    ?.templateName
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let { data.putString(Constants.KEY_WZRK_DATA, it) }
 
             InAppActionType.KEY_VALUES -> {
@@ -473,7 +469,7 @@ internal class InAppController(
         inAppNotification: CTInAppNotification,
         button: CTInAppNotificationButton,
         buttonIndex: Int,
-        activityContext: Context?
+        activityContext: Context?,
     ): Bundle? {
         val action = button.action
         if (action == null) {
@@ -483,50 +479,53 @@ internal class InAppController(
         // handleButtonClickAtIndex (e.g. alert-template buttons). The caller passes the exact clicked
         // index (buttons are built from a JSON array and CTInAppNotificationButton.equals is value-based,
         // so indexOf would resolve a duplicate CTA payload to the wrong slot). 1-based, matching iOS.
-        val additionalData = if (buttonIndex >= 0) {
-            val elementId = if (inAppNotification.isImageOnlyInApp()) {
-                Constants.INAPP_ELEMENT_ID_IMAGE
+        val additionalData =
+            if (buttonIndex >= 0) {
+                val elementId =
+                    if (inAppNotification.isImageOnlyInApp()) {
+                        Constants.INAPP_ELEMENT_ID_IMAGE
+                    } else {
+                        Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX + (buttonIndex + 1)
+                    }
+                Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, elementId) }
             } else {
-                Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX + (buttonIndex + 1)
+                null
             }
-            Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, elementId) }
-        } else {
-            null
-        }
         return inAppNotificationActionTriggered(
             inAppNotification,
             action,
             button.text,
             additionalData,
-            activityContext
+            activityContext,
         )
     }
 
     override fun inAppNotificationDidDismiss(
         inAppNotification: CTInAppNotification,
-        formData: Bundle?
+        formData: Bundle?,
     ) {
 
         if (controllerManager.inAppFCManager != null) {
             val templateName = inAppNotification.customTemplateData?.templateName.orEmpty()
             logger.verbose(
                 defaultLogTag,
-                "InApp Dismissed: ${inAppNotification.campaignId} $templateName"
+                "InApp Dismissed: ${inAppNotification.campaignId} $templateName",
             )
         } else {
             logger.verbose(
                 defaultLogTag,
-                "Not calling InApp Dismissed: ${inAppNotification.campaignId} because InAppFCManager is null"
+                "Not calling InApp Dismissed: ${inAppNotification.campaignId} because InAppFCManager is null",
             )
         }
         try {
             val listener = callbackManager.inAppNotificationListener
             if (listener != null) {
-                val notifKVS = if (inAppNotification.customExtras != null) {
-                    Utils.convertJSONObjectToHashMap(inAppNotification.customExtras!!)
-                } else {
-                    HashMap<String, Any>()
-                }
+                val notifKVS =
+                    if (inAppNotification.customExtras != null) {
+                        Utils.convertJSONObjectToHashMap(inAppNotification.customExtras!!)
+                    } else {
+                        HashMap<String, Any>()
+                    }
 
                 logger.verbose("Calling the in-app listener on behalf of ${coreMetaData.source}")
 
@@ -550,14 +549,14 @@ internal class InAppController(
 
     override fun inAppNotificationDidShow(
         inAppNotification: CTInAppNotification,
-        formData: Bundle?
+        formData: Bundle?,
     ) {
         if (inAppNotification.isRestored) {
             // Counted and tracked when it was first shown. The app still gets onShow, so its
             // onShow/onDismissed callbacks stay paired in the new process.
             logger.verbose(
                 defaultLogTag,
-                "In-app ${inAppNotification.campaignId} restored after process kill, not counting it again"
+                "In-app ${inAppNotification.campaignId} restored after process kill, not counting it again",
             )
             notifyOnShow(inAppNotification)
             return
@@ -610,9 +609,8 @@ internal class InAppController(
     }
 
     /**
-     * Dismisses the currently visible PIP in-app, if any. Safe to call from any thread.
-     * No-op when no PIP is showing — other in-app types are never affected.
-     * Raises the API-dismiss "Notification Clicked" (wzrk_element_id=dismissApi)
+     * Dismisses the currently visible PIP in-app, if any. Safe to call from any thread. No-op when no PIP is showing —
+     * other in-app types are never affected. Raises the API-dismiss "Notification Clicked" (wzrk_element_id=dismissApi)
      */
     fun dismissPipInApp() {
         logger.verbose(defaultLogTag, "dismissPipInApp() called by app")
@@ -632,22 +630,22 @@ internal class InAppController(
         }
     }
 
-
     @WorkerThread
     fun onQueueEvent(
         eventName: String,
         eventProperties: Map<String, Any>,
-        userLocation: Location?
+        userLocation: Location?,
     ) {
         val appFieldsWithEventProperties = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
         appFieldsWithEventProperties.putAll(eventProperties)
 
         // Returns (immediateCS, delayedCS, inActionSS)
-        val evaluatedInApps = evaluationManager.evaluateOnEvent(
-            eventName,
-            appFieldsWithEventProperties,
-            userLocation
-        )
+        val evaluatedInApps =
+            evaluationManager.evaluateOnEvent(
+                eventName,
+                appFieldsWithEventProperties,
+                userLocation,
+            )
 
         // Handle immediate CS in-apps
         if (evaluatedInApps.immediateClientSideInApps.isNotEmpty()) {
@@ -669,18 +667,18 @@ internal class InAppController(
     fun onQueueChargedEvent(
         chargeDetails: Map<String, Any>,
         items: List<Map<String, Any>>,
-        userLocation: Location?
+        userLocation: Location?,
     ) {
-        val appFieldsWithChargedEventProperties =
-            JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
+        val appFieldsWithChargedEventProperties = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
         appFieldsWithChargedEventProperties.putAll(chargeDetails)
 
         // Returns (immediateCS, delayedCS, inActionSS)
-        val evaluatedInApps = evaluationManager.evaluateOnChargedEvent(
-            appFieldsWithChargedEventProperties,
-            items,
-            userLocation
-        )
+        val evaluatedInApps =
+            evaluationManager.evaluateOnChargedEvent(
+                appFieldsWithChargedEventProperties,
+                items,
+                userLocation,
+            )
 
         // Handle immediate CS in-apps
         if (evaluatedInApps.immediateClientSideInApps.isNotEmpty()) {
@@ -701,16 +699,17 @@ internal class InAppController(
     @WorkerThread
     fun onQueueProfileEvent(
         userAttributeChangedProperties: Map<String, Map<String, Any?>>,
-        location: Location?
+        location: Location?,
     ) {
         val appFields = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
 
         // Returns (immediateCS, delayedCS, inActionSS)
-        val evaluatedInApps = evaluationManager.evaluateOnUserAttributeChange(
-            userAttributeChangedProperties,
-            location,
-            appFields
-        )
+        val evaluatedInApps =
+            evaluationManager.evaluateOnUserAttributeChange(
+                userAttributeChangedProperties,
+                location,
+                appFields,
+            )
 
         // Handle immediate CS in-apps
         if (evaluatedInApps.immediateClientSideInApps.isNotEmpty()) {
@@ -731,21 +730,25 @@ internal class InAppController(
     fun onAppLaunchServerSideInAppsResponse(
         appLaunchServerSideInApps: List<JSONObject>,
         contentFetchItems: List<ContentFetchItem>,
-        userLocation: Location?
+        userLocation: Location?,
     ) {
         val appLaunchedProperties = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
         val serverSideInAppsToDisplayImmediate =
             evaluationManager.evaluateOnAppLaunchedServerSide(
-                appLaunchServerSideInApps, appLaunchedProperties, userLocation
+                appLaunchServerSideInApps,
+                appLaunchedProperties,
+                userLocation,
             )
 
         // Option 2 fast path: show the /a1 winner now when waiting can't change the outcome.
-        if (tryAppLaunchFastPath(
-            serverSideInAppsToDisplayImmediate,
-            contentFetchItems,
-            appLaunchedProperties,
-            userLocation
-        )) {
+        if (
+            tryAppLaunchFastPath(
+                serverSideInAppsToDisplayImmediate,
+                contentFetchItems,
+                appLaunchedProperties,
+                userLocation,
+            )
+        ) {
             return
         }
 
@@ -757,18 +760,17 @@ internal class InAppController(
     }
 
     /**
-     * Option 2 prediction. Returns true (and shows [a1Winner] now, closing the window) when waiting
-     * for `/content` cannot change the outcome — no synthetic candidate qualifies, or the `/a1`
-     * winner tops the merged sort. Returns false to fall back to Option 1 (wait). The synthetics are
-     * derived on the spot from this same `/a1` response's [contentFetchItems]; non-empty synthetics
-     * imply a window was opened (both key off the same directive), so Option 2 is dormant unless every
-     * app-launch content_fetch item carries `priority`.
+     * Option 2 prediction. Returns true (and shows [a1Winner] now, closing the window) when waiting for `/content`
+     * cannot change the outcome — no synthetic candidate qualifies, or the `/a1` winner tops the merged sort. Returns
+     * false to fall back to Option 1 (wait). The synthetics are derived on the spot from this same `/a1` response's
+     * [contentFetchItems]; non-empty synthetics imply a window was opened (both key off the same directive), so Option
+     * 2 is dormant unless every app-launch content_fetch item carries `priority`.
      */
     private fun tryAppLaunchFastPath(
         a1Winner: List<JSONObject>,
         contentFetchItems: List<ContentFetchItem>,
         appLaunchedProperties: Map<String, Any>,
-        userLocation: Location?
+        userLocation: Location?,
     ): Boolean {
         val synthetics = appLaunchSynthetics(contentFetchItems)
         if (synthetics.isEmpty()) {
@@ -778,22 +780,24 @@ internal class InAppController(
             return false // nothing to show now; wait for content
         }
 
-        val event = EventAdapter(
-            eventName = Constants.APP_LAUNCHED_EVENT,
-            eventProperties = appLaunchedProperties,
-            userLocation = userLocation
-        )
+        val event =
+            EventAdapter(
+                eventName = Constants.APP_LAUNCHED_EVENT,
+                eventProperties = appLaunchedProperties,
+                userLocation = userLocation,
+            )
         val eligibleContent = evaluationManager.evaluateDryRun(event, synthetics)
 
-        val a1WinnerTops = if (eligibleContent.isEmpty()) {
-            true // no content candidate can qualify -> waiting cannot change the outcome
-        } else {
-            // Merge the /a1 winner with the predicted content and ask, by reference identity, whether
-            // the top came from the /a1 set. a1Winner and eligibleContent are distinct instances and
-            // sortByPriority preserves references, so this needs no marker on the JSON.
-            val top = evaluationManager.sortByPriority(a1Winner + eligibleContent).firstOrNull()
-            top != null && a1Winner.any { it === top }
-        }
+        val a1WinnerTops =
+            if (eligibleContent.isEmpty()) {
+                true // no content candidate can qualify -> waiting cannot change the outcome
+            } else {
+                // Merge the /a1 winner with the predicted content and ask, by reference identity, whether
+                // the top came from the /a1 set. a1Winner and eligibleContent are distinct instances and
+                // sortByPriority preserves references, so this needs no marker on the JSON.
+                val top = evaluationManager.sortByPriority(a1Winner + eligibleContent).firstOrNull()
+                top != null && a1Winner.any { it === top }
+            }
         if (!a1WinnerTops) {
             return false // a content candidate could win -> fall back to Option 1
         }
@@ -804,9 +808,9 @@ internal class InAppController(
     }
 
     /**
-     * Opens an app-launch arbitration window when this `/a1` response carries a `content_fetch` that
-     * can produce an app-launch in-app, so the winner is held and merged with the `/content` winner
-     * instead of shown twice. Called on `/a1` only.
+     * Opens an app-launch arbitration window when this `/a1` response carries a `content_fetch` that can produce an
+     * app-launch in-app, so the winner is held and merged with the `/content` winner instead of shown twice. Called on
+     * `/a1` only.
      */
     fun openAppLaunchArbitrationWindowIfNeeded(contentFetchItems: List<ContentFetchItem>) {
         if (contentFetchItems.any { it.isAppLaunchInApp() }) {
@@ -823,20 +827,24 @@ internal class InAppController(
             return emptyList()
         }
         val synthetics = appLaunchItems.map { it.syntheticInAppPayload() }
-        return if (synthetics.all { it != null }) { synthetics.filterNotNull() } else { emptyList() }
+        return if (synthetics.all { it != null }) {
+            synthetics.filterNotNull()
+        } else {
+            emptyList()
+        }
     }
 
     /**
-     * Completion signal for the content-fetch batch (fired exactly once, on success/error/timeout/
-     * user-switch). Closes the window, shows the merged winner if not already shown, and tears down.
+     * Completion signal for the content-fetch batch (fired exactly once, on success/error/timeout/ user-switch). Closes
+     * the window, shows the merged winner if not already shown, and tears down.
      */
     fun onAppLaunchContentFetchComplete() {
         appLaunchArbitrator.onContentFetchComplete()
     }
 
     /**
-     * Discards any open app-launch arbitration window WITHOUT showing its buffered winner. Called on
-     * user switch so the previous user's held app-launch in-app is never shown to the new user.
+     * Discards any open app-launch arbitration window WITHOUT showing its buffered winner. Called on user switch so the
+     * previous user's held app-launch in-app is never shown to the new user.
      */
     fun abandonAppLaunchArbitration() {
         appLaunchArbitrator.abandon()
@@ -844,12 +852,14 @@ internal class InAppController(
 
     fun onAppLaunchServerSideInactionInAppsResponse(
         appLaunchServerSideInactionInApps: List<JSONObject>,
-        userLocation: Location?
+        userLocation: Location?,
     ) {
         val appLaunchedProperties = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
         val serverSideInactionInAppsToDisplay =
             evaluationManager.evaluateOnAppLaunchedServerSide(
-                appLaunchServerSideInactionInApps, appLaunchedProperties, userLocation
+                appLaunchServerSideInactionInApps,
+                appLaunchedProperties,
+                userLocation,
             )
 
         if (serverSideInactionInAppsToDisplay.isNotEmpty()) {
@@ -858,14 +868,16 @@ internal class InAppController(
     }
 
     fun onAppLaunchServerSideDelayedInAppsResponse(
-        appLaunchServerSideDelayedInApps:  List<JSONObject>,
+        appLaunchServerSideDelayedInApps: List<JSONObject>,
         userLocation: Location?,
     ) {
         val appLaunchedProperties = JsonUtil.mapFromJson<Any>(deviceInfo.appLaunchedFields)
 
         val serverSideInAppsToDisplayDelayed =
             evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-                appLaunchServerSideDelayedInApps, appLaunchedProperties, userLocation
+                appLaunchServerSideDelayedInApps,
+                appLaunchedProperties,
+                userLocation,
             )
 
         if (serverSideInAppsToDisplayDelayed.isNotEmpty()) {
@@ -876,9 +888,7 @@ internal class InAppController(
     fun showNotificationIfAvailable() {
         if (!config.isAnalyticsOnly) {
             val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
-            task.execute("InappController#showNotificationIfAvailable") {
-                _showNotificationIfAvailable()
-            }
+            task.execute("InappController#showNotificationIfAvailable") { _showNotificationIfAvailable() }
         }
     }
 
@@ -892,7 +902,7 @@ internal class InAppController(
             if (this.inAppState == InAppState.SUSPENDED) {
                 logger.debug(
                     defaultLogTag,
-                    "InApp Notifications are set to be suspended, not showing the InApp Notification"
+                    "InApp Notifications are set to be suspended, not showing the InApp Notification",
                 )
                 return
             }
@@ -912,7 +922,7 @@ internal class InAppController(
             } else {
                 logger.debug(
                     defaultLogTag,
-                    "InApp Notifications are set to be discarded, dropping the InApp Notification"
+                    "InApp Notifications are set to be discarded, dropping the InApp Notification",
                 )
             }
         } catch (t: Throwable) {
@@ -960,7 +970,7 @@ internal class InAppController(
         if (inAppNotification.isRequestForPushPermission && inAppActionHandler.arePushNotificationsEnabled()) {
             logger.verbose(
                 defaultLogTag,
-                "Not showing push permission request, permission is already granted"
+                "Not showing push permission request, permission is already granted",
             )
             inAppActionHandler.notifyPushPermissionListeners()
             showNotificationIfAvailable()
@@ -975,7 +985,7 @@ internal class InAppController(
         if (inAppNotification.error != null) {
             logger.debug(
                 defaultLogTag,
-                "Unable to process inapp notification ${inAppNotification.error}"
+                "Unable to process inapp notification ${inAppNotification.error}",
             )
             return
         }
@@ -995,7 +1005,7 @@ internal class InAppController(
         inAppNotificationInflater.inflate(
             jsonObject,
             "InappController#prepareNotificationForDisplay",
-            this::notificationReady
+            this::notificationReady,
         )
     }
 
@@ -1013,19 +1023,19 @@ internal class InAppController(
         }
         logger.debug(
             defaultLogTag,
-            "In-app notifications will not be shown on ${inAppActivityExclude.joinToString()}"
+            "In-app notifications will not be shown on ${inAppActivityExclude.joinToString()}",
         )
         return inAppActivityExclude
     }
 
     /**
-     * Shows again the full-screen In-App [inAppId] that was on screen when the app process was
-     * killed. Android recreates the In-App screen with only the id, and memory is empty, so the
-     * In-App is read from the database on a background thread.
+     * Shows again the full-screen In-App [inAppId] that was on screen when the app process was killed. Android
+     * recreates the In-App screen with only the id, and memory is empty, so the In-App is read from the database on a
+     * background thread.
      *
-     * The result goes to [listener] on the main thread. It is null when nothing is stored for
-     * [inAppId], the In-App's own time to live has passed, In-Apps are suspended or discarded,
-     * an HTML In-App has no internet, or another In-App is on screen.
+     * The result goes to [listener] on the main thread. It is null when nothing is stored for [inAppId], the In-App's
+     * own time to live has passed, In-Apps are suspended or discarded, an HTML In-App has no internet, or another
+     * In-App is on screen.
      */
     @MainThread
     fun restoreDisplayedInApp(inAppId: String, listener: RestoredInAppListener) {
@@ -1043,23 +1053,24 @@ internal class InAppController(
                 }
                 return@execute
             }
-            val readyListener = object : InAppNotificationInflater.InAppNotificationReadyListener {
-                override fun onNotificationReady(notification: CTInAppNotification) {
-                    if (restoreReadyListener !== this) {
-                        // A newer restore started meanwhile (e.g. the screen was recreated by a
-                        // rotation): that one shows the in-app, this result would show it twice.
-                        logger.verbose(defaultLogTag, "Dropping an outdated restore of in-app $inAppId")
-                        return
+            val readyListener =
+                object : InAppNotificationInflater.InAppNotificationReadyListener {
+                    override fun onNotificationReady(notification: CTInAppNotification) {
+                        if (restoreReadyListener !== this) {
+                            // A newer restore started meanwhile (e.g. the screen was recreated by a
+                            // rotation): that one shows the in-app, this result would show it twice.
+                            logger.verbose(defaultLogTag, "Dropping an outdated restore of in-app $inAppId")
+                            return
+                        }
+                        restoreReadyListener = null
+                        val screen = listenerRef.get()
+                        if (screen == null) {
+                            logger.verbose(defaultLogTag, "Not restoring in-app $inAppId: the in-app screen is gone")
+                            return
+                        }
+                        onRestoredInAppReady(notification, screen)
                     }
-                    restoreReadyListener = null
-                    val screen = listenerRef.get()
-                    if (screen == null) {
-                        logger.verbose(defaultLogTag, "Not restoring in-app $inAppId: the in-app screen is gone")
-                        return
-                    }
-                    onRestoredInAppReady(notification, screen)
                 }
-            }
             restoreReadyListener = readyListener
             inAppNotificationInflater.inflate(inAppJson, "InAppController#restoreDisplayedInApp", readyListener)
         }
@@ -1102,13 +1113,14 @@ internal class InAppController(
         val inAppsStopped = inAppState != InAppState.RESUMED
         val htmlWithoutInternet = Constants.KEY_CUSTOM_HTML == inApp.type && !networkMonitor.isNetworkOnline()
         val pushPermissionGranted = inApp.isRequestForPushPermission && inAppActionHandler.arePushNotificationsEnabled()
-        val notRestoredReason = when {
-            inApp.error != null -> inApp.error
-            inAppsStopped -> "InAppState is $inAppState"
-            htmlWithoutInternet -> "an active internet connection is required to display the HTML InApp"
-            pushPermissionGranted -> "push permission is already granted"
-            else -> null
-        }
+        val notRestoredReason =
+            when {
+                inApp.error != null -> inApp.error
+                inAppsStopped -> "InAppState is $inAppState"
+                htmlWithoutInternet -> "an active internet connection is required to display the HTML InApp"
+                pushPermissionGranted -> "push permission is already granted"
+                else -> null
+            }
         if (notRestoredReason != null) {
             logger.verbose(defaultLogTag, "Not restoring in-app ${inApp.campaignId}: $notRestoredReason")
             // Nothing restores this in-app again (the screen closes), so the saved row would only
@@ -1127,7 +1139,7 @@ internal class InAppController(
             // Same as showInApp: the In-App waits for the one on screen to close, it is not dropped.
             logger.verbose(
                 defaultLogTag,
-                "In-app ${currentlyDisplayingInApp?.campaignId} is on screen, queuing restored in-app ${inApp.campaignId}"
+                "In-app ${currentlyDisplayingInApp?.campaignId} is on screen, queuing restored in-app ${inApp.campaignId}",
             )
             pendingNotifications.add(inApp)
             listener.onRestoreResult(null)
@@ -1151,9 +1163,9 @@ internal class InAppController(
     }
 
     /**
-     * Keeps the full-screen In-App on screen in the database, so [restoreDisplayedInApp] can show it
-     * again after the app process is killed. Only one In-App is kept. Its time to live is stored
-     * in its own column: parsing the JSON again could give it a new default one.
+     * Keeps the full-screen In-App on screen in the database, so [restoreDisplayedInApp] can show it again after the
+     * app process is killed. Only one In-App is kept. Its time to live is stored in its own column: parsing the JSON
+     * again could give it a new default one.
      *
      * Runs on the in-app thread, like dismiss, so a save and the delete on dismiss run in order.
      */
@@ -1171,7 +1183,7 @@ internal class InAppController(
             val saved = store.save(inAppId, inAppNotification.jsonDescription, inAppNotification.timeToLive)
             logger.verbose(
                 defaultLogTag,
-                "Saved in-app $inAppId to show it again after a process kill: $saved"
+                "Saved in-app $inAppId to show it again after a process kill: $saved",
             )
         }
     }
@@ -1179,14 +1191,12 @@ internal class InAppController(
     private fun removeSavedDisplayedInApp(inAppId: String?) {
         inAppId ?: return
         val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
-        task.execute("InAppController#removeSavedDisplayedInApp") {
-            removeSavedDisplayedInAppNow(inAppId)
-        }
+        task.execute("InAppController#removeSavedDisplayedInApp") { removeSavedDisplayedInAppNow(inAppId) }
     }
 
     /**
-     * The saved In-App belongs to the previous user, so it is not shown again after a process kill.
-     * Runs on the in-app thread, after any save already queued for it.
+     * The saved In-App belongs to the previous user, so it is not shown again after a process kill. Runs on the in-app
+     * thread, after any save already queued for it.
      */
     override fun onChangeUser(deviceId: String, accountId: String) {
         val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
@@ -1217,8 +1227,8 @@ internal class InAppController(
 
     private fun inAppDidDismiss(inAppNotification: CTInAppNotification) {
         logger.verbose(defaultLogTag, "Running inAppDidDismiss")
-        if (currentlyDisplayingInApp != null &&
-            (currentlyDisplayingInApp?.campaignId == inAppNotification.campaignId)
+        if (
+            currentlyDisplayingInApp != null && (currentlyDisplayingInApp?.campaignId == inAppNotification.campaignId)
         ) {
             currentlyDisplayingInApp = null
             // Nothing is on screen now, so there is nothing to restore after a process kill.
@@ -1243,45 +1253,49 @@ internal class InAppController(
     }
 
     /**
-     * Reports a PIP all-media-failed as a structured [ValidationResult] on the validation stack,
-     * riding out as top-level `wzrk_error` on the next queued event — mirroring how the bundled
-     * advanced-builder HTML template reports its media failures. No click or viewed event is
-     * raised: the PIP never showed. One distinct code per PIP media type.
+     * Reports a PIP all-media-failed as a structured [ValidationResult] on the validation stack, riding out as
+     * top-level `wzrk_error` on the next queued event — mirroring how the bundled advanced-builder HTML template
+     * reports its media failures. No click or viewed event is raised: the PIP never showed. One distinct code per PIP
+     * media type.
      */
     private fun reportPipMediaError(mediaType: PIPMediaType) {
-        val validationResult = when (mediaType) {
-            PIPMediaType.IMAGE -> ValidationResult(
-                Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_CODE,
-                Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_MSG
-            )
+        val validationResult =
+            when (mediaType) {
+                PIPMediaType.IMAGE ->
+                    ValidationResult(
+                        Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_CODE,
+                        Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_MSG,
+                    )
 
-            PIPMediaType.VIDEO -> ValidationResult(
-                Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_CODE,
-                Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_MSG
-            )
+                PIPMediaType.VIDEO ->
+                    ValidationResult(
+                        Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_CODE,
+                        Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_MSG,
+                    )
 
-            PIPMediaType.GIF -> ValidationResult(
-                Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_CODE,
-                Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_MSG
-            )
-        }
+                PIPMediaType.GIF ->
+                    ValidationResult(
+                        Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_CODE,
+                        Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_MSG,
+                    )
+            }
         logger.debug("PIP media failed to load, reporting wzrk_error ${validationResult.errorCode}")
         validationResultStack.pushValidationResult(validationResult)
     }
 
     private fun incrementLocalInAppCountInPersistentStore(
         context: Context,
-        inAppNotification: CTInAppNotification
+        inAppNotification: CTInAppNotification,
     ) {
         if (inAppNotification.isLocalInApp) {
-            deviceInfo.incrementLocalInAppCount()//update cache
+            deviceInfo.incrementLocalInAppCount() // update cache
             val task = executors.ioTask<Unit>()
             task.execute("InAppController#incrementLocalInAppCountInPersistentStore") {
                 StorageHelper.putIntImmediate(
                     context,
                     LOCAL_INAPP_COUNT,
-                    deviceInfo.localInAppCount
-                )// update disk with cache
+                    deviceInfo.localInAppCount,
+                ) // update disk with cache
             }
         }
     }
@@ -1291,9 +1305,7 @@ internal class InAppController(
             // Already shown and counted before the process kill, and queued only because another
             // in-app was on screen: the frequency caps would reject it a second time.
             // The queue is advanced on the in-app thread, and showInApp must run on the main thread.
-            executors.mainTask<Unit>().execute("checkLimitsBeforeShowing#restored") {
-                showInApp(inAppNotification)
-            }
+            executors.mainTask<Unit>().execute("checkLimitsBeforeShowing#restored") { showInApp(inAppNotification) }
             return
         }
         val task = executors.ioTask<Boolean>()
@@ -1308,26 +1320,25 @@ internal class InAppController(
         task.execute("checkLimitsBeforeShowing") {
             val inAppFCManager = controllerManager.inAppFCManager
             if (inAppFCManager != null) {
-                val hasInAppFrequencyLimitsMaxedOut: (JSONObject, String) -> Boolean =
-                    { inAppJSON, inAppId ->
-                        val listOfWhenLimits = InAppResponseAdapter.getListOfWhenLimits(inAppJSON)
-                        !evaluationManager.matchWhenLimitsBeforeDisplay(
-                            listOfWhenLimits,
-                            inAppId
-                        )
-                    }
+                val hasInAppFrequencyLimitsMaxedOut: (JSONObject, String) -> Boolean = { inAppJSON, inAppId ->
+                    val listOfWhenLimits = InAppResponseAdapter.getListOfWhenLimits(inAppJSON)
+                    !evaluationManager.matchWhenLimitsBeforeDisplay(
+                        listOfWhenLimits,
+                        inAppId,
+                    )
+                }
 
                 if (!inAppFCManager.canShow(inAppNotification, hasInAppFrequencyLimitsMaxedOut)) {
                     logger.verbose(
                         defaultLogTag,
-                        "InApp has been rejected by FC, not showing ${inAppNotification.campaignId}"
+                        "InApp has been rejected by FC, not showing ${inAppNotification.campaignId}",
                     )
                     return@execute false
                 }
             } else {
                 logger.verbose(
                     defaultLogTag,
-                    "InAppFCManager() is null, not showing ${inAppNotification.campaignId}"
+                    "InAppFCManager() is null, not showing ${inAppNotification.campaignId}",
                 )
                 return@execute false
             }
@@ -1339,11 +1350,12 @@ internal class InAppController(
         val listener = callbackManager.inAppNotificationListener
 
         return if (listener != null) {
-            val kvs = if (inAppNotification.customExtras != null) {
-                Utils.convertJSONObjectToHashMap(inAppNotification.customExtras!!)
-            } else {
-                HashMap<String, Any>()
-            }
+            val kvs =
+                if (inAppNotification.customExtras != null) {
+                    Utils.convertJSONObjectToHashMap(inAppNotification.customExtras!!)
+                } else {
+                    HashMap<String, Any>()
+                }
 
             listener.beforeShow(kvs)
         } else {
@@ -1358,7 +1370,7 @@ internal class InAppController(
         if (!goFromListener) {
             logger.verbose(
                 defaultLogTag,
-                "Application has decided to not show this in-app notification: ${inAppNotification.campaignId}"
+                "Application has decided to not show this in-app notification: ${inAppNotification.campaignId}",
             )
             showNotificationIfAvailable()
             return
@@ -1367,7 +1379,7 @@ internal class InAppController(
         if (inAppState == InAppState.DISCARDED) {
             logger.verbose(
                 defaultLogTag,
-                "InApp Notifications are set to be discarded at main thread check, not showing the InApp Notification"
+                "InApp Notifications are set to be discarded at main thread check, not showing the InApp Notification",
             )
             return
         }
@@ -1389,7 +1401,7 @@ internal class InAppController(
             pendingNotifications.add(inAppNotification)
             logger.verbose(
                 defaultLogTag,
-                "Not showing In App on blacklisted activity, queuing this In App"
+                "Not showing In App on blacklisted activity, queuing this In App",
             )
             return
         }
@@ -1398,7 +1410,7 @@ internal class InAppController(
             pendingNotifications.add(inAppNotification)
             logger.verbose(
                 defaultLogTag,
-                "InApp Notifications are set to be suspended at main thread check, queuing the In App"
+                "InApp Notifications are set to be suspended at main thread check, queuing the In App",
             )
             return
         }
@@ -1412,7 +1424,7 @@ internal class InAppController(
         if (isHtmlType && !networkMonitor.isNetworkOnline()) {
             logger.debug(
                 defaultLogTag,
-                "Not showing HTML InApp due to no internet. An active internet connection is required to display the HTML InApp"
+                "Not showing HTML InApp due to no internet. An active internet connection is required to display the HTML InApp",
             )
             showNotificationIfAvailable()
             return
@@ -1442,13 +1454,13 @@ internal class InAppController(
                     InAppNotificationActivity.launchForInAppNotification(
                         activity,
                         inAppNotification,
-                        config
+                        config,
                     )
                     saveDisplayedInApp(inAppNotification)
                 } catch (t: Throwable) {
                     logger.verbose(
                         "Please verify the integration of your app. It is not setup to support in-app notifications yet.",
-                        t
+                        t,
                     )
                     currentlyDisplayingInApp = null
                 }
@@ -1525,13 +1537,14 @@ internal class InAppController(
         }
 
         logger.debug("Displaying In-App: ${inAppNotification.jsonDescription}")
-        val showFragmentSuccess = CTInAppBaseFragment.showOnActivity(
-            inAppFragment,
-            activity,
-            inAppNotification,
-            config,
-            defaultLogTag
-        )
+        val showFragmentSuccess =
+            CTInAppBaseFragment.showOnActivity(
+                inAppFragment,
+                activity,
+                inAppNotification,
+                config,
+                defaultLogTag,
+            )
         if (!showFragmentSuccess) {
             currentlyDisplayingInApp = null
         }
@@ -1543,7 +1556,7 @@ internal class InAppController(
         // keeps the invariant explicit and safe if the dispatch is ever refactored.
         if (!CTInAppHtmlBannerOverlay.canDisplay(inAppNotification.inAppType)) {
             logger.debug(
-                "Overlay banner not supported for type ${inAppNotification.inAppType}; skipping"
+                "Overlay banner not supported for type ${inAppNotification.inAppType}; skipping",
             )
             currentlyDisplayingInApp = null
             return
@@ -1561,27 +1574,26 @@ internal class InAppController(
         templatesManager.presentTemplate(
             inAppNotification,
             this,
-            FileResourceProvider.getInstance(context, logger)
+            FileResourceProvider.getInstance(context, logger),
         )
     }
 
     private fun filterNonRegisteredCustomTemplates(inAppNotifications: List<JSONObject>): List<JSONObject> {
         return inAppNotifications.filter { jsonObject ->
             !isNonRegisteredCustomTemplate(
-                jsonObject
+                jsonObject,
             )
         }
     }
 
     private fun isNonRegisteredCustomTemplate(inApp: JSONObject): Boolean {
         val templateName = CustomTemplateInAppData.createFromJson(inApp)?.templateName
-        val isNonRegistered =
-            templateName != null && !templatesManager.isTemplateRegistered(templateName)
+        val isNonRegistered = templateName != null && !templatesManager.isTemplateRegistered(templateName)
 
         if (isNonRegistered) {
             logger.info(
                 "CustomTemplates",
-                "Template with name \"$templateName\" is not registered and cannot be presented"
+                "Template with name \"$templateName\" is not registered and cannot be presented",
             )
         }
 
@@ -1590,7 +1602,7 @@ internal class InAppController(
 
     private fun triggerCustomTemplateAction(
         notification: CTInAppNotification,
-        templateInAppData: CustomTemplateInAppData?
+        templateInAppData: CustomTemplateInAppData?,
     ) {
         val templateName = templateInAppData?.templateName
         if (templateName != null) {
@@ -1602,8 +1614,7 @@ internal class InAppController(
                 // template data.
                 val actionTemplateData = templateInAppData.copy()
                 actionTemplateData.isAction = true
-                val notificationFromAction =
-                    notification.createNotificationForAction(actionTemplateData)
+                val notificationFromAction = notification.createNotificationForAction(actionTemplateData)
                 if (notificationFromAction == null) {
                     logger.debug("Failed to present custom template with name: $templateName")
                     return
@@ -1622,8 +1633,8 @@ internal class InAppController(
     }
 
     /**
-     * Fetch in-action in-app content from backend after inactionDuration expires
-     * Sends wzrk_fetch event with t=6 and target ID
+     * Fetch in-action in-app content from backend after inactionDuration expires Sends wzrk_fetch event with t=6 and
+     * target ID
      *
      * @param targetId The campaign ID (ti) to fetch content for
      */
@@ -1631,7 +1642,7 @@ internal class InAppController(
     private fun fetchInActionInApp(targetId: Long) {
         logger.verbose(
             defaultLogTag,
-            "Fetching in-action in-app content for targetId: $targetId"
+            "Fetching in-action in-app content for targetId: $targetId",
         )
 
         val fetchEvent = createInActionFetchRequest(targetId)
@@ -1655,18 +1666,21 @@ internal class InAppController(
     private fun createInActionFetchRequest(targetId: Long): JSONObject {
         return JSONObject().apply {
             put(Constants.KEY_EVT_NAME, Constants.WZRK_FETCH)
-            put(Constants.KEY_EVT_DATA, JSONObject().apply {
-                put(Constants.KEY_T, Constants.FETCH_TYPE_IN_ACTION_IN_APPS) // t=6
-                put("tgtId", targetId)
-            })
+            put(
+                Constants.KEY_EVT_DATA,
+                JSONObject().apply {
+                    put(Constants.KEY_T, Constants.FETCH_TYPE_IN_ACTION_IN_APPS) // t=6
+                    put("tgtId", targetId)
+                },
+            )
         }
     }
 
     /**
      * Extracts the deep link URL from an InApp action for wzrk_dl attribution.
      *
-     * The deep link is taken from the action URL when the action type is OPEN_URL.
-     * This covers button clicks in both native and HTML InApps (via the JS bridge).
+     * The deep link is taken from the action URL when the action type is OPEN_URL. This covers button clicks in both
+     * native and HTML InApps (via the JS bridge).
      *
      * @param action The action being triggered
      * @return The deep link URL, or null if the action has no URL

@@ -8,8 +8,8 @@ import java.util.concurrent.Executor
 /**
  * Global executor pools per account.
  *
- * Grouping tasks like this avoids the effects of task starvation (e.g. disk reads don't wait behind
- * webservice requests).
+ * Grouping tasks like this avoids the effects of task starvation (e.g. disk reads don't wait behind webservice
+ * requests).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public open class CTExecutors {
@@ -30,11 +30,9 @@ public open class CTExecutors {
     @JvmField
     public val DEFAULT_CALLBACK_EXECUTOR: MainThreadExecutor = MAIN_EXECUTOR
 
-    @JvmField
-    protected val config: CleverTapInstanceConfig?
+    @JvmField protected val config: CleverTapInstanceConfig?
 
-    @JvmField
-    protected var singleThreadExecutorTag: String? = null
+    @JvmField protected var singleThreadExecutorTag: String? = null
 
     private val postAsyncSafelyTasks = HashMap<String, PostAsyncSafelyExecutor>()
 
@@ -57,6 +55,7 @@ public open class CTExecutors {
 
     /**
      * Use this task when you want to offload some background task
+     *
      * @param TResult
      * @return
      */
@@ -65,6 +64,7 @@ public open class CTExecutors {
 
     /**
      * Use this task when you want to offload some background task
+     *
      * @param TResult
      * @return
      */
@@ -73,6 +73,7 @@ public open class CTExecutors {
 
     /**
      * Use this task when you want to offload some background task and receive callback on current thread
+     *
      * @param TResult
      * @return
      */
@@ -81,6 +82,7 @@ public open class CTExecutors {
 
     /**
      * Use this task to execute a runnable to main thread
+     *
      * @param TResult
      * @return
      */
@@ -89,6 +91,7 @@ public open class CTExecutors {
 
     /**
      * Use this task to execute a job in a sequential fashion for a particular feature
+     *
      * @param featureTag - name of the feature. e.g we have separate single pool executor for InApps & Geofences etc.
      * @param TResult
      * @return
@@ -100,16 +103,23 @@ public open class CTExecutors {
     }
 
     /**
-     * Common single thread pool for a particular account.
-     * Use this for general purpose single pipe-lining of jobs.
+     * Common single thread pool for a particular account. Use this for general purpose single pipe-lining of jobs.
+     *
      * @param TResult
      * @return
      */
     public open fun <TResult> postAsyncSafelyTask(): Task<TResult> =
-        postAsyncSafelyTask(if (config != null) { config.accountId } else { singleThreadExecutorTag })
+        postAsyncSafelyTask(
+            if (config != null) {
+                config.accountId
+            } else {
+                singleThreadExecutorTag
+            },
+        )
 
     /**
      * Use this task to use your own custom executor for executing jobs & getting callbacks on default executors
+     *
      * @param taskExecutor - executor on which the provided task will be executed
      * @param taskName - custom name for the task (e.g we have main, iotask , postasycnsafely)
      * @param TResult
@@ -119,7 +129,9 @@ public open class CTExecutors {
         taskOnExecutorWithName(taskExecutor, DEFAULT_CALLBACK_EXECUTOR, taskName)
 
     /**
-     * Use this task to use your own custom executor for executing jobs & getting callbacks on the provided callback executors
+     * Use this task to use your own custom executor for executing jobs & getting callbacks on the provided callback
+     * executors
+     *
      * @param taskExecutor - executor on which the provided task will be executed
      * @param callbackExecutor - executor on which the callbacks will be executed
      * @param taskName - custom name for the task (e.g we have main, iotask , postasycnsafely)
@@ -129,11 +141,9 @@ public open class CTExecutors {
     public open fun <TResult> taskOnExecutorWithName(
         taskExecutor: Executor?,
         callbackExecutor: Executor?,
-        taskName: String?
+        taskName: String?,
     ): Task<TResult> {
-        require(taskExecutor != null && callbackExecutor != null) {
-            "Can't create task $taskName with null executors"
-        }
+        require(taskExecutor != null && callbackExecutor != null) { "Can't create task $taskName with null executors" }
         return Task(config, taskExecutor, callbackExecutor, taskName)
     }
 }

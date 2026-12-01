@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.geofence.interfaces.CTGeofenceAdapter
 import com.clevertap.android.geofence.model.CTGeofence
@@ -14,12 +15,8 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.OnSuccessListener
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
-import androidx.annotation.RestrictTo
 
-/**
- * Communicates with [GeofencingClient] to
- * Register and Unregister geofences to and from OS respectively
- */
+/** Communicates with [GeofencingClient] to Register and Unregister geofences to and from OS respectively */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
 
@@ -32,13 +29,13 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
      *
      * **Must be called from background thread**
      *
-     * @param fenceList         list of [CTGeofence]
+     * @param fenceList list of [CTGeofence]
      * @param onSuccessListener callback for successful registration to OS
      */
     @WorkerThread
     override fun addAllGeofence(
         fenceList: List<CTGeofence>?,
-        onSuccessListener: OnSuccessListener<Void>
+        onSuccessListener: OnSuccessListener<Void>,
     ) {
         if (fenceList.isNullOrEmpty()) {
             return
@@ -48,22 +45,26 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
 
         try {
             // should get same pendingIntent on each app launch or else instance will leak
-            val geofencePendingIntent = PendingIntentFactory.getPendingIntent(
-                context,
-                PendingIntentFactory.PENDING_INTENT_GEOFENCE, FLAG_UPDATE_CURRENT
-            )
+            val geofencePendingIntent =
+                PendingIntentFactory.getPendingIntent(
+                    context,
+                    PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                    FLAG_UPDATE_CURRENT,
+                )
 
             @SuppressLint("MissingPermission")
-            val addGeofenceTask: Task<Void> = geofencingClient
-                .addGeofences(getGeofencingRequest(googleFenceList), geofencePendingIntent!!)
+            val addGeofenceTask: Task<Void> =
+                geofencingClient.addGeofences(getGeofencingRequest(googleFenceList), geofencePendingIntent!!)
             // blocking task
             Tasks.await(addGeofenceTask)
             CTGeofenceAPI.getLogger().debug(CTGeofenceAPI.GEOFENCE_LOG_TAG, "Geofence registered successfully")
         } catch (e: Exception) {
-            CTGeofenceAPI.getLogger().debug(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                "Failed to add geofences for monitoring", e
-            )
+            CTGeofenceAPI.getLogger()
+                .debug(
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "Failed to add geofences for monitoring",
+                    e,
+                )
         } finally {
             // Tasks.await on a Task<Void> only ever yields null
             onSuccessListener.onSuccess(null)
@@ -75,13 +76,13 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
      *
      * **Must be called from background thread**
      *
-     * @param fenceIdList       list of [CTGeofence] Ids to unregister
+     * @param fenceIdList list of [CTGeofence] Ids to unregister
      * @param onSuccessListener callback for successful removal of Geofences from OS
      */
     @WorkerThread
     override fun removeAllGeofence(
         fenceIdList: List<String>?,
-        onSuccessListener: OnSuccessListener<Void>
+        onSuccessListener: OnSuccessListener<Void>,
     ) {
         if (fenceIdList.isNullOrEmpty()) {
             return
@@ -93,10 +94,12 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
             Tasks.await(removeGeofenceTask)
             CTGeofenceAPI.getLogger().debug(CTGeofenceAPI.GEOFENCE_LOG_TAG, "Geofence removed successfully")
         } catch (e: Exception) {
-            CTGeofenceAPI.getLogger().debug(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                "Failed to remove registered geofences", e
-            )
+            CTGeofenceAPI.getLogger()
+                .debug(
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "Failed to remove registered geofences",
+                    e,
+                )
         } finally {
             // Tasks.await on a Task<Void> only ever yields null
             onSuccessListener.onSuccess(null)
@@ -104,8 +107,7 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
     }
 
     /**
-     * Same as [removeAllGeofence] but uses [PendingIntent]
-     * of type [PendingIntentFactory.PENDING_INTENT_GEOFENCE]
+     * Same as [removeAllGeofence] but uses [PendingIntent] of type [PendingIntentFactory.PENDING_INTENT_GEOFENCE]
      *
      * **Must be called from background thread**
      *
@@ -114,10 +116,11 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
     @WorkerThread
     override fun stopGeofenceMonitoring(pendingIntent: PendingIntent?) {
         if (pendingIntent == null) {
-            CTGeofenceAPI.getLogger().debug(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                "Can't stop geofence monitoring since provided pendingIntent is null"
-            )
+            CTGeofenceAPI.getLogger()
+                .debug(
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "Can't stop geofence monitoring since provided pendingIntent is null",
+                )
             return
         }
 
@@ -131,16 +134,17 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
             pendingIntent.cancel()
             CTGeofenceAPI.getLogger().debug(CTGeofenceAPI.GEOFENCE_LOG_TAG, "Geofence removed successfully")
         } catch (e: Exception) {
-            CTGeofenceAPI.getLogger().debug(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                "Failed to remove registered geofences", e
-            )
+            CTGeofenceAPI.getLogger()
+                .debug(
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "Failed to remove registered geofences",
+                    e,
+                )
         }
     }
 
     /**
-     * Builds an instance of [GeofencingRequest] using list of [Geofence] and
-     * [GeofencingRequest.INITIAL_TRIGGER_ENTER]
+     * Builds an instance of [GeofencingRequest] using list of [Geofence] and [GeofencingRequest.INITIAL_TRIGGER_ENTER]
      *
      * @param googleFenceList list of [Geofence]
      * @return an instance of [GeofencingRequest]
@@ -153,8 +157,7 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
     }
 
     /**
-     * Converts list of [CTGeofence] to list of [Geofence] that can be used to build
-     * an instance of [GeofencingRequest]
+     * Converts list of [CTGeofence] to list of [Geofence] that can be used to build an instance of [GeofencingRequest]
      *
      * @param fenceList list of [CTGeofence]
      * @return list of [Geofence]
@@ -168,10 +171,11 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
             geofenceNotificationResponsiveness = geofenceSettings.geofenceNotificationResponsiveness
         }
 
-        CTGeofenceAPI.getLogger().debug(
-            CTGeofenceAPI.GEOFENCE_LOG_TAG,
-            "Setting geofenceNotificationResponsiveness to $geofenceNotificationResponsiveness"
-        )
+        CTGeofenceAPI.getLogger()
+            .debug(
+                CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                "Setting geofenceNotificationResponsiveness to $geofenceNotificationResponsiveness",
+            )
 
         for (ctGeofence in fenceList) {
             googleFenceList.add(
@@ -181,15 +185,15 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
                     .setRequestId(ctGeofence.id)
                     .setNotificationResponsiveness(geofenceNotificationResponsiveness)
                     .setCircularRegion(
-                        ctGeofence.latitude, ctGeofence.longitude,
-                        ctGeofence.radius.toFloat()
+                        ctGeofence.latitude,
+                        ctGeofence.longitude,
+                        ctGeofence.radius.toFloat(),
                     )
                     .setExpirationDuration(GEOFENCE_EXPIRATION_IN_MILLISECONDS)
                     .setTransitionTypes(
-                        Geofence.GEOFENCE_TRANSITION_ENTER or
-                                Geofence.GEOFENCE_TRANSITION_EXIT
+                        Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT,
                     )
-                    .build()
+                    .build(),
             )
         }
         return googleFenceList
@@ -198,9 +202,7 @@ internal class GoogleGeofenceAdapter(context: Context) : CTGeofenceAdapter {
     companion object {
         private const val GEOFENCE_EXPIRATION_IN_MILLISECONDS = Geofence.NEVER_EXPIRE
 
-        /**
-         * How soon should the callback be called when the transition associated with the Geofence is triggered.
-         */
+        /** How soon should the callback be called when the transition associated with the Geofence is triggered. */
         const val GEOFENCE_NOTIFICATION_RESPONSIVENESS_IN_MILLISECONDS: Int = 0
     }
 }

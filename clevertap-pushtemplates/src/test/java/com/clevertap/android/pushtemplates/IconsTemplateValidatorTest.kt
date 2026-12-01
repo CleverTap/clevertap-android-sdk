@@ -2,17 +2,15 @@ package com.clevertap.android.pushtemplates
 
 import android.os.Build
 import com.clevertap.android.pushtemplates.validators.ValidatorFactory
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
-/**
- * pt_icons needs at least three icons and deep links. Text is optional.
- */
+/** pt_icons needs at least three icons and deep links. Text is optional. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.M])
 class IconsTemplateValidatorTest {
@@ -22,20 +20,22 @@ class IconsTemplateValidatorTest {
         deepLinkCount: Int = 5,
         title: String? = null,
         message: String? = null,
-        messageSummary: String? = null
+        messageSummary: String? = null,
     ): IconsTemplateData {
-        val images = ArrayList((1..imageCount).map { ImageData(url = "https://example.com/icon$it.png", altText = "Icon $it") })
+        val images =
+            ArrayList((1..imageCount).map { ImageData(url = "https://example.com/icon$it.png", altText = "Icon $it") })
         val deepLinks = ArrayList((1..deepLinkCount).map { "https://example.com/dl$it" })
         return IconsTemplateData(
-            baseContent = BaseContent(
-                textData = BaseTextData(title = "nt title", message = "nm message"),
-                colorData = BaseColorData(),
-                iconData = IconData(),
-                deepLinkList = deepLinks,
-                notificationBehavior = NotificationBehavior()
-            ),
+            baseContent =
+                BaseContent(
+                    textData = BaseTextData(title = "nt title", message = "nm message"),
+                    colorData = BaseColorData(),
+                    iconData = IconData(),
+                    deepLinkList = deepLinks,
+                    notificationBehavior = NotificationBehavior(),
+                ),
             imageList = images,
-            iconTextData = BaseTextData(title = title, message = message, messageSummary = messageSummary)
+            iconTextData = BaseTextData(title = title, message = message, messageSummary = messageSummary),
         )
     }
 

@@ -1,25 +1,25 @@
 package com.clevertap.android.sdk.pushnotification.preview
 
 import com.clevertap.android.shared.test.BaseTestCase
+import java.util.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.util.Random
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 /**
- * Randomised checks over the strict reader and the URL policy. A fixed seed keeps every
- * run identical, so a failure here reproduces on the next run.
+ * Randomised checks over the strict reader and the URL policy. A fixed seed keeps every run identical, so a failure
+ * here reproduces on the next run.
  *
  * Three properties matter for the key:
- *  - any input, however broken, returns a result and never throws;
- *  - a canonical result is a fixed point: canonicalising it again gives the same text;
- *  - the same standard JSON written with different whitespace, key order or escaping
- *    gives the same canonical text, which is what makes two sightings match.
+ * - any input, however broken, returns a result and never throws;
+ * - a canonical result is a fixed point: canonicalising it again gives the same text;
+ * - the same standard JSON written with different whitespace, key order or escaping gives the same canonical text,
+ *   which is what makes two sightings match.
  */
 @RunWith(RobolectricTestRunner::class)
 class CanonicalJsonFuzzTest : BaseTestCase() {
@@ -35,30 +35,30 @@ class CanonicalJsonFuzzTest : BaseTestCase() {
         return buildString { repeat(length) { append(alphabet[random.nextInt(alphabet.length)]) } }
     }
 
-    private fun randomScalar(): Any? = when (random.nextInt(6)) {
-        0 -> randomString()
-        1 -> random.nextInt(2000) - 1000
-        2 -> random.nextDouble() * 1000 - 500
-        3 -> random.nextBoolean()
-        4 -> JSONObject.NULL
-        else -> 100.0 * random.nextInt(50) // whole doubles, must print without ".0"
-    }
-
-    private fun randomValue(depth: Int): Any? = when {
-        depth >= 5 -> randomScalar()
-        random.nextInt(3) == 0 -> JSONObject().apply {
-            repeat(random.nextInt(4)) { put(randomString(), randomValue(depth + 1)) }
+    private fun randomScalar(): Any? =
+        when (random.nextInt(6)) {
+            0 -> randomString()
+            1 -> random.nextInt(2000) - 1000
+            2 -> random.nextDouble() * 1000 - 500
+            3 -> random.nextBoolean()
+            4 -> JSONObject.NULL
+            else -> 100.0 * random.nextInt(50) // whole doubles, must print without ".0"
         }
-        random.nextInt(3) == 0 -> JSONArray().apply {
-            repeat(random.nextInt(4)) { put(randomValue(depth + 1)) }
-        }
-        else -> randomScalar()
-    }
 
-    private fun randomContainer(): String = when (random.nextInt(2)) {
-        0 -> JSONObject().apply { repeat(random.nextInt(5)) { put(randomString(), randomValue(1)) } }.toString()
-        else -> JSONArray().apply { repeat(random.nextInt(5)) { put(randomValue(1)) } }.toString()
-    }
+    private fun randomValue(depth: Int): Any? =
+        when {
+            depth >= 5 -> randomScalar()
+            random.nextInt(3) == 0 ->
+                JSONObject().apply { repeat(random.nextInt(4)) { put(randomString(), randomValue(depth + 1)) } }
+            random.nextInt(3) == 0 -> JSONArray().apply { repeat(random.nextInt(4)) { put(randomValue(depth + 1)) } }
+            else -> randomScalar()
+        }
+
+    private fun randomContainer(): String =
+        when (random.nextInt(2)) {
+            0 -> JSONObject().apply { repeat(random.nextInt(5)) { put(randomString(), randomValue(1)) } }.toString()
+            else -> JSONArray().apply { repeat(random.nextInt(5)) { put(randomValue(1)) } }.toString()
+        }
 
     private fun randomGarbage(): String {
         val alphabet = """{}[]"'\:,/ #${'\n'}${'\t'}0123456789.-+eEtrufalsn${'\u0000'}é"""
@@ -143,9 +143,10 @@ class CanonicalJsonFuzzTest : BaseTestCase() {
     fun `preview key never throws and is stable for any bundle content`() {
         repeat(rounds) {
             val text = if (random.nextBoolean()) randomContainer() else randomGarbage()
-            val payload = PushPreviewPayload.fromJson(
-                JSONObject().put(com.clevertap.android.sdk.Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY, text)
-            )!!
+            val payload =
+                PushPreviewPayload.fromJson(
+                    JSONObject().put(com.clevertap.android.sdk.Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY, text),
+                )!!
 
             val key = PushPreviewKey.of(payload)
 

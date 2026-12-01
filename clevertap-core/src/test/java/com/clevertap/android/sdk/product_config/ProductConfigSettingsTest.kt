@@ -10,12 +10,12 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.verify
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertEquals
 import org.json.JSONObject
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
-import java.util.concurrent.TimeUnit
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 internal class ProductConfigSettingsTest : BaseTestCase() {
@@ -53,7 +53,7 @@ internal class ProductConfigSettingsTest : BaseTestCase() {
 
     @Test
     fun test_Set_ARP_SDK_Time_Not_Set() {
-        //***************     Client has not set the fetch interval from SDK side
+        // ***************     Client has not set the fetch interval from SDK side
         // case 1: Server Settings is greater than default values
         var jsonObject = JSONObject()
         jsonObject.put(CTProductConfigConstants.PRODUCT_CONFIG_NO_OF_CALLS, 2)
@@ -73,7 +73,7 @@ internal class ProductConfigSettingsTest : BaseTestCase() {
 
     @Test
     fun test_Set_ARP_SDK_Time_Set() {
-        //***************     Client has set the fetch interval from SDK side
+        // ***************     Client has set the fetch interval from SDK side
         // case 1: Server Settings is greater than SDK set value
         settings.setMinimumFetchIntervalInSeconds(TimeUnit.MINUTES.toSeconds(17))
         var jsonObject = JSONObject()
@@ -82,7 +82,6 @@ internal class ProductConfigSettingsTest : BaseTestCase() {
         settings.setARPValue(jsonObject)
 
         assertEquals(settings.nextFetchIntervalInSeconds, TimeUnit.MINUTES.toSeconds(60 / 2))
-
 
         settings.setMinimumFetchIntervalInSeconds(TimeUnit.MINUTES.toSeconds(45))
         // case 2: Server Settings is smaller than default values
@@ -97,9 +96,10 @@ internal class ProductConfigSettingsTest : BaseTestCase() {
     @Test
     fun testReset() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             settings.reset(fileUtils)
             verify { fileUtils.deleteFile(settings.fullPath) }
         }
@@ -137,7 +137,7 @@ internal class ProductConfigSettingsTest : BaseTestCase() {
         map.put(CTProductConfigConstants.KEY_LAST_FETCHED_TIMESTAMP, timeStamp.toString())
         map.put(
             CTProductConfigConstants.PRODUCT_CONFIG_MIN_INTERVAL_IN_SECONDS,
-            TimeUnit.MINUTES.toSeconds(16).toString()
+            TimeUnit.MINUTES.toSeconds(16).toString(),
         )
         val jsonString = JSONObject(map as Map<*, *>).toString()
         every { fileUtils.readFromFile(any()) } returns jsonString
@@ -148,7 +148,6 @@ internal class ProductConfigSettingsTest : BaseTestCase() {
         verify { fileUtils.readFromFile(settings.fullPath) }
         assertEquals(settings.lastFetchTimeStampInMillis, timeStamp)
         assertEquals(settings.nextFetchIntervalInSeconds, TimeUnit.MINUTES.toSeconds(45))
-
 
         settings.loadSettings(fileUtils)
         settings.setMinimumFetchIntervalInSeconds(TimeUnit.MINUTES.toSeconds(5))

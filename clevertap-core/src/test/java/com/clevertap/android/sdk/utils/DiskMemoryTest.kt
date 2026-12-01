@@ -1,10 +1,6 @@
 package com.clevertap.android.sdk.utils
 
 import com.clevertap.android.sdk.TestLogger
-import org.junit.Before
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -12,16 +8,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
- * We do not validate file read/write in unit tests, we will have to make instrumentation tests for
- * the same
+ * We do not validate file read/write in unit tests, we will have to make instrumentation tests for the same
  *
  * https://stackoverflow.com/questions/43430148/how-to-test-file-io-in-android-unittest-androidtest
  */
 class DiskMemoryTest {
-    @get:Rule
-    val tempFolder = TemporaryFolder()
+    @get:Rule val tempFolder = TemporaryFolder()
 
     private lateinit var cacheDirectory: File
     private lateinit var diskMemory: DiskMemory
@@ -135,5 +133,4 @@ class DiskMemoryTest {
         assertTrue(result)
         assertTrue(cacheDirectory.listFiles().isNullOrEmpty()) // Directory should be empty
     }
-
 }

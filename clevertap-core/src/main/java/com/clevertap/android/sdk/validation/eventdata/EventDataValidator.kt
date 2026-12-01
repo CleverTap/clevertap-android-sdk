@@ -15,9 +15,8 @@ import com.clevertap.android.sdk.validation.pipeline.Validator
 import com.clevertap.android.sdk.validation.pipeline.ValueModification
 
 /**
- * Validates event data after normalization.
- * Checks structural limits and reports all modifications/removals.
- * Note: Event data validation never drops events, only warns.
+ * Validates event data after normalization. Checks structural limits and reports all modifications/removals. Note:
+ * Event data validation never drops events, only warns.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class EventDataValidator : Validator<EventDataNormalizationResult> {
@@ -33,21 +32,21 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
             maxObjectKeyCount = config.maxObjectKeyCount,
             maxArrayLength = config.maxArrayLength,
             maxKVPairCount = config.maxKVPairCount,
-            errors = errors
+            errors = errors,
         )
 
         // Check data quality - keys modified
         checkKeyModifications(
             metrics = input.metrics,
             maxKeyLength = config.maxKeyLength,
-            errors = errors
+            errors = errors,
         )
 
         // Check data quality - values modified
         checkValueModifications(
             metrics = input.metrics,
             maxValueLength = config.maxValueLength,
-            errors = errors
+            errors = errors,
         )
 
         // Check data quality - items removed
@@ -68,11 +67,9 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
         maxObjectKeyCount: Int?,
         maxArrayLength: Int?,
         maxKVPairCount: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
-        maxDepth?.let { limit ->
-            checkLimit(metrics.maxDepth, limit, ValidationError.DEPTH_LIMIT_EXCEEDED, errors)
-        }
+        maxDepth?.let { limit -> checkLimit(metrics.maxDepth, limit, ValidationError.DEPTH_LIMIT_EXCEEDED, errors) }
 
         maxArrayKeyCount?.let { limit ->
             checkLimit(metrics.maxArrayKeyCount, limit, ValidationError.ARRAY_KEY_COUNT_LIMIT_EXCEEDED, errors)
@@ -96,7 +93,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
         actual: Int,
         limit: Int,
         error: ValidationError,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         if (actual > limit) {
             errors.add(ValidationResultFactory.create(error, actual.toString(), limit.toString()))
@@ -106,7 +103,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
     private fun checkKeyModifications(
         metrics: EventDataMetrics,
         maxKeyLength: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         metrics.keysModified.forEach { modification ->
             addKeyModificationErrors(modification = modification, maxKeyLength = maxKeyLength, errors = errors)
@@ -116,14 +113,15 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
     private fun addKeyModificationErrors(
         modification: KeyModification,
         maxKeyLength: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         modification.reasons.forEach { reason ->
-            val error = keyModificationError(
-                modification = modification,
-                reason = reason,
-                maxKeyLength = maxKeyLength
-            )
+            val error =
+                keyModificationError(
+                    modification = modification,
+                    reason = reason,
+                    maxKeyLength = maxKeyLength,
+                )
             if (error != null) {
                 errors.add(error)
             }
@@ -134,14 +132,14 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
     private fun keyModificationError(
         modification: KeyModification,
         reason: ModificationReason,
-        maxKeyLength: Int?
+        maxKeyLength: Int?,
     ): ValidationResult? {
         return when (reason) {
             ModificationReason.INVALID_CHARACTERS_REMOVED -> {
                 ValidationResultFactory.create(
                     ValidationError.KEY_INVALID_CHARACTERS,
                     modification.originalKey,
-                    modification.cleanedKey
+                    modification.cleanedKey,
                 )
             }
             ModificationReason.TRUNCATED_TO_MAX_LENGTH -> {
@@ -150,7 +148,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
                         ValidationError.KEY_LENGTH_EXCEEDED,
                         modification.originalKey,
                         limit.toString(),
-                        modification.cleanedKey
+                        modification.cleanedKey,
                     )
                 }
             }
@@ -160,7 +158,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
     private fun checkValueModifications(
         metrics: EventDataMetrics,
         maxValueLength: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         metrics.valuesModified.forEach { modification ->
             addValueModificationErrors(modification = modification, maxValueLength = maxValueLength, errors = errors)
@@ -170,14 +168,15 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
     private fun addValueModificationErrors(
         modification: ValueModification,
         maxValueLength: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         modification.reasons.forEach { reason ->
-            val error = valueModificationError(
-                modification = modification,
-                reason = reason,
-                maxValueLength = maxValueLength
-            )
+            val error =
+                valueModificationError(
+                    modification = modification,
+                    reason = reason,
+                    maxValueLength = maxValueLength,
+                )
             if (error != null) {
                 errors.add(error)
             }
@@ -188,7 +187,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
     private fun valueModificationError(
         modification: ValueModification,
         reason: ModificationReason,
-        maxValueLength: Int?
+        maxValueLength: Int?,
     ): ValidationResult? {
         return when (reason) {
             ModificationReason.INVALID_CHARACTERS_REMOVED -> {
@@ -196,7 +195,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
                     ValidationError.VALUE_INVALID_CHARACTERS,
                     modification.originalValue,
                     modification.key,
-                    modification.cleanedValue
+                    modification.cleanedValue,
                 )
             }
             ModificationReason.TRUNCATED_TO_MAX_LENGTH -> {
@@ -206,7 +205,7 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
                         modification.originalValue,
                         modification.key,
                         limit.toString(),
-                        modification.cleanedValue
+                        modification.cleanedValue,
                     )
                 }
             }
@@ -215,43 +214,47 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
 
     private fun checkItemRemovals(metrics: EventDataMetrics, errors: MutableList<ValidationResult>) {
         metrics.itemsRemoved.forEach { item ->
-            val error = when (item.reason) {
-                RemovalReason.NULL_VALUE -> {
-                    ValidationResultFactory.create(
-                        ValidationError.NULL_VALUE_REMOVED,
-                        item.key
-                    )
-                }
-                RemovalReason.EMPTY_VALUE -> {
-                    ValidationResultFactory.create(
-                        ValidationError.EMPTY_VALUE_REMOVED,
-                        item.key
-                    )
-                }
-                RemovalReason.EMPTY_KEY -> {
-                    ValidationResultFactory.create(
-                        ValidationError.EMPTY_KEY,
-                        item.key
-                    )
-                }
-                RemovalReason.NON_PRIMITIVE_VALUE -> {
-                    ValidationResultFactory.create(
-                        ValidationError.PROP_VALUE_NOT_PRIMITIVE,
-                        item.key,
-                        typeNameOf(item.originalValue)
-                    )
-                }
-                RemovalReason.INVALID_PHONE_NUMBER -> {
-                    ValidationResultFactory.create(ValidationError.INVALID_PHONE)
-                }
-                RemovalReason.INVALID_COUNTRY_CODE -> {
-                    ValidationResultFactory.create(ValidationError.INVALID_COUNTRY_CODE, item.originalValue.toString())
-                }
+            val error =
+                when (item.reason) {
+                    RemovalReason.NULL_VALUE -> {
+                        ValidationResultFactory.create(
+                            ValidationError.NULL_VALUE_REMOVED,
+                            item.key,
+                        )
+                    }
+                    RemovalReason.EMPTY_VALUE -> {
+                        ValidationResultFactory.create(
+                            ValidationError.EMPTY_VALUE_REMOVED,
+                            item.key,
+                        )
+                    }
+                    RemovalReason.EMPTY_KEY -> {
+                        ValidationResultFactory.create(
+                            ValidationError.EMPTY_KEY,
+                            item.key,
+                        )
+                    }
+                    RemovalReason.NON_PRIMITIVE_VALUE -> {
+                        ValidationResultFactory.create(
+                            ValidationError.PROP_VALUE_NOT_PRIMITIVE,
+                            item.key,
+                            typeNameOf(item.originalValue),
+                        )
+                    }
+                    RemovalReason.INVALID_PHONE_NUMBER -> {
+                        ValidationResultFactory.create(ValidationError.INVALID_PHONE)
+                    }
+                    RemovalReason.INVALID_COUNTRY_CODE -> {
+                        ValidationResultFactory.create(
+                            ValidationError.INVALID_COUNTRY_CODE,
+                            item.originalValue.toString(),
+                        )
+                    }
 
-                RemovalReason.RESTRICTED_KEY_NESTED_VALUE -> {
-                    ValidationResultFactory.create(ValidationError.RESTRICTED_MULTI_VALUE_KEY, item.key)
+                    RemovalReason.RESTRICTED_KEY_NESTED_VALUE -> {
+                        ValidationResultFactory.create(ValidationError.RESTRICTED_MULTI_VALUE_KEY, item.key)
+                    }
                 }
-            }
             errors.add(error)
         }
     }

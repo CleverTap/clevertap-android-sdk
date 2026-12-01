@@ -4,46 +4,58 @@ import android.graphics.Color
 import androidx.core.graphics.ColorUtils
 import com.clevertap.android.pushtemplates.styles.ProgressPayloadParser.PointData
 import com.clevertap.android.pushtemplates.styles.ProgressPayloadParser.SegmentData
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
- * Geometry of the pre-16 milestone track. Robolectric 4.9 does not rasterize, so this checks the
- * computed layout (where each segment and dot goes) rather than pixels.
+ * Geometry of the pre-16 milestone track. Robolectric 4.9 does not rasterize, so this checks the computed layout (where
+ * each segment and dot goes) rather than pixels.
  */
 @RunWith(RobolectricTestRunner::class)
 class ProgressTrackRendererTest {
 
     // 1px per dp keeps the numbers easy to read: dot radius 7, usable track = width - 14.
     // Black background: every color used below already has 3:1 contrast on it, so none is adjusted.
-    private val spec = ProgressTrackRenderer.Spec(
-        widthPx = 214, density = 1f, scaledDensity = 1f,
-        defaultColor = Color.GRAY, titleColor = Color.LTGRAY, backgroundColor = Color.BLACK
-    )
+    private val spec =
+        ProgressTrackRenderer.Spec(
+            widthPx = 214,
+            density = 1f,
+            scaledDensity = 1f,
+            defaultColor = Color.GRAY,
+            titleColor = Color.LTGRAY,
+            backgroundColor = Color.BLACK,
+        )
 
     private fun layout(
         segments: List<SegmentData>,
         points: List<PointData> = emptyList(),
         progress: Int = 0,
         styledByProgress: Boolean = false,
-        hasTracker: Boolean = false
-    ) = ProgressTrackRenderer.layout(
-        spec, segments, points, ProgressTrackRenderer.nativeTrack(segments, emptyList()).total,
-        progress, styledByProgress, hasTracker, ProgressTrackRenderer.titlePaint(spec)
-    )
+        hasTracker: Boolean = false,
+    ) =
+        ProgressTrackRenderer.layout(
+            spec,
+            segments,
+            points,
+            ProgressTrackRenderer.nativeTrack(segments, emptyList()).total,
+            progress,
+            styledByProgress,
+            hasTracker,
+            ProgressTrackRenderer.titlePaint(spec),
+        )
 
     @Test
     fun `segment widths follow their lengths`() {
         val l = layout(listOf(SegmentData(10, null), SegmentData(80, null), SegmentData(10, null)))
 
         val widths = l.segments.map { it.right - it.left }
-        assertEquals(20f, widths[0], absoluteTolerance = 0.01f)   // 10% of 200
-        assertEquals(160f, widths[1], absoluteTolerance = 0.01f)  // 80% of 200
+        assertEquals(20f, widths[0], absoluteTolerance = 0.01f) // 10% of 200
+        assertEquals(160f, widths[1], absoluteTolerance = 0.01f) // 80% of 200
         assertEquals(20f, widths[2], absoluteTolerance = 0.01f)
-        assertEquals(7f, l.segments.first().left, absoluteTolerance = 0.01f)   // starts after the dot inset
+        assertEquals(7f, l.segments.first().left, absoluteTolerance = 0.01f) // starts after the dot inset
         assertEquals(207f, l.segments.last().right, absoluteTolerance = 0.01f) // ends before the dot inset
     }
 
@@ -81,7 +93,10 @@ class ProgressTrackRendererTest {
         val sameColor = (1..11).map { SegmentData(10, Color.RED) }
 
         assertEquals(listOf(SegmentData(110, null)), ProgressTrackRenderer.nativeTrack(mixed, emptyList()).segments)
-        assertEquals(listOf(SegmentData(110, Color.RED)), ProgressTrackRenderer.nativeTrack(sameColor, emptyList()).segments)
+        assertEquals(
+            listOf(SegmentData(110, Color.RED)),
+            ProgressTrackRenderer.nativeTrack(sameColor, emptyList()).segments,
+        )
     }
 
     @Test
@@ -89,29 +104,39 @@ class ProgressTrackRendererTest {
         val segments = listOf(SegmentData(100, null))
         val points = listOf(0, 10, 100, 20, 30, 40, 50, 150, -5).map { PointData(it, null) }
 
-        assertEquals(listOf(10, 20, 30, 40), ProgressTrackRenderer.nativeTrack(segments, points).points.map { it.position })
+        assertEquals(
+            listOf(10, 20, 30, 40),
+            ProgressTrackRenderer.nativeTrack(segments, points).points.map { it.position },
+        )
     }
 
     @Test
     fun `points sharing a position keep the last one like native`() {
         val points = listOf(PointData(50, Color.RED, "A"), PointData(50, Color.GREEN, "B"))
 
-        assertEquals(listOf(PointData(50, Color.GREEN, "B")), ProgressTrackRenderer.nativeTrack(listOf(SegmentData(100, null)), points).points)
+        assertEquals(
+            listOf(PointData(50, Color.GREEN, "B")),
+            ProgressTrackRenderer.nativeTrack(listOf(SegmentData(100, null)), points).points,
+        )
     }
 
     @Test
     fun `out-of-range point positions are clamped onto the track`() {
-        val cx = layout(listOf(SegmentData(100, null)), listOf(PointData(-20, null), PointData(500, null))).dots.map { it.cx }
+        val cx =
+            layout(listOf(SegmentData(100, null)), listOf(PointData(-20, null), PointData(500, null))).dots.map {
+                it.cx
+            }
 
         assertEquals(listOf(7f, 207f), cx)
     }
 
     @Test
     fun `uses payload colors and falls back to the defaults`() {
-        val l = layout(
-            listOf(SegmentData(50, Color.GREEN), SegmentData(50, null)),
-            listOf(PointData(0, Color.RED), PointData(100, null))
-        )
+        val l =
+            layout(
+                listOf(SegmentData(50, Color.GREEN), SegmentData(50, null)),
+                listOf(PointData(0, Color.RED), PointData(100, null)),
+            )
 
         assertEquals(listOf(Color.GREEN, Color.GRAY), l.segments.map { it.color })
         assertEquals(listOf(Color.RED, Color.GRAY), l.dots.map { it.color }) // same theme accent as segments
@@ -130,9 +155,16 @@ class ProgressTrackRendererTest {
     @Test
     fun `render returns a bitmap of the computed size`() {
         val segments = listOf(SegmentData(10, null), SegmentData(90, null))
-        val bitmap = ProgressTrackRenderer.render(
-            spec, segments, listOf(PointData(10, null, "Cooking")), 100, 0, false, null
-        )
+        val bitmap =
+            ProgressTrackRenderer.render(
+                spec,
+                segments,
+                listOf(PointData(10, null, "Cooking")),
+                100,
+                0,
+                false,
+                null,
+            )
 
         val l = layout(segments, listOf(PointData(10, null, "Cooking")))
         assertEquals(l.width, bitmap.width)
@@ -141,10 +173,12 @@ class ProgressTrackRendererTest {
 
     @Test
     fun `not styled by progress keeps every segment and point at full color`() {
-        val l = layout(
-            listOf(SegmentData(50, Color.GREEN), SegmentData(50, Color.CYAN)),
-            listOf(PointData(75, Color.RED)), progress = 25
-        )
+        val l =
+            layout(
+                listOf(SegmentData(50, Color.GREEN), SegmentData(50, Color.CYAN)),
+                listOf(PointData(75, Color.RED)),
+                progress = 25,
+            )
 
         assertEquals(listOf(Color.GREEN, Color.CYAN), l.segments.map { it.color })
         assertTrue(l.segments.none { it.faded })
@@ -154,27 +188,34 @@ class ProgressTrackRendererTest {
 
     @Test
     fun `styled by progress splits the segment at the progress and fades what is ahead`() {
-        val l = layout(
-            listOf(SegmentData(50, Color.GREEN), SegmentData(50, Color.CYAN)),
-            listOf(PointData(25, Color.RED), PointData(75, Color.RED)),
-            progress = 40, styledByProgress = true
-        )
+        val l =
+            layout(
+                listOf(SegmentData(50, Color.GREEN), SegmentData(50, Color.CYAN)),
+                listOf(PointData(25, Color.RED), PointData(75, Color.RED)),
+                progress = 40,
+                styledByProgress = true,
+            )
 
         // progress 40 -> x 87; no tracker, so a 4px gap before the split.
-        assertEquals(listOf(
+        assertEquals(
+            listOf(
                 ProgressTrackRenderer.SegmentRect(7f, 83f, Color.GREEN),
                 ProgressTrackRenderer.SegmentRect(87f, 107f, ProgressTrackRenderer.faded(Color.GREEN), faded = true),
-                ProgressTrackRenderer.SegmentRect(107f, 207f, ProgressTrackRenderer.faded(Color.CYAN), faded = true)
-            ), l.segments)
+                ProgressTrackRenderer.SegmentRect(107f, 207f, ProgressTrackRenderer.faded(Color.CYAN), faded = true),
+            ),
+            l.segments,
+        )
         assertEquals(listOf(Color.RED, ProgressTrackRenderer.faded(Color.RED)), l.dots.map { it.color })
     }
 
     @Test
     fun `progress on a segment boundary fades the next segment whole`() {
-        val l = layout(
-            listOf(SegmentData(50, Color.GREEN), SegmentData(50, Color.CYAN)),
-            progress = 50, styledByProgress = true
-        )
+        val l =
+            layout(
+                listOf(SegmentData(50, Color.GREEN), SegmentData(50, Color.CYAN)),
+                progress = 50,
+                styledByProgress = true,
+            )
 
         assertEquals(listOf(false, true), l.segments.map { it.faded })
         assertEquals(Color.GREEN, l.segments[0].color)
@@ -182,8 +223,13 @@ class ProgressTrackRendererTest {
 
     @Test
     fun `complete progress fades nothing`() {
-        val l = layout(listOf(SegmentData(100, Color.GREEN)), listOf(PointData(50, Color.RED)),
-            progress = 100, styledByProgress = true)
+        val l =
+            layout(
+                listOf(SegmentData(100, Color.GREEN)),
+                listOf(PointData(50, Color.RED)),
+                progress = 100,
+                styledByProgress = true,
+            )
 
         assertTrue(l.segments.none { it.faded })
         assertEquals(Color.RED, l.dots.single().color)
@@ -191,8 +237,13 @@ class ProgressTrackRendererTest {
 
     @Test
     fun `tracker sits centered on the progress and removes the progress gap`() {
-        val l = layout(listOf(SegmentData(100, Color.GREEN)), progress = 50,
-            styledByProgress = true, hasTracker = true)
+        val l =
+            layout(
+                listOf(SegmentData(100, Color.GREEN)),
+                progress = 50,
+                styledByProgress = true,
+                hasTracker = true,
+            )
 
         val tracker = l.tracker!!
         assertEquals(107f, tracker.centerX(), absoluteTolerance = 0.01f)
@@ -242,10 +293,17 @@ class ProgressTrackRendererTest {
     @Test
     fun `payload colors are contrast-adjusted against the card`() {
         val light = spec.copy(backgroundColor = Color.WHITE)
-        val l = ProgressTrackRenderer.layout(
-            light, listOf(SegmentData(100, Color.WHITE)), listOf(PointData(50, Color.WHITE)), 100,
-            0, false, false, ProgressTrackRenderer.titlePaint(light)
-        )
+        val l =
+            ProgressTrackRenderer.layout(
+                light,
+                listOf(SegmentData(100, Color.WHITE)),
+                listOf(PointData(50, Color.WHITE)),
+                100,
+                0,
+                false,
+                false,
+                ProgressTrackRenderer.titlePaint(light),
+            )
 
         assertTrue(ColorUtils.calculateContrast(l.segments.single().color, Color.WHITE) >= 3.0)
         assertTrue(ColorUtils.calculateContrast(l.dots.single().color, Color.WHITE) >= 3.0)
@@ -273,7 +331,9 @@ class ProgressTrackRendererTest {
         assertNoOverlap(slots, 300f, 6f)
         assertEquals(30f, slots[0].right - slots[0].left, absoluteTolerance = 0.01f) // "Placed" untouched
         assertEquals(33f, slots[1].right - slots[1].left, absoluteTolerance = 0.01f) // "Cooking" only shifted right
-        slots.zip(centers).forEach { (s, cx) -> assertTrue(s.left <= cx + 0.01f && cx <= s.right + 0.01f, "$s misses $cx") }
+        slots.zip(centers).forEach { (s, cx) ->
+            assertTrue(s.left <= cx + 0.01f && cx <= s.right + 0.01f, "$s misses $cx")
+        }
     }
 
     @Test

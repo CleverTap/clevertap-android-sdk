@@ -3,21 +3,21 @@ package com.clevertap.android.hms
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.RestrictTo
-import com.clevertap.android.hms.HmsConstants.Companion.HPS
-import com.clevertap.android.hms.HmsConstants.Companion.MIN_CT_ANDROID_SDK_VERSION
+import com.clevertap.android.hms.HmsConstants.HPS
+import com.clevertap.android.hms.HmsConstants.MIN_CT_ANDROID_SDK_VERSION
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.pushnotification.CTPushProvider
 import com.clevertap.android.sdk.pushnotification.CTPushProviderListener
 import com.clevertap.android.sdk.pushnotification.PushType
 
-/**
- * Clevertap's Huawei Plugin Ref: [CTPushProvider]
- */
+/** Clevertap's Huawei Plugin Ref: [CTPushProvider] */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class HmsPushProvider @SuppressLint("unused") constructor(
+internal open class HmsPushProvider
+@SuppressLint("unused")
+constructor(
     private val ctPushListener: CTPushProviderListener,
     context: Context,
-    config: CleverTapInstanceConfig?
+    config: CleverTapInstanceConfig?,
 ) : CTPushProvider {
 
     private var hmsSdkHandler: IHmsSdkHandler = HmsSdkHandler(context, config)

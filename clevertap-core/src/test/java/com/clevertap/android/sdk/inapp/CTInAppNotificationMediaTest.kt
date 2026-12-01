@@ -2,10 +2,10 @@ package com.clevertap.android.sdk.inapp
 
 import android.os.Parcel
 import com.clevertap.android.shared.test.AndroidTest
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Test
 
 class CTInAppNotificationMediaTest : AndroidTest() {
 
@@ -39,7 +39,8 @@ class CTInAppNotificationMediaTest : AndroidTest() {
         private const val KEY = "047e83120624491e9512dcbd59763767"
         private const val CONTENT_TYPE = "image/jpeg"
 
-        private val mediaJson = """
+        private val mediaJson =
+            """
         {
             "url": "$URL",
             "poster": "",
@@ -48,6 +49,7 @@ class CTInAppNotificationMediaTest : AndroidTest() {
             "filename": "",
             "processing": false
         }
-        """.trimIndent()
+        """
+                .trimIndent()
     }
 }

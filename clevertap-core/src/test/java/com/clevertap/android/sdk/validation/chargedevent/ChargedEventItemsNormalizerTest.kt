@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk.validation.chargedevent
 
 import com.clevertap.android.sdk.validation.ValidationConfig
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 class ChargedEventItemsNormalizerTest {
 
@@ -39,11 +39,12 @@ class ChargedEventItemsNormalizerTest {
     @Test
     fun `normalize handles list with null items`() {
         val config = ValidationConfig.Builder().build()
-        val items = listOf(
-            mapOf("name" to "Item1"),
-            null,
-            mapOf("name" to "Item2")
-        )
+        val items =
+            listOf(
+                mapOf("name" to "Item1"),
+                null,
+                mapOf("name" to "Item2"),
+            )
 
         val result = normalizer.normalize(items, config)
 
@@ -53,11 +54,12 @@ class ChargedEventItemsNormalizerTest {
     @Test
     fun `normalize handles list with maps of different sizes`() {
         val config = ValidationConfig.Builder().build()
-        val items = listOf(
-            mapOf("name" to "Item1"),
-            mapOf("name" to "Item2", "price" to 100),
-            mapOf("name" to "Item3", "price" to 200, "category" to "Electronics")
-        )
+        val items =
+            listOf(
+                mapOf("name" to "Item1"),
+                mapOf("name" to "Item2", "price" to 100),
+                mapOf("name" to "Item3", "price" to 200, "category" to "Electronics"),
+            )
 
         val result = normalizer.normalize(items, config)
 
@@ -67,10 +69,11 @@ class ChargedEventItemsNormalizerTest {
     @Test
     fun `normalize handles list with nested structures`() {
         val config = ValidationConfig.Builder().build()
-        val items = listOf(
-            mapOf("name" to "Item1", "details" to mapOf("color" to "red")),
-            mapOf("name" to "Item2")
-        )
+        val items =
+            listOf(
+                mapOf("name" to "Item1", "details" to mapOf("color" to "red")),
+                mapOf("name" to "Item2"),
+            )
 
         val result = normalizer.normalize(items, config)
 

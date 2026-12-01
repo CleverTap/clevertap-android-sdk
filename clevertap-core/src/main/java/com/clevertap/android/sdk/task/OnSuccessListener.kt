@@ -4,6 +4,7 @@ import androidx.annotation.RestrictTo
 
 /**
  * Interface to provide success callback
+ *
  * @param TResult
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)

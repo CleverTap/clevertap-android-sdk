@@ -4,12 +4,12 @@ import android.app.Activity
 import android.content.Context
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -23,17 +23,16 @@ import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.percentOf
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
 import java.util.concurrent.ExecutorService
-import androidx.annotation.RestrictTo
 
 /**
  * Full-screen transparent overlay added to [android.R.id.content].
  *
- * Hosts both [PIPCompactView] and [PIPExpandedView]. The shared [PIPMediaView] is
- * physically moved between them during expand/collapse transitions.
+ * Hosts both [PIPCompactView] and [PIPExpandedView]. The shared [PIPMediaView] is physically moved between them during
+ * expand/collapse transitions.
  *
- * Touch events pass through to the app in compact mode because [onInterceptTouchEvent]
- * returns false and this ViewGroup's [onTouchEvent] is not overridden (default returns
- * false for ACTION_DOWN when no child consumed it, letting siblings receive the event).
+ * Touch events pass through to the app in compact mode because [onInterceptTouchEvent] returns false and this
+ * ViewGroup's [onTouchEvent] is not overridden (default returns false for ACTION_DOWN when no child consumed it,
+ * letting siblings receive the event).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPRootContainer(context: Context) : FrameLayout(context) {
@@ -41,12 +40,16 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
     /** Called by internal close/dismiss actions — wired to PIPManager.dismissInternal. */
     var onDismissRequested: (() -> Unit)? = null
 
-    /** Called specifically when the user taps the close (X) button, so the dismissal can be
-     *  attributed as a close-button click (distinct from a CTA-triggered or media-fail dismiss). */
+    /**
+     * Called specifically when the user taps the close (X) button, so the dismissal can be attributed as a close-button
+     * click (distinct from a CTA-triggered or media-fail dismiss).
+     */
     var onCloseButtonClicked: (() -> Unit)? = null
 
-    /** Called when media failed to load during fresh show — PIP was never visible.
-     *  Wired to silent cleanup in PIPManager (no animation, no onClose). */
+    /**
+     * Called when media failed to load during fresh show — PIP was never visible. Wired to silent cleanup in PIPManager
+     * (no animation, no onClose).
+     */
     var onShowFailed: (() -> Unit)? = null
 
     var isExpanded = false
@@ -62,9 +65,10 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
 
     init {
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, windowInsets ->
-            val newInsets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
+            val newInsets =
+                windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                )
             if (newInsets != safeInsets) {
                 safeInsets = newInsets
                 repositionCompactIfNeeded()
@@ -149,17 +153,18 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
     }
 
     private fun createExpandedView(s: PIPSession, actionHandler: () -> Unit): PIPExpandedView {
-        val ev = PIPExpandedView(
-            context,
-            showCloseButton = s.config.showCloseButton,
-            hasAction = s.config.action != null,
-            showExpandCollapseButton = s.config.showExpandCollapseButton,
-            showPlayPauseButton = s.config.showPlayPauseButton,
-            showMuteButton = s.config.showMuteButton,
-            onCollapse = { collapseToCompact() },
-            onClose = { onCloseButtonClicked?.invoke() },
-            onAction = actionHandler,
-        )
+        val ev =
+            PIPExpandedView(
+                context,
+                showCloseButton = s.config.showCloseButton,
+                hasAction = s.config.action != null,
+                showExpandCollapseButton = s.config.showExpandCollapseButton,
+                showPlayPauseButton = s.config.showPlayPauseButton,
+                showMuteButton = s.config.showMuteButton,
+                onCollapse = { collapseToCompact() },
+                onClose = { onCloseButtonClicked?.invoke() },
+                onAction = actionHandler,
+            )
         expandedView = ev
         ev.visibility = View.GONE
         addView(ev, LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -171,13 +176,16 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
         mv: PIPMediaView,
         actionHandler: () -> Unit,
     ): PIPCompactView {
-        val cv = PIPCompactView(
-            context, mv, s,
-            onExpand = { expandToFull() },
-            onClose = { onCloseButtonClicked?.invoke() },
-            onAction = actionHandler,
-            onSnap = {},   // session.currentPosition already updated inside PIPCompactView
-        )
+        val cv =
+            PIPCompactView(
+                context,
+                mv,
+                s,
+                onExpand = { expandToFull() },
+                onClose = { onCloseButtonClicked?.invoke() },
+                onAction = actionHandler,
+                onSnap = {}, // session.currentPosition already updated inside PIPCompactView
+            )
         cv.getSafeInsets = { safeInsets }
         compactView = cv
         cv.visibility = View.INVISIBLE
@@ -187,17 +195,26 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
 
     /** Animate the active view out, then call [onDone] for final cleanup. */
     fun dismiss(onDone: () -> Unit) {
-        val s = session ?: run { onDone(); return }
-        val activeView: View = if (isExpanded) { expandedView ?: this } else { compactView ?: this }
+        val s =
+            session
+                ?: run {
+                    onDone()
+                    return
+                }
+        val activeView: View =
+            if (isExpanded) {
+                expandedView ?: this
+            } else {
+                compactView ?: this
+            }
         PIPAnimator.animateOut(activeView, effectiveAnimConfig(s), onDone)
     }
 
     /**
      * Cancel timers and unregister back-press callback.
      *
-     * @param releaseMedia true on final dismiss to release renderer resources (GIF bytes,
-     *   image bitmaps). Must be false on rotation — video ExoPlayer lives in PIPSession
-     *   and must survive for reattach.
+     * @param releaseMedia true on final dismiss to release renderer resources (GIF bytes, image bitmaps). Must be false
+     *   on rotation — video ExoPlayer lives in PIPSession and must survive for reattach.
      */
     fun detach(releaseMedia: Boolean = false) {
         // Safety net: remove layout listener if it hasn't fired yet (e.g., rapid dismiss before first layout)
@@ -215,9 +232,12 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
 
     fun setupBackPressCallback(activity: Activity) {
         val componentActivity = activity as? ComponentActivity ?: return
-        val cb = object : OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() { collapseToCompact() }
-        }
+        val cb =
+            object : OnBackPressedCallback(false) {
+                override fun handleOnBackPressed() {
+                    collapseToCompact()
+                }
+            }
         backCallback = cb
         componentActivity.onBackPressedDispatcher.addCallback(cb)
     }
@@ -246,9 +266,7 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
             // Restart GIF animation after reparenting (no-op for video/image)
             mv.onContainerChanged()
             // onReady fires from post{} after layout — media container is correctly sized
-            PIPAnimator.animateExpand(ev, ev.mediaContainer) {
-                s.config.callbacks?.onExpand()
-            }
+            PIPAnimator.animateExpand(ev, ev.mediaContainer) { s.config.callbacks?.onExpand() }
         }
     }
 
@@ -278,16 +296,17 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
 
     // ─── Touch pass-through ───────────────────────────────────────────────────────
 
-    /** Always return false: children handle their own areas; outside them the event
-     *  falls through to the app's layout sibling in the content FrameLayout. */
+    /**
+     * Always return false: children handle their own areas; outside them the event falls through to the app's layout
+     * sibling in the content FrameLayout.
+     */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = false
 
     // ─── Helpers ──────────────────────────────────────────────────────────────────
 
     private fun positionAndShow(s: PIPSession, cv: PIPCompactView, isReattach: Boolean) {
         var pipW = (width * s.config.widthPercent / 100f).toInt().coerceAtLeast(1)
-        var pipH = (pipW * s.config.aspectRatioDenominator /
-                s.config.aspectRatioNumerator).toInt().coerceAtLeast(1)
+        var pipH = (pipW * s.config.aspectRatioDenominator / s.config.aspectRatioNumerator).toInt().coerceAtLeast(1)
 
         val hMarginPx = s.config.horizontalEdgeMarginPercent.percentOf(width)
         val vMarginPx = s.config.verticalEdgeMarginPercent.percentOf(height)
@@ -300,17 +319,16 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
         val maxH = (height * MAX_HEIGHT_PERCENT / 100f).toInt()
         if (pipH > maxH) {
             pipH = maxH.coerceAtLeast(1)
-            pipW = (pipH * s.config.aspectRatioNumerator /
-                    s.config.aspectRatioDenominator).toInt().coerceAtLeast(1)
+            pipW = (pipH * s.config.aspectRatioNumerator / s.config.aspectRatioDenominator).toInt().coerceAtLeast(1)
         }
 
         // Add border padding AFTER clamping so media area keeps the correct aspect ratio
-        val borderPx = if (s.config.borderEnabled && s.config.borderWidthDp > 0
-            && s.config.mediaType != PIPMediaType.VIDEO) {
-            s.config.borderWidthDp.dpToPx(context)
-        } else {
-            0
-        }
+        val borderPx =
+            if (s.config.borderEnabled && s.config.borderWidthDp > 0 && s.config.mediaType != PIPMediaType.VIDEO) {
+                s.config.borderWidthDp.dpToPx(context)
+            } else {
+                0
+            }
         if (borderPx > 0) {
             val totalPadding = borderPx * 2
             pipW += totalPadding
@@ -323,32 +341,49 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
             // Skip the layout listener: pipW/pipH are the target sizes and MOVE_IN is never
             // played on reattach, so measured dimensions are not needed.
             cv.layoutParams = LayoutParams(pipW, pipH)
-            val anchors = PIPPositionResolver.resolveAnchors(
-                width, height, pipW, pipH, hMarginPx, vMarginPx, safeInsets, bottomOffsetPx,
-            )
+            val anchors =
+                PIPPositionResolver.resolveAnchors(
+                    width,
+                    height,
+                    pipW,
+                    pipH,
+                    hMarginPx,
+                    vMarginPx,
+                    safeInsets,
+                    bottomOffsetPx,
+                )
             val anchor = anchors[s.currentPosition] ?: return
             cv.x = anchor.x
             cv.y = anchor.y
-            cv.visibility = View.VISIBLE   // show immediately; scrim in PIPMediaView covers black flash
+            cv.visibility = View.VISIBLE // show immediately; scrim in PIPMediaView covers black flash
             return
         }
 
         // Fresh show: wait for layout pass so cv.width/height are valid for MOVE_IN animation.
         cv.layoutParams = LayoutParams(pipW, pipH)
-        val listener = object : ViewTreeObserver.OnGlobalLayoutListener {
-            override fun onGlobalLayout() {
-                cv.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                layoutListener = null
-                val anchors = PIPPositionResolver.resolveAnchors(
-                    width, height, cv.width, cv.height, hMarginPx, vMarginPx, safeInsets, bottomOffsetPx,
-                )
-                val anchor = anchors[s.currentPosition] ?: return
-                cv.visibility = View.VISIBLE
-                PIPAnimator.animateIn(cv, anchor, effectiveAnimConfig(s), width, height) {
-                    s.config.callbacks?.onShow()
+        val listener =
+            object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    cv.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                    layoutListener = null
+                    val anchors =
+                        PIPPositionResolver.resolveAnchors(
+                            width,
+                            height,
+                            cv.width,
+                            cv.height,
+                            hMarginPx,
+                            vMarginPx,
+                            safeInsets,
+                            bottomOffsetPx,
+                        )
+                    val anchor = anchors[s.currentPosition] ?: return
+                    cv.visibility = View.VISIBLE
+                    PIPAnimator.animateIn(cv, anchor, effectiveAnimConfig(s), width, height) {
+                        s.config.callbacks?.onShow()
+                    }
                 }
             }
-        }
         layoutListener = listener
         cv.viewTreeObserver.addOnGlobalLayoutListener(listener)
     }
@@ -365,16 +400,26 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
         val hMarginPx = s.config.horizontalEdgeMarginPercent.percentOf(width)
         val vMarginPx = s.config.verticalEdgeMarginPercent.percentOf(height)
         val bottomOffsetPx = PIPDimens.BOTTOM_NAV_OFFSET_DP.dpToPx(context)
-        val anchors = PIPPositionResolver.resolveAnchors(
-            width, height, cv.width, cv.height, hMarginPx, vMarginPx, safeInsets, bottomOffsetPx,
-        )
+        val anchors =
+            PIPPositionResolver.resolveAnchors(
+                width,
+                height,
+                cv.width,
+                cv.height,
+                hMarginPx,
+                vMarginPx,
+                safeInsets,
+                bottomOffsetPx,
+            )
         val anchor = anchors[s.currentPosition] ?: return
         cv.x = anchor.x
         cv.y = anchor.y
     }
 
-    /** Returns the animation config, overriding DISSOLVE → INSTANT for video
-     *  (SurfaceView ignores parent alpha, so fade animations don't work). */
+    /**
+     * Returns the animation config, overriding DISSOLVE → INSTANT for video (SurfaceView ignores parent alpha, so fade
+     * animations don't work).
+     */
     private fun effectiveAnimConfig(s: PIPSession): PIPAnimationConfig {
         val cfg = s.config.animationConfig
         return if (mediaView?.isVideoType == true && cfg.type == PIPAnimation.DISSOLVE) {
@@ -385,8 +430,10 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
     }
 
     private companion object {
-        /** Max PIP height as percentage of container height. Prevents overflow in landscape
-         *  with tall aspect ratios while leaving room for vertical snap positioning. */
+        /**
+         * Max PIP height as percentage of container height. Prevents overflow in landscape with tall aspect ratios
+         * while leaving room for vertical snap positioning.
+         */
         const val MAX_HEIGHT_PERCENT = 40
     }
 }

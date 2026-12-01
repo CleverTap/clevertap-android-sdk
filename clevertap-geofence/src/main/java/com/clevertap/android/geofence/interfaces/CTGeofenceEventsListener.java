@@ -5,8 +5,10 @@ import org.json.JSONObject;
 /**
  * Callback interface to get geofence enter/exit events from OS.
  * <p>
- * Kept in Java on purpose (SDK-6395): Kotlin sees the parameters as platform types, so apps can
- * override them with nullable or non-null types. Do not convert this file to Kotlin.
+ * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same. The parameters are
+ * unannotated on purpose, so a Kotlin override compiles whether it declares them as {@code T} or
+ * {@code T?}, as 8.x code could. Each {@code @param} states whether the SDK can pass {@code null}.
+ * Do not convert this file to Kotlin.
  */
 public interface CTGeofenceEventsListener {
 
@@ -26,7 +28,8 @@ public interface CTGeofenceEventsListener {
      * }
      * </pre>
      *
-     * @param geofenceEnteredEventProperties {@link JSONObject} containing geofence event details
+     * @param geofenceEnteredEventProperties {@link JSONObject} containing geofence event details;
+     *                                       never null
      */
     void onGeofenceEnteredEvent(JSONObject geofenceEnteredEventProperties);
 
@@ -46,7 +49,8 @@ public interface CTGeofenceEventsListener {
      * }
      * </pre>
      *
-     * @param geofenceExitedEventProperties {@link JSONObject} containing geofence event details
+     * @param geofenceExitedEventProperties {@link JSONObject} containing geofence event details;
+     *                                      never null
      */
     void onGeofenceExitedEvent(JSONObject geofenceExitedEventProperties);
 }

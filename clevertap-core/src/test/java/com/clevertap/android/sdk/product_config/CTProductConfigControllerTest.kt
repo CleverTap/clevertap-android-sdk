@@ -15,14 +15,14 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class CTProductConfigControllerTest : BaseTestCase() {
@@ -40,9 +40,10 @@ class CTProductConfigControllerTest : BaseTestCase() {
     override fun setUp() {
         super.setUp()
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             guid = "1212121221"
             coreMetaData = CoreMetaData()
             analyticsManager = mockk(relaxed = true)
@@ -53,14 +54,16 @@ class CTProductConfigControllerTest : BaseTestCase() {
             productConfigSettings = mockk(relaxed = true)
             every { productConfigSettings.guid } returns guid
             fileUtils = spyk(FileUtils(application, cleverTapInstanceConfig))
-            mProductConfigController = CTProductConfigController(
-                application,
-                cleverTapInstanceConfig,
-                analyticsManager,
-                coreMetaData,
-                callbackManager,
-                productConfigSettings, fileUtils
-            )
+            mProductConfigController =
+                CTProductConfigController(
+                    application,
+                    cleverTapInstanceConfig,
+                    analyticsManager,
+                    coreMetaData,
+                    callbackManager,
+                    productConfigSettings,
+                    fileUtils,
+                )
         }
 
         mProductConfigController.setDefaults(MockPCResponse().getDefaultConfig())
@@ -75,8 +78,7 @@ class CTProductConfigControllerTest : BaseTestCase() {
     fun testFetch_Valid_Guid_Window_Expired() {
         val windowInSeconds = TimeUnit.MINUTES.toSeconds(12)
         every { productConfigSettings.nextFetchIntervalInSeconds } returns windowInSeconds
-        val lastResponseTime =
-            System.currentTimeMillis() - 2 * windowInSeconds * TimeUnit.SECONDS.toMillis(1)
+        val lastResponseTime = System.currentTimeMillis() - 2 * windowInSeconds * TimeUnit.SECONDS.toMillis(1)
         every { productConfigSettings.lastFetchTimeStampInMillis } returns lastResponseTime
 
         mProductConfigController.fetch()
@@ -89,8 +91,7 @@ class CTProductConfigControllerTest : BaseTestCase() {
         val windowInSeconds = TimeUnit.MINUTES.toSeconds(12)
         every { productConfigSettings.nextFetchIntervalInSeconds } returns windowInSeconds
 
-        val lastResponseTime =
-            System.currentTimeMillis() - windowInSeconds / 2 * TimeUnit.SECONDS.toMillis(1)
+        val lastResponseTime = System.currentTimeMillis() - windowInSeconds / 2 * TimeUnit.SECONDS.toMillis(1)
         every { productConfigSettings.lastFetchTimeStampInMillis } returns lastResponseTime
 
         mProductConfigController.fetch()
@@ -120,9 +121,10 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_Reset() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             mProductConfigController.reset()
             assertEquals(0, mProductConfigController.defaultConfigs.size)
             assertEquals(0, mProductConfigController.activatedConfigs.size)
@@ -158,12 +160,13 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_activate() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val activatedPath = mProductConfigController.activatedFullPath
             every { fileUtils.readFromFile(activatedPath) } returns
-                    JSONObject(MockPCResponse().getFetchedConfig()).toString()
+                JSONObject(MockPCResponse().getFetchedConfig()).toString()
             mProductConfigController.activate()
             verify { listener.onActivated() }
             assertEquals(333333L, mProductConfigController.getLong("fetched_long"))
@@ -181,9 +184,10 @@ class CTProductConfigControllerTest : BaseTestCase() {
     fun test_activate_Fail() {
         mockkStatic(CTExecutorFactory::class) {
             every { productConfigSettings.guid } returns ""
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             mProductConfigController.activate()
             verify(exactly = 0) { listener.onActivated() }
         }
@@ -192,25 +196,26 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_fetch_activate() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val windowInSeconds = TimeUnit.MINUTES.toSeconds(12)
             every { productConfigSettings.nextFetchIntervalInSeconds } returns windowInSeconds
-            val lastResponseTime =
-                System.currentTimeMillis() - 2 * windowInSeconds * TimeUnit.SECONDS.toMillis(1)
+            val lastResponseTime = System.currentTimeMillis() - 2 * windowInSeconds * TimeUnit.SECONDS.toMillis(1)
             every { productConfigSettings.lastFetchTimeStampInMillis } returns lastResponseTime
 
             mProductConfigController.fetchAndActivate()
             verify { analyticsManager.sendFetchEvent(any()) }
             assertTrue(coreMetaData.isProductConfigRequested)
 
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val activatedPath = mProductConfigController.activatedFullPath
             every { fileUtils.readFromFile(activatedPath) } returns
-                    JSONObject(MockPCResponse().getFetchedConfig()).toString()
+                JSONObject(MockPCResponse().getFetchedConfig()).toString()
 
             mProductConfigController.activate()
             verify { listener.onActivated() }
@@ -234,16 +239,17 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_onFetchSuccess() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             mProductConfigController.onFetchSuccess(MockPCResponse().getMockPCResponse())
             val dirName = mProductConfigController.productConfigDirName
             verify {
                 fileUtils.writeJsonToFile(
                     dirName,
                     CTProductConfigConstants.FILE_NAME_ACTIVATED,
-                    any()
+                    any(),
                 )
             }
             verify { listener.onFetched() }
@@ -259,9 +265,10 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_setGuidAndInit_whenCleverTapIDNull_GuidNotSet() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val controller = spyk(mProductConfigController)
             val newGuid = ""
             controller.setGuidAndInit(newGuid)
@@ -274,9 +281,10 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_setGuidAndInit_tryingToSetGuidWhenAlreadyInitialised_ShouldNotUpdateGuid() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val controller = spyk(mProductConfigController)
             controller.initializedFlag.set(true)
             val newGuid = "333333333"
@@ -290,20 +298,23 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_setGuidAndInit_tryingToSetGuidWhenNotInitialised_GuidIsUpdatedWithInitialisation() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
-            val settings = ProductConfigSettings(guid, cleverTapInstanceConfig, fileUtils)
-            val controller = spyk(
-                CTProductConfigController(
-                    application,
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
                     cleverTapInstanceConfig,
-                    analyticsManager,
-                    coreMetaData,
-                    callbackManager,
-                    settings, fileUtils
                 )
-            )
+            val settings = ProductConfigSettings(guid, cleverTapInstanceConfig, fileUtils)
+            val controller =
+                spyk(
+                    CTProductConfigController(
+                        application,
+                        cleverTapInstanceConfig,
+                        analyticsManager,
+                        coreMetaData,
+                        callbackManager,
+                        settings,
+                        fileUtils,
+                    ),
+                )
             controller.initializedFlag.set(false)
             val newGuid = "333333333"
             controller.setGuidAndInit(newGuid)
@@ -316,15 +327,17 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_setDefaultsWithXmlParser() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val resId = 12212
             val xmlParser = mockk<DefaultXmlParser>(relaxed = true)
             val mockPCResponse = MockPCResponse()
             every {
                 xmlParser.getDefaultsFromXml(
-                    application, resId
+                    application,
+                    resId,
                 )
             } returns mockPCResponse.getDefaultConfig() as HashMap<String, String>
             val controller = spyk(mProductConfigController)
@@ -340,9 +353,10 @@ class CTProductConfigControllerTest : BaseTestCase() {
     @Test
     fun test_setDefaultUsingXML() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val controller = spyk(mProductConfigController)
             val resId = 12212
             controller.setDefaults(resId)

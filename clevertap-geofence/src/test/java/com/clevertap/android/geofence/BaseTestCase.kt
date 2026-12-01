@@ -4,11 +4,11 @@ import android.app.Application
 import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.mockk.clearAllMocks
+import kotlin.test.fail
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import kotlin.test.fail
 
 @Config(sdk = [28], application = TestApplication::class)
 @RunWith(AndroidJUnit4::class)

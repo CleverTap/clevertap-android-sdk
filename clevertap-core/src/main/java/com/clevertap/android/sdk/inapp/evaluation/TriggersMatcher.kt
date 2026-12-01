@@ -1,18 +1,18 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
 import android.location.Location
-import androidx.annotation.WorkerThread
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
+import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.LocalDataStore
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.isValid
-import androidx.annotation.RestrictTo
 
 /**
- * The `TriggersMatcher` class provides methods for matching trigger conditions with event properties,
- * both for standard events and charged events. It allows you to determine whether a given event
- * satisfies the conditions specified in a set of triggers.
+ * The `TriggersMatcher` class provides methods for matching trigger conditions with event properties, both for standard
+ * events and charged events. It allows you to determine whether a given event satisfies the conditions specified in a
+ * set of triggers.
  *
  * @constructor Creates an instance of the `TriggersMatcher` class.
  */
@@ -22,23 +22,21 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     /**
      * Matches a standard event against a set of trigger conditions.
      *
-     * This function evaluates the trigger conditions for a standard event and returns `true`
-     * if all conditions within any of the events are met. The events in the `whenTriggers`
-     * list are checked in an OR-ed manner, meaning that if any event matches, and all conditions
-     * within that event are met, the function returns `true`.
+     * This function evaluates the trigger conditions for a standard event and returns `true` if all conditions within
+     * any of the events are met. The events in the `whenTriggers` list are checked in an OR-ed manner, meaning that if
+     * any event matches, and all conditions within that event are met, the function returns `true`.
      *
      * @param whenTriggers A list of event triggers with conditions to match against the event.
      * @param event The [EventAdapter] having event to be matched
-     * @return `true` if any event matches, and all condition within that event are met,
-     * `false` otherwise.
+     * @return `true` if any event matches, and all condition within that event are met, `false` otherwise.
      */
     fun matchEvent(
         whenTriggers: List<TriggerAdapter>,
-        event: EventAdapter
+        event: EventAdapter,
     ): Boolean {
 
         // events in array are OR-ed
-        //val event = EventAdapter(eventName, eventProperties)
+        // val event = EventAdapter(eventName, eventProperties)
         // Check if any TriggerAdapter in the list matches the event
         return whenTriggers.any { match(it, event) }
     }
@@ -76,12 +74,12 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     }
 
     /**
-     * Evaluate further if either the eventNames match or the profileAttrName's match. Make sure both
-     * profileAttrName's are not null and equal.
+     * Evaluate further if either the eventNames match or the profileAttrName's match. Make sure both profileAttrName's
+     * are not null and equal.
      */
     private fun matchEventOrProfileAttrName(trigger: TriggerAdapter, event: EventAdapter): Boolean {
-        return Utils.areNamesNormalizedEqual(event.eventName, trigger.eventName)
-            || (event.profileAttrName != null &&
+        return Utils.areNamesNormalizedEqual(event.eventName, trigger.eventName) ||
+            (event.profileAttrName != null &&
                 Utils.areNamesNormalizedEqual(event.profileAttrName, trigger.profileAttrName))
     }
 
@@ -96,7 +94,7 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
 
     private fun matchPropertyConditions(
         triggerAdapter: TriggerAdapter,
-        event: EventAdapter
+        event: EventAdapter,
     ): Boolean {
         // Property conditions are AND-ed
         return (0 until triggerAdapter.propertyCount)
@@ -105,27 +103,26 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
                 evaluate(
                     op = it.op,
                     expected = it.value,
-                    actual = event.getPropertyValue(it.propertyName)
+                    actual = event.getPropertyValue(it.propertyName),
                 )
             }
     }
 
     private fun matchChargedItemConditions(
         trigger: TriggerAdapter,
-        event: EventAdapter
+        event: EventAdapter,
     ): Boolean {
         // (chargedEvent only) Property conditions for items are AND-ed
         return (0 until trigger.itemsCount)
             .mapNotNull { trigger.itemAtIndex(it) }
             .all { condition ->
-                event.getItemValue(condition.propertyName)
-                    .any { item ->
-                        evaluate(
-                            op = condition.op,
-                            expected = condition.value,
-                            actual = item
-                        )
-                    }
+                event.getItemValue(condition.propertyName).any { item ->
+                    evaluate(
+                        op = condition.op,
+                        expected = condition.value,
+                        actual = item,
+                    )
+                }
             }
     }
 
@@ -157,7 +154,7 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
         event: EventAdapter,
         userLocation: Location,
         trigger: TriggerAdapter,
-        index: Int
+        index: Int,
     ): Boolean {
         val triggerRadius = trigger.geoRadiusAtIndex(index)
         val expected = Location("")
@@ -169,7 +166,9 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
                 return true
             }
         } catch (e: Exception) {
-            Logger.d("Error matching GeoRadius triggers for event named ${event.eventName}. Reason: ${e.localizedMessage}")
+            Logger.d(
+                "Error matching GeoRadius triggers for event named ${event.eventName}. Reason: ${e.localizedMessage}",
+            )
         }
         return false
     }
@@ -177,8 +176,8 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     /**
      * Internal function to evaluate a trigger condition.
      *
-     * This function evaluates a single trigger condition by comparing the expected value with the actual value.
-     * The specified operator (`op`) is used to perform the comparison.
+     * This function evaluates a single trigger condition by comparing the expected value with the actual value. The
+     * specified operator (`op`) is used to perform the comparison.
      *
      * @param op The [TriggerOperator] used for comparison.
      * @param expected The expected [TriggerValue] for the condition.
@@ -189,7 +188,7 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     internal fun evaluate(
         op: TriggerOperator,
         expected: TriggerValue,
-        actual: TriggerValue
+        actual: TriggerValue,
     ): Boolean {
         if (actual.value == null) {
             return op == TriggerOperator.NotSet
@@ -211,8 +210,8 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     /**
      * Internal function to evaluate a haversine distance condition.
      *
-     * This function evaluates if the haversine distance between two locations is within a specified radius.
-     * The haversine formula is used to compute the distance between two locations.
+     * This function evaluates if the haversine distance between two locations is within a specified radius. The
+     * haversine formula is used to compute the distance between two locations.
      *
      * @param radius The radius to check against, in kilometers.
      * @param expected The expected location.
@@ -228,8 +227,8 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     /**
      * Internal function to check if the expected value equals the actual value.
      *
-     * This function checks if the expected value is equal to the actual value. It handles various
-     * data types including strings, numbers, and lists.
+     * This function checks if the expected value is equal to the actual value. It handles various data types including
+     * strings, numbers, and lists.
      *
      * @param expected The expected [TriggerValue].
      * @param actual The actual [TriggerValue].
@@ -239,20 +238,21 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     internal fun expectedValueEqualsActual(expected: TriggerValue, actual: TriggerValue): Boolean {
         return when {
             expected.isList() && actual.isList() -> {
-                expected.listValueWithCleanedStringIfPresent()!!
-                    .toHashSet() == actual.listValueWithCleanedStringIfPresent()!!.toHashSet()
+                expected.listValueWithCleanedStringIfPresent()!!.toHashSet() ==
+                    actual.listValueWithCleanedStringIfPresent()!!.toHashSet()
             }
 
             actual.isList() ->
                 checkGivenElementEqualsAnyElementInList(
                     actual.listValueWithCleanedStringIfPresent()!!,
-                    expected.value
+                    expected.value,
                 )
 
-            expected.isList() -> checkGivenElementEqualsAnyElementInList(
-                expected.listValueWithCleanedStringIfPresent()!!,
-                actual.value
-            )
+            expected.isList() ->
+                checkGivenElementEqualsAnyElementInList(
+                    expected.listValueWithCleanedStringIfPresent()!!,
+                    actual.value,
+                )
 
             expected.numberValue() != null -> expectedNumberEqualsActual(expected, actual)
 
@@ -266,15 +266,13 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     /** Equality when [expected] holds a number; [actual] may be a number or a numeric string. */
     private fun expectedNumberEqualsActual(expected: TriggerValue, actual: TriggerValue): Boolean {
         val actualNumber =
-            actual.numberValue()?.toDouble() ?: actual.stringValueCleaned()?.toDoubleOrNull()
-            ?: return false
+            actual.numberValue()?.toDouble() ?: actual.stringValueCleaned()?.toDoubleOrNull() ?: return false
         return expected.numberValue()!!.toDouble() == actualNumber
     }
 
     /** Equality when [actual] holds a number and [expected] does not; [expected] may be a numeric string. */
     private fun actualNumberEqualsExpected(expected: TriggerValue, actual: TriggerValue): Boolean {
-        val expectedNumber =
-            expected.stringValueCleaned()?.toDoubleOrNull() ?: return false
+        val expectedNumber = expected.stringValueCleaned()?.toDoubleOrNull() ?: return false
         return actual.numberValue()!!.toDouble() == expectedNumber
     }
 
@@ -282,12 +280,10 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     internal fun expectedValueLessThanGreaterThanActual(
         expected: TriggerValue,
         actual: TriggerValue,
-        isLessThan: Boolean
+        isLessThan: Boolean,
     ): Boolean {
 
-        val actualNumber =
-            actual.numberValue()?.toDouble() ?: actual.stringValue()?.toDoubleOrNull()
-            ?: return false
+        val actualNumber = actual.numberValue()?.toDouble() ?: actual.stringValue()?.toDoubleOrNull() ?: return false
 
         val expectedFirstListNumber = firstListElementAsDouble(expected)
         if (expectedFirstListNumber != null) {
@@ -295,8 +291,7 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
         }
 
         val expectedNumber =
-            expected.numberValue()?.toDouble() ?: expected.stringValue()?.toDoubleOrNull()
-            ?: return false
+            expected.numberValue()?.toDouble() ?: expected.stringValue()?.toDoubleOrNull() ?: return false
 
         return compareLessThanGreaterThan(actualNumber, expectedNumber, isLessThan)
     }
@@ -330,8 +325,8 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     @VisibleForTesting
     internal fun actualContainsExpected(expected: TriggerValue, actual: TriggerValue): Boolean {
         return when {
-            actual.stringValue() != null && expected.stringValue() != null -> actual.stringValueCleaned()!!
-                .contains(expected.stringValueCleaned()!!)
+            actual.stringValue() != null && expected.stringValue() != null ->
+                actual.stringValueCleaned()!!.contains(expected.stringValueCleaned()!!)
 
             expected.isList() && actual.stringValue() != null -> actualStringContainsAnyExpected(expected, actual)
 
@@ -347,7 +342,10 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
             expected.isList() -> actualListContainsAnyExpected(expected, actual)
 
             expected.stringValue() != null ->
-                actual.listValueWithCleanedStringIfPresent()!!.filterIsInstance<String>().toSet()
+                actual
+                    .listValueWithCleanedStringIfPresent()!!
+                    .filterIsInstance<String>()
+                    .toSet()
                     .contains(expected.stringValueCleaned())
 
             else -> false
@@ -356,7 +354,8 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
 
     /** `true` if the [actual] string contains any of the strings in the [expected] list. */
     private fun actualStringContainsAnyExpected(expected: TriggerValue, actual: TriggerValue): Boolean {
-        return expected.listValueWithCleanedStringIfPresent()!!
+        return expected
+            .listValueWithCleanedStringIfPresent()!!
             .asSequence()
             .filterNotNull()
             .filterIsInstance<String>()
@@ -374,8 +373,8 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     /**
      * Internal function to check if the actual value is within the expected range.
      *
-     * This function checks if the actual value is within the specified range defined by the expected
-     * value. This is used for the "Between" operator.
+     * This function checks if the actual value is within the specified range defined by the expected value. This is
+     * used for the "Between" operator.
      *
      * @param expected The [TriggerValue] having expected range represented as a list with two values.
      * @param actual The actual [TriggerValue] to be checked.
@@ -384,9 +383,10 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
     @VisibleForTesting
     internal fun actualIsInRangeOfExpected(
         expected: TriggerValue,
-        actual: TriggerValue
+        actual: TriggerValue,
     ): Boolean {
-        return (expected.listValue()
+        return (expected
+            .listValue()
             ?.takeIf { it.size >= 2 }
             ?.take(2)
             ?.map {
@@ -408,30 +408,31 @@ internal class TriggersMatcher(private val localDataStore: LocalDataStore) {
                 }
 
                 val actualNumber =
-                    actual.numberValue()?.toDouble() ?: actual.stringValue()?.toDoubleOrNull()
-                    ?: return false
+                    actual.numberValue()?.toDouble() ?: actual.stringValue()?.toDoubleOrNull() ?: return false
 
                 actualNumber in it[0]!!..it[1]!!
-            })
-            ?: false
+            }) ?: false
     }
 
     private fun checkGivenElementEqualsAnyElementInList(list: List<*>, elementToCheckForEquality: Any?): Boolean {
         return when (elementToCheckForEquality) {
             is String -> {
                 // Check for equality in strings
-                list.asSequence().filterIsInstance<String>()
-                    .any { it == elementToCheckForEquality.trim().lowercase() }
-                        || list.asSequence().filterIsInstance<Number>()
-                    .any { it.toDouble() == elementToCheckForEquality.trim().lowercase().toDoubleOrNull() }
+                list.asSequence().filterIsInstance<String>().any {
+                    it == elementToCheckForEquality.trim().lowercase()
+                } ||
+                    list.asSequence().filterIsInstance<Number>().any {
+                        it.toDouble() == elementToCheckForEquality.trim().lowercase().toDoubleOrNull()
+                    }
             }
 
             is Number -> {
                 // Check for equality in numbers
                 val numberToCheck = elementToCheckForEquality.toDouble()
-                list.asSequence().filterIsInstance<Number>().any { it.toDouble() == numberToCheck }
-                        || list.asSequence().filterIsInstance<String>()
-                    .any { it.trim().lowercase().toDoubleOrNull() == numberToCheck }
+                list.asSequence().filterIsInstance<Number>().any { it.toDouble() == numberToCheck } ||
+                    list.asSequence().filterIsInstance<String>().any {
+                        it.trim().lowercase().toDoubleOrNull() == numberToCheck
+                    }
             }
 
             is Boolean -> {

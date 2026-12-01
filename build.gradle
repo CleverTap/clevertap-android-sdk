@@ -12,6 +12,7 @@ buildscript {
     dependencies {
         classpath(libs.firebase.gradle.crashlytics)
         classpath(libs.detekt.gradle.plugin)
+        classpath(libs.ktfmt.gradle.plugin)
         classpath(libs.android.gradle.plugin)
         classpath(libs.kotlin.gradle.plugin)
         classpath(libs.google.services)
@@ -35,6 +36,36 @@ apiValidation {
 }
 // Java/Flutter/React Native interop guard over the public API dumps: ./gradlew apiInteropCheck
 apply from: "gradle-scripts/api-interop.gradle"
+
+// Opt-in: ./gradlew installGitHooks points this clone's git at the versioned hooks in .githooks/
+// (ktfmt on staged Kotlin files, SDK-6430). The build never changes git config on its own: a repo-level
+// core.hooksPath would silently replace hooks a developer installed globally or in .git/hooks.
+tasks.register("installGitHooks") {
+    group = "formatting"
+    description = "Use the versioned git hooks in .githooks/ for this clone (git config core.hooksPath .githooks)"
+    doLast {
+        def current = providers.exec {
+            commandLine "git", "config", "--get", "core.hooksPath"
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        if (current == ".githooks") {
+            logger.lifecycle("Git hooks: already using .githooks")
+            return
+        }
+        def commonDir = providers.exec {
+            commandLine "git", "rev-parse", "--path-format=absolute", "--git-common-dir"
+        }.standardOutput.asText.get().trim()
+        def ownHooks = new File(commonDir, "hooks").listFiles()?.findAll { !it.name.endsWith(".sample") } ?: []
+        if ((current || !ownHooks.isEmpty()) && !project.hasProperty("replaceHooks")) {
+            throw new GradleException("Git hooks are already configured (core.hooksPath='${current}', " +
+                    "custom hooks in .git/hooks: ${ownHooks*.name}). Installing .githooks would stop them running " +
+                    "for this repo. Re-run with -PreplaceHooks to replace them, or run .githooks/pre-commit from " +
+                    "your own hook instead.")
+        }
+        providers.exec { commandLine "git", "config", "core.hooksPath", ".githooks" }.result.get()
+        logger.lifecycle("Git hooks: core.hooksPath set to .githooks for this repo")
+    }
+}
 allprojects {
     repositories {
         google()
