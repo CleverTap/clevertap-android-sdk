@@ -17,8 +17,20 @@ if [ -n "$partial" ]; then
     exit 1
 fi
 
-csv=$(echo "$files" | paste -sd, -)
-if ! ./gradlew ktfmtFormat --include-only="$csv" --quiet; then
+# ktfmt's --include-only takes paths relative to the module, and only the per-source-set tasks
+# accept it. Group the files by module (the top-level directory with a build.gradle).
+tasks=""
+for module in $(echo "$files" | cut -d/ -f1 | sort -u); do
+    [ -f "$module/build.gradle" ] || continue
+    csv=$(echo "$files" | grep "^$module/" | sed "s#^$module/##" | paste -sd, -)
+    for set in Main Test AndroidTest; do
+        tasks="$tasks :$module:ktfmtFormat$set --include-only=$csv"
+    done
+done
+[ -z "$tasks" ] && exit 0
+
+# shellcheck disable=SC2086 # word splitting of $tasks is intended
+if ! ./gradlew $tasks --quiet; then
     echo "ktfmt pre-commit: formatting failed (see above)."
     exit 1
 fi
