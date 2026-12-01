@@ -1,14 +1,12 @@
 package com.clevertap.android.geofence.model
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.geofence.CTGeofenceAPI
 import com.clevertap.android.geofence.CTGeofenceConstants
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
-/**
- * Wrapper over [com.google.android.gms.location.Geofence]
- */
+/** Wrapper over [com.google.android.gms.location.Geofence] */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTGeofence private constructor(builder: Builder) {
 
@@ -74,18 +72,21 @@ internal class CTGeofence private constructor(builder: Builder) {
 
                 for (i in 0 until array.length()) {
                     val `object` = array.getJSONObject(i)
-                    val geofence = Builder(`object`.getInt(CTGeofenceConstants.KEY_ID).toString())
-                        .setLatitude(`object`.getDouble("lat"))
-                        .setLongitude(`object`.getDouble("lng"))
-                        .setRadius(`object`.getInt("r"))
-                        .build()
+                    val geofence =
+                        Builder(`object`.getInt(CTGeofenceConstants.KEY_ID).toString())
+                            .setLatitude(`object`.getDouble("lat"))
+                            .setLongitude(`object`.getDouble("lng"))
+                            .setRadius(`object`.getInt("r"))
+                            .build()
                     geofenceList.add(geofence)
                 }
             } catch (e: JSONException) {
-                CTGeofenceAPI.getLogger().debug(
-                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                    "Could not convert JSON to GeofenceList", e
-                )
+                CTGeofenceAPI.getLogger()
+                    .debug(
+                        CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                        "Could not convert JSON to GeofenceList",
+                        e,
+                    )
             }
 
             return geofenceList

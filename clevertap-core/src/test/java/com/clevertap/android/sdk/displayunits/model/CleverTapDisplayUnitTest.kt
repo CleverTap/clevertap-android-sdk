@@ -2,12 +2,12 @@ package com.clevertap.android.sdk.displayunits.model
 
 import android.os.Parcel
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.*
 import java.util.TreeMap
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.*
 
 class CleverTapDisplayUnitTest : BaseTestCase() {
 
@@ -73,35 +73,41 @@ class CleverTapDisplayUnitTest : BaseTestCase() {
 
     // ── getMetaDataForContent ──────────────────────────────────────────────
 
-    private fun carouselJson(): org.json.JSONObject = org.json.JSONObject()
-        .put("wzrk_id", "unit_123")
-        .put("type", "carousel")
-        .put(
-            "content",
-            org.json.JSONArray()
-                .put(
-                    org.json.JSONObject()
-                        .put("title", org.json.JSONObject().put("text", "Title1"))
-                        .put(
-                            "action",
-                            org.json.JSONObject().put(
-                                "url",
-                                org.json.JSONObject().put(
-                                    "android",
-                                    org.json.JSONObject().put("text", "https://www.android.com")
-                                )
+    private fun carouselJson(): org.json.JSONObject =
+        org.json
+            .JSONObject()
+            .put("wzrk_id", "unit_123")
+            .put("type", "carousel")
+            .put(
+                "content",
+                org.json
+                    .JSONArray()
+                    .put(
+                        org.json
+                            .JSONObject()
+                            .put("title", org.json.JSONObject().put("text", "Title1"))
+                            .put(
+                                "action",
+                                org.json
+                                    .JSONObject()
+                                    .put(
+                                        "url",
+                                        org.json
+                                            .JSONObject()
+                                            .put(
+                                                "android",
+                                                org.json.JSONObject().put("text", "https://www.android.com"),
+                                            ),
+                                    ),
                             )
-                        )
-                        .put(
-                            "metadata",
-                            org.json.JSONObject()
-                                .put("wzrk_element_id", "1907971814")
-                                .put("wzrk_index", "0")
-                        )
-                )
-                // image-only slide, no metadata
-                .put(org.json.JSONObject().put("title", org.json.JSONObject().put("text", "Title2")))
-        )
+                            .put(
+                                "metadata",
+                                org.json.JSONObject().put("wzrk_element_id", "1907971814").put("wzrk_index", "0"),
+                            ),
+                    )
+                    // image-only slide, no metadata
+                    .put(org.json.JSONObject().put("title", org.json.JSONObject().put("text", "Title2"))),
+            )
 
     @Test
     fun test_getMetaDataForContent_returnsThatItemsAttribution() {

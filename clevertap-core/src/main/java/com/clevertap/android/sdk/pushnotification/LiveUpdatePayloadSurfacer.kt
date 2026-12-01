@@ -4,17 +4,17 @@ import androidx.annotation.RestrictTo
 import org.json.JSONObject
 
 /**
- * Pure flattening of the nested Live Update `data` object into the flat key/value pairs to add at
- * the top level, extracted from `PushNotificationHandler.surfaceLiveUpdatePayload` so the merge
- * semantics are unit-testable without a real [android.os.Bundle].
+ * Pure flattening of the nested Live Update `data` object into the flat key/value pairs to add at the top level,
+ * extracted from `PushNotificationHandler.surfaceLiveUpdatePayload` so the merge semantics are unit-testable without a
+ * real [android.os.Bundle].
  *
  * Rules:
  * - **Root-wins:** a key already present at the top level ([existingKeys]) is never overwritten, so
  *   wrapper/identity/analytics keys (`wzrk_pid`, `wzrk_activityId`, `wzrk_id`, …) can't be corrupted.
- * - **String coercion:** values are emitted as strings — parity with a flat FCM Push Template
- *   payload (`Map<String,String>`) that the renderers read via `getString(...)` and parse.
- * - **Nested arrays/objects** (e.g. `pt_progress_segments`, `wzrk_acts`) are serialized to compact
- *   JSON, exactly what the renderers re-parse.
+ * - **String coercion:** values are emitted as strings — parity with a flat FCM Push Template payload
+ *   (`Map<String,String>`) that the renderers read via `getString(...)` and parse.
+ * - **Nested arrays/objects** (e.g. `pt_progress_segments`, `wzrk_acts`) are serialized to compact JSON, exactly what
+ *   the renderers re-parse.
  * - **JSON null is skipped** (never written as the literal "null").
  * - Null/empty/malformed input yields an empty map (never throws).
  */
@@ -50,6 +50,10 @@ internal object LiveUpdatePayloadSurfacer {
         if (value === JSONObject.NULL) {
             return null // skip JSON null
         }
-        return if (value is String) { value } else { value.toString() }
+        return if (value is String) {
+            value
+        } else {
+            value.toString()
+        }
     }
 }

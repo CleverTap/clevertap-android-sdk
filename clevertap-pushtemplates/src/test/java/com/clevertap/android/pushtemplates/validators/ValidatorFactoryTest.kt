@@ -17,19 +17,19 @@ import com.clevertap.android.pushtemplates.NotificationBehavior
 import com.clevertap.android.pushtemplates.ProductTemplateData
 import com.clevertap.android.pushtemplates.TemplateData
 import com.clevertap.android.pushtemplates.ZeroBezelTemplateData
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
- * Checks that [ValidatorFactory] wires the checkers each RemoteViews template's validator needs:
- * a validator that is missing a checker throws, and a wrong checker accepts or rejects the wrong data.
+ * Checks that [ValidatorFactory] wires the checkers each RemoteViews template's validator needs: a validator that is
+ * missing a checker throws, and a wrong checker accepts or rejects the wrong data.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.M])
@@ -39,14 +39,15 @@ class ValidatorFactoryTest {
 
     private fun baseContent(
         textData: BaseTextData = validText,
-        deepLinkCount: Int = 1
-    ) = BaseContent(
-        textData = textData,
-        colorData = BaseColorData(),
-        iconData = IconData(),
-        deepLinkList = ArrayList((1..deepLinkCount).map { "https://example.com/dl$it" }),
-        notificationBehavior = NotificationBehavior()
-    )
+        deepLinkCount: Int = 1,
+    ) =
+        BaseContent(
+            textData = textData,
+            colorData = BaseColorData(),
+            iconData = IconData(),
+            deepLinkList = ArrayList((1..deepLinkCount).map { "https://example.com/dl$it" }),
+            notificationBehavior = NotificationBehavior(),
+        )
 
     private fun images(count: Int) =
         ArrayList((1..count).map { ImageData(url = "https://example.com/img$it.png", altText = "Image $it") })
@@ -58,7 +59,7 @@ class ValidatorFactoryTest {
     private fun carouselData(imageCount: Int = 3, deepLinkCount: Int = 1, textData: BaseTextData = validText) =
         CarouselData(
             baseContent = baseContent(textData = textData, deepLinkCount = deepLinkCount),
-            imageList = images(imageCount)
+            imageList = images(imageCount),
         )
 
     private fun product(
@@ -66,15 +67,16 @@ class ValidatorFactoryTest {
         deepLinkCount: Int = 3,
         bigTextCount: Int = 3,
         smallTextCount: Int = 3,
-        actionText: String? = "Buy"
-    ) = ProductTemplateData(
-        baseContent = baseContent(deepLinkCount = deepLinkCount),
-        imageList = images(imageCount),
-        bigTextList = texts(bigTextCount, "big"),
-        smallTextList = texts(smallTextCount, "small"),
-        priceList = texts(3, "price"),
-        displayActionText = actionText
-    )
+        actionText: String? = "Buy",
+    ) =
+        ProductTemplateData(
+            baseContent = baseContent(deepLinkCount = deepLinkCount),
+            imageList = images(imageCount),
+            bigTextList = texts(bigTextCount, "big"),
+            smallTextList = texts(smallTextCount, "small"),
+            priceList = texts(3, "price"),
+            displayActionText = actionText,
+        )
 
     private fun inputBox(feedback: String? = "Thanks", actions: JSONArray? = JSONArray().put(JSONObject())) =
         InputBoxTemplateData(
@@ -83,14 +85,14 @@ class ValidatorFactoryTest {
             deepLinkList = arrayListOf("https://example.com/dl"),
             imageData = ImageData(altText = "alt"),
             inputFeedback = feedback,
-            notificationBehavior = NotificationBehavior()
+            notificationBehavior = NotificationBehavior(),
         )
 
     private fun zeroBezel(bigImageUrl: String? = "https://example.com/big.png", textData: BaseTextData = validText) =
         ZeroBezelTemplateData(
             baseContent = baseContent(textData = textData),
             mediaData = media(bigImageUrl),
-            collapsedMediaData = media(null)
+            collapsedMediaData = media(null),
         )
 
     private fun validate(data: TemplateData): Boolean {

@@ -18,6 +18,10 @@ import com.clevertap.android.sdk.inapp.InAppController
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -26,10 +30,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CTInAppNativeHalfInterstitialFragmentTest {
@@ -39,8 +39,8 @@ class CTInAppNativeHalfInterstitialFragmentTest {
     private var savedDeviceType = 0
 
     // DeviceInfo keeps the device type in a static field for the whole app run.
-    private val deviceTypeField = DeviceInfo::class.java.getDeclaredField("cachedDeviceType")
-        .apply { isAccessible = true }
+    private val deviceTypeField =
+        DeviceInfo::class.java.getDeclaredField("cachedDeviceType").apply { isAccessible = true }
 
     @Before
     fun setUp() {
@@ -109,7 +109,9 @@ class CTInAppNativeHalfInterstitialFragmentTest {
         val params = matchParentParams()
 
         fragment.redrawHalfInterstitialInApp(
-            measuredCard(width = 780, height = 800), params, hiddenCloseButton
+            measuredCard(width = 780, height = 800),
+            params,
+            hiddenCloseButton,
         )
 
         assertEquals(800, params.height)
@@ -133,7 +135,7 @@ class CTInAppNativeHalfInterstitialFragmentTest {
     fun `fitted height removes the bar height from both sides of the card`() {
         assertEquals(
             704,
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 780, cardHeight = 800, barHeight = 48)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 780, cardHeight = 800, barHeight = 48),
         )
     }
 
@@ -141,7 +143,7 @@ class CTInAppNativeHalfInterstitialFragmentTest {
     fun `fitted height uses the whole card height when no bar covers it`() {
         assertEquals(
             800,
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 780, cardHeight = 800, barHeight = 0)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 780, cardHeight = 800, barHeight = 0),
         )
     }
 
@@ -151,7 +153,7 @@ class CTInAppNativeHalfInterstitialFragmentTest {
         // The window is the whole screen, so the bars cover the container.
         assertEquals(
             1728,
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 1630, cardHeight = 1982, barHeight = 127)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 1630, cardHeight = 1982, barHeight = 127),
         )
     }
 
@@ -160,67 +162,65 @@ class CTInAppNativeHalfInterstitialFragmentTest {
         // The bars do not cover the container, so nothing more is removed.
         assertEquals(
             1777,
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 1630, cardHeight = 1777, barHeight = 0)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 1630, cardHeight = 1777, barHeight = 0),
         )
     }
 
     @Test
     fun `fitted height is null when the card fits`() {
         assertNull(
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 350, cardHeight = 800, barHeight = 48)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 350, cardHeight = 800, barHeight = 48),
         )
     }
 
     @Test
     fun `fitted height is null when no height is left`() {
         assertNull(
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 350, cardHeight = 90, barHeight = 48)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 350, cardHeight = 90, barHeight = 48),
         )
         // The bars use all of the height.
         assertNull(
-            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 780, cardHeight = 800, barHeight = 400)
+            CTInAppBaseFullFragment.fittedHalfInterstitialHeight(cardWidth = 780, cardHeight = 800, barHeight = 400),
         )
     }
 
     private val fragment = CTInAppNativeHalfInterstitialFragment()
 
-    private val closeButton by lazy {
-        CloseImageView(context).apply { measure(unspecified(), unspecified()) }
-    }
+    private val closeButton by lazy { CloseImageView(context).apply { measure(unspecified(), unspecified()) } }
 
     // A card measured at the given size, the way it is before the fragment resizes it.
-    private fun measuredCard(width: Int, height: Int) = RelativeLayout(context).apply {
-        measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+    private fun measuredCard(width: Int, height: Int) =
+        RelativeLayout(context).apply {
+            measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            )
+        }
+
+    private fun matchParentParams() =
+        FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
         )
-    }
 
-    private fun matchParentParams() = FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.MATCH_PARENT
-    )
-
-    private fun unspecified() =
-        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    private fun unspecified() = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
 
     private fun showPushPrimer(): View {
-        val json = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Title")
-            .setMessageText("Message")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .build()
+        val json =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Title")
+                .setMessageText("Message")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .build()
         val inApp = CTInAppNotification(json, true)
         every { InAppController.getDisplayingInApp(any()) } returns inApp
 
         val host = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
         val fragment = CTInAppNativeHalfInterstitialFragment().apply { setArguments(inApp, config) }
-        host.supportFragmentManager.beginTransaction()
-            .add(android.R.id.content, fragment)
-            .commitNow()
+        host.supportFragmentManager.beginTransaction().add(android.R.id.content, fragment).commitNow()
         shadowOf(Looper.getMainLooper()).idle()
 
         return assertNotNull(fragment.view)

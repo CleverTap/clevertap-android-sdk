@@ -5,13 +5,13 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.After
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Test
 
 class FileUtilsTest : BaseTestCase() {
 
@@ -57,12 +57,13 @@ class FileUtilsTest : BaseTestCase() {
     fun writeJsonToFile_createsMissingDirectoryAndWritesJson() {
         val json = JSONObject().put("id", 1)
 
-        val result = FileUtils.writeJsonToFile(
-            context = application,
-            dirName = DIR_NAME,
-            fileName = FILE_NAME,
-            jsonObject = json
-        )
+        val result =
+            FileUtils.writeJsonToFile(
+                context = application,
+                dirName = DIR_NAME,
+                fileName = FILE_NAME,
+                jsonObject = json,
+            )
 
         assertTrue(result)
         assertEquals(json.toString(), File(File(application.filesDir, DIR_NAME), FILE_NAME).readText())
@@ -74,12 +75,13 @@ class FileUtilsTest : BaseTestCase() {
         File(dir, FILE_NAME).writeText("old")
         val json = JSONObject().put("id", 2)
 
-        val result = FileUtils.writeJsonToFile(
-            context = application,
-            dirName = DIR_NAME,
-            fileName = FILE_NAME,
-            jsonObject = json
-        )
+        val result =
+            FileUtils.writeJsonToFile(
+                context = application,
+                dirName = DIR_NAME,
+                fileName = FILE_NAME,
+                jsonObject = json,
+            )
 
         assertTrue(result)
         assertEquals(json.toString(), File(dir, FILE_NAME).readText())
@@ -87,12 +89,13 @@ class FileUtilsTest : BaseTestCase() {
 
     @Test
     fun writeJsonToFile_returnsFalseWhenJsonIsNull() {
-        val result = FileUtils.writeJsonToFile(
-            context = application,
-            dirName = DIR_NAME,
-            fileName = FILE_NAME,
-            jsonObject = null
-        )
+        val result =
+            FileUtils.writeJsonToFile(
+                context = application,
+                dirName = DIR_NAME,
+                fileName = FILE_NAME,
+                jsonObject = null,
+            )
 
         assertFalse(result)
         assertFalse(File(application.filesDir, DIR_NAME).exists())

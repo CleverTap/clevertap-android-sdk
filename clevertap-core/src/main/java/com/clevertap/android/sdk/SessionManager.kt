@@ -10,7 +10,7 @@ internal open class SessionManager(
     private val config: CleverTapInstanceConfig,
     private val coreMetaData: CoreMetaData,
     private val validationConfig: ValidationConfig?,
-    private val localDataStore: LocalDataStore
+    private val localDataStore: LocalDataStore,
 ) : BaseSessionManager() {
 
     var appLastSeen: Long = 0
@@ -55,7 +55,7 @@ internal open class SessionManager(
         }
     }
 
-    //Session
+    // Session
     fun updateLastVisitTime() {
         lastVisitTime = localDataStore.getEventDetail(Constants.APP_LAUNCHED_EVENT)?.lastTime ?: -1
     }
@@ -85,7 +85,7 @@ internal open class SessionManager(
             context,
             config.accountId,
             Constants.SESSION_ID_LAST,
-            coreMetaData.currentSessionId
+            coreMetaData.currentSessionId,
         )
     }
 

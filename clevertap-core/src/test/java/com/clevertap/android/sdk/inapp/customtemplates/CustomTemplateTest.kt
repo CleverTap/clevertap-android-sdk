@@ -3,9 +3,9 @@ package com.clevertap.android.sdk.inapp.customtemplates
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplate.FunctionBuilder
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplate.TemplateBuilder
 import io.mockk.*
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import org.junit.Test
 
 class CustomTemplateTest {
 
@@ -17,17 +17,13 @@ class CustomTemplateTest {
         template {
             name("template")
             presenter(mockTemplatePresenter)
-            assertFailsWith<CustomTemplateException> {
-                mapArgument("emptyMap", mapOf())
-            }
+            assertFailsWith<CustomTemplateException> { mapArgument("emptyMap", mapOf()) }
         }
     }
 
     @Test
     fun `builder should throw if name is not set when build is called`() {
-        assertFailsWith<CustomTemplateException> {
-            TemplateBuilder().presenter(mockTemplatePresenter).build()
-        }
+        assertFailsWith<CustomTemplateException> { TemplateBuilder().presenter(mockTemplatePresenter).build() }
         assertFailsWith<CustomTemplateException> {
             FunctionBuilder(isVisual = false).presenter(mockFunctionPresenter).build()
         }
@@ -79,22 +75,14 @@ class CustomTemplateTest {
         template {
             name("template")
             presenter(mockTemplatePresenter)
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("", "")
-            }
-            assertFailsWith<CustomTemplateException> {
-                intArgument("  ", 1)
-            }
+            assertFailsWith<CustomTemplateException> { stringArgument("", "") }
+            assertFailsWith<CustomTemplateException> { intArgument("  ", 1) }
         }
     }
 
     @Test
     fun `builder should throw when no presenter if provided`() {
-        assertFailsWith<CustomTemplateException> {
-            template {
-                name("template")
-            }
-        }
+        assertFailsWith<CustomTemplateException> { template { name("template") } }
     }
 
     @Test
@@ -110,17 +98,19 @@ class CustomTemplateTest {
                 mapOf(
                     "b" to 1.toByte(),
                     "c" to 2.toShort(),
-                    "d" to mapOf(
-                        "e" to 3,
-                        "f" to 4.5,
-                        "g" to 2.3f,
-                        "h" to mapOf(
-                            "i" to 20L
-                        )
-                    ),
+                    "d" to
+                        mapOf(
+                            "e" to 3,
+                            "f" to 4.5,
+                            "g" to 2.3f,
+                            "h" to
+                                mapOf(
+                                    "i" to 20L,
+                                ),
+                        ),
                     "j" to true,
-                    "k" to "string"
-                )
+                    "k" to "string",
+                ),
             )
         }
 
@@ -133,9 +123,7 @@ class CustomTemplateTest {
         template {
             name(name)
             presenter(mockTemplatePresenter)
-            assertFailsWith<CustomTemplateException> {
-                name(name)
-            }
+            assertFailsWith<CustomTemplateException> { name(name) }
         }
     }
 
@@ -147,7 +135,7 @@ class CustomTemplateTest {
             assertFailsWith<CustomTemplateException> {
                 mapArgument(
                     "map",
-                    mapOf("a" to Unit)
+                    mapOf("a" to Unit),
                 )
             }
 
@@ -155,17 +143,18 @@ class CustomTemplateTest {
                 mapArgument(
                     "map",
                     mapOf(
-                        "a" to mapOf(
-                            "b" to Unit
-                        )
-                    )
+                        "a" to
+                            mapOf(
+                                "b" to Unit,
+                            ),
+                    ),
                 )
             }
 
             assertFailsWith<CustomTemplateException> {
                 mapArgument(
                     "map",
-                    mapOf("" to "string")
+                    mapOf("" to "string"),
                 )
             }
         }
@@ -177,39 +166,21 @@ class CustomTemplateTest {
             name("function")
             presenter(mockFunctionPresenter)
             stringArgument("arg", "default")
-            assertFailsWith<CustomTemplateException> {
-                intArgument("arg", 0)
-            }
-            assertFailsWith<CustomTemplateException> {
-                booleanArgument("arg", false)
-            }
-            assertFailsWith<CustomTemplateException> {
-                longArgument("arg", 0)
-            }
-            assertFailsWith<CustomTemplateException> {
-                shortArgument("arg", 0)
-            }
-            assertFailsWith<CustomTemplateException> {
-                byteArgument("arg", 0)
-            }
-            assertFailsWith<CustomTemplateException> {
-                floatArgument("arg", 0f)
-            }
-            assertFailsWith<CustomTemplateException> {
-                doubleArgument("arg", 0.0)
-            }
-            assertFailsWith<CustomTemplateException> {
-                fileArgument("arg")
-            }
+            assertFailsWith<CustomTemplateException> { intArgument("arg", 0) }
+            assertFailsWith<CustomTemplateException> { booleanArgument("arg", false) }
+            assertFailsWith<CustomTemplateException> { longArgument("arg", 0) }
+            assertFailsWith<CustomTemplateException> { shortArgument("arg", 0) }
+            assertFailsWith<CustomTemplateException> { byteArgument("arg", 0) }
+            assertFailsWith<CustomTemplateException> { floatArgument("arg", 0f) }
+            assertFailsWith<CustomTemplateException> { doubleArgument("arg", 0.0) }
+            assertFailsWith<CustomTemplateException> { fileArgument("arg") }
         }
 
         template {
             name("template")
             presenter(mockTemplatePresenter)
             actionArgument("arg")
-            assertFailsWith<CustomTemplateException> {
-                mapArgument("arg", mapOf("asd" to 5))
-            }
+            assertFailsWith<CustomTemplateException> { mapArgument("arg", mapOf("asd" to 5)) }
         }
     }
 
@@ -219,24 +190,16 @@ class CustomTemplateTest {
             name("template")
             presenter(mockTemplatePresenter)
             stringArgument("a.b", "")
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a", "")
-            }
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a.b", "")
-            }
+            assertFailsWith<CustomTemplateException> { stringArgument("a", "") }
+            assertFailsWith<CustomTemplateException> { stringArgument("a.b", "") }
         }
 
         template {
             name("template")
             presenter(mockTemplatePresenter)
             stringArgument("a.b.c.d", "")
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a", "")
-            }
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a.b", "")
-            }
+            assertFailsWith<CustomTemplateException> { stringArgument("a", "") }
+            assertFailsWith<CustomTemplateException> { stringArgument("a.b", "") }
         }
 
         template {
@@ -244,37 +207,32 @@ class CustomTemplateTest {
             presenter(mockTemplatePresenter)
             stringArgument("a.a.a", "")
             stringArgument("a.a.b", "")
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a.a.a.d", "")
-            }
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a", "")
-            }
-            assertFailsWith<CustomTemplateException> {
-                stringArgument("a.a", "")
-            }
+            assertFailsWith<CustomTemplateException> { stringArgument("a.a.a.d", "") }
+            assertFailsWith<CustomTemplateException> { stringArgument("a", "") }
+            assertFailsWith<CustomTemplateException> { stringArgument("a.a", "") }
         }
     }
 
     @Test
     fun `builder should merge and sort hierarchical args and maintain order for other args`() {
 
-        val expectedOrder = listOf(
-            "b",
-            "c",
-            "d",
-            "e.f.a",
-            "e.f.c",
-            "e.f.d",
-            "e.f.e",
-            "e.g",
-            "e.h",
-            "e.w",
-            "l",
-            "k",
-            "a.m",
-            "a.n"
-        )
+        val expectedOrder =
+            listOf(
+                "b",
+                "c",
+                "d",
+                "e.f.a",
+                "e.f.c",
+                "e.f.d",
+                "e.f.e",
+                "e.g",
+                "e.h",
+                "e.w",
+                "l",
+                "k",
+                "a.m",
+                "a.n",
+            )
 
         val template = template {
             name("name")
@@ -287,11 +245,12 @@ class CustomTemplateTest {
                 mapOf(
                     "g" to "",
                     "h" to "",
-                    "f" to mapOf(
-                        "c" to "",
-                        "e" to "",
-                        "d" to ""
-                    )
+                    "f" to
+                        mapOf(
+                            "c" to "",
+                            "e" to "",
+                            "d" to "",
+                        ),
                 ),
             )
             stringArgument("l", "")
@@ -302,7 +261,7 @@ class CustomTemplateTest {
                 "a",
                 mapOf(
                     "n" to "",
-                    "m" to ""
+                    "m" to "",
                 ),
             )
         }
@@ -314,17 +273,18 @@ class CustomTemplateTest {
     fun `builder should support map keys with dots`() {
         val expectedArgNames = listOf("e.g.h", "e.j.k.l")
 
-        val template = function(isVisual = false) {
-            name("name")
-            presenter(mockFunctionPresenter)
-            mapArgument(
-                "e",
-                mapOf(
-                    "g.h" to "Text",
-                    "j.k.l" to "Text"
+        val template =
+            function(isVisual = false) {
+                name("name")
+                presenter(mockFunctionPresenter)
+                mapArgument(
+                    "e",
+                    mapOf(
+                        "g.h" to "Text",
+                        "j.k.l" to "Text",
+                    ),
                 )
-            )
-        }
+            }
 
         assertEquals(expectedArgNames, template.args.map { it.name })
     }

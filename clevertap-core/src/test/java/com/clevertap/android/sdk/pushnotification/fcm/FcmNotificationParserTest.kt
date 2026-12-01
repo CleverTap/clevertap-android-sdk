@@ -3,12 +3,12 @@ package com.clevertap.android.sdk.pushnotification.fcm
 import com.google.firebase.messaging.RemoteMessage
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class FcmNotificationParserTest {
@@ -17,9 +17,7 @@ class FcmNotificationParserTest {
 
     @Test
     fun `toBundle copies every data entry as a string extra`() {
-        val message = mockk<RemoteMessage> {
-            every { data } returns mapOf("nm" to "hello", "wzrk_pn" to "true")
-        }
+        val message = mockk<RemoteMessage> { every { data } returns mapOf("nm" to "hello", "wzrk_pn" to "true") }
 
         val bundle = assertNotNull(parser.toBundle(message))
 
@@ -30,9 +28,7 @@ class FcmNotificationParserTest {
 
     @Test
     fun `toBundle returns an empty bundle for a message without data`() {
-        val message = mockk<RemoteMessage> {
-            every { data } returns emptyMap()
-        }
+        val message = mockk<RemoteMessage> { every { data } returns emptyMap() }
 
         val bundle = assertNotNull(parser.toBundle(message))
 
@@ -41,9 +37,7 @@ class FcmNotificationParserTest {
 
     @Test
     fun `toBundle returns null when reading the message data throws`() {
-        val message = mockk<RemoteMessage> {
-            every { data } throws IllegalStateException("broken")
-        }
+        val message = mockk<RemoteMessage> { every { data } throws IllegalStateException("broken") }
 
         assertNull(parser.toBundle(message))
     }

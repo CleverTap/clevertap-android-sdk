@@ -1,36 +1,37 @@
 package com.clevertap.android.sdk.utils
 
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.images.memory.Memory
 import java.io.File
-import androidx.annotation.RestrictTo
 
-/**
- * We have 3 caches in CT, image cache, gif cache, general file cache with different size configs
- */
+/** We have 3 caches in CT, image cache, gif cache, general file cache with different size configs */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class CTCaches private constructor(
+internal class CTCaches
+private constructor(
     private val inAppImageMemoryV1: Memory<Bitmap>,
     private val inAppGifMemoryV1: Memory<ByteArray>,
-    private val fileMemory: Memory<ByteArray>
+    private val fileMemory: Memory<ByteArray>,
 ) {
 
     companion object {
 
         private var cachedInstance: CTCaches? = null
+
         fun instance(
             inAppImageMemoryV1: Memory<Bitmap>,
             inAppGifMemoryV1: Memory<ByteArray>,
-            fileMemory: Memory<ByteArray>
+            fileMemory: Memory<ByteArray>,
         ): CTCaches {
             if (cachedInstance == null) {
                 synchronized(this) {
                     if (cachedInstance == null) {
-                        cachedInstance = CTCaches(
-                            inAppImageMemoryV1 = inAppImageMemoryV1,
-                            inAppGifMemoryV1 = inAppGifMemoryV1,
-                            fileMemory = fileMemory
-                        )
+                        cachedInstance =
+                            CTCaches(
+                                inAppImageMemoryV1 = inAppImageMemoryV1,
+                                inAppGifMemoryV1 = inAppGifMemoryV1,
+                                fileMemory = fileMemory,
+                            )
                     }
                 }
             }
@@ -38,9 +39,7 @@ internal class CTCaches private constructor(
         }
 
         fun clear() {
-            synchronized(this) {
-                cachedInstance = null
-            }
+            synchronized(this) { cachedInstance = null }
         }
     }
 

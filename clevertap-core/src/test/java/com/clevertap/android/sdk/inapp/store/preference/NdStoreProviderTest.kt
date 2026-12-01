@@ -6,16 +6,16 @@ import com.clevertap.android.sdk.StoreProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import org.junit.Before
+import org.junit.Test
 
 /**
- * NdStoreProvider is the single owner of the ND store user-switch lifecycle (it replaced the
- * ChangeUserCallback registration). These tests pin that contract: no provisioning before the device id
- * resolves, one instance per user reused across accesses, and a full rebuild when the user changes — the
- * guarantee that stops user B from reading user A's ND metadata / impressions / counts.
+ * NdStoreProvider is the single owner of the ND store user-switch lifecycle (it replaced the ChangeUserCallback
+ * registration). These tests pin that contract: no provisioning before the device id resolves, one instance per user
+ * reused across accesses, and a full rebuild when the user changes — the guarantee that stops user B from reading user
+ * A's ND metadata / impressions / counts.
  */
 class NdStoreProviderTest {
 
@@ -56,7 +56,7 @@ class NdStoreProviderTest {
         every { storeProvider.provideNdCountsStore(context, "d1", accountId) } returns counts
 
         assertSame(nd, provider.ndStore)
-        assertSame(nd, provider.ndStore)          // repeat access
+        assertSame(nd, provider.ndStore) // repeat access
         assertSame(imp, provider.ndImpressionStore)
         assertSame(counts, provider.ndCountsStore)
 
@@ -78,7 +78,7 @@ class NdStoreProviderTest {
         assertSame(nd1, provider.ndStore)
 
         every { deviceInfo.deviceID } returns "d2"
-        assertSame(nd2, provider.ndStore)         // new user -> new instance
+        assertSame(nd2, provider.ndStore) // new user -> new instance
 
         verify(exactly = 1) { storeProvider.provideNdStore(context, "d1", accountId) }
         verify(exactly = 1) { storeProvider.provideNdStore(context, "d2", accountId) }

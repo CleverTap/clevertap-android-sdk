@@ -19,19 +19,17 @@ import com.clevertap.android.pushtemplates.NotificationBehavior
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.TimerTemplateData
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
-/**
- * The timer chronometer gets a visible background bitmap only when the colors its style needs are valid.
- */
+/** The timer chronometer gets a visible background bitmap only when the colors its style needs are valid. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
 class TimerSmallContentViewChronometerTest {
@@ -61,21 +59,21 @@ class TimerSmallContentViewChronometerTest {
     @Test
     fun `linear gradient with both colors shows the background`() {
         assertBackgroundShown(
-            inflate(style = ButtonStyle.GRADIENT_LINEAR, gradientColor1 = "#FF0000", gradientColor2 = "#0000FF")
+            inflate(style = ButtonStyle.GRADIENT_LINEAR, gradientColor1 = "#FF0000", gradientColor2 = "#0000FF"),
         )
     }
 
     @Test
     fun `linear gradient with an invalid first color shows no background`() {
         assertNoBackground(
-            inflate(style = ButtonStyle.GRADIENT_LINEAR, gradientColor1 = "nope", gradientColor2 = "#0000FF")
+            inflate(style = ButtonStyle.GRADIENT_LINEAR, gradientColor1 = "nope", gradientColor2 = "#0000FF"),
         )
     }
 
     @Test
     fun `radial gradient with both colors shows the background`() {
         assertBackgroundShown(
-            inflate(style = ButtonStyle.GRADIENT_RADIAL, gradientColor1 = "#FF0000", gradientColor2 = "#0000FF")
+            inflate(style = ButtonStyle.GRADIENT_RADIAL, gradientColor1 = "#FF0000", gradientColor2 = "#0000FF"),
         )
     }
 
@@ -99,27 +97,29 @@ class TimerSmallContentViewChronometerTest {
         bgColor: String? = null,
         borderColor: String? = null,
         gradientColor1: String? = null,
-        gradientColor2: String? = null
+        gradientColor2: String? = null,
     ): View {
         val renderer = TemplateRenderer(context, Bundle()).apply { notificationId = 1 }
         val media = MediaData(bigImage = ImageData(altText = "alt"), gif = GifData())
-        val data = TimerTemplateData(
-            baseContent = BaseContent(
-                textData = BaseTextData(title = "title", message = "message"),
-                colorData = BaseColorData(),
-                iconData = IconData(),
-                deepLinkList = arrayListOf(),
-                notificationBehavior = NotificationBehavior()
-            ),
-            mediaData = media,
-            terminalTextData = BaseTextData(),
-            terminalMediaData = media,
-            chronometerBgColor = bgColor,
-            chronometerBorderColor = borderColor,
-            chronometerStyle = style,
-            chronometerGradientColor1 = gradientColor1,
-            chronometerGradientColor2 = gradientColor2
-        )
+        val data =
+            TimerTemplateData(
+                baseContent =
+                    BaseContent(
+                        textData = BaseTextData(title = "title", message = "message"),
+                        colorData = BaseColorData(),
+                        iconData = IconData(),
+                        deepLinkList = arrayListOf(),
+                        notificationBehavior = NotificationBehavior(),
+                    ),
+                mediaData = media,
+                terminalTextData = BaseTextData(),
+                terminalMediaData = media,
+                chronometerBgColor = bgColor,
+                chronometerBorderColor = borderColor,
+                chronometerStyle = style,
+                chronometerGradientColor1 = gradientColor1,
+                chronometerGradientColor2 = gradientColor2,
+            )
         val contentView = TimerSmallContentView(context, 60_000L, renderer, data)
         return contentView.remoteView.apply(context, FrameLayout(context))
     }

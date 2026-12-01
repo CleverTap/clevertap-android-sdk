@@ -4,9 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 
-/**
- * Class for handling activity lifecycle events
- */
+/** Class for handling activity lifecycle events */
 @Suppress(
     "unused",
     "MemberVisibilityCanBePrivate",
@@ -17,11 +15,10 @@ public class ActivityLifecycleCallback {
     public companion object {
 
         /**
-         * `true` once [register] has attached the SDK's lifecycle callbacks to the [Application];
-         * further [register] calls are then ignored. Set by the SDK — read it, don't write it.
+         * `true` once [register] has attached the SDK's lifecycle callbacks to the [Application]; further [register]
+         * calls are then ignored. Set by the SDK — read it, don't write it.
          */
-        @JvmField
-        public var registered: Boolean = false
+        @JvmField public var registered: Boolean = false
 
         private var cleverTapId: String? = null
 

@@ -34,7 +34,7 @@ internal class InboxVideoStates {
                     putString(KEY_MEDIA_URL, state.mediaUrl)
                     putLong(KEY_POSITION_MS, state.positionMs)
                     putFloat(KEY_VOLUME, state.volume)
-                }
+                },
             )
         }
         return saved
@@ -57,7 +57,7 @@ internal class InboxVideoStates {
         return VideoState(
             mediaUrl = mediaUrl,
             positionMs = state.getLong(KEY_POSITION_MS),
-            volume = state.getFloat(KEY_VOLUME)
+            volume = state.getFloat(KEY_VOLUME),
         )
     }
 

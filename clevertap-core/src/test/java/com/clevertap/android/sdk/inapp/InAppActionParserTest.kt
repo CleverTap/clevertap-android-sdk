@@ -4,11 +4,11 @@ import android.net.Uri
 import android.os.Bundle
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.utils.configMock
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 class InAppActionParserTest {
@@ -29,11 +29,14 @@ class InAppActionParserTest {
 
     @Test
     fun `parse surfaces url parameters as additionalData`() {
-        val url = Uri.parse("https://clevertap.com").buildUpon()
-            .appendQueryParameter("param1", "value")
-            .appendQueryParameter("param2", "value 2")
-            .appendQueryParameter("param3", "5")
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter("param1", "value")
+                .appendQueryParameter("param2", "value 2")
+                .appendQueryParameter("param3", "5")
+                .build()
+                .toString()
 
         val parsed = InAppActionParser.parse(CTInAppAction.createOpenUrlAction(url), null, null, config)
 
@@ -47,15 +50,19 @@ class InAppActionParserTest {
 
     @Test
     fun `parse merges url parameters with provided additionalData preferring additionalData`() {
-        val url = Uri.parse("https://clevertap.com").buildUpon()
-            .appendQueryParameter("param1", "value")
-            .appendQueryParameter("param2", "value 2")
-            .appendQueryParameter("param3", "5")
-            .build().toString()
-        val data = Bundle().apply {
-            putString("param1", "dataValue")
-            putString("param2", "data value 2")
-        }
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter("param1", "value")
+                .appendQueryParameter("param2", "value 2")
+                .appendQueryParameter("param3", "5")
+                .build()
+                .toString()
+        val data =
+            Bundle().apply {
+                putString("param1", "dataValue")
+                putString("param2", "data value 2")
+            }
 
         val parsed = InAppActionParser.parse(CTInAppAction.createOpenUrlAction(url), null, data, config)
 
@@ -67,9 +74,12 @@ class InAppActionParserTest {
 
     @Test
     fun `parse uses c2a url param when no callToAction argument is provided`() {
-        val url = Uri.parse("https://clevertap.com").buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, "c2aParam")
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, "c2aParam")
+                .build()
+                .toString()
 
         val parsed = InAppActionParser.parse(CTInAppAction.createOpenUrlAction(url), null, null, config)
 
@@ -80,12 +90,14 @@ class InAppActionParserTest {
 
     @Test
     fun `parse prefers callToAction argument over c2a url param`() {
-        val url = Uri.parse("https://clevertap.com").buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, "c2aParam")
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, "c2aParam")
+                .build()
+                .toString()
 
-        val parsed =
-            InAppActionParser.parse(CTInAppAction.createOpenUrlAction(url), "argument", null, config)
+        val parsed = InAppActionParser.parse(CTInAppAction.createOpenUrlAction(url), "argument", null, config)
 
         assertEquals("argument", parsed.callToAction)
     }
@@ -93,10 +105,13 @@ class InAppActionParserTest {
     @Test
     fun `parse extracts deeplink from c2a __dl__ param and tracks only original url params`() {
         val dl = "https://deeplink.com?param1=asd&param2=value2"
-        val url = Uri.parse("https://clevertap.com").buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, "c2aParam__dl__$dl")
-            .appendQueryParameter("param1", "value")
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, "c2aParam__dl__$dl")
+                .appendQueryParameter("param1", "value")
+                .build()
+                .toString()
 
         val parsed = InAppActionParser.parse(CTInAppAction.createOpenUrlAction(url), null, null, config)
 

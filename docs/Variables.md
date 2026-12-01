@@ -185,10 +185,14 @@ Var<String> fileVar = cleverTap.defineFileVariable("var_file");
 
 Kotlin:
 ```kotlin
-val fileVar: Var<String> = cleverTap.defineFileVariable("var_file")
+val fileVar: Var<String>? = cleverTap.defineFileVariable("var_file")
+// value() is the local path of the downloaded file, or null until the file is downloaded
+val path: String? = fileVar?.value()
 ```
 
 **Note** : Using the `@Variable` annotation for file type variables is not supported yet.
+
+**Note** : For a file variable, `value()` returns `null` until the file is downloaded, although Kotlin sees `Var<String>.value()` as returning `String`. In Kotlin, store the result as `String?` (or read it in the file ready handler below) so the null check is not skipped.
 
 # Set Up Callbacks
 
@@ -307,8 +311,8 @@ fileVar.addFileReadyHandler(new VariableCallback<String>() {
 
 Kotlin:
 ```kotlin
-val fileVar: Var<String> = cleverTap.defineFileVariable("var_file")
-fileVar.addFileReadyHandler(object : VariableCallback<String>() {
+val fileVar: Var<String>? = cleverTap.defineFileVariable("var_file")
+fileVar?.addFileReadyHandler(object : VariableCallback<String>() {
     override fun onValueChanged(variable: Var<String>) {
         // invoked when file corresponding to this variable is downloaded and ready to be used
     }

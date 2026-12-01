@@ -1,18 +1,18 @@
 package com.clevertap.android.sdk.variables.repo
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.StorageHelper.getStringFromPrefs
 import com.clevertap.android.sdk.StorageHelper.putString
 import com.clevertap.android.sdk.db.DBEncryptionHandler
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class VariablesRepo(
     val context: Context,
     val accountId: String,
-    val dbEncryptionHandler: DBEncryptionHandler
+    val dbEncryptionHandler: DBEncryptionHandler,
 ) {
 
     fun storeDataInCache(data: String) {
@@ -23,7 +23,7 @@ internal class VariablesRepo(
                 context,
                 accountId,
                 Constants.CACHED_VARIABLES_KEY,
-                encryptedData
+                encryptedData,
             )
         } catch (t: Throwable) {
             Logger.d("storeDataInCache failed", t)
@@ -31,12 +31,13 @@ internal class VariablesRepo(
     }
 
     fun loadDataFromCache(): String? {
-        var cache = getStringFromPrefs(
-            context,
-            accountId,
-            Constants.CACHED_VARIABLES_KEY,
-            "{}"
-        )
+        var cache =
+            getStringFromPrefs(
+                context,
+                accountId,
+                Constants.CACHED_VARIABLES_KEY,
+                "{}",
+            )
         cache = dbEncryptionHandler.unwrapDbData(cache)
         Logger.d("VarCache loaded cache data:\n$cache")
         return cache
@@ -50,7 +51,7 @@ internal class VariablesRepo(
                 context,
                 accountId,
                 Constants.CACHED_VARIANTS_KEY,
-                encryptedData
+                encryptedData,
             )
         } catch (t: Throwable) {
             Logger.d("storeVariantsInCache failed", t)
@@ -58,12 +59,13 @@ internal class VariablesRepo(
     }
 
     fun loadVariantsFromCache(): String? {
-        var cache = getStringFromPrefs(
-            context,
-            accountId,
-            Constants.CACHED_VARIANTS_KEY,
-            "[]"
-        )
+        var cache =
+            getStringFromPrefs(
+                context,
+                accountId,
+                Constants.CACHED_VARIANTS_KEY,
+                "[]",
+            )
         cache = dbEncryptionHandler.unwrapDbData(cache)
         Logger.d("VarCache loaded variants cache data:\n$cache")
         // getStringFromPrefs returns non null default.

@@ -8,16 +8,19 @@ import android.os.Bundle
 import com.clevertap.android.pushtemplates.BaseColorData
 import com.clevertap.android.pushtemplates.BaseContent
 import com.clevertap.android.pushtemplates.BaseTextData
-import com.clevertap.android.pushtemplates.IconsTemplateData
 import com.clevertap.android.pushtemplates.IconData
+import com.clevertap.android.pushtemplates.IconsTemplateData
 import com.clevertap.android.pushtemplates.NotificationBehavior
 import com.clevertap.android.pushtemplates.PTConstants
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
 import io.mockk.every
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -25,13 +28,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
-/**
- * Each icon bundle carries the extras the app's dismiss handler reads.
- */
+/** Each icon bundle carries the extras the app's dismiss handler reads. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
 class IconsContentViewCtaExtrasTest {
@@ -44,11 +42,12 @@ class IconsContentViewCtaExtrasTest {
     fun setUp() {
         // Robolectric's test app has no label for the header.
         context.applicationInfo.nonLocalizedLabel = "Test App"
-        mockkStatic(LaunchPendingIntentFactory::class)
-        every { LaunchPendingIntentFactory.getLaunchPendingIntent(any(), any()) } answers {
-            capturedBundles.add(firstArg())
-            PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
-        }
+        mockkObject(LaunchPendingIntentFactory.Companion)
+        every { LaunchPendingIntentFactory.getLaunchPendingIntent(any(), any()) } answers
+            {
+                capturedBundles.add(firstArg())
+                PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
+            }
     }
 
     @After
@@ -134,22 +133,23 @@ class IconsContentViewCtaExtrasTest {
         }
     }
 
-    private fun rendererWith(notificationId: Int) = TemplateRenderer(context, Bundle()).apply {
-        this.notificationId = notificationId
-    }
+    private fun rendererWith(notificationId: Int) =
+        TemplateRenderer(context, Bundle()).apply { this.notificationId = notificationId }
 
     // No images, so nothing is downloaded.
-    private fun dataWith(deepLinks: List<String>) = IconsTemplateData(
-        baseContent = BaseContent(
-            textData = BaseTextData(title = "title", message = "message"),
-            colorData = BaseColorData(),
-            iconData = IconData(),
-            deepLinkList = ArrayList(deepLinks),
-            notificationBehavior = NotificationBehavior()
-        ),
-        imageList = arrayListOf(),
-        iconTextData = BaseTextData(title = "title", message = "message")
-    )
+    private fun dataWith(deepLinks: List<String>) =
+        IconsTemplateData(
+            baseContent =
+                BaseContent(
+                    textData = BaseTextData(title = "title", message = "message"),
+                    colorData = BaseColorData(),
+                    iconData = IconData(),
+                    deepLinkList = ArrayList(deepLinks),
+                    notificationBehavior = NotificationBehavior(),
+                ),
+            imageList = arrayListOf(),
+            iconTextData = BaseTextData(title = "title", message = "message"),
+        )
 
     private companion object {
         val fiveDeepLinks = (1..5).map { "myapp://screen$it" }

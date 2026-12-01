@@ -5,18 +5,18 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Html
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.VerticalImageTemplateData
 import com.clevertap.android.pushtemplates.isNotNullAndEmpty
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class VerticalImageBigContentView(
     context: Context,
     renderer: TemplateRenderer,
     data: VerticalImageTemplateData,
-    extras: Bundle
+    extras: Bundle,
 ) : VerticalImageContentView(context, renderer, R.layout.vertical_image_big, extras) {
 
     /** This template's picture has a declared size, so the reference comes from the layout. */
@@ -40,7 +40,7 @@ internal class VerticalImageBigContentView(
             data.mediaData.scaleType,
             data.mediaData.bigImage.altText,
             data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData
+            data.mediaData.imageBorderData,
         )
 
         setAdditionalText(data.text1, R.id.vertical_img_text1, data.text1Color)

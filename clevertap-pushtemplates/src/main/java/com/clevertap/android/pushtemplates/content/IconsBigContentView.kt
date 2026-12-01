@@ -2,17 +2,17 @@ package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.IconsTemplateData
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class IconsBigContentView(
     context: Context,
     renderer: TemplateRenderer,
     data: IconsTemplateData,
-    extras: Bundle
+    extras: Bundle,
 ) : IconsContentView(context, renderer, R.layout.icons_expanded) {
 
     init {
@@ -22,7 +22,7 @@ internal class IconsBigContentView(
             val messageSummary = data.iconTextData.messageSummary
             setupTextRow(
                 data,
-                hideMessage = data.iconTextData.message.isNullOrEmpty() && messageSummary.isNullOrEmpty()
+                hideMessage = data.iconTextData.message.isNullOrEmpty() && messageSummary.isNullOrEmpty(),
             )
             setCustomContentViewMessageSummary(messageSummary)
         } else {

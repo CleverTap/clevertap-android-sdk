@@ -3,6 +3,7 @@ package com.clevertap.android.pushtemplates.content
 import android.content.Context
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.FiveIconsTemplateData
 import com.clevertap.android.pushtemplates.PTConstants
 import com.clevertap.android.pushtemplates.PTLog
@@ -10,14 +11,14 @@ import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class FiveIconBigContentView constructor(
+internal class FiveIconBigContentView
+constructor(
     context: Context,
     renderer: TemplateRenderer,
     data: FiveIconsTemplateData,
-    extras: Bundle
+    extras: Bundle,
 ) : ContentView(context, R.layout.five_cta_expanded, renderer.templateMediaManager) {
 
     private var imageCounter: Int = 0
@@ -25,7 +26,7 @@ internal class FiveIconBigContentView constructor(
     init {
         setCustomContentViewBasicKeys(
             data.baseContent.textData.subtitle,
-            data.baseContent.colorData.metaColor
+            data.baseContent.colorData.metaColor,
         )
         setCustomContentViewTitle(data.baseContent.textData.title)
         setCustomContentViewMessage(data.baseContent.textData.message)
@@ -34,34 +35,39 @@ internal class FiveIconBigContentView constructor(
         setCustomTextColour(data.baseContent.colorData.messageColor, R.id.msg)
         setCustomContentViewMessageSummary(data.baseContent.textData.messageSummary)
         val ctaIds = listOf(R.id.cta1, R.id.cta2, R.id.cta3, R.id.cta4, R.id.cta5)
-        val fallbackDescriptions = listOf(
-            R.string.pt_five_icon_1,
-            R.string.pt_five_icon_2,
-            R.string.pt_five_icon_3,
-            R.string.pt_five_icon_4,
-            R.string.pt_five_icon_5
-        )
+        val fallbackDescriptions =
+            listOf(
+                R.string.pt_five_icon_1,
+                R.string.pt_five_icon_2,
+                R.string.pt_five_icon_3,
+                R.string.pt_five_icon_4,
+                R.string.pt_five_icon_5,
+            )
         data.imageList.forEachIndexed { index, imageData ->
             val imageUrl = imageData.url
             val altText = imageData.altText
-            if (index >= ctaIds.size) { return@forEachIndexed }
+            if (index >= ctaIds.size) {
+                return@forEachIndexed
+            }
 
             val viewId = ctaIds[index]
             remoteView.setViewVisibility(viewId, View.VISIBLE)
 
-            val description = if (altText.isNotEmpty()) {
-                altText
-            } else {
-                context.getString(fallbackDescriptions[index])
-            }
+            val description =
+                if (altText.isNotEmpty()) {
+                    altText
+                } else {
+                    context.getString(fallbackDescriptions[index])
+                }
             remoteView.setContentDescription(viewId, description)
 
-            val fallback = loadImageURLIntoRemoteView(
-                viewId,
-                imageUrl,
-                remoteView,
-                altText
-            )
+            val fallback =
+                loadImageURLIntoRemoteView(
+                    viewId,
+                    imageUrl,
+                    remoteView,
+                    altText,
+                )
 
             if (fallback) {
                 remoteView.setViewVisibility(viewId, View.GONE)
@@ -80,16 +86,16 @@ internal class FiveIconBigContentView constructor(
         bundleCTA1.putString(Constants.KEY_C2A, PTConstants.PT_5CTA_C2A_KEY + 1 + "_" + deepLinkList.get(0))
         remoteView.setOnClickPendingIntent(
             R.id.cta1,
-            LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA1, context)
+            LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA1, context),
         )
 
         val bundleCTA2 = extras.clone() as Bundle
         bundleCTA2.putBoolean("cta2", true)
-        bundleCTA2.putString(Constants.DEEP_LINK_KEY,deepLinkList.get(1))
+        bundleCTA2.putString(Constants.DEEP_LINK_KEY, deepLinkList.get(1))
         bundleCTA2.putString(Constants.KEY_C2A, PTConstants.PT_5CTA_C2A_KEY + 2 + "_" + deepLinkList.get(1))
         remoteView.setOnClickPendingIntent(
             R.id.cta2,
-            LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA2, context)
+            LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA2, context),
         )
 
         val bundleCTA3 = extras.clone() as Bundle
@@ -98,34 +104,34 @@ internal class FiveIconBigContentView constructor(
         bundleCTA3.putString(Constants.KEY_C2A, PTConstants.PT_5CTA_C2A_KEY + 3 + "_" + deepLinkList.get(2))
         remoteView.setOnClickPendingIntent(
             R.id.cta3,
-            LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA3, context)
+            LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA3, context),
         )
 
-        if(deepLinkList.size > 3) {
+        if (deepLinkList.size > 3) {
             val bundleCTA4 = extras.clone() as Bundle
             bundleCTA4.putBoolean("cta4", true)
             bundleCTA4.putString(Constants.DEEP_LINK_KEY, deepLinkList.get(3))
             bundleCTA4.putString(
                 Constants.KEY_C2A,
-                PTConstants.PT_5CTA_C2A_KEY + 4 + "_" + deepLinkList.get(3)
+                PTConstants.PT_5CTA_C2A_KEY + 4 + "_" + deepLinkList.get(3),
             )
             remoteView.setOnClickPendingIntent(
                 R.id.cta4,
-                LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA4, context)
+                LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA4, context),
             )
         }
 
-        if(deepLinkList.size > 4) {
+        if (deepLinkList.size > 4) {
             val bundleCTA5 = extras.clone() as Bundle
             bundleCTA5.putBoolean("cta5", true)
             bundleCTA5.putString(Constants.DEEP_LINK_KEY, deepLinkList.get(4))
             bundleCTA5.putString(
                 Constants.KEY_C2A,
-                PTConstants.PT_5CTA_C2A_KEY + 5 + "_" + deepLinkList.get(4)
+                PTConstants.PT_5CTA_C2A_KEY + 5 + "_" + deepLinkList.get(4),
             )
             remoteView.setOnClickPendingIntent(
                 R.id.cta5,
-                LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA5, context)
+                LaunchPendingIntentFactory.getLaunchPendingIntent(bundleCTA5, context),
             )
         }
 
@@ -134,9 +140,7 @@ internal class FiveIconBigContentView constructor(
         }
     }
 
-    /**
-     * Returns total number of five icon URL's which does not convert to bitmap
-     */
+    /** Returns total number of five icon URL's which does not convert to bitmap */
     internal fun getUnloadedFiveIconsCount(): Int {
         return imageCounter
     }

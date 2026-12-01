@@ -6,5 +6,4 @@ import androidx.annotation.RestrictTo
 public fun interface CTPushProviderListener {
 
     public fun onNewToken(token: String?, pushType: PushType?)
-
 }

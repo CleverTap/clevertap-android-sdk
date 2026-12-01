@@ -10,12 +10,12 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.createBitmap
 import com.clevertap.android.pushtemplates.ImageBorderData
 import com.clevertap.android.pushtemplates.PTLog
 import kotlin.math.cos
 import kotlin.math.sin
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object NotificationBitmapUtils {
@@ -26,7 +26,7 @@ internal object NotificationBitmapUtils {
         width: Int,
         height: Int,
         cornerRadius: Float,
-        borderWidth: Float? = null
+        borderWidth: Float? = null,
     ): Bitmap {
         val bitmap = createBitmap(width, height)
         val canvas = Canvas(bitmap)
@@ -43,7 +43,7 @@ internal object NotificationBitmapUtils {
         height: Int,
         cornerRadius: Float,
         borderColor: Int? = null,
-        borderWidth: Float? = null
+        borderWidth: Float? = null,
     ): Bitmap {
         val bitmap = createBitmap(width, height)
         val canvas = Canvas(bitmap)
@@ -52,11 +52,16 @@ internal object NotificationBitmapUtils {
         val rad = Math.toRadians(direction)
         val sinA = sin(rad).toFloat()
         val cosA = cos(rad).toFloat()
-        val shader = LinearGradient(
-            w * (GRADIENT_CENTER - GRADIENT_CENTER * sinA), h * (GRADIENT_CENTER + GRADIENT_CENTER * cosA),
-            w * (GRADIENT_CENTER + GRADIENT_CENTER * sinA), h * (GRADIENT_CENTER - GRADIENT_CENTER * cosA),
-            color1, color2, Shader.TileMode.CLAMP
-        )
+        val shader =
+            LinearGradient(
+                w * (GRADIENT_CENTER - GRADIENT_CENTER * sinA),
+                h * (GRADIENT_CENTER + GRADIENT_CENTER * cosA),
+                w * (GRADIENT_CENTER + GRADIENT_CENTER * sinA),
+                h * (GRADIENT_CENTER - GRADIENT_CENTER * cosA),
+                color1,
+                color2,
+                Shader.TileMode.CLAMP,
+            )
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
         drawRoundRect(canvas, paint, width, height, cornerRadius, borderColor, borderWidth)
         return bitmap
@@ -69,7 +74,7 @@ internal object NotificationBitmapUtils {
         height: Int,
         cornerRadius: Float,
         borderColor: Int? = null,
-        borderWidth: Float? = null
+        borderWidth: Float? = null,
     ): Bitmap {
         val bitmap = createBitmap(width, height)
         val canvas = Canvas(bitmap)
@@ -88,21 +93,21 @@ internal object NotificationBitmapUtils {
         height: Int,
         cornerRadius: Float,
         borderColor: Int?,
-        borderWidth: Float?
+        borderWidth: Float?,
     ) {
         if (borderColor != null) {
-            val strokeWidth = (borderWidth ?: (height * BORDER_STROKE_RATIO))
-                .coerceAtMost(minOf(width, height) / 2f)
+            val strokeWidth = (borderWidth ?: (height * BORDER_STROKE_RATIO)).coerceAtMost(minOf(width, height) / 2f)
             val outerRect = RectF(0f, 0f, width.toFloat(), height.toFloat())
             val clampedOuterRadius = cornerRadius.coerceAtMost(minOf(width / 2f, height / 2f))
             val innerRect = RectF(strokeWidth, strokeWidth, width - strokeWidth, height - strokeWidth)
             // Scale inner radius proportionally so corners stay visually consistent
             // regardless of how small cornerRadius or how large borderWidth is.
-            val innerCornerRadius = if (height > 0) {
-                clampedOuterRadius * (innerRect.height() / height.toFloat())
-            } else {
-                0f
-            }
+            val innerCornerRadius =
+                if (height > 0) {
+                    clampedOuterRadius * (innerRect.height() / height.toFloat())
+                } else {
+                    0f
+                }
 
             // Draw fill first on the transparent bitmap so any alpha in the fill paint
             // composites against the notification background, not the border colour.
@@ -110,10 +115,11 @@ internal object NotificationBitmapUtils {
 
             // Draw border as a ring (outer rounded rect minus inner hole) so the border
             // never bleeds behind the fill area.
-            val borderPath = Path().apply {
-                addRoundRect(outerRect, clampedOuterRadius, clampedOuterRadius, Path.Direction.CW)
-                addRoundRect(innerRect, innerCornerRadius, innerCornerRadius, Path.Direction.CCW)
-            }
+            val borderPath =
+                Path().apply {
+                    addRoundRect(outerRect, clampedOuterRadius, clampedOuterRadius, Path.Direction.CW)
+                    addRoundRect(innerRect, innerCornerRadius, innerCornerRadius, Path.Direction.CCW)
+                }
             val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = borderColor }
             canvas.drawPath(borderPath, borderPaint)
         } else {
@@ -150,7 +156,7 @@ internal object NotificationBitmapUtils {
     fun applyRoundedBorderToBitmap(
         source: Bitmap,
         border: ImageBorderData,
-        maxHeightPx: Int = 0
+        maxHeightPx: Int = 0,
     ): Bitmap {
         val sourceWidth = source.width
         val sourceHeight = source.height
@@ -158,11 +164,12 @@ internal object NotificationBitmapUtils {
             return source
         }
 
-        val scale = if (maxHeightPx in 1 until sourceHeight) {
-            maxHeightPx / sourceHeight.toFloat()
-        } else {
-            1f
-        }
+        val scale =
+            if (maxHeightPx in 1 until sourceHeight) {
+                maxHeightPx / sourceHeight.toFloat()
+            } else {
+                1f
+            }
         val width = (sourceWidth * scale).toInt().coerceAtLeast(1)
         val height = (sourceHeight * scale).toInt().coerceAtLeast(1)
 
@@ -171,13 +178,12 @@ internal object NotificationBitmapUtils {
         // Keep the stroke and radius within half the shorter side for portrait images.
         val halfShortSide = minOf(width, height) / 2f
         val strokeWidth = resolveStrokeWidthPx(border, height, halfShortSide)
-        val safeRadius = resolveCornerRadiusPx(height, border.cornerRadiusPercent)
-            .coerceAtMost(halfShortSide)
+        val safeRadius = resolveCornerRadiusPx(height, border.cornerRadiusPercent).coerceAtMost(halfShortSide)
 
         PTLog.debug(
             "Image styling on ${width}x$height bitmap: corner radius " +
-                    "${border.cornerRadiusPercent}% -> ${safeRadius}px, border width " +
-                    "${border.borderWidthValue} -> ${strokeWidth}px"
+                "${border.cornerRadiusPercent}% -> ${safeRadius}px, border width " +
+                "${border.borderWidthValue} -> ${strokeWidth}px",
         )
 
         val output = createBitmap(width, height)
@@ -186,7 +192,9 @@ internal object NotificationBitmapUtils {
         val imagePaint = scaledImagePaint(source, scale)
         canvas.drawRoundRect(
             RectF(0f, 0f, width.toFloat(), height.toFloat()),
-            safeRadius, safeRadius, imagePaint
+            safeRadius,
+            safeRadius,
+            imagePaint,
         )
 
         val strokeColor = border.borderColor
@@ -194,14 +202,17 @@ internal object NotificationBitmapUtils {
             // The stroke is centred on the rect, so inset by half its width to keep it inside.
             val halfStroke = strokeWidth / 2f
             val borderRadius = (safeRadius - halfStroke).coerceAtLeast(0f)
-            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                this.strokeWidth = strokeWidth
-                color = strokeColor
-            }
+            val borderPaint =
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    this.strokeWidth = strokeWidth
+                    color = strokeColor
+                }
             canvas.drawRoundRect(
                 RectF(halfStroke, halfStroke, width - halfStroke, height - halfStroke),
-                borderRadius, borderRadius, borderPaint
+                borderRadius,
+                borderRadius,
+                borderPaint,
             )
         }
 
@@ -233,12 +244,12 @@ internal object NotificationBitmapUtils {
         if (scale != 1f) {
             PTLog.debug(
                 "Styled image is taller than the ${maxHeightPx}px cap, drawing the copy at " +
-                        "${width}x$height instead of ${source.width}x${source.height} (scale $scale)"
+                    "${width}x$height instead of ${source.width}x${source.height} (scale $scale)",
             )
         } else if (maxHeightPx > 0) {
             PTLog.verbose(
                 "Styled image ${source.width}x${source.height} is within the ${maxHeightPx}px cap, " +
-                        "drawing the copy at full size"
+                    "drawing the copy at full size",
             )
         }
     }

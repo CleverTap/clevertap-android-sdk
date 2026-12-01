@@ -1,22 +1,21 @@
 package com.clevertap.android.sdk.utils
 
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.Before
+import org.junit.Test
 
 class InMemoryLruCacheTest {
 
-    private val inMemoryLruCache = InMemoryLruCache<ByteArray>(
-        maxSize = 100,
-        memoryCache = TestCacheProvider<ByteArray>().provide()
-    )
+    private val inMemoryLruCache =
+        InMemoryLruCache<ByteArray>(
+            maxSize = 100,
+            memoryCache = TestCacheProvider<ByteArray>().provide(),
+        )
 
     private val validData = byteArrayOf(0)
-    private val sizeExceedingData = ByteArray(101 * 1024) { index ->
-        index.toByte()
-    }
+    private val sizeExceedingData = ByteArray(101 * 1024) { index -> index.toByte() }
 
     @Before
     fun before() {
@@ -78,5 +77,4 @@ class InMemoryLruCacheTest {
         inMemoryLruCache.empty()
         assertEquals(true, inMemoryLruCache.isEmpty())
     }
-
 }

@@ -1,12 +1,12 @@
 package com.clevertap.android.sdk.network.api
 
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -34,11 +34,12 @@ class CtApiInboxFetchTest {
 
     @Test
     fun `sendInboxFetch attaches default headers`() {
-        val expected = mapOf(
-            "Content-Type" to "application/json; charset=utf-8",
-            "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
-            "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN
-        )
+        val expected =
+            mapOf(
+                "Content-Type" to "application/json; charset=utf-8",
+                "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
+                "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN,
+            )
         val response = ctApi.sendInboxFetch(body = "[]")
         assertEquals(expected, response.request.headers)
     }
@@ -67,11 +68,12 @@ class CtApiInboxFetchTest {
 
     @Test
     fun `sendInboxDelete attaches default headers`() {
-        val expected = mapOf(
-            "Content-Type" to "application/json; charset=utf-8",
-            "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
-            "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN
-        )
+        val expected =
+            mapOf(
+                "Content-Type" to "application/json; charset=utf-8",
+                "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
+                "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN,
+            )
         val response = ctApi.sendInboxDelete(body = "[]")
         assertEquals(expected, response.request.headers)
     }

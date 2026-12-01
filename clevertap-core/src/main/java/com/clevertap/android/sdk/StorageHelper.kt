@@ -2,8 +2,8 @@ package com.clevertap.android.sdk
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.annotation.WorkerThread
 import androidx.annotation.RestrictTo
+import androidx.annotation.WorkerThread
 
 @Suppress("unused")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -24,13 +24,11 @@ internal object StorageHelper {
     }
 
     /**
-     * returns a String From Local Storage.
-     * The key used for getting the value depends upon a few factors:
-     * A) When config is default instance:
+     * returns a String From Local Storage. The key used for getting the value depends upon a few factors: A) When
+     * config is default instance:
      * 1. we search for the value for key "[rawKey]:[account_id]" and return it
      * 2. if no value is found for key "[rawKey]:[account_id]", we search for just key "[rawKey]" and return it
-     * 3. if no value is found for key "[rawKey]", we return default value
-     * B) When config is NOT default instance:
+     * 3. if no value is found for key "[rawKey]", we return default value B) When config is NOT default instance:
      * 1. we search for the value for key "[rawKey]:[account_id]" and return it
      * 2. if no value is found for key "[rawKey]:[account_id]", we return default value
      */
@@ -39,7 +37,7 @@ internal object StorageHelper {
         context: Context,
         accountId: String,
         rawKey: String,
-        defaultValue: String?
+        defaultValue: String?,
     ): String? {
         return getString(context, storageKeyWithSuffix(accountId, rawKey), defaultValue)
     }
@@ -54,7 +52,7 @@ internal object StorageHelper {
         context: Context,
         nameSpace: String?,
         key: String,
-        defaultValue: String?
+        defaultValue: String?,
     ): String? {
         return getPreferences(context, nameSpace).getString(key, defaultValue)
     }
@@ -102,7 +100,7 @@ internal object StorageHelper {
         context: Context,
         accountId: String,
         rawKey: String,
-        defaultValue: Int
+        defaultValue: Int,
     ): Int {
         val key = storageKeyWithSuffix(accountId, rawKey)
         return getInt(context, key, defaultValue)
@@ -121,7 +119,7 @@ internal object StorageHelper {
         accountId: String,
         rawKey: String,
         defaultValue: Long,
-        nameSpace: String?
+        nameSpace: String?,
     ): Long {
         val key = storageKeyWithSuffix(accountId, rawKey)
         return getLong(context, nameSpace, key, defaultValue)
@@ -200,9 +198,7 @@ internal object StorageHelper {
         }
     }
 
-    /**
-     * Use this method, when you are sure that you are on background thread
-     */
+    /** Use this method, when you are sure that you are on background thread */
     @WorkerThread
     fun persistImmediately(editor: SharedPreferences.Editor) {
         try {

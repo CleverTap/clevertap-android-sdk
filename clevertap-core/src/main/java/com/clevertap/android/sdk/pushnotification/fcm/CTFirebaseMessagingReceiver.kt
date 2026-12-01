@@ -16,14 +16,12 @@ import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getAccoun
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getPushIdFromNotificationBundle
 import com.google.firebase.messaging.RemoteMessage
 import java.util.concurrent.TimeUnit
-import androidx.annotation.RestrictTo
 
 /**
- * Receiver to receive firebase messaging broadcast directly from OS.
- * This guarantees OS delivered broadcast reaches to Receiver directly instead of FirebaseMessagingService.
+ * Receiver to receive firebase messaging broadcast directly from OS. This guarantees OS delivered broadcast reaches to
+ * Receiver directly instead of FirebaseMessagingService.
  */
-@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class CTFirebaseMessagingReceiver : BroadcastReceiver(), NotificationRenderedListener {
+public open class CTFirebaseMessagingReceiver : BroadcastReceiver(), NotificationRenderedListener {
 
     private var countDownTimer: CountDownTimer? = null
 
@@ -44,14 +42,13 @@ internal open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificat
     override fun onNotificationRendered(isRendered: Boolean) {
         Logger.v(
             TAG,
-            "push impression sent successfully by core, i should inform OS to kill receiver. my callback key is $key"
+            "push impression sent successfully by core, i should inform OS to kill receiver. my callback key is $key",
         )
         finishReceiverAndCancelTimer("push impression sent successfully by core")
     }
 
     /**
-     * This will finish [PendingResult] to signal OS that we are done with our
-     * work and OS can kill App process.
+     * This will finish [PendingResult] to signal OS that we are done with our work and OS can kill App process.
      *
      * @param from name of the caller
      */
@@ -80,7 +77,7 @@ internal open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificat
             } else {
                 Logger.v(
                     TAG,
-                    "have already informed OS to kill receiver, can not inform again else OS will get angry :-O"
+                    "have already informed OS to kill receiver, can not inform again else OS will get angry :-O",
                 )
             }
         } catch (e: Exception) {
@@ -106,8 +103,8 @@ internal open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificat
         }
 
         /*
-          Configurable time, required to render push and send impressions
-         */
+         Configurable time, required to render push and send impressions
+        */
         val receiverLifeSpan = messageBundle.getString("ctrmt", "4500").toLong()
 
         pendingResult = goAsync()
@@ -126,21 +123,23 @@ internal open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificat
             return
         }
 
-        key = buildPushNotificationRenderedListenerKey(
-            getAccountIdFromNotificationBundle(messageBundle),
-            getPushIdFromNotificationBundle(messageBundle)
-        )
+        key =
+            buildPushNotificationRenderedListenerKey(
+                getAccountIdFromNotificationBundle(messageBundle),
+                getPushIdFromNotificationBundle(messageBundle),
+            )
         CleverTapAPI.addNotificationRenderedListener(key, this)
 
-        val timer = object : CountDownTimer(receiverLifeSpan, COUNTDOWN_INTERVAL_MS) {
-            override fun onFinish() {
-                finishReceiverAndCancelTimer("receiver life time is expired")
-            }
+        val timer =
+            object : CountDownTimer(receiverLifeSpan, COUNTDOWN_INTERVAL_MS) {
+                override fun onFinish() {
+                    finishReceiverAndCancelTimer("receiver life time is expired")
+                }
 
-            override fun onTick(millisUntilFinished: Long) {
-                // NO-OP
+                override fun onTick(millisUntilFinished: Long) {
+                    // NO-OP
+                }
             }
-        }
         countDownTimer = timer
         timer.start()
 
@@ -150,15 +149,16 @@ internal open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificat
                     ?.flushPushImpressionsOnPostAsyncSafely(
                         "$TAG#flushQueueSync",
                         Constants.D_SRC_PI_R,
-                        context
+                        context,
                     )
-                //We are done flushing events
+                // We are done flushing events
             } catch (e: Exception) {
                 Logger.d(TAG, "Failed executing CTRM flushQueueSync thread.", e)
             } finally {
                 finishReceiverAndCancelTimer("flush from receiver is done!")
             }
-        }.start()
+        }
+            .start()
     }
 
     private companion object {

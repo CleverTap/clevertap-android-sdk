@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.os.RemoteException
+import androidx.annotation.RestrictTo
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import com.android.installreferrer.api.ReferrerDetails
@@ -14,7 +15,6 @@ import com.clevertap.android.sdk.network.fetch.FetchTrigger
 import com.clevertap.android.sdk.pushnotification.PushProviders
 import com.clevertap.android.sdk.task.CTExecutors
 import com.clevertap.android.sdk.utils.Clock
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ActivityLifeCycleManager(
@@ -29,10 +29,10 @@ internal open class ActivityLifeCycleManager(
     private val baseEventQueueManager: BaseEventQueueManager,
     private val executors: CTExecutors,
     private val clock: Clock,
-    private val inboxV2Bridge: InboxV2Bridge
+    private val inboxV2Bridge: InboxV2Bridge,
 ) {
 
-    //Lifecycle
+    // Lifecycle
     fun activityPaused() {
         CoreMetaData.setAppForeground(false)
         sessionManager.appLastSeen = System.currentTimeMillis()
@@ -51,17 +51,17 @@ internal open class ActivityLifeCycleManager(
         }
     }
 
-    //Lifecycle
+    // Lifecycle
     fun appBackgrounded() {
         baseEventQueueManager.flushOnAppBackground(context)
     }
 
-    //Lifecycle
+    // Lifecycle
     fun activityResumed() {
         config.logger.verbose(config.accountId, "App in foreground")
         sessionManager.checkTimeoutSession()
 
-        //Anything in this If block will run once per App Launch.
+        // Anything in this If block will run once per App Launch.
         if (!coreMetaData.isAppLaunchPushed) {
             analyticsManager.pushAppLaunchedEvent()
             analyticsManager.fetchFeatureFlags()
@@ -122,80 +122,82 @@ internal open class ActivityLifeCycleManager(
         config.logger.verbose(config.accountId, "Starting to handle install referrer")
         try {
             val referrerClient = InstallReferrerClient.newBuilder(context).build()
-            referrerClient.startConnection(object : InstallReferrerStateListener {
-                override fun onInstallReferrerServiceDisconnected() {
-                    if (!coreMetaData.isInstallReferrerDataSent) {
-                        executors.postAsyncSafelyTask<Void?>().execute("RetryInstallReferrer") {
-                            handleInstallReferrerOnFirstInstall()
-                            null
+            referrerClient.startConnection(
+                object : InstallReferrerStateListener {
+                    override fun onInstallReferrerServiceDisconnected() {
+                        if (!coreMetaData.isInstallReferrerDataSent) {
+                            executors.postAsyncSafelyTask<Void?>().execute("RetryInstallReferrer") {
+                                handleInstallReferrerOnFirstInstall()
+                                null
+                            }
                         }
                     }
-                }
 
-                override fun onInstallReferrerSetupFinished(responseCode: Int) {
-                    when (responseCode) {
-                        InstallReferrerClient.InstallReferrerResponse.OK -> {
-                            // Connection established
-                            val task = executors.postAsyncSafelyTask<ReferrerDetails?>()
+                    override fun onInstallReferrerSetupFinished(responseCode: Int) {
+                        when (responseCode) {
+                            InstallReferrerClient.InstallReferrerResponse.OK -> {
+                                // Connection established
+                                val task = executors.postAsyncSafelyTask<ReferrerDetails?>()
 
-                            task.addOnSuccessListener { response ->
-                                try {
-                                    // A null response takes the same path as an NPE from the library
-                                    // (Java dereferenced it; the NPE message was null).
-                                    if (response == null) {
-                                        onReferrerDetailsFailed(referrerClient, null)
-                                        return@addOnSuccessListener
+                                task.addOnSuccessListener { response ->
+                                    try {
+                                        // A null response takes the same path as an NPE from the library
+                                        // (Java dereferenced it; the NPE message was null).
+                                        if (response == null) {
+                                            onReferrerDetailsFailed(referrerClient, null)
+                                            return@addOnSuccessListener
+                                        }
+                                        val referrerUrl = response.installReferrer
+                                        coreMetaData.referrerClickTime = response.referrerClickTimestampSeconds
+                                        coreMetaData.appInstallTime = response.installBeginTimestampSeconds
+                                        analyticsManager.pushInstallReferrer(referrerUrl)
+                                        coreMetaData.isInstallReferrerDataSent = true
+                                        config.logger.debug(
+                                            config.accountId,
+                                            "Install Referrer data set [Referrer URL-$referrerUrl]",
+                                        )
+                                    } catch (npe: NullPointerException) {
+                                        onReferrerDetailsFailed(referrerClient, npe.message)
                                     }
-                                    val referrerUrl = response.installReferrer
-                                    coreMetaData.referrerClickTime = response.referrerClickTimestampSeconds
-                                    coreMetaData.appInstallTime = response.installBeginTimestampSeconds
-                                    analyticsManager.pushInstallReferrer(referrerUrl)
-                                    coreMetaData.isInstallReferrerDataSent = true
-                                    config.logger.debug(
-                                        config.accountId,
-                                        "Install Referrer data set [Referrer URL-$referrerUrl]"
-                                    )
-                                } catch (npe: NullPointerException) {
-                                    onReferrerDetailsFailed(referrerClient, npe.message)
+                                }
+
+                                task.execute("ActivityLifeCycleManager#getInstallReferrer") {
+                                    try {
+                                        referrerClient.installReferrer
+                                    } catch (e: RemoteException) {
+                                        config.logger.debug(
+                                            config.accountId,
+                                            "Remote exception caused by Google Play Install Referrer library - ${e.message}",
+                                        )
+                                        referrerClient.endConnection()
+                                        coreMetaData.isInstallReferrerDataSent = false
+                                        null
+                                    }
                                 }
                             }
 
-                            task.execute("ActivityLifeCycleManager#getInstallReferrer") {
-                                try {
-                                    referrerClient.installReferrer
-                                } catch (e: RemoteException) {
-                                    config.logger.debug(
-                                        config.accountId,
-                                        "Remote exception caused by Google Play Install Referrer library - ${e.message}"
-                                    )
-                                    referrerClient.endConnection()
-                                    coreMetaData.isInstallReferrerDataSent = false
-                                    null
-                                }
-                            }
+                            InstallReferrerClient.InstallReferrerResponse.FEATURE_NOT_SUPPORTED ->
+                                // API not available on the current Play Store app.
+                                config.logger.debug(
+                                    config.accountId,
+                                    "Install Referrer data not set, API not supported by Play Store on device",
+                                )
+
+                            InstallReferrerClient.InstallReferrerResponse.SERVICE_UNAVAILABLE ->
+                                // Connection couldn't be established.
+                                config.logger.debug(
+                                    config.accountId,
+                                    "Install Referrer data not set, connection to Play Store unavailable",
+                                )
                         }
-
-                        InstallReferrerClient.InstallReferrerResponse.FEATURE_NOT_SUPPORTED ->
-                            // API not available on the current Play Store app.
-                            config.logger.debug(
-                                config.accountId,
-                                "Install Referrer data not set, API not supported by Play Store on device"
-                            )
-
-                        InstallReferrerClient.InstallReferrerResponse.SERVICE_UNAVAILABLE ->
-                            // Connection couldn't be established.
-                            config.logger.debug(
-                                config.accountId,
-                                "Install Referrer data not set, connection to Play Store unavailable"
-                            )
                     }
-                }
-            })
+                },
+            )
         } catch (t: Throwable) {
             config.logger.verbose(
                 config.accountId,
                 "Google Play Install Referrer's InstallReferrerClient Class not found - ${t.localizedMessage}" +
-                    " \n Please add implementation 'com.android.installreferrer:installreferrer:2.1' to your build.gradle"
+                    " \n Please add implementation 'com.android.installreferrer:installreferrer:2.1' to your build.gradle",
             )
         }
     }
@@ -203,7 +205,7 @@ internal open class ActivityLifeCycleManager(
     private fun onReferrerDetailsFailed(referrerClient: InstallReferrerClient, message: String?) {
         config.logger.debug(
             config.accountId,
-            "Install referrer client null pointer exception caused by Google Play Install Referrer library - $message"
+            "Install referrer client null pointer exception caused by Google Play Install Referrer library - $message",
         )
         executors.ioTaskNonUi<Void?>().execute("EndReferrerConnection") {
             referrerClient.endConnection()

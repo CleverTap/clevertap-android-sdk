@@ -3,14 +3,14 @@ package com.clevertap.android.sdk.inapp.images.memory
 import android.graphics.Bitmap
 import com.clevertap.android.sdk.ILogger
 import io.mockk.mockk
-import org.junit.Before
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class InAppImageMemoryV1Test {
 
@@ -20,15 +20,17 @@ class InAppImageMemoryV1Test {
 
     @Before
     fun setup() {
-        inAppImageMemoryV1 = InAppImageMemoryV1(
-            config = MemoryConfig(
-                minInMemorySizeKB = 512,
-                optimistic = 1024,
-                maxDiskSizeKB = 2048,
-                diskDirectory = mockDiskDirectory
-            ),
-            logger = mockLogger
-        )
+        inAppImageMemoryV1 =
+            InAppImageMemoryV1(
+                config =
+                    MemoryConfig(
+                        minInMemorySizeKB = 512,
+                        optimistic = 1024,
+                        maxDiskSizeKB = 2048,
+                        diskDirectory = mockDiskDirectory,
+                    ),
+                logger = mockLogger,
+            )
     }
 
     @Test

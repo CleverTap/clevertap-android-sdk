@@ -3,17 +3,17 @@ package com.clevertap.android.pushtemplates.content
 import android.content.Context
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.VerticalImageTemplateData
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class VerticalImageSmallContentView(
     context: Context,
     renderer: TemplateRenderer,
     data: VerticalImageTemplateData,
-    extras: Bundle
+    extras: Bundle,
 ) : VerticalImageContentView(context, renderer, R.layout.vertical_image_small, extras) {
 
     init {
@@ -35,7 +35,7 @@ internal class VerticalImageSmallContentView(
                 mediaData.bigImage.altText,
                 mediaData.gif.numberOfFrames,
                 // No image styling on the collapsed view.
-                imageBorderData = null
+                imageBorderData = null,
             )
         } else {
             remoteView.setViewVisibility(R.id.big_media_configurable, View.GONE)
@@ -43,5 +43,4 @@ internal class VerticalImageSmallContentView(
 
         setupButton(data.collapsedButtonData, renderer.notificationId, isCollapsed = true)
     }
-
 }

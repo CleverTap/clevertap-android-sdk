@@ -6,8 +6,7 @@ import com.clevertap.android.sdk.validation.pipeline.ChargedEventItemsNormalizat
 import com.clevertap.android.sdk.validation.pipeline.Normalizer
 
 /**
- * Normalizes charged event items according to ValidationConfig.
- * Only performs normalization - does not validate.
+ * Normalizes charged event items according to ValidationConfig. Only performs normalization - does not validate.
  *
  * Normalization includes:
  * - Counting the number of items
@@ -18,9 +17,9 @@ internal class ChargedEventItemsNormalizer : Normalizer<List<*>?, ChargedEventIt
 
     override fun normalize(input: List<*>?, config: ValidationConfig): ChargedEventItemsNormalizationResult {
         val items = input ?: emptyList<Any>()
-        
+
         return ChargedEventItemsNormalizationResult(
-            itemsCount = items.size
+            itemsCount = items.size,
         )
     }
 }

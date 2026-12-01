@@ -5,12 +5,12 @@ import com.clevertap.android.shared.test.BaseTestCase
 import com.huawei.hms.push.RemoteMessage
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import org.json.JSONObject
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 class HuaweiNotificationParserTest : BaseTestCase() {
@@ -43,7 +43,6 @@ class HuaweiNotificationParserTest : BaseTestCase() {
         assertEquals(2, returnedBundle!!.keySet().size)
         assertEquals("Sample Title", returnedBundle!!.getString("Title"))
         assertEquals("Sample Message Title", returnedBundle!!.getString("Message"))
-
     }
 
     @Test

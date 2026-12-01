@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.variables
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -10,10 +11,9 @@ import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.images.repo.FileResourcesRepoImpl
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.variables.repo.VariablesRepo
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import androidx.annotation.RestrictTo
 
 /**
  * Variable cache.
@@ -25,7 +25,7 @@ internal open class VarCache(
     private val instanceConfig: CleverTapInstanceConfig,
     private val variablesCtx: Context,
     private val fileResourcesRepoImpl: FileResourcesRepoImpl,
-    private val variablesRepo: VariablesRepo
+    private val variablesRepo: VariablesRepo,
 ) {
     private val valuesFromClient: MutableMap<String, Any?> = HashMap()
     private val vars: MutableMap<String, Var<*>> = ConcurrentHashMap()
@@ -55,17 +55,18 @@ internal open class VarCache(
             return
         }
 
-        val nameComponents = checkNotNull(variable.nameComponents())
+        val nameComponents = variable.nameComponents()
         val firstComponent = nameComponents[0]
         val defaultValue = valuesFromClient[firstComponent]
         val mergedMap: MutableMap<String, Any?> = JsonUtil.uncheckedCast(merged)
         val mergedValue = mergedMap[firstComponent]
 
-        val shouldMerge = if (CTVariableUtils.FILE == variable.kind()) {
-            defaultValue == null && mergedValue != null
-        } else {
-            defaultValue != null && defaultValue != mergedValue
-        }
+        val shouldMerge =
+            if (CTVariableUtils.FILE == variable.kind()) {
+                defaultValue == null && mergedValue != null
+            } else {
+                defaultValue != null && defaultValue != mergedValue
+            }
         if (!shouldMerge) {
             return
         }
@@ -82,22 +83,23 @@ internal open class VarCache(
     @Synchronized
     open fun registerVariable(variable: Var<*>) {
         log("registerVariable() called with: var = [${variable.name()}]")
-        vars[checkNotNull(variable.name())] = variable
+        vars[variable.name()] = variable
 
-        val defaultValue = variable.defaultValue().let {
-            if (it is Map<*, *>) {
-                CTVariableUtils.deepCopyMap(JsonUtil.uncheckedCast(it))
-            } else {
-                it
+        val defaultValue =
+            variable.defaultValue().let {
+                if (it is Map<*, *>) {
+                    CTVariableUtils.deepCopyMap(JsonUtil.uncheckedCast(it))
+                } else {
+                    it
+                }
             }
-        }
         CTVariableUtils.updateValuesAndKinds(
             variable.name(),
             variable.nameComponents(),
             defaultValue,
             variable.kind(),
             valuesFromClient,
-            defaultKinds
+            defaultKinds,
         )
 
         mergeVariable(variable)
@@ -157,7 +159,12 @@ internal open class VarCache(
     private fun handleAbVariantsData() {
         try {
             val variantsFromCache = variablesRepo.loadVariantsFromCache()
-            val variants = if (variantsFromCache == null) { JSONArray() } else { JSONArray(variantsFromCache) }
+            val variants =
+                if (variantsFromCache == null) {
+                    JSONArray()
+                } else {
+                    JSONArray(variantsFromCache)
+                }
             abVariants = JsonUtil.listFromJsonSafe(variants)
         } catch (e: Exception) {
             log("Could not load variants", e)
@@ -178,7 +185,7 @@ internal open class VarCache(
     @Synchronized
     open fun updateDiffsAndTriggerHandlers(
         diffs: Map<String, Any?>?,
-        func: Function0<Unit>
+        func: Function0<Unit>,
     ) {
         // Update variables with new values. Have to copy the dictionary because a
         // dictionary variable may add a new sub-variable, modifying the variable dictionary.
@@ -213,7 +220,7 @@ internal open class VarCache(
 
     private fun applyVariableDiffs(
         diffs: Map<String, Any?>?,
-        clientRegisteredVars: Map<String, Var<*>>
+        clientRegisteredVars: Map<String, Var<*>>,
     ) {
         log("applyVariableDiffs() called with: diffs = [$diffs]")
         if (diffs == null) {
@@ -253,14 +260,14 @@ internal open class VarCache(
     }
 
     /**
-     * If [name] is a file variable whose file is not cached yet, adds its url to [urls]. File
-     * variables without a url are listed in [skipped], queued ones in [added].
+     * If [name] is a file variable whose file is not cached yet, adds its url to [urls]. File variables without a url
+     * are listed in [skipped], queued ones in [added].
      */
     private fun collectFileVarUrl(
         name: String,
         skipped: StringBuilder,
         added: StringBuilder,
-        urls: MutableList<Pair<String, CtCacheType>>
+        urls: MutableList<Pair<String, CtCacheType>>,
     ) {
         val variable = vars[name]
         // a registered variable always has a kind (set by Var.define)
@@ -303,8 +310,7 @@ internal open class VarCache(
         saveDiffsAsync()
     }
 
-    @Synchronized
-    open fun <T> getVariable(name: String?): Var<T>? = JsonUtil.uncheckedCast(vars[name])
+    @Synchronized open fun <T> getVariable(name: String?): Var<T>? = JsonUtil.uncheckedCast(vars[name])
 
     @get:VisibleForTesting
     internal val variablesCount: Int
@@ -328,7 +334,7 @@ internal open class VarCache(
             } else {
                 fileResourcesRepoImpl.preloadFilesAndCache(
                     listOf(Pair(url, CtCacheType.FILES)),
-                    completionCallback = { fileVar.triggerFileIsReady() }
+                    completionCallback = { fileVar.triggerFileIsReady() },
                 )
             }
         }

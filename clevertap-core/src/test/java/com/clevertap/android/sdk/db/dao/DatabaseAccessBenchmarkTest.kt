@@ -5,11 +5,11 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.test.core.app.ApplicationProvider
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.system.measureTimeMillis
+import kotlin.test.*
 import org.junit.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.system.measureTimeMillis
-import kotlin.test.*
 
 /**
  * Benchmark test for database access patterns.
@@ -17,38 +17,37 @@ import kotlin.test.*
  * WHY RESULTS CAN BE FLAKY - Write-only sometimes slower:
  *
  * 1. SQLITE INTERNAL OPTIMIZATIONS:
- *    - ReadableDatabase may use different connection pooling strategies
- *    - SQLite query planner optimizes differently for read-only vs read-write connections
- *    - WAL mode vs rollback journal mode differences
+ *     - ReadableDatabase may use different connection pooling strategies
+ *     - SQLite query planner optimizes differently for read-only vs read-write connections
+ *     - WAL mode vs rollback journal mode differences
  *
  * 2. LOCK CONTENTION:
- *    - WritableDatabase holds exclusive locks longer
- *    - ReadableDatabase can share locks with other readers
- *    - Lock escalation overhead when upgrading from read to write
+ *     - WritableDatabase holds exclusive locks longer
+ *     - ReadableDatabase can share locks with other readers
+ *     - Lock escalation overhead when upgrading from read to write
  *
  * 3. TRANSACTION BEHAVIOR:
- *    - WritableDatabase may start implicit transactions
- *    - Transaction overhead for write operations
- *    - Autocommit vs explicit transaction differences
+ *     - WritableDatabase may start implicit transactions
+ *     - Transaction overhead for write operations
+ *     - Autocommit vs explicit transaction differences
  *
  * 4. MEMORY AND CACHING:
- *    - Different cache strategies for read vs write connections
- *    - Page cache behavior differences
- *    - Memory allocation patterns
+ *     - Different cache strategies for read vs write connections
+ *     - Page cache behavior differences
+ *     - Memory allocation patterns
  *
  * 5. JVM/ROBOLECTRIC FACTORS:
- *    - JIT compilation affecting timing
- *    - Garbage collection interference
- *    - Robolectric shadow implementations may not perfectly mirror real Android
+ *     - JIT compilation affecting timing
+ *     - Garbage collection interference
+ *     - Robolectric shadow implementations may not perfectly mirror real Android
  *
  * 6. OPERATION COMPLEXITY:
- *    - Simple operations show minimal difference
- *    - Complex queries with joins, subqueries show more difference
- *    - The benefit appears more in high-throughput scenarios
+ *     - Simple operations show minimal difference
+ *     - Complex queries with joins, subqueries show more difference
+ *     - The benefit appears more in high-throughput scenarios
  *
- * REAL-WORLD IMPACT:
- * The main benefit of write-only approach is CONSISTENCY and avoiding potential
- * lock upgrade issues, not necessarily raw performance for simple operations.
+ * REAL-WORLD IMPACT: The main benefit of write-only approach is CONSISTENCY and avoiding potential lock upgrade issues,
+ * not necessarily raw performance for simple operations.
  */
 @RunWith(RobolectricTestRunner::class)
 class DatabaseAccessBenchmarkTest : BaseTestCase() {
@@ -58,22 +57,18 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
 
     companion object {
         private const val BENCHMARK_ITERATIONS = 1000
-        
+
         /**
-         * Flag to enable/disable performance assertions.
-         * Set to false by default to prevent flaky test failures in CI/CD.
-         * Can be enabled locally for performance regression testing.
-         * 
-         * To enable assertions, set system property:
-         * -Dclevertap.benchmark.assertions.enabled=true
-         * 
-         * Or in build.gradle:
-         * test {
-         *     systemProperty 'clevertap.benchmark.assertions.enabled', 'true'
-         * }
+         * Flag to enable/disable performance assertions. Set to false by default to prevent flaky test failures in
+         * CI/CD. Can be enabled locally for performance regression testing.
+         *
+         * To enable assertions, set system property: -Dclevertap.benchmark.assertions.enabled=true
+         *
+         * Or in build.gradle: test { systemProperty 'clevertap.benchmark.assertions.enabled', 'true' }
          */
-        private val ENABLE_ASSERTIONS = System.getProperty("clevertap.benchmark.assertions.enabled", "false").toBoolean()
-        
+        private val ENABLE_ASSERTIONS =
+            System.getProperty("clevertap.benchmark.assertions.enabled", "false").toBoolean()
+
         init {
             if (ENABLE_ASSERTIONS) {
                 println("⚠️  Benchmark assertions are ENABLED - tests may fail due to timing variations")
@@ -171,9 +166,10 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
         println("Average Flipping Time: ${avgFlippingTime.toLong()}ms")
         println("Average WriteOnly Time: ${avgWriteOnlyTime.toLong()}ms")
 
-        val improvementPercent = if (avgFlippingTime > 0) {
-            ((avgFlippingTime - avgWriteOnlyTime) / avgFlippingTime * 100).toInt()
-        } else 0
+        val improvementPercent =
+            if (avgFlippingTime > 0) {
+                ((avgFlippingTime - avgWriteOnlyTime) / avgFlippingTime * 100).toInt()
+            } else 0
 
         println("Average Performance Difference: $improvementPercent%")
 
@@ -264,9 +260,10 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
         println("Traditional Mixed Operations: ${traditionalTime}ms")
         println("Write-Only Mixed Operations: ${writeOnlyTime}ms")
 
-        val improvement = if (traditionalTime > 0) {
-            ((traditionalTime - writeOnlyTime).toDouble() / traditionalTime * 100).toInt()
-        } else 0
+        val improvement =
+            if (traditionalTime > 0) {
+                ((traditionalTime - writeOnlyTime).toDouble() / traditionalTime * 100).toInt()
+            } else 0
 
         println("Performance improvement: $improvement%")
 
@@ -300,43 +297,43 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
         println("✅ Writable database successfully performed all read and write operations")
     }
 
-
-
     // Helper methods for benchmark operations
     private fun performReadOperation(db: SQLiteDatabase): List<TestRecord> {
         // Realistic read: Get latest 10 records ordered by timestamp
         val records = mutableListOf<TestRecord>()
         db.query(
-            "test_table",
-            null,
-            "timestamp > ?",
-            arrayOf((System.currentTimeMillis() - 86400000).toString()), // Last 24 hours
-            null,
-            null,
-            "timestamp DESC",
-            "10"
-        ).use { cursor ->
-            while (cursor.moveToNext()) {
-                records.add(
-                    TestRecord(
-                        id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
-                        name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
-                        value = cursor.getInt(cursor.getColumnIndexOrThrow("value")),
-                        timestamp = cursor.getLong(cursor.getColumnIndexOrThrow("timestamp"))
+                "test_table",
+                null,
+                "timestamp > ?",
+                arrayOf((System.currentTimeMillis() - 86400000).toString()), // Last 24 hours
+                null,
+                null,
+                "timestamp DESC",
+                "10",
+            )
+            .use { cursor ->
+                while (cursor.moveToNext()) {
+                    records.add(
+                        TestRecord(
+                            id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
+                            name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                            value = cursor.getInt(cursor.getColumnIndexOrThrow("value")),
+                            timestamp = cursor.getLong(cursor.getColumnIndexOrThrow("timestamp")),
+                        ),
                     )
-                )
+                }
             }
-        }
         return records
     }
 
     private fun performWriteOperation(db: SQLiteDatabase, iteration: Int): Long {
         // Realistic write: Insert user event with actual data processing
-        val values = android.content.ContentValues().apply {
-            put("name", "Event_${iteration}_${System.nanoTime() % 1000}")
-            put("value", iteration * 2 + (iteration % 10))
-            put("timestamp", System.currentTimeMillis() + iteration)
-        }
+        val values =
+            android.content.ContentValues().apply {
+                put("name", "Event_${iteration}_${System.nanoTime() % 1000}")
+                put("value", iteration * 2 + (iteration % 10))
+                put("timestamp", System.currentTimeMillis() + iteration)
+            }
         return db.insert("test_table", null, values)
     }
 
@@ -345,26 +342,27 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
         repeat(count) {
             // Realistic read: Search for records with specific criteria
             db.query(
-                "test_table",
-                null,
-                "value > ? AND name LIKE ?",
-                arrayOf("50", "%Event%"),
-                null,
-                null,
-                "timestamp DESC",
-                "20"
-            ).use { cursor ->
-                while (cursor.moveToNext()) {
-                    allRecords.add(
-                        TestRecord(
-                            id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
-                            name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
-                            value = cursor.getInt(cursor.getColumnIndexOrThrow("value")),
-                            timestamp = cursor.getLong(cursor.getColumnIndexOrThrow("timestamp"))
+                    "test_table",
+                    null,
+                    "value > ? AND name LIKE ?",
+                    arrayOf("50", "%Event%"),
+                    null,
+                    null,
+                    "timestamp DESC",
+                    "20",
+                )
+                .use { cursor ->
+                    while (cursor.moveToNext()) {
+                        allRecords.add(
+                            TestRecord(
+                                id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
+                                name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                                value = cursor.getInt(cursor.getColumnIndexOrThrow("value")),
+                                timestamp = cursor.getLong(cursor.getColumnIndexOrThrow("timestamp")),
+                            ),
                         )
-                    )
+                    }
                 }
-            }
         }
         return allRecords
     }
@@ -377,35 +375,35 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
             val calculatedValue = (batch * 1000 + index) * 2 + (batch % 5)
             val adjustedTimestamp = System.currentTimeMillis() + (batch * 1000) + index
 
-            val values = android.content.ContentValues().apply {
-                put("name", eventName)
-                put("value", calculatedValue)
-                put("timestamp", adjustedTimestamp)
-            }
+            val values =
+                android.content.ContentValues().apply {
+                    put("name", eventName)
+                    put("value", calculatedValue)
+                    put("timestamp", adjustedTimestamp)
+                }
             val id = db.insert("test_table", null, values)
             insertedIds.add(id)
         }
         return insertedIds
     }
 
-
-
     private fun getRecordCount(db: SQLiteDatabase): Int {
         return db.query(
-            "test_table",
-            arrayOf("id"),
-            null,
-            null,
-            null,
-            null,
-            null
-        ).use { cursor ->
-            var count = 0
-            while (cursor.moveToNext()) {
-                count++
+                "test_table",
+                arrayOf("id"),
+                null,
+                null,
+                null,
+                null,
+                null,
+            )
+            .use { cursor ->
+                var count = 0
+                while (cursor.moveToNext()) {
+                    count++
+                }
+                count
             }
-            count
-        }
     }
 
     private fun getAllRecords(db: SQLiteDatabase): List<TestRecord> {
@@ -417,8 +415,8 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
                         id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
                         name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
                         value = cursor.getInt(cursor.getColumnIndexOrThrow("value")),
-                        timestamp = cursor.getLong(cursor.getColumnIndexOrThrow("timestamp"))
-                    )
+                        timestamp = cursor.getLong(cursor.getColumnIndexOrThrow("timestamp")),
+                    ),
                 )
             }
         }
@@ -426,18 +424,25 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
     }
 
     // Test database helper
-    private class TestDatabaseHelper(context: Context) : SQLiteOpenHelper(
-        context, "benchmark_test.db", null, 1
-    ) {
+    private class TestDatabaseHelper(context: Context) :
+        SQLiteOpenHelper(
+            context,
+            "benchmark_test.db",
+            null,
+            1,
+        ) {
         override fun onCreate(db: SQLiteDatabase) {
-            db.execSQL("""
+            db.execSQL(
+                """
                 CREATE TABLE test_table (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     name TEXT NOT NULL,
                     value INTEGER NOT NULL,
                     timestamp INTEGER NOT NULL
                 )
-            """.trimIndent())
+                """
+                    .trimIndent(),
+            )
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -451,7 +456,7 @@ class DatabaseAccessBenchmarkTest : BaseTestCase() {
         val id: Long,
         val name: String,
         val value: Int,
-        val timestamp: Long
+        val timestamp: Long,
     )
 }
 
@@ -462,18 +467,18 @@ class PerformanceAssertion {
             traditionalTime: Long,
             optimizedTime: Long,
             minimumImprovementPercent: Int = 0,
-            operation: String = "operation"
+            operation: String = "operation",
         ) {
             assertTrue(
                 optimizedTime <= traditionalTime,
-                "Optimized $operation should be faster or equal (Traditional: ${traditionalTime}ms, Optimized: ${optimizedTime}ms)"
+                "Optimized $operation should be faster or equal (Traditional: ${traditionalTime}ms, Optimized: ${optimizedTime}ms)",
             )
 
             if (traditionalTime > 0) {
                 val improvementPercent = ((traditionalTime - optimizedTime).toDouble() / traditionalTime * 100).toInt()
                 assertTrue(
                     improvementPercent >= minimumImprovementPercent,
-                    "Performance improvement should be at least $minimumImprovementPercent% but was $improvementPercent%"
+                    "Performance improvement should be at least $minimumImprovementPercent% but was $improvementPercent%",
                 )
                 println("✅ $operation performance improved by $improvementPercent%")
             }

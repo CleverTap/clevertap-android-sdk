@@ -14,15 +14,15 @@ import android.view.animation.AnimationSet
 import android.view.animation.TranslateAnimation
 import android.widget.Button
 import android.widget.LinearLayout
-import kotlin.math.abs
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import com.clevertap.android.sdk.inapp.CTInAppNotificationButton
-import androidx.annotation.RestrictTo
+import kotlin.math.abs
 
 @Suppress("UnnecessaryAbstractClass") // shared base of the native header/footer fragments
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFragment(),
-    OnTouchListener, OnLongClickListener {
+internal abstract class CTInAppBasePartialNativeFragment :
+    CTInAppBasePartialFragment(), OnTouchListener, OnLongClickListener {
 
     companion object {
         private const val SWIPE_MIN_DISTANCE = 120
@@ -38,7 +38,10 @@ internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFra
         }
 
         override fun onFling(
-            e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
+            e1: MotionEvent?,
+            e2: MotionEvent,
+            velocityX: Float,
+            velocityY: Float,
         ): Boolean {
             if (e1 == null) {
                 return false
@@ -66,19 +69,21 @@ internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFra
             animSet.setDuration(SWIPE_DISMISS_DURATION_MS)
             animSet.setFillAfter(true)
             animSet.isFillEnabled = true
-            animSet.setAnimationListener(object : Animation.AnimationListener {
-                override fun onAnimationEnd(animation: Animation?) {
-                    triggerSwipeDismissAction()
-                }
+            animSet.setAnimationListener(
+                object : Animation.AnimationListener {
+                    override fun onAnimationEnd(animation: Animation?) {
+                        triggerSwipeDismissAction()
+                    }
 
-                override fun onAnimationRepeat(animation: Animation?) {
-                    // No-op: only the end of the dismiss animation matters.
-                }
+                    override fun onAnimationRepeat(animation: Animation?) {
+                        // No-op: only the end of the dismiss animation matters.
+                    }
 
-                override fun onAnimationStart(animation: Animation?) {
-                    // No-op: only the end of the dismiss animation matters.
-                }
-            })
+                    override fun onAnimationStart(animation: Animation?) {
+                        // No-op: only the end of the dismiss animation matters.
+                    }
+                },
+            )
             inAppView?.startAnimation(animSet)
             return true
         }
@@ -102,18 +107,26 @@ internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFra
 
     fun hideSecondaryButton(mainButton: Button, secondaryButton: Button) {
         secondaryButton.visibility = View.GONE
-        val mainLayoutParams = LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 2f
-        )
+        val mainLayoutParams =
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                2f,
+            )
         mainButton.setLayoutParams(mainLayoutParams)
-        val secondaryLayoutParams = LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 0f
-        )
+        val secondaryLayoutParams =
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0f,
+            )
         secondaryButton.setLayoutParams(secondaryLayoutParams)
     }
 
     fun setupInAppButton(
-        inAppButton: Button, inAppNotificationButton: CTInAppNotificationButton?, buttonIndex: Int
+        inAppButton: Button,
+        inAppNotificationButton: CTInAppNotificationButton?,
+        buttonIndex: Int,
     ) {
         if (inAppNotificationButton != null) {
             inAppButton.tag = buttonIndex

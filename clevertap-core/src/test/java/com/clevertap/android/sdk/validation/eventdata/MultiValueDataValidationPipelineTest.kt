@@ -6,11 +6,11 @@ import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.ValidationOutcome
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.mockk
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class MultiValueDataValidationPipelineTest {
@@ -60,9 +60,7 @@ class MultiValueDataValidationPipelineTest {
     @Test
     fun `execute inherits base validation behavior`() {
         val input = mapOf("key" to "a".repeat(600))
-        val config = ValidationConfig.Builder()
-            .addValueLengthValidation(500)
-            .build()
+        val config = ValidationConfig.Builder().addValueLengthValidation(500).build()
 
         val result = pipeline.execute(input, config)
 

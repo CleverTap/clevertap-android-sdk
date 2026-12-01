@@ -7,10 +7,9 @@ import com.clevertap.android.sdk.Logger
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Content class for holding Display Unit Content Data
- */
-public open class CleverTapDisplayUnitContent private constructor(
+/** Content class for holding Display Unit Content Data */
+public open class CleverTapDisplayUnitContent
+private constructor(
     private val titleValue: String?,
     private val titleColorValue: String?,
     private val messageValue: String?,
@@ -21,17 +20,19 @@ public open class CleverTapDisplayUnitContent private constructor(
     private val posterUrlValue: String?,
     private val actionUrlValue: String?,
     /**
-     * Per-item `wzrk_*` attribution from BE metadata and SDK-derived
-     * Android action/data. `null` if no metadata was provided.
+     * Per-item `wzrk_*` attribution from BE metadata and SDK-derived Android action/data. `null` if no metadata was
+     * provided.
      */
-    private val metaDataValue: HashMap<String, Any?>?,
-    private val errorValue: String?
+    private val metaDataValue: HashMap<String, Any>?,
+    private val errorValue: String?,
 ) : Parcelable {
 
     // Arguments are evaluated left to right, i.e. in the order writeToParcel wrote them. Kept as a
     // (private) secondary constructor: its synthetic JVM bridge is part of the API dump.
     @Suppress("UNCHECKED_CAST", "DEPRECATION")
-    private constructor(parcel: Parcel) : this(
+    private constructor(
+        parcel: Parcel,
+    ) : this(
         titleValue = parcel.readString(),
         titleColorValue = parcel.readString(),
         messageValue = parcel.readString(),
@@ -41,12 +42,13 @@ public open class CleverTapDisplayUnitContent private constructor(
         contentTypeValue = parcel.readString(),
         posterUrlValue = parcel.readString(),
         actionUrlValue = parcel.readString(),
-        metaDataValue = if (parcel.readByte().toInt() == 0x00) {
-            null
-        } else {
-            parcel.readHashMap(null) as HashMap<String, Any?>?
-        },
-        errorValue = parcel.readString()
+        metaDataValue =
+            if (parcel.readByte().toInt() == 0x00) {
+                null
+            } else {
+                parcel.readHashMap(null) as HashMap<String, Any>?
+            },
+        errorValue = parcel.readString(),
     )
 
     override fun describeContents(): Int = 0
@@ -119,10 +121,10 @@ public open class CleverTapDisplayUnitContent private constructor(
      * @return attribution map, or `null`
      */
     // Defensive copy, same reason as CleverTapDisplayUnit#getMetaDataForContent(int).
-    public open fun getMetaData(): HashMap<String, Any?>? = metaDataValue?.let { HashMap(it) }
+    public open fun getMetaData(): HashMap<String, Any>? = metaDataValue?.let { HashMap(it) }
 
     /** Kotlin property syntax, equivalent to [getMetaData]. */
-    public val metaData: HashMap<String, Any?>?
+    public val metaData: HashMap<String, Any>?
         @JvmSynthetic @JvmName("ktGetMetaData") inline get() = getMetaData()
 
     /**
@@ -183,24 +185,21 @@ public open class CleverTapDisplayUnitContent private constructor(
     /**
      * Method to check whether media in the [CleverTapDisplayUnitContent] object is an audio.
      *
-     * @return boolean - | true, if the media type is audio
-     * | false, if the media type is not an audio
+     * @return boolean - | true, if the media type is audio | false, if the media type is not an audio
      */
     public open fun mediaIsAudio(): Boolean = mediaContentType?.startsWith("audio") == true
 
     /**
      * Method to check whether media in the [CleverTapDisplayUnitContent] object is a GIF.
      *
-     * @return boolean - | true, if the media type is GIF
-     * | false, if the media type is not a GIF
+     * @return boolean - | true, if the media type is GIF | false, if the media type is not a GIF
      */
     public open fun mediaIsGIF(): Boolean = mediaContentType == "image/gif"
 
     /**
      * Method to check whether media in the [CleverTapDisplayUnitContent] object is an image.
      *
-     * @return boolean - | true, if the media type is image
-     * | false, if the media type is not an image
+     * @return boolean - | true, if the media type is image | false, if the media type is not an image
      */
     public open fun mediaIsImage(): Boolean {
         val contentType = mediaContentType
@@ -210,8 +209,7 @@ public open class CleverTapDisplayUnitContent private constructor(
     /**
      * Method to check whether media in the [CleverTapDisplayUnitContent] object is a video.
      *
-     * @return boolean - | true, if the media type is video
-     * | false, if the media type is not a video
+     * @return boolean - | true, if the media type is video | false, if the media type is not a video
      */
     public open fun mediaIsVideo(): Boolean = mediaContentType?.startsWith("video") == true
 
@@ -271,9 +269,11 @@ public open class CleverTapDisplayUnitContent private constructor(
                 val msgObject = contentObject.objectOrNull(Constants.KEY_MESSAGE)
                 val iconObject = contentObject.objectOrNull(Constants.KEY_ICON)
                 val mediaObject = contentObject.objectOrNull(Constants.KEY_MEDIA)
-                val androidObject = contentObject.objectOrNull(Constants.KEY_ACTION)
-                    ?.objectOrNull(Constants.KEY_URL)
-                    ?.objectOrNull(Constants.KEY_ANDROID)
+                val androidObject =
+                    contentObject
+                        .objectOrNull(Constants.KEY_ACTION)
+                        ?.objectOrNull(Constants.KEY_URL)
+                        ?.objectOrNull(Constants.KEY_ANDROID)
                 // opt + instanceof, not getString: getString coerces a number to
                 // its digits and a JSON null to the literal "null", either of
                 // which would then be reported as the tapped url.
@@ -290,7 +290,7 @@ public open class CleverTapDisplayUnitContent private constructor(
                     posterUrlValue = mediaObject.stringOrEmpty(Constants.KEY_POSTER_URL),
                     actionUrlValue = actionUrl,
                     metaDataValue = parseMetaData(contentObject, actionUrl),
-                    errorValue = null
+                    errorValue = null,
                 )
             } catch (e: Exception) {
                 errorContent(e.localizedMessage)
@@ -300,17 +300,27 @@ public open class CleverTapDisplayUnitContent private constructor(
         private fun errorContent(reason: String?): CleverTapDisplayUnitContent {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Unable to init CleverTapDisplayUnitContent with JSON - $reason")
             return CleverTapDisplayUnitContent(
-                "", "", "", "", "", "", "", "", "", null,
-                "Error Creating DisplayUnit Content from JSON : $reason"
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                "",
+                null,
+                "Error Creating DisplayUnit Content from JSON : $reason",
             )
         }
 
         /** The nested object at [key] (throws if present but not an object), or null when absent. */
-        private fun JSONObject.objectOrNull(key: String): JSONObject? = if (has(key)) {
-            getJSONObject(key)
-        } else {
-            null
-        }
+        private fun JSONObject.objectOrNull(key: String): JSONObject? =
+            if (has(key)) {
+                getJSONObject(key)
+            } else {
+                null
+            }
 
         /** getString(key) when present, "" when absent or when this object is null. */
         private fun JSONObject?.stringOrEmpty(key: String): String =
@@ -321,22 +331,22 @@ public open class CleverTapDisplayUnitContent private constructor(
             }
 
         /**
-         * Builds per-item `wzrk_*` attribution by merging BE metadata with
-         * SDK-derived Android action/data. The url pair does not depend on BE metadata,
-         * so an item with a url but no (or empty, or non-object) metadata still carries
-         * it, matching iOS. Returns `null` only when there is nothing to attribute.
+         * Builds per-item `wzrk_*` attribution by merging BE metadata with SDK-derived Android action/data. The url
+         * pair does not depend on BE metadata, so an item with a url but no (or empty, or non-object) metadata still
+         * carries it, matching iOS. Returns `null` only when there is nothing to attribute.
          *
          * @param contentObject raw `content[]` item
          * @param actionUrl resolved Android action URL
          * @return attribution map, or `null` if it would be empty
          */
-        private fun parseMetaData(contentObject: JSONObject, actionUrl: String?): HashMap<String, Any?>? {
-            val metaDataObject = if (contentObject.has(Constants.KEY_METADATA)) {
-                contentObject.optJSONObject(Constants.KEY_METADATA)
-            } else {
-                null
-            }
-            val metaData = HashMap<String, Any?>()
+        private fun parseMetaData(contentObject: JSONObject, actionUrl: String?): HashMap<String, Any>? {
+            val metaDataObject =
+                if (contentObject.has(Constants.KEY_METADATA)) {
+                    contentObject.optJSONObject(Constants.KEY_METADATA)
+                } else {
+                    null
+                }
+            val metaData = HashMap<String, Any>()
             for (key in metaDataObject?.keys() ?: emptyList<String>().iterator()) {
                 // keys only come from a non-null metaDataObject
                 val value = metaDataObject?.opt(key)
@@ -346,7 +356,7 @@ public open class CleverTapDisplayUnitContent private constructor(
                 if (value == null || value === JSONObject.NULL || value is JSONObject || value is JSONArray) {
                     Logger.d(
                         Constants.FEATURE_DISPLAY_UNIT,
-                        "Skipping non-primitive metadata value for key: $key"
+                        "Skipping non-primitive metadata value for key: $key",
                     )
                     continue
                 }

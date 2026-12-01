@@ -8,25 +8,25 @@ import com.clevertap.android.sdk.variables.callbacks.VariableCallback
 /**
  * CleverTap variable.
  *
- * @param T Type of the variable. Can be Boolean, Byte, Short, Integer, Long, Float, Double,
- * Character, String, or Map. You may nest maps arbitrarily.
+ * @param T Type of the variable. Can be Boolean, Byte, Short, Integer, Long, Float, Double, Character, String, or Map.
+ *   You may nest maps arbitrarily.
  * @author Ansh Sachdeva
  */
-public open class Var<T> internal constructor(
+public open class Var<T>
+internal constructor(
     private val ctVariables: CTVariables,
     private val name: String,
     private val nameComponents: Array<String>,
     private val defaultValue: T?,
-    private val kind: String?
+    private val kind: String?,
 ) {
 
     /**
-     * The current value as a string, kept up to date by the SDK: the string itself, a number's string
-     * form, or `null` for a map or `null` value. For a file variable this is the file's URL; use
-     * [stringValue] (the function) for the local path. Don't modify it.
+     * The current value as a string, kept up to date by the SDK: the string itself, a number's string form, or `null`
+     * for a map or `null` value. For a file variable this is the file's URL; use [stringValue] (the function) for the
+     * local path. Don't modify it.
      */
-    @JvmField
-    public var stringValue: String? = null
+    @JvmField public var stringValue: String? = null
 
     private var numberValue: Double? = null
 
@@ -40,8 +40,7 @@ public open class Var<T> internal constructor(
     private val fileReadyHandlers: MutableList<VariableCallback<T>> = ArrayList()
 
     /**
-     * updates the value in [value] by getting the final merged value from
-     * [VarCache.getMergedValueFromComponentArray]
+     * updates the value in [value] by getting the final merged value from [VarCache.getMergedValueFromComponentArray]
      * optionally calls [triggerValueChanged]
      */
     @Synchronized
@@ -61,8 +60,7 @@ public open class Var<T> internal constructor(
 
             // trigger file ready, start download if not.
             if (isFileKind) {
-                @Suppress("UNCHECKED_CAST")
-                ctVariables.varCache.fileVarUpdated(this as Var<String>)
+                @Suppress("UNCHECKED_CAST") ctVariables.varCache.fileVarUpdated(this as Var<String>)
             }
         }
     }
@@ -84,7 +82,9 @@ public open class Var<T> internal constructor(
                 modifyValue(value)
             }
 
-            null, is Iterable<*>, is Map<*, *> -> {
+            null,
+            is Iterable<*>,
+            is Map<*, *> -> {
                 stringValue = null
                 numberValue = null
             }
@@ -97,8 +97,8 @@ public open class Var<T> internal constructor(
     }
 
     /**
-     * values come from the server as Number type. so we type cast in here to the actual
-     * java type accordingly  using the defaultValue's type
+     * values come from the server as Number type. so we type cast in here to the actual java type accordingly using the
+     * defaultValue's type
      */
     @Suppress("UNCHECKED_CAST")
     private fun modifyValue(src: Number?) {
@@ -106,27 +106,29 @@ public open class Var<T> internal constructor(
             return
         }
 
-        value = when (defaultValue) {
-            is Byte -> src.toByte() as T
-            is Short -> src.toShort() as T
-            is Int -> src.toInt() as T
-            is Long -> src.toLong() as T
-            is Float -> src.toFloat() as T
-            is Double -> src.toDouble() as T
-            is Char -> src.toInt().toChar() as T
-            else -> return
-        }
+        value =
+            when (defaultValue) {
+                is Byte -> src.toByte() as T
+                is Short -> src.toShort() as T
+                is Int -> src.toInt() as T
+                is Long -> src.toLong() as T
+                is Float -> src.toFloat() as T
+                is Double -> src.toDouble() as T
+                is Char -> src.toInt().toChar() as T
+                else -> return
+            }
     }
 
     private fun modifyNumberValue(src: String) {
-        numberValue = try {
-            src.toDouble()
-        } catch (e: NumberFormatException) {
-            (defaultValue as? Number)?.toDouble()
-        }
+        numberValue =
+            try {
+                src.toDouble()
+            } catch (e: NumberFormatException) {
+                (defaultValue as? Number)?.toDouble()
+            }
     }
 
-    //triggers the user's callbacks of variable changing (VariableCallback)
+    // triggers the user's callbacks of variable changing (VariableCallback)
     private fun triggerValueChanged() {
         synchronized(valueChangedHandlers) {
             for (callback in valueChangedHandlers) {
@@ -136,17 +138,18 @@ public open class Var<T> internal constructor(
         }
     }
 
-    override fun toString(): String = if (isFileKind) {
-        "Var($name,${ctVariables.varCache.filePathFromDisk(stringValue)})"
-    } else {
-        "Var($name,$value)"
-    }
+    override fun toString(): String =
+        if (isFileKind) {
+            "Var($name,${ctVariables.varCache.filePathFromDisk(stringValue)})"
+        } else {
+            "Var($name,$value)"
+        }
 
     internal fun warnIfNotStarted() {
         if (!ctVariables.hasVarsRequestCompleted && !printedCallbackWarning) {
             log(
                 "CleverTap hasn't finished retrieving values from the server. You should use a callback to make sure the value for " +
-                    "$name is ready. Otherwise, your app may not use the most up-to-date value."
+                    "$name is ready. Otherwise, your app may not use the most up-to-date value.",
             )
             printedCallbackWarning = true
         }
@@ -157,14 +160,14 @@ public open class Var<T> internal constructor(
      *
      * @return the name, for example `group.subgroup.name`
      */
-    public open fun name(): String? = name
+    public open fun name(): String = name
 
     /**
      * Returns the variable's name split at each ".".
      *
      * @return the name components, for example `["group", "subgroup", "name"]`
      */
-    public open fun nameComponents(): Array<String>? = nameComponents
+    public open fun nameComponents(): Array<String> = nameComponents
 
     /**
      * Returns the variable's kind: `string`, `boolean`, `number`, `group` (a map) or `file`.
@@ -178,15 +181,15 @@ public open class Var<T> internal constructor(
      *
      * @return the default value; `null` only for a file variable defined without one
      */
-    @Suppress("UNCHECKED_CAST")
-    public open fun defaultValue(): T = defaultValue as T
+    @Suppress("UNCHECKED_CAST") public open fun defaultValue(): T = defaultValue as T
 
     /**
-     * Returns the current value: the latest value received from the server, otherwise the default
-     * value. For a file variable it is the local path of the downloaded file, or `null` while
-     * the file is not cached. Logs a warning (once) if called before the first fetch completed.
+     * Returns the current value: the latest value received from the server, otherwise the default value. For a file
+     * variable it is the local path of the downloaded file, or `null` until the file is downloaded, even though the
+     * declared type of a `Var<String>` is `String`: Kotlin callers should treat it as `String?`. Logs a verbose message
+     * (once) if called before the first fetch completed.
      *
-     * @return the current value
+     * @return the current value; for a file variable, `null` until the file is downloaded
      */
     @Suppress("UNCHECKED_CAST")
     public open fun value(): T {
@@ -198,29 +201,33 @@ public open class Var<T> internal constructor(
         }
     }
 
-    internal fun rawFileValue(): String? = if (isFileKind) { stringValue } else { null }
+    internal fun rawFileValue(): String? =
+        if (isFileKind) {
+            stringValue
+        } else {
+            null
+        }
 
     /**
      * Registers a callback for changes of this variable's value.
      *
-     * If variables have already been fetched, the callback is also invoked immediately, on the calling
-     * thread. Later changes are delivered on the main thread.
+     * If the first fetch request has already completed (successfully or not), the callback is also invoked immediately,
+     * on the calling thread. Later changes are delivered on the main thread.
      *
      * @param callback the callback; `null` is ignored (and logged)
      * @see removeValueChangedHandler
      */
-    public open fun addValueChangedCallback(callback: VariableCallback<T>?) {
+    public open fun addValueChangedCallback(callback: VariableCallback<in T>?) {
         if (callback == null) {
             log("Invalid callback parameter provided.")
             return
         }
+        val handler = callback.forThisVar()
 
-        synchronized(valueChangedHandlers) {
-            valueChangedHandlers.add(callback)
-        }
+        synchronized(valueChangedHandlers) { valueChangedHandlers.add(handler) }
 
         if (ctVariables.hasVarsRequestCompleted) {
-            callback.onValueChanged(this)
+            handler.onValueChanged(this)
         }
     }
 
@@ -229,15 +236,13 @@ public open class Var<T> internal constructor(
      *
      * @param handler the callback to remove
      */
-    public open fun removeValueChangedHandler(handler: VariableCallback<T>?) {
-        synchronized(valueChangedHandlers) {
-            valueChangedHandlers.remove(handler)
-        }
+    public open fun removeValueChangedHandler(handler: VariableCallback<in T>?) {
+        synchronized(valueChangedHandlers) { valueChangedHandlers.remove(handler?.forThisVar()) }
     }
 
     /**
-     * Invokes the handlers registered with [addFileReadyHandler], each on the main thread. The SDK
-     * calls this when a file variable's file has been downloaded and cached.
+     * Invokes the handlers registered with [addFileReadyHandler], each on the main thread. The SDK calls this when a
+     * file variable's file has been downloaded and cached.
      */
     public open fun triggerFileIsReady() {
         synchronized(fileReadyHandlers) {
@@ -249,9 +254,8 @@ public open class Var<T> internal constructor(
     }
 
     /**
-     * Returns the current value as a number (a [Double]). A string value is parsed; if it isn't numeric,
-     * the numeric default value is used. Logs a warning (once) if called before the first fetch
-     * completed.
+     * Returns the current value as a number (a [Double]). A string value is parsed; if it isn't numeric, the numeric
+     * default value is used. Logs a verbose message (once) if called before the first fetch completed.
      *
      * @return the value as a number, or `null` for a non-numeric variable
      */
@@ -261,8 +265,8 @@ public open class Var<T> internal constructor(
     }
 
     /**
-     * Returns the current value as a string. For a file variable it is the local path of the
-     * downloaded file. Logs a warning (once) if called before the first fetch completed.
+     * Returns the current value as a string. For a file variable it is the local path of the downloaded file. Logs a
+     * verbose message (once) if called before the first fetch completed.
      *
      * @return the value as a string, or `null` for a map value, or for a file that is not cached
      */
@@ -280,16 +284,14 @@ public open class Var<T> internal constructor(
     }
 
     /**
-     * Registers a handler that is invoked, on the main thread, when this file variable's file has been
-     * downloaded and cached and [value] returns its local path.
+     * Registers a handler that is invoked, on the main thread, when this file variable's file has been downloaded and
+     * cached and [value] returns its local path.
      *
      * @param handler the handler
      * @see removeFileReadyHandler
      */
-    public open fun addFileReadyHandler(handler: VariableCallback<T>) {
-        synchronized(fileReadyHandlers) {
-            fileReadyHandlers.add(handler)
-        }
+    public open fun addFileReadyHandler(handler: VariableCallback<in T>) {
+        synchronized(fileReadyHandlers) { fileReadyHandlers.add(handler.forThisVar()) }
     }
 
     /**
@@ -297,11 +299,14 @@ public open class Var<T> internal constructor(
      *
      * @param handler Handler to be removed.
      */
-    public open fun removeFileReadyHandler(handler: VariableCallback<T>) {
-        synchronized(fileReadyHandlers) {
-            fileReadyHandlers.remove(handler)
-        }
+    public open fun removeFileReadyHandler(handler: VariableCallback<in T>) {
+        synchronized(fileReadyHandlers) { fileReadyHandlers.remove(handler.forThisVar()) }
     }
+
+    // `in T` lets a VariableCallback<Any?> be registered on a Var<Any> (as Java's Var allowed). The
+    // callback only ever receives this Var, so viewing it as VariableCallback<T> is safe (erased).
+    @Suppress("UNCHECKED_CAST")
+    private fun VariableCallback<in T>.forThisVar(): VariableCallback<T> = this as VariableCallback<T>
 
     public companion object {
 
@@ -313,9 +318,7 @@ public open class Var<T> internal constructor(
             Logger.v(TAG, msg)
         }
 
-        /**
-         * SDK-internal: takes the internal [CTVariables]; customers use `CleverTapAPI#defineVariable`.
-         */
+        /** SDK-internal: takes the internal [CTVariables]; customers use `CleverTapAPI#defineVariable`. */
         @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
         @JvmName("define")
@@ -325,12 +328,12 @@ public open class Var<T> internal constructor(
         }
 
         /**
-         * creates a  [Var] object from given params and calls [VarCache.registerVariable]
+         * creates a [Var] object from given params and calls [VarCache.registerVariable]
          *
-         * @param name         name of variable
+         * @param name name of variable
          * @param defaultValue value
-         * @param kind         datatype as string
-         * @param T          Type of the variable.
+         * @param kind datatype as string
+         * @param T Type of the variable.
          * @return instance of a [Var] class
          */
         @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -346,11 +349,15 @@ public open class Var<T> internal constructor(
                 return null
             }
             if (CTVariableUtils.FILE != kind && defaultValue == null) {
-                Logger.d("Invalid Operation! Null values are not allowed as default values when defining the variable '$name'.")
+                Logger.d(
+                    "Invalid Operation! Null values are not allowed as default values when defining the variable '$name'.",
+                )
                 return null
             }
 
-            ctVariables.varCache.getVariable<T>(name)?.let { return it }
+            ctVariables.varCache.getVariable<T>(name)?.let {
+                return it
+            }
 
             val variable = Var(ctVariables, name, CTVariableUtils.getNameComponents(name), defaultValue, kind)
             try {

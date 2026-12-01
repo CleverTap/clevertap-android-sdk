@@ -1,22 +1,22 @@
 package com.clevertap.android.sdk.inapp
 
+import android.animation.TimeInterpolator
 import android.content.res.Configuration
 import android.graphics.Color
-import com.clevertap.android.sdk.ILogger
-import android.animation.TimeInterpolator
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
+import androidx.annotation.RestrictTo
+import androidx.core.graphics.toColorInt
+import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.inapp.pipsdk.PIPAnimation
 import com.clevertap.android.sdk.inapp.pipsdk.PIPAnimationConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPCallbacks
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
-import androidx.core.graphics.toColorInt
-import androidx.annotation.RestrictTo
 import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -29,7 +29,7 @@ internal object PIPConfigFactory {
     fun create(
         inAppNotification: CTInAppNotification,
         callbacks: PIPCallbacks,
-        logger: ILogger
+        logger: ILogger,
     ): PIPConfig? {
         val pipJson = inAppNotification.pipConfigJson
         if (pipJson == null) {
@@ -115,12 +115,12 @@ internal object PIPConfigFactory {
     }
 
     /**
-     * Returns the portrait media and its PIP media type, or `null` (after logging why) when there is
-     * no usable media or its type is not supported.
+     * Returns the portrait media and its PIP media type, or `null` (after logging why) when there is no usable media or
+     * its type is not supported.
      */
     private fun resolvePipMedia(
         inAppNotification: CTInAppNotification,
-        logger: ILogger
+        logger: ILogger,
     ): Pair<CTInAppNotificationMedia, PIPMediaType>? {
         val media = inAppNotification.getInAppMediaForOrientation(Configuration.ORIENTATION_PORTRAIT)
         if (media == null || media.mediaUrl.isBlank()) {
@@ -128,15 +128,16 @@ internal object PIPConfigFactory {
             return null
         }
 
-        val mediaType = when {
-            media.isVideo() -> PIPMediaType.VIDEO
-            media.isGIF() -> PIPMediaType.GIF
-            media.isImage() -> PIPMediaType.IMAGE
-            else -> {
-                logger.debug(LOG_TAG, "Unsupported media type: ${media.contentType}")
-                return null
+        val mediaType =
+            when {
+                media.isVideo() -> PIPMediaType.VIDEO
+                media.isGIF() -> PIPMediaType.GIF
+                media.isImage() -> PIPMediaType.IMAGE
+                else -> {
+                    logger.debug(LOG_TAG, "Unsupported media type: ${media.contentType}")
+                    return null
+                }
             }
-        }
         return media to mediaType
     }
 
@@ -147,29 +148,24 @@ internal object PIPConfigFactory {
     }
 
     private fun parsePosition(pipJson: JSONObject): PIPPosition {
-        return pipJson.optString("position", "").takeIf { it.isNotBlank() }
-            ?.let { mapPosition(it) } ?: PIPPosition.BOTTOM_RIGHT
+        return pipJson.optString("position", "").takeIf { it.isNotBlank() }?.let { mapPosition(it) }
+            ?: PIPPosition.BOTTOM_RIGHT
     }
 
     private fun parseAnimationConfig(pipJson: JSONObject): PIPAnimationConfig {
-        return pipJson.optJSONObject("animation")?.let { mapAnimationConfig(it) }
-            ?: PIPAnimationConfig()
+        return pipJson.optJSONObject("animation")?.let { mapAnimationConfig(it) } ?: PIPAnimationConfig()
     }
 
     private fun parseAction(pipJson: JSONObject): CTInAppAction? {
-        return pipJson.optJSONObject("onClick")
-            ?.let { CTInAppAction.createFromJson(it) }
-            ?.takeIf { it.type != null }
+        return pipJson.optJSONObject("onClick")?.let { CTInAppAction.createFromJson(it) }?.takeIf { it.type != null }
     }
 
     private fun parseBorderColor(borderJson: JSONObject?): Int {
-        return borderJson?.optString("color", "")
-            ?.let { parseColor(it) } ?: Color.BLACK
+        return borderJson?.optString("color", "")?.let { parseColor(it) } ?: Color.BLACK
     }
 
     private fun optMarginPercent(margins: JSONObject?, key: String): Int {
-        return margins?.optInt(key, PIPConfig.DEFAULT_EDGE_MARGIN_PERCENT)
-            ?: PIPConfig.DEFAULT_EDGE_MARGIN_PERCENT
+        return margins?.optInt(key, PIPConfig.DEFAULT_EDGE_MARGIN_PERCENT) ?: PIPConfig.DEFAULT_EDGE_MARGIN_PERCENT
     }
 
     private fun optAspectRatioPart(aspectRatio: JSONObject?, key: String, default: Double): Double {
@@ -180,37 +176,42 @@ internal object PIPConfigFactory {
         return controls?.optBoolean(key, true) ?: true
     }
 
-    private val POSITIONS_BY_NAME = mapOf(
-        "top-left" to PIPPosition.TOP_LEFT,
-        "top-center" to PIPPosition.TOP_CENTER,
-        "top-right" to PIPPosition.TOP_RIGHT,
-        "center-left" to PIPPosition.LEFT_CENTER,
-        "center" to PIPPosition.CENTER,
-        "center-right" to PIPPosition.RIGHT_CENTER,
-        "bottom-left" to PIPPosition.BOTTOM_LEFT,
-        "bottom-center" to PIPPosition.BOTTOM_CENTER,
-        "bottom-right" to PIPPosition.BOTTOM_RIGHT,
-    )
+    private val POSITIONS_BY_NAME =
+        mapOf(
+            "top-left" to PIPPosition.TOP_LEFT,
+            "top-center" to PIPPosition.TOP_CENTER,
+            "top-right" to PIPPosition.TOP_RIGHT,
+            "center-left" to PIPPosition.LEFT_CENTER,
+            "center" to PIPPosition.CENTER,
+            "center-right" to PIPPosition.RIGHT_CENTER,
+            "bottom-left" to PIPPosition.BOTTOM_LEFT,
+            "bottom-center" to PIPPosition.BOTTOM_CENTER,
+            "bottom-right" to PIPPosition.BOTTOM_RIGHT,
+        )
 
     private fun mapPosition(position: String): PIPPosition? {
         return POSITIONS_BY_NAME[position.lowercase()]
     }
 
     private fun mapAnimationConfig(animJson: org.json.JSONObject): PIPAnimationConfig? {
-        val type = when (animJson.optString("type", "").lowercase()) {
-            "instant" -> PIPAnimation.INSTANT
-            "dissolve" -> PIPAnimation.DISSOLVE
-            "move-in", "move_in", "movein" -> PIPAnimation.MOVE_IN
-            else -> return null
-        }
+        val type =
+            when (animJson.optString("type", "").lowercase()) {
+                "instant" -> PIPAnimation.INSTANT
+                "dissolve" -> PIPAnimation.DISSOLVE
+                "move-in",
+                "move_in",
+                "movein" -> PIPAnimation.MOVE_IN
+                else -> return null
+            }
 
-        val durationMs = animJson.optLong("duration", PIPAnimationConfig.DEFAULT_DURATION_MS)
-            .coerceIn(0, MAX_ANIMATION_DURATION_MS)
+        val durationMs =
+            animJson.optLong("duration", PIPAnimationConfig.DEFAULT_DURATION_MS).coerceIn(0, MAX_ANIMATION_DURATION_MS)
 
-        val interpolator = mapEasing(
-            animJson.optString("easing", ""),
-            animJson.optString("bezier", ""),
-        )
+        val interpolator =
+            mapEasing(
+                animJson.optString("easing", ""),
+                animJson.optString("bezier", ""),
+            )
 
         val moveInDirection = mapMoveInDirection(animJson.optString("moveInDirection", ""))
 

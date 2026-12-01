@@ -5,14 +5,14 @@ import com.clevertap.android.pushtemplates.media.GifDecoderImpl
 import com.clevertap.android.pushtemplates.media.GifDrawableAdapter
 import com.clevertap.android.pushtemplates.media.GifResult
 import io.mockk.*
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import pl.droidsonroids.gif.GifDrawable
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class GifDecoderTest {
@@ -60,7 +60,7 @@ class GifDecoderTest {
         assertTrue(result is GifResult.Success)
         assertEquals(expectedFrames, (result as GifResult.Success).frames)
         assertEquals(expectedDuration, result.duration)
-        
+
         verify { mockAdapter.create(testBytes) }
         verify { mockAdapter.getFrameCount(mockGifDrawable) }
         verify { mockAdapter.getFrameAt(mockGifDrawable, 0) }
@@ -79,7 +79,7 @@ class GifDecoderTest {
         // Assert
         assertTrue(result is GifResult.Error)
         assertTrue((result as GifResult.Error).reason.contains("GIF decoding failed"))
-        
+
         verify { mockAdapter.create(testBytes) }
         verify(exactly = 0) { mockAdapter.getFrameCount(any()) }
     }
@@ -96,7 +96,7 @@ class GifDecoderTest {
         // Assert
         assertTrue(result is GifResult.Error)
         assertTrue((result as GifResult.Error).reason.contains("GIF decoding failed"))
-        
+
         verify { mockAdapter.create(testBytes) }
         verify { mockAdapter.getFrameCount(mockGifDrawable) }
     }
@@ -119,7 +119,7 @@ class GifDecoderTest {
         assertTrue(result is GifResult.Success)
         assertEquals(listOf(mockBitmap1, mockBitmap3), (result as GifResult.Success).frames)
         assertEquals(expectedDuration, result.duration)
-        
+
         verify { mockAdapter.getFrameAt(mockGifDrawable, 0) }
         verify { mockAdapter.getFrameAt(mockGifDrawable, 1) }
         verify { mockAdapter.getFrameAt(mockGifDrawable, 2) }
@@ -161,7 +161,7 @@ class GifDecoderTest {
         assertEquals(3, (result as GifResult.Success).frames.size)
         assertEquals(listOf(mockBitmap1, mockBitmap2, mockBitmap3), result.frames)
         assertEquals(expectedDuration, result.duration)
-        
+
         verify { mockAdapter.getFrameAt(mockGifDrawable, 0) }
         verify { mockAdapter.getFrameAt(mockGifDrawable, 5) }
         verify { mockAdapter.getFrameAt(mockGifDrawable, 9) }
@@ -172,7 +172,7 @@ class GifDecoderTest {
         // Arrange
         val expectedFrames = listOf(mockBitmap1, mockBitmap2)
         val expectedDuration = 2500
-        
+
         every { mockAdapter.create(testBytes) } returns mockGifDrawable
         every { mockAdapter.getFrameCount(mockGifDrawable) } returns 2
         every { mockAdapter.getFrameAt(mockGifDrawable, 0) } returns mockBitmap1
@@ -186,7 +186,7 @@ class GifDecoderTest {
         assertTrue(result is GifResult.Success)
         assertEquals(expectedFrames, (result as GifResult.Success).frames)
         assertEquals(expectedDuration, result.duration)
-        
+
         verify { mockAdapter.getFrameAt(mockGifDrawable, 0) }
         verify { mockAdapter.getFrameAt(mockGifDrawable, 1) }
         verify(exactly = 0) { mockAdapter.getFrameAt(mockGifDrawable, 2) }
@@ -209,7 +209,7 @@ class GifDecoderTest {
         assertEquals(1, (result as GifResult.Success).frames.size)
         assertEquals(listOf(mockBitmap1), result.frames)
         assertEquals(expectedDuration, result.duration)
-        
+
         verify { mockAdapter.getFrameAt(mockGifDrawable, 0) }
         verify(exactly = 0) { mockAdapter.getFrameAt(mockGifDrawable, 1) }
     }
@@ -228,7 +228,7 @@ class GifDecoderTest {
         // Assert
         assertTrue(result is GifResult.Error)
         assertTrue((result as GifResult.Error).reason.contains("No frames extracted"))
-        
+
         verify(exactly = 0) { mockAdapter.getFrameAt(mockGifDrawable, any()) }
     }
 
@@ -246,7 +246,7 @@ class GifDecoderTest {
         // Assert
         assertTrue(result is GifResult.Error)
         assertTrue((result as GifResult.Error).reason.contains("No frames extracted"))
-        
+
         verify(exactly = 0) { mockAdapter.getFrameAt(mockGifDrawable, any()) }
     }
 
@@ -264,7 +264,7 @@ class GifDecoderTest {
         // Assert
         assertTrue(result is GifResult.Error)
         assertTrue((result as GifResult.Error).reason.contains("No frames extracted"))
-        
+
         verify(exactly = 0) { mockAdapter.getFrameAt(mockGifDrawable, any()) }
     }
 

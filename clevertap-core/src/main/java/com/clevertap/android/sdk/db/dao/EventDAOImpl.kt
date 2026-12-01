@@ -3,6 +3,7 @@ package com.clevertap.android.sdk.db.dao
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteException
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.db.Column
@@ -15,14 +16,13 @@ import com.clevertap.android.sdk.db.QueueData
 import com.clevertap.android.sdk.db.Table
 import com.clevertap.android.sdk.utils.Clock
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class EventDAOImpl(
     private val dbHelper: DatabaseHelper,
     private val logger: ILogger,
     private val dbEncryptionHandler: DBEncryptionHandler,
-    private val clock: Clock = Clock.SYSTEM
+    private val clock: Clock = Clock.SYSTEM,
 ) : EventDAO {
 
     companion object {
@@ -35,12 +35,13 @@ internal class EventDAOImpl(
             logger.verbose(NOT_ENOUGH_SPACE_LOG)
             return DB_OUT_OF_MEMORY_ERROR
         }
-        
+
         val tableName = table.tableName
-        val cv = ContentValues().apply {
-            put(Column.DATA, dbEncryptionHandler.wrapDbData(event.toString()))
-            put(Column.CREATED_AT, clock.currentTimeMillis())
-        }
+        val cv =
+            ContentValues().apply {
+                put(Column.DATA, dbEncryptionHandler.wrapDbData(event.toString()))
+                put(Column.CREATED_AT, clock.currentTimeMillis())
+            }
 
         return try {
             dbHelper.writableDatabase.insert(tableName, null, cv)
@@ -64,33 +65,39 @@ internal class EventDAOImpl(
 
         val tName = table.tableName
         try {
-            dbHelper.readableDatabase.query(
-                tName,
-                arrayOf(Column.ID, Column.DATA, Column.CREATED_AT),
-                null, null, null, null,
-                "${Column.CREATED_AT} ASC",
-                (limit + 1).toString()
-            ).use { cursor ->
-                val rowCount = cursor.count
-                queueData.hasMore = rowCount > limit
-                readEventRows(cursor = cursor, table = table, limit = limit, queueData = queueData)
-            }
+            dbHelper.readableDatabase
+                .query(
+                    tName,
+                    arrayOf(Column.ID, Column.DATA, Column.CREATED_AT),
+                    null,
+                    null,
+                    null,
+                    null,
+                    "${Column.CREATED_AT} ASC",
+                    (limit + 1).toString(),
+                )
+                .use { cursor ->
+                    val rowCount = cursor.count
+                    queueData.hasMore = rowCount > limit
+                    readEventRows(cursor = cursor, table = table, limit = limit, queueData = queueData)
+                }
         } catch (e: Exception) {
             logger.verbose("Could not fetch records from table $tName", e)
         }
 
-        val size = if (table == Table.PROFILE_EVENTS) {
-            queueData.profileEventIds.size
-        } else {
-            queueData.eventIds.size
-        }
+        val size =
+            if (table == Table.PROFILE_EVENTS) {
+                queueData.profileEventIds.size
+            } else {
+                queueData.eventIds.size
+            }
         logger.verbose("Fetched $size events from $tName")
         return queueData
     }
 
     /**
-     * Reads up to [limit] decryptable rows from [cursor] into [queueData]. Rows that cannot be
-     * decrypted are skipped and do not count towards the limit.
+     * Reads up to [limit] decryptable rows from [cursor] into [queueData]. Rows that cannot be decrypted are skipped
+     * and do not count towards the limit.
      */
     private fun readEventRows(cursor: Cursor, table: Table, limit: Int, queueData: QueueData) {
         val colId = cursor.getColumnIndexOrThrow(Column.ID)
@@ -133,8 +140,8 @@ internal class EventDAOImpl(
     }
 
     /**
-     * Fetches a combined batch of events from both events and profileEvents tables
-     * Prioritizes profileEvents table first, then fills remaining slots from events
+     * Fetches a combined batch of events from both events and profileEvents tables Prioritizes profileEvents table
+     * first, then fills remaining slots from events
      *
      * @param batchSize The maximum number of events to fetch (typically 50)
      * @return QueueData containing the events and their IDs for cleanup
@@ -168,7 +175,9 @@ internal class EventDAOImpl(
             combinedQueueData.hasMore = eventsData.hasMore
         }
 
-        logger.verbose("Fetched combined batch: ${combinedQueueData.profileEventIds.size} profile events, ${combinedQueueData.eventIds.size} events")
+        logger.verbose(
+            "Fetched combined batch: ${combinedQueueData.profileEventIds.size} profile events, ${combinedQueueData.eventIds.size} events",
+        )
 
         return combinedQueueData
     }
@@ -177,7 +186,7 @@ internal class EventDAOImpl(
      * Removes sent events with an _id <= last_id from table
      *
      * @param lastId the last id to delete
-     * @param table  the table to remove events
+     * @param table the table to remove events
      */
     @WorkerThread
     @Synchronized
@@ -217,8 +226,8 @@ internal class EventDAOImpl(
     /**
      * Updates all event rows in the specified table based on current encryption level.
      * - FULL_DATA: Transforms plain text data to encrypted format
-     * - NONE/MEDIUM: Transforms encrypted data to plain text format
-     * Useful for migrating data when encryption level changes.
+     * - NONE/MEDIUM: Transforms encrypted data to plain text format Useful for migrating data when encryption level
+     *   changes.
      *
      * @param table the table to update events in
      * @return the number of rows successfully updated, or DB_UPDATE_ERROR on failure
@@ -230,11 +239,18 @@ internal class EventDAOImpl(
 
         try {
             // First, read all rows
-            val rowsUpdated = dbHelper.readableDatabase.query(
-                tName,
-                arrayOf(Column.ID, Column.DATA),
-                null, null, null, null, null
-            ).use { cursor -> reEncryptRows(cursor = cursor, tName = tName) }
+            val rowsUpdated =
+                dbHelper.readableDatabase
+                    .query(
+                        tName,
+                        arrayOf(Column.ID, Column.DATA),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                    )
+                    .use { cursor -> reEncryptRows(cursor = cursor, tName = tName) }
 
             logger.verbose("Successfully migrated $rowsUpdated rows in table $tName")
             return rowsUpdated
@@ -287,16 +303,15 @@ internal class EventDAOImpl(
         val reEncryptedData = dbEncryptionHandler.wrapDbData(decryptedData)
 
         // Update the row with re-encrypted data
-        val cv = ContentValues().apply {
-            put(Column.DATA, reEncryptedData)
-        }
+        val cv = ContentValues().apply { put(Column.DATA, reEncryptedData) }
 
-        val updated = dbHelper.writableDatabase.update(
-            tName,
-            cv,
-            "${Column.ID} = ?",
-            arrayOf(id)
-        )
+        val updated =
+            dbHelper.writableDatabase.update(
+                tName,
+                cv,
+                "${Column.ID} = ?",
+                arrayOf(id),
+            )
         return updated > 0
     }
 }

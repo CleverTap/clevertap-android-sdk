@@ -6,9 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 
 /**
- * Real fragment (safe to attach through a FragmentManager, unlike a MockK spy)
- * that records [refreshList] and [onPageSettled] invocations instead of
- * executing them.
+ * Real fragment (safe to attach through a FragmentManager, unlike a MockK spy) that records [refreshList] and
+ * [onPageSettled] invocations instead of executing them.
  */
 internal open class RecordingInboxListFragment : CTInboxListViewFragment() {
 
@@ -33,7 +32,7 @@ internal open class RecordingInboxListFragment : CTInboxListViewFragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View? {
         // Headless: the real onCreateView needs styleConfig/config intent extras.
         return null
