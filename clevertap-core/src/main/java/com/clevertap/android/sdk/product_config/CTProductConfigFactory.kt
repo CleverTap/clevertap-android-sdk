@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.product_config
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.BaseAnalyticsManager
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.utils.FileUtils
-import androidx.annotation.RestrictTo
 
 /**
  * Factory class to get [CTProductConfigController] instance for a particular configuration
@@ -20,19 +20,20 @@ import androidx.annotation.RestrictTo
 internal object CTProductConfigFactory {
 
     /**
-     * The nullable parameters mirror the (still nullable) SDK call sites; every caller passes real
-     * instances, which the controller requires.
+     * The nullable parameters mirror the (still nullable) SDK call sites; every caller passes real instances, which the
+     * controller requires.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
+    @JvmStatic
     fun getInstance(
         context: Context?,
         deviceInfo: DeviceInfo,
         config: CleverTapInstanceConfig,
         baseAnalyticsManager: BaseAnalyticsManager?,
         coreMetaData: CoreMetaData?,
-        callbackManager: BaseCallbackManager?
+        callbackManager: BaseCallbackManager?,
     ): CTProductConfigController {
         val requiredContext = requireNotNull(context) { "context is required" }
         val fileUtils = FileUtils(requiredContext, config)
@@ -44,7 +45,7 @@ internal object CTProductConfigFactory {
             requireNotNull(coreMetaData) { "coreMetaData is required" },
             requireNotNull(callbackManager) { "callbackManager is required" },
             configSettings,
-            fileUtils
+            fileUtils,
         )
     }
 }

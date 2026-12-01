@@ -1,18 +1,16 @@
 package com.clevertap.android.sdk.inapp.delay
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.inapp.store.db.DelayedLegacyInAppStore
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
-/**
- * Storage strategy for delayed in-apps (requires database persistence)
- */
+/** Storage strategy for delayed in-apps (requires database persistence) */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class DelayedInAppStorageStrategy(
     private val accountId: String,
     private val logger: ILogger,
-    internal var delayedLegacyInAppStore: DelayedLegacyInAppStore? = null
+    internal var delayedLegacyInAppStore: DelayedLegacyInAppStore? = null,
 ) : InAppSchedulingStrategy {
 
     override fun prepareForScheduling(inApps: List<JSONObject>): Boolean {

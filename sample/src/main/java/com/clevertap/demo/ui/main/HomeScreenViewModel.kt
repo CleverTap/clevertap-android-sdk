@@ -18,18 +18,17 @@ import java.util.Date
 
 private const val TAG = "HomeScreenViewModel"
 
-/**
- * ViewModel for Home Screen managing CleverTap SDK interactions
- */
+/** ViewModel for Home Screen managing CleverTap SDK interactions */
 class HomeScreenViewModel(
     private val cleverTapAPI: CleverTapAPI?,
-    private val ctMultiInstance: CleverTapAPI? = MyApplication.ctMultiInstance
+    private val ctMultiInstance: CleverTapAPI? = MyApplication.ctMultiInstance,
 ) : ViewModel() {
 
     val clickCommand: MutableLiveData<String> by lazy { MutableLiveData<String>() }
 
     private val _showCustomEventDialog: MutableLiveData<Boolean> by lazy { MutableLiveData<Boolean>() }
-    val showCustomEventDialog: LiveData<Boolean> get() = _showCustomEventDialog
+    val showCustomEventDialog: LiveData<Boolean>
+        get() = _showCustomEventDialog
 
     private val exampleVariables by lazy { ExampleVariables() }
 
@@ -39,6 +38,7 @@ class HomeScreenViewModel(
 
     /**
      * Handles child item clicks from the expandable list
+     *
      * @param groupPosition Section index from HomeScreenModel
      * @param childPosition Item index within the section
      */
@@ -98,27 +98,28 @@ class HomeScreenViewModel(
 
     private fun recordSimpleEvent() {
         logStep("EVENTS", "Recording simple event without properties")
-        
+
         val eventName = "App Opened"
         printVar("Event Name", eventName)
-        
+
         cleverTapAPI?.pushEvent(eventName)
     }
 
     private fun recordProductViewedEvent() {
         logStep("EVENTS", "Recording Product Viewed event")
 
-        val eventProperties = mapOf(
-            "Product ID" to "PROD-12345",
-            "Product Name" to "Wireless Headphones",
-            "Category" to "Electronics",
-            "Price" to 149.99,
-            "Currency" to "USD",
-            "Brand" to "AudioTech",
-            "In Stock" to true,
-            "Discount Percentage" to 15,
-            "Image URL" to "https://example.com/products/headphones.jpg"
-        )
+        val eventProperties =
+            mapOf(
+                "Product ID" to "PROD-12345",
+                "Product Name" to "Wireless Headphones",
+                "Category" to "Electronics",
+                "Price" to 149.99,
+                "Currency" to "USD",
+                "Brand" to "AudioTech",
+                "In Stock" to true,
+                "Discount Percentage" to 15,
+                "Image URL" to "https://example.com/products/headphones.jpg",
+            )
 
         printMap("Event Properties", eventProperties)
         cleverTapAPI?.pushEvent("Product Viewed", eventProperties)
@@ -127,21 +128,24 @@ class HomeScreenViewModel(
     private fun recordNestedObjectEvent() {
         logStep("EVENTS", "Recording event with nested object properties (SDK v7.8.0+)")
 
-        val eventProperties = hashMapOf<String, Any>(
-            "Order ID" to "ORD-55321",
-            "Total" to 189.97,
-            "ShippingAddress" to hashMapOf<String, Any>(
-                "city" to "Austin",
-                "state" to "TX",
-                "country" to "USA",
-                "pinCode" to "78701"
-            ),
-            "PaymentInfo" to hashMapOf(
-                "method" to listOf("Credit Card", "Debit Card", "Cash"),
-                "last4" to "4242",
-                "currency" to "USD"
+        val eventProperties =
+            hashMapOf<String, Any>(
+                "Order ID" to "ORD-55321",
+                "Total" to 189.97,
+                "ShippingAddress" to
+                    hashMapOf<String, Any>(
+                        "city" to "Austin",
+                        "state" to "TX",
+                        "country" to "USA",
+                        "pinCode" to "78701",
+                    ),
+                "PaymentInfo" to
+                    hashMapOf(
+                        "method" to listOf("Credit Card", "Debit Card", "Cash"),
+                        "last4" to "4242",
+                        "currency" to "USD",
+                    ),
             )
-        )
 
         printMap("Event Properties", eventProperties)
         cleverTapAPI?.pushEvent("Order Placed", eventProperties)
@@ -150,43 +154,45 @@ class HomeScreenViewModel(
     private fun recordChargedEvent() {
         logStep("EVENTS", "Recording Charged event (E-commerce transaction)")
 
-        val chargeDetails = hashMapOf<String, Any>(
-            "Amount" to 449.98,
-            "Currency" to "USD",
-            "Payment Mode" to "Credit Card",
-            "Transaction ID" to "TXN-${System.currentTimeMillis()}",
-            "Shipping Charges" to 9.99,
-            "Discount" to 50.00,
-            "Coupon Code" to "SAVE50",
-            "Order Status" to "Confirmed"
-        )
-
-        val items = arrayListOf<HashMap<String, Any>>(
-            hashMapOf(
-                "Product ID" to "PROD-12345",
-                "Product Name" to "Wireless Headphones",
-                "Category" to "Electronics",
-                "Price" to 149.99,
-                "Quantity" to 1,
-                "Brand" to "AudioTech"
-            ),
-            hashMapOf(
-                "Product ID" to "PROD-67890",
-                "Product Name" to "Smart Watch",
-                "Category" to "Wearables",
-                "Price" to 299.99,
-                "Quantity" to 1,
-                "Brand" to "TechGear"
-            ),
-            hashMapOf(
-                "Product ID" to "PROD-11111",
-                "Product Name" to "Phone Case",
-                "Category" to "Accessories",
-                "Price" to 19.99,
-                "Quantity" to 2,
-                "Brand" to "ProtectPro"
+        val chargeDetails =
+            hashMapOf<String, Any>(
+                "Amount" to 449.98,
+                "Currency" to "USD",
+                "Payment Mode" to "Credit Card",
+                "Transaction ID" to "TXN-${System.currentTimeMillis()}",
+                "Shipping Charges" to 9.99,
+                "Discount" to 50.00,
+                "Coupon Code" to "SAVE50",
+                "Order Status" to "Confirmed",
             )
-        )
+
+        val items =
+            arrayListOf<HashMap<String, Any>>(
+                hashMapOf(
+                    "Product ID" to "PROD-12345",
+                    "Product Name" to "Wireless Headphones",
+                    "Category" to "Electronics",
+                    "Price" to 149.99,
+                    "Quantity" to 1,
+                    "Brand" to "AudioTech",
+                ),
+                hashMapOf(
+                    "Product ID" to "PROD-67890",
+                    "Product Name" to "Smart Watch",
+                    "Category" to "Wearables",
+                    "Price" to 299.99,
+                    "Quantity" to 1,
+                    "Brand" to "TechGear",
+                ),
+                hashMapOf(
+                    "Product ID" to "PROD-11111",
+                    "Product Name" to "Phone Case",
+                    "Category" to "Accessories",
+                    "Price" to 19.99,
+                    "Quantity" to 2,
+                    "Brand" to "ProtectPro",
+                ),
+            )
 
         printMap("Charge Details", chargeDetails)
         printList("Items", items)
@@ -196,10 +202,10 @@ class HomeScreenViewModel(
 
     private fun recordScreenEvent() {
         logStep("EVENTS", "Recording screen view event")
-        
+
         val screenName = "Product Details Screen"
         printVar("Screen Name", screenName)
-        
+
         cleverTapAPI?.recordScreen(screenName)
     }
 
@@ -219,13 +225,14 @@ class HomeScreenViewModel(
     private fun pushBasicProfile() {
         logStep("USER PROFILE", "Pushing basic user profile information")
 
-        val profileUpdate = mapOf(
-            "Name" to "Sarah Johnson",
-            "Email" to "sarah.johnson@example.com",
-            "Phone" to "+14155551234",
-            "Gender" to "F",
-            "DOB" to Date()
-        )
+        val profileUpdate =
+            mapOf(
+                "Name" to "Sarah Johnson",
+                "Email" to "sarah.johnson@example.com",
+                "Phone" to "+14155551234",
+                "Gender" to "F",
+                "DOB" to Date(),
+            )
 
         printMap("Profile Update", profileUpdate)
         cleverTapAPI?.pushProfile(profileUpdate)
@@ -241,7 +248,7 @@ class HomeScreenViewModel(
             put("Phone", "+16505551234")
             put("Gender", "M")
             put("DOB", Date())
-            
+
             // Custom properties
             put("Customer Type", "Premium")
             put("Account Created", Date())
@@ -249,7 +256,7 @@ class HomeScreenViewModel(
             put("Country", "USA")
             put("Language", "English")
             put("Timezone", "America/Los_Angeles")
-            
+
             // Boolean flags
             put("Email Verified", true)
             put("Phone Verified", true)
@@ -265,22 +272,25 @@ class HomeScreenViewModel(
     private fun pushNestedObjectProfile() {
         logStep("USER PROFILE", "Pushing profile with nested object properties (SDK v7.8.0+)")
 
-        val profileUpdate = hashMapOf<String, Any>(
-            "Name" to "James Wilson",
-            "Email" to "james.wilson@example.com",
-            "Address" to hashMapOf<String, Any>(
-                "city" to "San Francisco",
-                "state" to "CA",
-                "country" to "USA",
-                "pinCode" to "94105"
-            ),
-            "ShoppingProfile" to hashMapOf<String, Any>(
-                "tier" to "Gold",
-                "loyaltyPoints" to 4200,
-                "preferredCategory" to "Electronics",
-                "autoReorder" to true
+        val profileUpdate =
+            hashMapOf<String, Any>(
+                "Name" to "James Wilson",
+                "Email" to "james.wilson@example.com",
+                "Address" to
+                    hashMapOf<String, Any>(
+                        "city" to "San Francisco",
+                        "state" to "CA",
+                        "country" to "USA",
+                        "pinCode" to "94105",
+                    ),
+                "ShoppingProfile" to
+                    hashMapOf<String, Any>(
+                        "tier" to "Gold",
+                        "loyaltyPoints" to 4200,
+                        "preferredCategory" to "Electronics",
+                        "autoReorder" to true,
+                    ),
             )
-        )
 
         printMap("Profile Update", profileUpdate)
         cleverTapAPI?.pushProfile(profileUpdate)
@@ -289,13 +299,14 @@ class HomeScreenViewModel(
     private fun updateUserPreferences() {
         logStep("USER PROFILE", "Updating user preferences")
 
-        val profileUpdate = mapOf(
-            "Dark Mode Enabled" to true,
-            "Notification Frequency" to "Daily",
-            "Preferred Language" to "English",
-            "Currency" to "USD",
-            "Content Interests" to arrayListOf("Technology", "Business", "Sports")
-        )
+        val profileUpdate =
+            mapOf(
+                "Dark Mode Enabled" to true,
+                "Notification Frequency" to "Daily",
+                "Preferred Language" to "English",
+                "Currency" to "USD",
+                "Content Interests" to arrayListOf("Technology", "Business", "Sports"),
+            )
 
         printMap("Profile Update", profileUpdate)
         cleverTapAPI?.pushProfile(profileUpdate)
@@ -303,10 +314,10 @@ class HomeScreenViewModel(
 
     private fun removeSingleValueProperty() {
         logStep("PROFILE OPERATIONS", "Removing a single profile property")
-        
+
         val keyToRemove = "Temporary Flag"
         printVar("Removing Key", keyToRemove)
-        
+
         cleverTapAPI?.removeValueForKey(keyToRemove)
     }
 
@@ -342,21 +353,21 @@ class HomeScreenViewModel(
 
     private fun incrementLoyaltyPoints() {
         logStep("PROFILE OPERATIONS", "Incrementing loyalty points")
-        
+
         val pointsToAdd = 100
         printVar("Key", "Loyalty Points")
         printVar("Increment By", pointsToAdd)
-        
+
         cleverTapAPI?.incrementValue("Loyalty Points", pointsToAdd)
     }
 
     private fun decrementCartCount() {
         logStep("PROFILE OPERATIONS", "Decrementing cart count")
-        
+
         val decrementBy = 1
         printVar("Key", "Cart Items")
         printVar("Decrement By", decrementBy)
-        
+
         cleverTapAPI?.decrementValue("Cart Items", decrementBy)
     }
 
@@ -386,9 +397,7 @@ class HomeScreenViewModel(
         logStep("PROFILE OPERATIONS", "Reading nested profile properties via dot notation")
 
         val keys = listOf("Address.city", "Address.country", "ShoppingProfile.tier", "ShoppingProfile.loyaltyPoints")
-        keys.forEach { key ->
-            printVar(key, cleverTapAPI?.getProperty(key))
-        }
+        keys.forEach { key -> printVar(key, cleverTapAPI?.getProperty(key)) }
     }
 
     private fun setProfileLocation() {
@@ -497,16 +506,12 @@ class HomeScreenViewModel(
 
     private fun getAllInboxMessages() {
         logStep("INBOX", "Getting all inbox messages")
-        cleverTapAPI?.allInboxMessages?.forEach {
-            printVar("Inbox Message ID", it.messageId)
-        }
+        cleverTapAPI?.allInboxMessages?.forEach { printVar("Inbox Message ID", it.messageId) }
     }
 
     private fun getUnreadInboxMessages() {
         logStep("INBOX", "Getting all unread inbox messages")
-        cleverTapAPI?.unreadInboxMessages?.forEach {
-            printVar("Unread Message ID", it.messageId)
-        }
+        cleverTapAPI?.unreadInboxMessages?.forEach { printVar("Unread Message ID", it.messageId) }
     }
 
     private fun getInboxMessageById() {
@@ -647,9 +652,8 @@ class HomeScreenViewModel(
     }
 
     /**
-     * Split of clicks: dumps the per-slide wzrk_* attribution the SDK parsed, so the
-     * BE's `metadata` block and the SDK-derived wzrk_action / wzrk_data can be eyeballed
-     * against the payload. Filter logcat on the "ND" tag.
+     * Split of clicks: dumps the per-slide wzrk_* attribution the SDK parsed, so the BE's `metadata` block and the
+     * SDK-derived wzrk_action / wzrk_data can be eyeballed against the payload. Filter logcat on the "ND" tag.
      */
     private fun logDisplayUnitSlides() {
         logStep("DISPLAY UNITS", "Logging per-slide attribution")
@@ -663,9 +667,8 @@ class HomeScreenViewModel(
     }
 
     /**
-     * Raises the element-level Viewed event once per slide. Views are naturally
-     * per-slide (each one coming on screen), so every slide of the unit is reported and
-     * each event carries that slide's own wzrk_element_id / wzrk_index.
+     * Raises the element-level Viewed event once per slide. Views are naturally per-slide (each one coming on screen),
+     * so every slide of the unit is reported and each event carries that slide's own wzrk_element_id / wzrk_index.
      */
     private fun raiseDisplayUnitElementViewedEvents() {
         logStep("DISPLAY UNITS", "Raising element viewed event for every slide")
@@ -689,9 +692,8 @@ class HomeScreenViewModel(
     }
 
     /**
-     * Raises the element-level Clicked event for the first slide only — a click is a
-     * single user action, unlike the view sweep above. Change the index here to test a
-     * different slide.
+     * Raises the element-level Clicked event for the first slide only — a click is a single user action, unlike the
+     * view sweep above. Change the index here to test a different slide.
      */
     private fun raiseDisplayUnitElementClickedEvent() {
         logStep("DISPLAY UNITS", "Raising element clicked event for the first slide")
@@ -725,13 +727,14 @@ class HomeScreenViewModel(
     private fun setDefaultProductConfigs() {
         logStep("PRODUCT CONFIGS", "Setting default product configs")
 
-        val defaults = hashMapOf<String, Any>(
-            "text color" to "red",
-            "msg count" to 100,
-            "price" to 100.50,
-            "is shown" to true,
-            "json" to """{"key":"val","key2":50}"""
-        )
+        val defaults =
+            hashMapOf<String, Any>(
+                "text color" to "red",
+                "msg count" to 100,
+                "price" to 100.50,
+                "is shown" to true,
+                "json" to """{"key":"val","key2":50}""",
+            )
 
         printMap("Default Configs", defaults)
         cleverTapAPI?.productConfig()?.setDefaults(defaults)
@@ -821,28 +824,29 @@ class HomeScreenViewModel(
 
     // ========== PUSH TEMPLATES SECTION ==========
     private fun handlePushTemplatesSection(item: Int) {
-        val eventNames = listOf(
-            "Send Basic Push",
-            "Send Carousel Push",
-            "Send Manual Carousel Push",
-            "Send Filmstrip Carousel Push",
-            "Send Rating Push",
-            "Send Product Display Notification",
-            "Send Linear Product Display Push",
-            "Send CTA Notification",
-            "Send Zero Bezel Notification",
-            "Send Zero Bezel Text Only Notification",
-            "Send Timer Notification",
-            "Send Input Box Notification",
-            "Send Input Box Reply with Event Notification",
-            "Send Input Box Reply with Auto Open Notification",
-            "Send Input Box Remind Notification DOC FALSE",
-            "Send Input Box CTA DOC true",
-            "Send Input Box CTA DOC false",
-            "Send Input Box Reminder DOC true",
-            "Send Input Box Reminder DOC false",
-            "Send Three CTA Notification"
-        )
+        val eventNames =
+            listOf(
+                "Send Basic Push",
+                "Send Carousel Push",
+                "Send Manual Carousel Push",
+                "Send Filmstrip Carousel Push",
+                "Send Rating Push",
+                "Send Product Display Notification",
+                "Send Linear Product Display Push",
+                "Send CTA Notification",
+                "Send Zero Bezel Notification",
+                "Send Zero Bezel Text Only Notification",
+                "Send Timer Notification",
+                "Send Input Box Notification",
+                "Send Input Box Reply with Event Notification",
+                "Send Input Box Reply with Auto Open Notification",
+                "Send Input Box Remind Notification DOC FALSE",
+                "Send Input Box CTA DOC true",
+                "Send Input Box CTA DOC false",
+                "Send Input Box Reminder DOC true",
+                "Send Input Box Reminder DOC false",
+                "Send Three CTA Notification",
+            )
 
         if (item < eventNames.size) {
             logStep("PUSH TEMPLATES", "Pushing event: ${eventNames[item]}")
@@ -867,20 +871,21 @@ class HomeScreenViewModel(
     private fun showHalfInterstitialLocalIAM() {
         logStep("PROMPT LOCAL IAM", "Showing half-interstitial local in-app message")
 
-        val builder = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Get Notified")
-            .setMessageText("Please enable notifications on your device to use Push Notifications.")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .setBackgroundColor(Constants.WHITE)
-            .setBtnBorderColor(Constants.BLUE)
-            .setTitleTextColor(Constants.BLUE)
-            .setMessageTextColor(Constants.BLACK)
-            .setBtnTextColor(Constants.WHITE)
-            .setBtnBackgroundColor(Constants.BLUE)
-            .build()
+        val builder =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Get Notified")
+                .setMessageText("Please enable notifications on your device to use Push Notifications.")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .setBackgroundColor(Constants.WHITE)
+                .setBtnBorderColor(Constants.BLUE)
+                .setTitleTextColor(Constants.BLUE)
+                .setMessageTextColor(Constants.BLACK)
+                .setBtnTextColor(Constants.WHITE)
+                .setBtnBackgroundColor(Constants.BLUE)
+                .build()
 
         cleverTapAPI?.promptPushPrimer(builder)
     }
@@ -891,21 +896,22 @@ class HomeScreenViewModel(
         val imageUrl = "https://icons.iconarchive.com/icons/treetog/junior/64/camera-icon.png"
         printVar("Image URL", imageUrl)
 
-        val builder = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Get Notified")
-            .setMessageText("Please enable notifications on your device to use Push Notifications.")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .setBackgroundColor(Constants.WHITE)
-            .setBtnBorderColor(Constants.BLUE)
-            .setTitleTextColor(Constants.BLUE)
-            .setMessageTextColor(Constants.BLACK)
-            .setBtnTextColor(Constants.WHITE)
-            .setImageUrl(imageUrl, "Clevertap Camera")
-            .setBtnBackgroundColor(Constants.BLUE)
-            .build()
+        val builder =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Get Notified")
+                .setMessageText("Please enable notifications on your device to use Push Notifications.")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .setBackgroundColor(Constants.WHITE)
+                .setBtnBorderColor(Constants.BLUE)
+                .setTitleTextColor(Constants.BLUE)
+                .setMessageTextColor(Constants.BLACK)
+                .setBtnTextColor(Constants.WHITE)
+                .setImageUrl(imageUrl, "Clevertap Camera")
+                .setBtnBackgroundColor(Constants.BLUE)
+                .build()
 
         cleverTapAPI?.promptPushPrimer(builder)
     }
@@ -914,21 +920,22 @@ class HomeScreenViewModel(
         logStep("PROMPT LOCAL IAM", "Showing half-interstitial with fallback to settings")
         printVar("Fallback to Settings", true)
 
-        val builder = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Get Notified")
-            .setMessageText("Please enable notifications on your device to use Push Notifications.")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .setBackgroundColor(Constants.WHITE)
-            .setBtnBorderColor(Constants.BLUE)
-            .setTitleTextColor(Constants.BLUE)
-            .setMessageTextColor(Constants.BLACK)
-            .setBtnTextColor(Constants.WHITE)
-            .setBtnBackgroundColor(Constants.BLUE)
-            .setFallbackToSettings(true)
-            .build()
+        val builder =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Get Notified")
+                .setMessageText("Please enable notifications on your device to use Push Notifications.")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .setBackgroundColor(Constants.WHITE)
+                .setBtnBorderColor(Constants.BLUE)
+                .setTitleTextColor(Constants.BLUE)
+                .setMessageTextColor(Constants.BLACK)
+                .setBtnTextColor(Constants.WHITE)
+                .setBtnBackgroundColor(Constants.BLUE)
+                .setFallbackToSettings(true)
+                .build()
 
         cleverTapAPI?.promptPushPrimer(builder)
     }
@@ -936,14 +943,15 @@ class HomeScreenViewModel(
     private fun showAlertLocalIAM() {
         logStep("PROMPT LOCAL IAM", "Showing alert local in-app message")
 
-        val builder = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.ALERT)
-            .setTitleText("Get Notified")
-            .setMessageText("Enable Notification permission")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .build()
+        val builder =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.ALERT)
+                .setTitleText("Get Notified")
+                .setMessageText("Enable Notification permission")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .build()
 
         cleverTapAPI?.promptPushPrimer(builder)
     }
@@ -952,14 +960,15 @@ class HomeScreenViewModel(
         logStep("PROMPT LOCAL IAM", "Showing alert without device orientation")
         printVar("Follow Device Orientation", false)
 
-        val builder = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.ALERT)
-            .setTitleText("Get Notified")
-            .setMessageText("Enable Notification permission")
-            .followDeviceOrientation(false)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .build()
+        val builder =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.ALERT)
+                .setTitleText("Get Notified")
+                .setMessageText("Enable Notification permission")
+                .followDeviceOrientation(false)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .build()
 
         cleverTapAPI?.promptPushPrimer(builder)
     }
@@ -968,15 +977,16 @@ class HomeScreenViewModel(
         logStep("PROMPT LOCAL IAM", "Showing alert with fallback to settings")
         printVar("Fallback to Settings", true)
 
-        val builder = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.ALERT)
-            .setTitleText("Get Notified")
-            .setMessageText("Enable Notification permission")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .setFallbackToSettings(true)
-            .build()
+        val builder =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.ALERT)
+                .setTitleText("Get Notified")
+                .setMessageText("Enable Notification permission")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .setFallbackToSettings(true)
+                .build()
 
         cleverTapAPI?.promptPushPrimer(builder)
     }
@@ -1044,11 +1054,13 @@ class HomeScreenViewModel(
     private fun fetchCSInApps() {
         logStep("CS IN-APP", "Fetching client-side in-apps")
 
-        cleverTapAPI?.fetchInApps(object : FetchInAppsCallback {
-            override fun onInAppsFetched(isSuccess: Boolean) {
-                printVar("InApps Fetched", isSuccess)
-            }
-        })
+        cleverTapAPI?.fetchInApps(
+            object : FetchInAppsCallback {
+                override fun onInAppsFetched(isSuccess: Boolean) {
+                    printVar("InApps Fetched", isSuccess)
+                }
+            },
+        )
     }
 
     private fun clearAllCSInAppResources() {
@@ -1110,9 +1122,7 @@ class HomeScreenViewModel(
     private fun fetchVariables() {
         logStep("VARIABLES", "Fetching variables")
 
-        cleverTapAPI?.fetchVariables { isSuccess ->
-            printVar("Variables Fetched", isSuccess)
-        }
+        cleverTapAPI?.fetchVariables { isSuccess -> printVar("Variables Fetched", isSuccess) }
     }
 
     private fun syncVariables() {
@@ -1138,7 +1148,8 @@ class HomeScreenViewModel(
                 appendLine("var_double: ${ct.getVariable<Double>("var_double")}")
                 appendLine("var_string: ${ct.getVariable<String>("var_string")}")
                 appendLine("var_boolean: ${ct.getVariable<Boolean>("var_boolean")}")
-            }.also { log(it) }
+            }
+                .also { log(it) }
 
             FileVarsData.printFileVariables(ct)
         }
@@ -1157,7 +1168,8 @@ class HomeScreenViewModel(
                 appendLine("var_double: ${ct.getVariableValue("var_double")}")
                 appendLine("var_string: ${ct.getVariableValue("var_string")}")
                 appendLine("var_boolean: ${ct.getVariableValue("var_boolean")}")
-            }.also { log(it) }
+            }
+                .also { log(it) }
 
             FileVarsData.printFileVariablesValues(ct, TAG)
         }
@@ -1168,13 +1180,15 @@ class HomeScreenViewModel(
 
         cleverTapAPI?.apply {
             addVariablesChangedCallback(exampleVariables.variablesChangedCallback)
-            onVariablesChangedAndNoDownloadsPending(object : VariablesChangedCallback() {
-                override fun variablesChanged() {
-                    log("Files downloaded, onVariablesChangedAndNoDownloadsPending callback triggered")
-                    log("Reprinting file variable data:")
-                    FileVarsData.printFileVariables(cleverTapAPI)
-                }
-            })
+            onVariablesChangedAndNoDownloadsPending(
+                object : VariablesChangedCallback() {
+                    override fun variablesChanged() {
+                        log("Files downloaded, onVariablesChangedAndNoDownloadsPending callback triggered")
+                        log("Reprinting file variable data:")
+                        FileVarsData.printFileVariables(cleverTapAPI)
+                    }
+                },
+            )
         }
     }
 
@@ -1188,11 +1202,13 @@ class HomeScreenViewModel(
 
         cleverTapAPI?.apply {
             addOneTimeVariablesChangedCallback(exampleVariables.oneTimeVariablesChangedCallback)
-            onceVariablesChangedAndNoDownloadsPending(object : VariablesChangedCallback() {
-                override fun variablesChanged() {
-                    log("onceVariablesChangedAndNoDownloadsPending - triggered only once globally")
-                }
-            })
+            onceVariablesChangedAndNoDownloadsPending(
+                object : VariablesChangedCallback() {
+                    override fun variablesChanged() {
+                        log("onceVariablesChangedAndNoDownloadsPending - triggered only once globally")
+                    }
+                },
+            )
         }
     }
 
@@ -1305,14 +1321,15 @@ class HomeScreenViewModel(
 
     // ========== OPT OUT SECTION ==========
     private fun handleOptOutSection(item: Int) {
-        val optOutConfigs = listOf(
-            Triple(true, true, "userOptOut=true, allowSystemEvents=true"),
-            Triple(true, false, "userOptOut=true, allowSystemEvents=false"),
-            Triple(false, true, "userOptOut=false, allowSystemEvents=true"),
-            Triple(false, false, "userOptOut=false, allowSystemEvents=false"),
-            Triple(true, null, "userOptOut=true (single param)"),
-            Triple(false, null, "userOptOut=false (single param)")
-        )
+        val optOutConfigs =
+            listOf(
+                Triple(true, true, "userOptOut=true, allowSystemEvents=true"),
+                Triple(true, false, "userOptOut=true, allowSystemEvents=false"),
+                Triple(false, true, "userOptOut=false, allowSystemEvents=true"),
+                Triple(false, false, "userOptOut=false, allowSystemEvents=false"),
+                Triple(true, null, "userOptOut=true (single param)"),
+                Triple(false, null, "userOptOut=false (single param)"),
+            )
 
         if (item < optOutConfigs.size) {
             val (userOptOut, allowSystemEvents, description) = optOutConfigs[item]
@@ -1337,27 +1354,30 @@ class HomeScreenViewModel(
         val randomN = (0..10_000).random()
         val randomP = (10_000..99_999).random()
 
-        val newProfile = hashMapOf<String, Any>(
-            "Name" to "Don Joe $randomN",
-            "Email" to "donjoe$randomN@gmail.com",
-            "Phone" to "+141566$randomP",
-            "Address" to hashMapOf<String, Any>(
-                "city" to "New York",
-                "state" to "NY",
-                "country" to "USA",
-                "pinCode" to "10001"
+        val newProfile =
+            hashMapOf<String, Any>(
+                "Name" to "Don Joe $randomN",
+                "Email" to "donjoe$randomN@gmail.com",
+                "Phone" to "+141566$randomP",
+                "Address" to
+                    hashMapOf<String, Any>(
+                        "city" to "New York",
+                        "state" to "NY",
+                        "country" to "USA",
+                        "pinCode" to "10001",
+                    ),
             )
-        )
 
         printMap("Login Profile", newProfile)
         cleverTapAPI.onUserLogin(newProfile)
     }
 
     private fun defineTestAccountVariables() {
-        val factoryMap = mapOf(
-            "int" to 12,
-            "str" to "factory str"
-        )
+        val factoryMap =
+            mapOf(
+                "int" to 12,
+                "str" to "factory str",
+            )
 
         cleverTapAPI?.apply {
             // Factory variables
@@ -1408,15 +1428,14 @@ class HomeScreenViewModel(
                 appendLine("var_double: ${ct.getVariableValue("var_double")}")
                 appendLine("var_string: ${ct.getVariableValue("var_string")}")
                 appendLine("var_boolean: ${ct.getVariableValue("var_boolean")}")
-            }.also { log(it) }
+            }
+                .also { log(it) }
         }
     }
 
     // ========== LOGGING UTILITIES ==========
 
-    /**
-     * Logs a step with section and description
-     */
+    /** Logs a step with section and description */
     private fun logStep(section: String, description: String) {
         Log.i(TAG, "═══════════════════════════════════════════════════════")
         Log.i(TAG, "SECTION: $section")
@@ -1424,37 +1443,25 @@ class HomeScreenViewModel(
         Log.i(TAG, "═══════════════════════════════════════════════════════")
     }
 
-    /**
-     * Logs a simple message
-     */
+    /** Logs a simple message */
     private fun log(message: String) {
         Log.i(TAG, message)
     }
 
-    /**
-     * Prints a single variable with its value
-     */
+    /** Prints a single variable with its value */
     private fun printVar(name: String, value: Any?) {
         Log.i(TAG, "  ▶ $name: $value")
     }
 
-    /**
-     * Prints a map of variables
-     */
+    /** Prints a map of variables */
     private fun printMap(title: String, map: Map<*, *>) {
         Log.i(TAG, "  ▶ $title:")
-        map.forEach { (key, value) ->
-            Log.i(TAG, "      • $key = $value")
-        }
+        map.forEach { (key, value) -> Log.i(TAG, "      • $key = $value") }
     }
 
-    /**
-     * Prints a list of items
-     */
+    /** Prints a list of items */
     private fun <T> printList(title: String, list: List<T>) {
         Log.i(TAG, "  ▶ $title:")
-        list.forEachIndexed { index, item ->
-            Log.i(TAG, "      • [$index] $item")
-        }
+        list.forEachIndexed { index, item -> Log.i(TAG, "      • [$index] $item") }
     }
 }

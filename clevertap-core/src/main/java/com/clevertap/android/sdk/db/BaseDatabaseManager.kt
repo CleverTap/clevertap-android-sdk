@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk.db
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.events.EventGroup
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface BaseDatabaseManager {
@@ -14,6 +14,7 @@ internal interface BaseDatabaseManager {
 
     /**
      * Gets queued events from the database
+     *
      * @param context Android context
      * @param batchSize Number of events to fetch (typically 50)
      * @param eventGroup Type of events to fetch
@@ -22,12 +23,12 @@ internal interface BaseDatabaseManager {
     fun getQueuedEvents(
         context: Context,
         batchSize: Int,
-        eventGroup: EventGroup
+        eventGroup: EventGroup,
     ): QueueData
 
     /**
-     * Fetches a combined batch of events from both events and profileEvents tables
-     * Returns QueueData with events data and ids, also if there are more events to fetch
+     * Fetches a combined batch of events from both events and profileEvents tables Returns QueueData with events data
+     * and ids, also if there are more events to fetch
      */
     fun getCombinedQueuedEvents(context: Context, batchSize: Int): QueueData
 
@@ -39,6 +40,7 @@ internal interface BaseDatabaseManager {
 
     /**
      * Cleans up successfully sent events from the database
+     *
      * @param context Android context
      * @param eventIds List of event IDs to clean up from events table
      * @param profileEventIds List of event IDs to clean up from profileEvents table
@@ -47,11 +49,11 @@ internal interface BaseDatabaseManager {
     fun cleanupSentEvents(
         context: Context,
         eventIds: List<String>,
-        profileEventIds: List<String>
-    ) : Boolean
+        profileEventIds: List<String>,
+    ): Boolean
 
     fun cleanupPushNotificationEvents(
         context: Context,
-        ids: List<String>
-    ) : Boolean
+        ids: List<String>,
+    ): Boolean
 }

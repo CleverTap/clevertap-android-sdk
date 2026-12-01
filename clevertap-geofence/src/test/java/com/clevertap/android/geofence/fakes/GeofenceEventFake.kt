@@ -18,7 +18,7 @@ object GeofenceEventFake {
                 .setTransitionTypes(1)
                 .setCircularRegion(19.092962, 72.849717, 400f)
                 .setExpirationDuration(-1)
-                .build()
+                .build(),
         )
     }
 
@@ -29,7 +29,7 @@ object GeofenceEventFake {
                 .setTransitionTypes(1)
                 .setCircularRegion(19.092962, 72.849717, 400f)
                 .setExpirationDuration(-1)
-                .build()
+                .build(),
         )
     }
 
@@ -40,7 +40,7 @@ object GeofenceEventFake {
                 .setTransitionTypes(1)
                 .setCircularRegion(19.092962, 72.849717, 400f)
                 .setExpirationDuration(-1)
-                .build()
+                .build(),
         )
     }
 

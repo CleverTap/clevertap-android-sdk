@@ -14,6 +14,7 @@ internal interface InboxVideoPlayerHandle {
     )
 
     fun videoSurface(): View
+
     fun setPlayWhenReady(play: Boolean)
 
     /** Stops the video and detaches the view; the player stays alive for the next video. */
@@ -21,14 +22,18 @@ internal interface InboxVideoPlayerHandle {
 
     /** Releases the player and its view. */
     fun release()
+
     fun initPlayerView(
         context: Context,
         artworkAsset: () -> Drawable?,
     )
 
     fun playerVolume(): Float
+
     fun setPlayerVolume(volume: Float)
+
     fun currentPositionMs(): Long
+
     fun startPlaying(
         ctx: Context,
         uriString: String,

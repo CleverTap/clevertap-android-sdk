@@ -1,10 +1,10 @@
 package com.clevertap.android.sdk.inapp.data
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.data.DurationPartitionedInApps.ImmediateAndDelayed
 import com.clevertap.android.sdk.inapp.data.DurationPartitionedInApps.InActionOnly
 import com.clevertap.android.sdk.inapp.data.DurationPartitionedInApps.UnknownAndInAction
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
  * Sealed class hierarchy representing in-app notifications partitioned by their display duration.
@@ -31,12 +31,12 @@ internal sealed class DurationPartitionedInApps {
      * - Client-Side in-apps (`inapp_notifs_cs`)
      * - AppLaunch Server-Side in-apps (`inapp_notifs_applaunched`)
      *
-     * Note: These sources do NOT contain `inactionDuration` items.
-     * InAction items come separately in their respective `_meta` keys.
+     * Note: These sources do NOT contain `inactionDuration` items. InAction items come separately in their respective
+     * `_meta` keys.
      */
     data class ImmediateAndDelayed(
         val immediateInApps: List<JSONObject>,
-        val delayedInApps: List<JSONObject>
+        val delayedInApps: List<JSONObject>,
     ) : DurationPartitionedInApps() {
 
         fun hasImmediateInApps(): Boolean = immediateInApps.isNotEmpty()
@@ -54,13 +54,13 @@ internal sealed class DurationPartitionedInApps {
      * Used for:
      * - Server-Side metadata in-apps (`inapp_notifs_ss`)
      *
-     * - **Unknown**: No `inactionDuration` → goes through `inApps_eval` flow
-     *   → actual duration (immediate/delayed) determined after eval response
+     * - **Unknown**: No `inactionDuration` → goes through `inApps_eval` flow → actual duration (immediate/delayed)
+     *   determined after eval response
      * - **InAction**: Has `inactionDuration` → fetch content after inactivity timer
      */
     data class UnknownAndInAction(
         val unknownDurationInApps: List<JSONObject>,
-        val inActionInApps: List<JSONObject>
+        val inActionInApps: List<JSONObject>,
     ) : DurationPartitionedInApps() {
 
         fun hasUnknownDurationInApps(): Boolean = unknownDurationInApps.isNotEmpty()
@@ -82,7 +82,7 @@ internal sealed class DurationPartitionedInApps {
      * All items have `inactionDuration` → fetch content after inactivity timer.
      */
     data class InActionOnly(
-        val inActionInApps: List<JSONObject>
+        val inActionInApps: List<JSONObject>,
     ) : DurationPartitionedInApps() {
 
         fun hasInActionInApps(): Boolean = inActionInApps.isNotEmpty()

@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.events
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CTLockManager
@@ -27,12 +28,11 @@ import com.clevertap.android.sdk.task.CTExecutorFactory.executors
 import com.clevertap.android.sdk.task.MainLooperHandler
 import com.clevertap.android.sdk.utils.CTJsonConverter
 import com.clevertap.android.sdk.validation.ValidationResultStack
+import java.util.TimeZone
+import java.util.concurrent.Future
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.util.TimeZone
-import java.util.concurrent.Future
-import androidx.annotation.RestrictTo
 
 /** Delay before an event deferred until App Launched is processed is queued again. */
 private const val DEFERRED_EVENT_RETRY_DELAY_MS = 2000L
@@ -53,35 +53,32 @@ internal class EventQueueManager(
     private val ctLockManager: CTLockManager,
     private val localDataStore: LocalDataStore,
     private val controllerManager: ControllerManager,
-    private val loginInfoProvider: LoginInfoProvider, private val networkMonitor: NetworkMonitor
+    private val loginInfoProvider: LoginInfoProvider,
+    private val networkMonitor: NetworkMonitor,
 ) : BaseEventQueueManager(), FailureFlushListener {
     // Written on the serial executor, read on the main thread in flushOnAppBackground
-    @Volatile
-    private var commsRunnable: Runnable? = null
+    @Volatile private var commsRunnable: Runnable? = null
 
     private val logger: Logger = config.logger
 
-
     private var pushNotificationViewedRunnable: Runnable? = null
-
 
     init {
 
         callbackManager.failureFlushListener = this
     }
 
-
     override fun addToQueue(
         context: Context,
         event: JSONObject,
         eventType: Int,
-        flattenedEventData: FlattenedEventData
+        flattenedEventData: FlattenedEventData,
     ) {
         when (eventType) {
             Constants.NV_EVENT -> {
                 config.logger.verbose(
                     config.accountId,
-                    "Pushing Notification Viewed event onto separate queue"
+                    "Pushing Notification Viewed event onto separate queue",
                 )
                 processPushNotificationViewedEvent(context, event, eventType, flattenedEventData)
             }
@@ -114,33 +111,34 @@ internal class EventQueueManager(
     override fun flushQueueAsync(context: Context, eventGroup: EventGroup) {
         val task = executors(config).postAsyncSafelyTask<Void?>()
         task.execute("CommsManager#flushQueueAsync") {
-                if (eventGroup == EventGroup.PUSH_NOTIFICATION_VIEWED) {
-                    logger.verbose(config.accountId, "Pushing Notification Viewed event onto queue flush sync")
-                } else {
-                    logger.verbose(config.accountId, "Pushing event onto queue flush sync")
-                }
-                flushQueueSync(context, eventGroup)
-                 null
+            if (eventGroup == EventGroup.PUSH_NOTIFICATION_VIEWED) {
+                logger.verbose(config.accountId, "Pushing Notification Viewed event onto queue flush sync")
+            } else {
+                logger.verbose(config.accountId, "Pushing event onto queue flush sync")
             }
+            flushQueueSync(context, eventGroup)
+            null
+        }
     }
 
     /**
-     * Flushes the events queue synchronously with a default null value for the caller.
-     * This is an overloaded method that internally calls [EventQueueManager.flushQueueSync].
+     * Flushes the events queue synchronously with a default null value for the caller. This is an overloaded method
+     * that internally calls [EventQueueManager.flushQueueSync].
      *
-     * @param context     The Context object.
-     * @param eventGroup  The EventGroup for which the queue needs to be flushed.
+     * @param context The Context object.
+     * @param eventGroup The EventGroup for which the queue needs to be flushed.
      */
     override fun flushQueueSync(context: Context, eventGroup: EventGroup) {
         flushQueueSync(context, eventGroup, null)
     }
 
     /**
-     * Flushes the events queue synchronously, checking network connectivity, offline mode, and performing handshake if necessary.
+     * Flushes the events queue synchronously, checking network connectivity, offline mode, and performing handshake if
+     * necessary.
      *
-     * @param context     The Context object.
-     * @param eventGroup  The EventGroup for which the queue needs to be flushed.
-     * @param caller      The optional caller identifier.
+     * @param context The Context object.
+     * @param eventGroup The EventGroup for which the queue needs to be flushed.
+     * @param caller The optional caller identifier.
      */
     override fun flushQueueSync(context: Context, eventGroup: EventGroup, caller: String?) {
         flushQueueSync(context, eventGroup, caller, false)
@@ -150,13 +148,13 @@ internal class EventQueueManager(
         context: Context,
         eventGroup: EventGroup,
         caller: String?,
-        isUserSwitchFlush: Boolean
+        isUserSwitchFlush: Boolean,
     ) {
         // Check if network connectivity is available
         if (!networkMonitor.isNetworkOnline()) {
             logger.verbose(
                 config.accountId,
-                "Network connectivity unavailable. Will retry later"
+                "Network connectivity unavailable. Will retry later",
             )
             controllerManager.invokeCallbacksForNetworkError()
             controllerManager.invokeBatchListener(JSONArray(), false)
@@ -167,7 +165,7 @@ internal class EventQueueManager(
         if (cleverTapMetaData.isOffline) {
             logger.debug(
                 config.accountId,
-                "CleverTap Instance has been set to offline, won't send events queue"
+                "CleverTap Instance has been set to offline, won't send events queue",
             )
             controllerManager.invokeCallbacksForNetworkError()
             controllerManager.invokeBatchListener(JSONArray(), false)
@@ -182,7 +180,7 @@ internal class EventQueueManager(
         } else {
             logger.verbose(
                 config.accountId,
-                "Pushing Notification Viewed event onto queue DB flush"
+                "Pushing Notification Viewed event onto queue DB flush",
             )
 
             // No handshake required, directly flush the DB queue
@@ -191,15 +189,14 @@ internal class EventQueueManager(
     }
 
     /**
-     * This method is currently used only for syncing of variables. If you find it appropriate you
-     * can add handling of network error similar to flushQueueSync, also check return value of
-     * sendQueue for success.
+     * This method is currently used only for syncing of variables. If you find it appropriate you can add handling of
+     * network error similar to flushQueueSync, also check return value of sendQueue for success.
      */
     override fun sendImmediately(context: Context, eventGroup: EventGroup, eventData: JSONObject?) {
         if (!networkMonitor.isNetworkOnline()) {
             logger.verbose(
                 config.accountId,
-                "Network connectivity unavailable. Event won't be sent."
+                "Network connectivity unavailable. Event won't be sent.",
             )
             return
         }
@@ -207,7 +204,7 @@ internal class EventQueueManager(
         if (cleverTapMetaData.isOffline) {
             logger.debug(
                 config.accountId,
-                "CleverTap Instance has been set to offline, won't send event"
+                "CleverTap Instance has been set to offline, won't send event",
             )
             return
         }
@@ -230,7 +227,7 @@ internal class EventQueueManager(
         context: Context,
         event: JSONObject,
         eventType: Int,
-        flattenedEventData: FlattenedEventData
+        flattenedEventData: FlattenedEventData,
     ) {
         synchronized(ctLockManager.eventLock) {
             try {
@@ -262,7 +259,7 @@ internal class EventQueueManager(
                 localDataStore.setDataSyncFlag(event)
                 baseDatabaseManager.queueEventToDB(context, event, eventType)
 
-                initEventEvaluation(context, event, eventType, flattenedEventData)
+                initEventEvaluation(event, eventType, flattenedEventData)
 
                 scheduleQueueFlush(context)
             } catch (e: Throwable) {
@@ -272,8 +269,8 @@ internal class EventQueueManager(
     }
 
     /**
-     * Returns the queue "type" for [eventType]. A ping event is also completed here with its
-     * meta, background and geofence fields.
+     * Returns the queue "type" for [eventType]. A ping event is also completed here with its meta, background and
+     * geofence fields.
      */
     private fun eventTypeName(event: JSONObject, eventType: Int): String {
         return when (eventType) {
@@ -295,7 +292,7 @@ internal class EventQueueManager(
             event.remove("bk")
         }
 
-        //Add a flag to denote, PING event is for geofence
+        // Add a flag to denote, PING event is for geofence
         if (cleverTapMetaData.isLocationForGeofence) {
             event.put("gf", true)
             cleverTapMetaData.isLocationForGeofence = false
@@ -305,15 +302,14 @@ internal class EventQueueManager(
     }
 
     /**
-     * Runs the on-device evaluation for a just-queued event across every messaging channel that reacts to
-     * the event stream: in-app (via [ControllerManager.inAppController]) and Native Display (via
+     * Runs the on-device evaluation for a just-queued event across every messaging channel that reacts to the event
+     * stream: in-app (via [ControllerManager.inAppController]) and Native Display (via
      * [ControllerManager.nativeDisplayController]). Named generically because it is no longer in-app only.
      */
     fun initEventEvaluation(
-        context: Context?,
         event: JSONObject,
         eventType: Int,
-        flattenedEventData: FlattenedEventData
+        flattenedEventData: FlattenedEventData,
     ) {
         val eventName = eventMediator.getEventName(event)
         val userLocation = cleverTapMetaData.locationFromUser
@@ -354,7 +350,12 @@ internal class EventQueueManager(
         val isAppLaunchedEvent = eventMediator.isAppLaunchedEvent(event)
 
         // Queue event if: (offline AND is regular event) OR (online AND NOT app launched event)
-        val shouldEvaluate = if (isOffline) { isRegularEvent } else { !isAppLaunchedEvent }
+        val shouldEvaluate =
+            if (isOffline) {
+                isRegularEvent
+            } else {
+                !isAppLaunchedEvent
+            }
         if (shouldEvaluate) {
             inAppController!!.onQueueEvent(eventName!!, flattenedEventProps, userLocation)
             nativeDisplayController?.onQueueEvent(eventName, flattenedEventProps, userLocation)
@@ -365,7 +366,7 @@ internal class EventQueueManager(
         context: Context,
         event: JSONObject,
         eventType: Int,
-        flattenedEventData: FlattenedEventData
+        flattenedEventData: FlattenedEventData,
     ) {
         synchronized(ctLockManager.eventLock) {
             try {
@@ -378,15 +379,13 @@ internal class EventQueueManager(
                 if (vr != null) {
                     event.put(Constants.ERROR_KEY, CTJsonConverter.getErrorObject(vr))
                 }
-                config.logger
-                    .verbose(config.accountId, "Pushing Notification Viewed event onto DB")
+                config.logger.verbose(config.accountId, "Pushing Notification Viewed event onto DB")
                 baseDatabaseManager.queuePushNotificationViewedEventToDB(context, event)
-                initEventEvaluation(context, event, eventType, flattenedEventData)
-                config.logger
-                    .verbose(
-                        config.accountId,
-                        "Pushing Notification Viewed event onto queue flush"
-                    )
+                initEventEvaluation(event, eventType, flattenedEventData)
+                config.logger.verbose(
+                    config.accountId,
+                    "Pushing Notification Viewed event onto queue flush",
+                )
                 schedulePushNotificationViewedQueueFlush(context)
             } catch (t: Throwable) {
                 config.logger.verbose(config.accountId, "Failed to queue notification viewed event: $event", t)
@@ -394,11 +393,11 @@ internal class EventQueueManager(
         }
     }
 
-    //Profile
+    // Profile
     override fun pushBasicProfile(
         baseProfile: JSONObject?,
         removeFromSharedPrefs: Boolean,
-        profileChanges: FlattenedEventData
+        profileChanges: FlattenedEventData,
     ) {
         try {
             val guid = this.cleverTapID
@@ -410,7 +409,7 @@ internal class EventQueueManager(
                     baseProfile = baseProfile,
                     profileEvent = profileEvent,
                     guid = guid,
-                    removeFromSharedPrefs = removeFromSharedPrefs
+                    removeFromSharedPrefs = removeFromSharedPrefs,
                 )
             }
 
@@ -421,11 +420,10 @@ internal class EventQueueManager(
                 event.put("profile", profileEvent)
                 queueEvent(context, event, Constants.PROFILE_EVENT, profileChanges)
             } catch (_: JSONException) {
-                config.logger
-                    .verbose(
-                        config.accountId,
-                        "FATAL: Creating basic profile update event failed!"
-                    )
+                config.logger.verbose(
+                    config.accountId,
+                    "FATAL: Creating basic profile update event failed!",
+                )
             }
         } catch (t: Throwable) {
             config.logger.verbose(config.accountId, "Basic profile sync", t)
@@ -433,18 +431,17 @@ internal class EventQueueManager(
     }
 
     /**
-     * Copies each readable [baseProfile] field into [profileEvent] and updates the cached
-     * identifier-to-GUID pairs for identity keys.
+     * Copies each readable [baseProfile] field into [profileEvent] and updates the cached identifier-to-GUID pairs for
+     * identity keys.
      */
     private fun addBaseProfileFields(
         baseProfile: JSONObject,
         profileEvent: JSONObject,
         guid: String?,
-        removeFromSharedPrefs: Boolean
+        removeFromSharedPrefs: Boolean,
     ) {
         val i = baseProfile.keys()
-        val iProfileHandler = IdentityRepoFactory
-            .getRepo(context, config, validationResultStack)
+        val iProfileHandler = IdentityRepoFactory.getRepo(context, config, validationResultStack)
         while (i.hasNext()) {
             val next = i.next()
 
@@ -485,7 +482,7 @@ internal class EventQueueManager(
             try {
                 value = baseProfile.get(key)
             } catch (_: JSONException) {
-                //no-op
+                // no-op
             }
         }
         return value
@@ -497,14 +494,14 @@ internal class EventQueueManager(
                 // Remove the value associated with the GUID
                 loginInfoProvider.removeValueFromCachedGUIDForIdentifier(
                     guid,
-                    key
+                    key,
                 )
             } else {
                 // Cache the new value for the GUID
                 loginInfoProvider.cacheGUIDForIdentifier(
                     guid,
                     key,
-                    value.toString()
+                    value.toString(),
                 )
             }
         } catch (_: Throwable) {
@@ -520,8 +517,7 @@ internal class EventQueueManager(
                     config.logger.verbose(config.accountId, "Queuing daily events")
                     pushBasicProfile(null, false, NoData)
                 } catch (t: Throwable) {
-                    config.logger
-                        .verbose(config.accountId, "Daily profile sync failed", t)
+                    config.logger.verbose(config.accountId, "Daily profile sync failed", t)
                 }
                 null
             }
@@ -531,8 +527,8 @@ internal class EventQueueManager(
     /**
      * Adds a new event to the queue, to be sent later.
      *
-     * @param context   The Android context
-     * @param event     The event to be queued
+     * @param context The Android context
+     * @param event The event to be queued
      * @param eventType The type of event to be queued
      */
     override fun queueEvent(context: Context, event: JSONObject, eventType: Int): Future<*>? {
@@ -542,8 +538,8 @@ internal class EventQueueManager(
     /**
      * Adds a new event to the queue, to be sent later.
      *
-     * @param context   The Android context
-     * @param event     The event to be queued
+     * @param context The Android context
+     * @param event The event to be queued
      * @param eventType The type of event to be queued
      * @param flattenedEventData eventData to be used for InApp evaluation
      */
@@ -551,45 +547,48 @@ internal class EventQueueManager(
         context: Context,
         event: JSONObject,
         eventType: Int,
-        flattenedEventData: FlattenedEventData
+        flattenedEventData: FlattenedEventData,
     ): Future<*>? {
         val task = executors(config).postAsyncSafelyTask<Void?>()
         return task.submit("queueEvent") {
-                if (eventMediator.shouldDropEvent(event, eventType)) {
-                    return@submit null
-                }
-                if (eventMediator.shouldDeferProcessingEvent(event, eventType)) {
-                    config.logger.debug(
-                        config.accountId,
-                        "App Launched not yet processed, re-queuing event " + event + "after 2s"
-                    )
-                    mainLooperHandler.postDelayed( {
+            if (eventMediator.shouldDropEvent(event, eventType)) {
+                return@submit null
+            }
+            if (eventMediator.shouldDeferProcessingEvent(event, eventType)) {
+                config.logger.debug(
+                    config.accountId,
+                    "App Launched not yet processed, re-queuing event " + event + "after 2s",
+                )
+                mainLooperHandler.postDelayed(
+                    {
                         val task1 = executors(config).postAsyncSafelyTask<Void?>()
                         task1.execute("queueEventWithDelay") {
-                                sessionManager.lazyCreateSession(context)
-                                pushInitialEventsAsync()
-                                addToQueue(context, event, eventType, flattenedEventData)
-                                null
+                            sessionManager.lazyCreateSession(context)
+                            pushInitialEventsAsync()
+                            addToQueue(context, event, eventType, flattenedEventData)
+                            null
                         }
-                    }, DEFERRED_EVENT_RETRY_DELAY_MS)
+                    },
+                    DEFERRED_EVENT_RETRY_DELAY_MS,
+                )
+            } else {
+                if (eventType == Constants.FETCH_EVENT || eventType == Constants.NV_EVENT) {
+                    addToQueue(context, event, eventType, flattenedEventData)
                 } else {
-                    if (eventType == Constants.FETCH_EVENT || eventType == Constants.NV_EVENT) {
-                        addToQueue(context, event, eventType, flattenedEventData)
-                    } else {
-                        sessionManager.lazyCreateSession(context)
-                        pushInitialEventsAsync()
-                        addToQueue(context, event, eventType, flattenedEventData)
-                    }
+                    sessionManager.lazyCreateSession(context)
+                    pushInitialEventsAsync()
+                    addToQueue(context, event, eventType, flattenedEventData)
                 }
-                null
             }
+            null
+        }
     }
 
     override fun scheduleQueueFlush(context: Context) {
         if (commsRunnable == null) {
             commsRunnable = Runnable {
-                    flushQueueAsync(context, EventGroup.REGULAR)
-                    flushQueueAsync(context, EventGroup.PUSH_NOTIFICATION_VIEWED)
+                flushQueueAsync(context, EventGroup.REGULAR)
+                flushQueueAsync(context, EventGroup.PUSH_NOTIFICATION_VIEWED)
             }
         }
         // Cancel any outstanding send runnable, and issue a new delayed one
@@ -601,8 +600,8 @@ internal class EventQueueManager(
     }
 
     /**
-     * Attaches meta info about the current state of the device to an event.
-     * Typically, this meta is added only to the ping event.
+     * Attaches meta info about the current state of the device to an event. Typically, this meta is added only to the
+     * ping event.
      */
     private fun attachMeta(o: JSONObject) {
         // Memory consumption
@@ -620,7 +619,7 @@ internal class EventQueueManager(
         }
     }
 
-    //Session
+    // Session
     private fun attachPackageNameIfRequired(context: Context, event: JSONObject) {
         try {
             val type = event.getString("type")
@@ -639,11 +638,11 @@ internal class EventQueueManager(
     private fun schedulePushNotificationViewedQueueFlush(context: Context) {
         if (pushNotificationViewedRunnable == null) {
             pushNotificationViewedRunnable = Runnable {
-                    config.logger.verbose(
-                            config.accountId,
-                            "Pushing Notification Viewed event onto queue flush async"
-                        )
-                    flushQueueAsync(context, EventGroup.PUSH_NOTIFICATION_VIEWED)
+                config.logger.verbose(
+                    config.accountId,
+                    "Pushing Notification Viewed event onto queue flush async",
+                )
+                flushQueueAsync(context, EventGroup.PUSH_NOTIFICATION_VIEWED)
             }
         }
         mainLooperHandler.removeCallbacks(pushNotificationViewedRunnable!!)

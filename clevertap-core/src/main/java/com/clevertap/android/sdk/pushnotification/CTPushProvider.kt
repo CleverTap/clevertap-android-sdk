@@ -2,9 +2,7 @@ package com.clevertap.android.sdk.pushnotification
 
 import androidx.annotation.RestrictTo
 
-/**
- * Defines a push provider.
- */
+/** Defines a push provider. */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public interface CTPushProvider {
 
@@ -36,8 +34,6 @@ public interface CTPushProvider {
      */
     public fun minSDKSupportVersionCode(): Int
 
-    /**
-     * Requests the push registration token.
-     */
+    /** Requests the push registration token. */
     public fun requestToken()
 }

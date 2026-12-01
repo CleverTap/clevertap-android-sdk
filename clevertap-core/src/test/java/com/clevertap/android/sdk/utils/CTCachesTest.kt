@@ -4,12 +4,12 @@ import android.graphics.Bitmap
 import com.clevertap.android.sdk.inapp.images.memory.Memory
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.After
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
+import org.junit.After
+import org.junit.Test
 
 class CTCachesTest {
     @After

@@ -31,16 +31,12 @@ class FcmMessageListenerServiceTest : BaseTestCase() {
     @Test
     fun testOnNewToken() {
         service.onNewToken(FCM_TOKEN)
-        verify(exactly = 1) {
-            mMockedMessageHandlerCT.onNewToken(any(), FCM_TOKEN)
-        }
+        verify(exactly = 1) { mMockedMessageHandlerCT.onNewToken(any(), FCM_TOKEN) }
     }
 
     @Test
     fun testOnMessageReceived() {
         service.onMessageReceived(RemoteMessage(Bundle()))
-        verify(exactly = 1) {
-            mMockedMessageHandlerCT.createNotification(any(), any())
-        }
+        verify(exactly = 1) { mMockedMessageHandlerCT.createNotification(any(), any()) }
     }
 }

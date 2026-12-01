@@ -10,18 +10,22 @@ import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/**
- * Definition of task is to execute some work & return success or failure callbacks
- */
+/** Definition of task is to execute some work & return success or failure callbacks */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public open class Task<TResult> internal constructor(
+public open class Task<TResult>
+internal constructor(
     protected val config: CleverTapInstanceConfig?,
     protected val executor: Executor,
     protected val defaultCallbackExecutor: Executor,
-    private val taskName: String?
+    private val taskName: String?,
 ) {
 
-    protected enum class STATE { FAILED, SUCCESS, READY_TO_RUN, RUNNING }
+    protected enum class STATE {
+        FAILED,
+        SUCCESS,
+        READY_TO_RUN,
+        RUNNING,
+    }
 
     private val failureExecutables: MutableList<FailureExecutable<Exception>> = ArrayList()
 
@@ -34,14 +38,14 @@ public open class Task<TResult> internal constructor(
     /**
      * Register listener to get failure callbacks on the provided executor
      *
-     * @param executor  - executor on which the failure callback will be called
-     * @param listener  - failure listener
+     * @param executor - executor on which the failure callback will be called
+     * @param listener - failure listener
      * @return task
      */
     @Synchronized
     public open fun addOnFailureListener(
         executor: Executor,
-        listener: OnFailureListener<Exception>?
+        listener: OnFailureListener<Exception>?,
     ): Task<TResult> {
         if (listener != null) {
             failureExecutables.add(FailureExecutable(executor, listener))
@@ -52,7 +56,7 @@ public open class Task<TResult> internal constructor(
     /**
      * Register listener to get failure callbacks on main thread
      *
-     * @param listener  - failure listener
+     * @param listener - failure listener
      * @return task
      */
     public open fun addOnFailureListener(listener: OnFailureListener<Exception>): Task<TResult> =
@@ -61,13 +65,13 @@ public open class Task<TResult> internal constructor(
     /**
      * Register listener to get success callbacks on the provided executor
      *
-     * @param executor  - executor on which the success callback will be called
-     * @param listener  - success listener
+     * @param executor - executor on which the success callback will be called
+     * @param listener - success listener
      * @return task
      */
     public open fun addOnSuccessListener(
         executor: Executor,
-        listener: OnSuccessListener<TResult>?
+        listener: OnSuccessListener<TResult>?,
     ): Task<TResult> {
         if (listener != null) {
             successExecutables.add(SuccessExecutable(executor, listener))
@@ -78,7 +82,7 @@ public open class Task<TResult> internal constructor(
     /**
      * Register listener to get success callbacks on main thread
      *
-     * @param listener  - success listener
+     * @param listener - success listener
      * @return task
      */
     public open fun addOnSuccessListener(listener: OnSuccessListener<TResult>): Task<TResult> =
@@ -87,22 +91,20 @@ public open class Task<TResult> internal constructor(
     /**
      * Simple method to execute the task
      *
-     * @param logTag   - tag name to identify the task state in logs.
+     * @param logTag - tag name to identify the task state in logs.
      * @param callable - piece of code to run
      */
     public open fun execute(logTag: String?, callable: Callable<TResult>?) {
         executor.execute(newRunnableForTask(logTag, callable))
     }
 
-    /**
-     * Returns the state of task
-     * Ref[STATE]
-     */
+    /** Returns the state of task Ref[STATE] */
     public open val isSuccess: Boolean
         get() = taskState == STATE.SUCCESS
 
-    /***
+    /**
      * Removes the failure listener from the task.
+     *
      * @param listener - failure listener
      * @return task
      */
@@ -112,8 +114,9 @@ public open class Task<TResult> internal constructor(
         return this
     }
 
-    /***
+    /**
      * Removes the Success listener from the task.
+     *
      * @param listener - success listener
      * @return task
      */
@@ -126,13 +129,13 @@ public open class Task<TResult> internal constructor(
     /**
      * Use this method in-case we need future task for the execution
      *
-     * @param logTag   - tag name to identify the task state in logs.
+     * @param logTag - tag name to identify the task state in logs.
      * @param callable - piece of code to run
      */
     public open fun submit(logTag: String?, callable: Callable<TResult>?): Future<*> {
         if (executor !is ExecutorService) {
             throw UnsupportedOperationException(
-                "Can't use this method without ExecutorService, Use Execute alternatively "
+                "Can't use this method without ExecutorService, Use Execute alternatively ",
             )
         }
         return executor.submit(newRunnableForTask(logTag, callable))
@@ -141,8 +144,8 @@ public open class Task<TResult> internal constructor(
     /**
      * Submits piece of code to executor and returns result if code executes successfully within timeout or returns null
      *
-     * @param logTag        tag name to identify logs.
-     * @param callable      - piece of code to run
+     * @param logTag tag name to identify logs.
+     * @param callable - piece of code to run
      * @param timeoutMillis - timeout for piece of code to run
      * @return result of callable or null
      */
@@ -150,7 +153,7 @@ public open class Task<TResult> internal constructor(
     public open fun submitAndGetResult(logTag: String?, callable: Callable<TResult>?, timeoutMillis: Long): TResult? {
         if (executor !is ExecutorService) {
             throw UnsupportedOperationException(
-                "Can't use this method without ExecutorService, Use Execute alternatively "
+                "Can't use this method without ExecutorService, Use Execute alternatively ",
             )
         }
         var resultFuture: Future<TResult>? = null
@@ -189,7 +192,7 @@ public open class Task<TResult> internal constructor(
     /**
      * Wraps the provided piece of code in runnable to execute on executor.
      *
-     * @param logTag   - tag with which this task can be identified in the logs.
+     * @param logTag - tag with which this task can be identified in the logs.
      * @param callable - piece of code to run.
      * @return Runnable
      */

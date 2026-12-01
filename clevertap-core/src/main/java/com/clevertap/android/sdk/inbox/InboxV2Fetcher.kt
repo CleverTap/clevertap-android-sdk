@@ -10,29 +10,25 @@ import com.clevertap.android.sdk.response.InboxV2Response
 import org.json.JSONObject
 
 /**
- * Orchestrates a single Inbox V2 fetch. Sits above an [EndpointCall] and
- * below the public-facing bridge.
+ * Orchestrates a single Inbox V2 fetch. Sits above an [EndpointCall] and below the public-facing bridge.
  *
  * Owns three concerns:
- *  - respecting the 5-minute throttle on user-initiated calls
- *  - a session-scoped "Disabled" flag set after the endpoint returns
- *    [CallResult.Disabled] (cleared on process restart)
- *  - handing successful responses to [InboxV2Response], which owns the
- *    inbox lock, controller-init-if-null and the UI callback
+ * - respecting the 5-minute throttle on user-initiated calls
+ * - a session-scoped "Disabled" flag set after the endpoint returns [CallResult.Disabled] (cleared on process restart)
+ * - handing successful responses to [InboxV2Response], which owns the inbox lock, controller-init-if-null and the UI
+ *   callback
  *
- * Returns [CallResult.Success] holding [Unit] on success — the inbox cache
- * has already been updated and the callback has fired inside
- * [InboxV2Response].
+ * Returns [CallResult.Success] holding [Unit] on success — the inbox cache has already been updated and the callback
+ * has fired inside [InboxV2Response].
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY)
 internal class InboxV2Fetcher(
     private val endpoint: EndpointCall<JSONObject>,
     private val throttle: FetchThrottle,
     private val inboxV2Response: InboxV2Response,
-    private val logger: ILogger
+    private val logger: ILogger,
 ) {
-    @Volatile
-    private var disabledForSession: Boolean = false
+    @Volatile private var disabledForSession: Boolean = false
 
     internal val isDisabledForSession: Boolean
         get() = disabledForSession
@@ -42,10 +38,9 @@ internal class InboxV2Fetcher(
     }
 
     /**
-     * @param trigger [FetchTrigger.USER_INITIATED] for pull-to-refresh and the
-     *   public `fetchInbox()` API — throttle is checked and recorded.
-     *   [FetchTrigger.SYSTEM] for app-launch and `onUserLogin` — throttle is
-     *   bypassed entirely and never recorded.
+     * @param trigger [FetchTrigger.USER_INITIATED] for pull-to-refresh and the public `fetchInbox()` API — throttle is
+     *   checked and recorded. [FetchTrigger.SYSTEM] for app-launch and `onUserLogin` — throttle is bypassed entirely
+     *   and never recorded.
      */
     suspend fun fetch(trigger: FetchTrigger): CallResult<Unit> {
         if (disabledForSession) {

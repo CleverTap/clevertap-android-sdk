@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.CTInAppNotification
@@ -8,7 +9,6 @@ import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.Con
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.FunctionContext
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.TemplateContext
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class TemplatesManager(templates: Collection<CustomTemplate>, private val logger: Logger) :
@@ -26,7 +26,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
         @JvmStatic
         fun createInstance(
             ctInstanceConfig: CleverTapInstanceConfig,
-            systemTemplates: Set<CustomTemplate>
+            systemTemplates: Set<CustomTemplate>,
         ): TemplatesManager {
             val templates = mutableSetOf<CustomTemplate>()
 
@@ -35,7 +35,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
                     producer = producer,
                     ctInstanceConfig = ctInstanceConfig,
                     systemTemplates = systemTemplates,
-                    templates = templates
+                    templates = templates,
                 )
             }
 
@@ -53,14 +53,24 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
             producer: TemplateProducer,
             ctInstanceConfig: CleverTapInstanceConfig,
             systemTemplates: Set<CustomTemplate>,
-            templates: MutableSet<CustomTemplate>
+            templates: MutableSet<CustomTemplate>,
         ) {
-            for (producedTemplate in producer.defineTemplates(ctInstanceConfig)) {
-                val registrationError = registrationError(
-                    producedTemplate = producedTemplate,
-                    systemTemplates = systemTemplates,
-                    registeredTemplates = templates
+            // A Java producer can still return null; treat that as no templates instead of an NPE.
+            val producedTemplates: Set<CustomTemplate>? = producer.defineTemplates(ctInstanceConfig)
+            if (producedTemplates == null) {
+                ctInstanceConfig.logger.debug(
+                    ctInstanceConfig.accountId,
+                    "CustomTemplates: ${producer.javaClass.name}.defineTemplates returned null, skipping it",
                 )
+                return
+            }
+            for (producedTemplate in producedTemplates) {
+                val registrationError =
+                    registrationError(
+                        producedTemplate = producedTemplate,
+                        systemTemplates = systemTemplates,
+                        registeredTemplates = templates,
+                    )
                 if (registrationError != null) {
                     throw CustomTemplateException(registrationError)
                 }
@@ -69,13 +79,13 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
         }
 
         /**
-         * Why [producedTemplate] cannot be registered (it is system-defined, clashes with a system template
-         * or is already in [registeredTemplates]), or null if it can.
+         * Why [producedTemplate] cannot be registered (it is system-defined, clashes with a system template or is
+         * already in [registeredTemplates]), or null if it can.
          */
         private fun registrationError(
             producedTemplate: CustomTemplate,
             systemTemplates: Set<CustomTemplate>,
-            registeredTemplates: Set<CustomTemplate>
+            registeredTemplates: Set<CustomTemplate>,
         ): String? {
             return when {
                 producedTemplate.isSystemDefined ->
@@ -110,9 +120,9 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
     fun presentTemplate(
         notification: CTInAppNotification,
         inAppListener: InAppListener,
-        resourceProvider: FileResourceProvider
+        resourceProvider: FileResourceProvider,
     ) {
-        val context = createContextFromInApp(notification, inAppListener,resourceProvider) ?: return
+        val context = createContextFromInApp(notification, inAppListener, resourceProvider) ?: return
         val template = customTemplates[context.templateName]
         if (template == null) {
             logger.info("CustomTemplates", "Cannot find template with name ${context.templateName}")
@@ -155,7 +165,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
             return
         }
 
-        //only TemplateContext has onClose
+        // only TemplateContext has onClose
         val presenter = template.presenter
         if (presenter is TemplatePresenter && context is TemplateContext) {
             presenter.onClose(context)
@@ -169,7 +179,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
     private fun createContextFromInApp(
         notification: CTInAppNotification,
         inAppListener: InAppListener,
-        resourceProvider: FileResourceProvider
+        resourceProvider: FileResourceProvider,
     ): CustomTemplateContext? {
         val templateName = notification.customTemplateData?.templateName
         if (templateName == null) {
@@ -181,7 +191,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
         if (template == null) {
             logger.debug(
                 "CustomTemplates",
-                "Cannot create TemplateContext for non-registered template: $templateName"
+                "Cannot create TemplateContext for non-registered template: $templateName",
             )
             return null
         }
@@ -192,7 +202,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
             inAppListener,
             resourceProvider,
             dismissListener = this,
-            logger
+            logger,
         )
     }
 }

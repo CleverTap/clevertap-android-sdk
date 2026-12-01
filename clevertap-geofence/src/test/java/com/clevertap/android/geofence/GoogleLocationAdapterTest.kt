@@ -21,20 +21,20 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
-import io.mockk.unmockkObject
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
 
 class GoogleLocationAdapterTest : BaseTestCase() {
 
@@ -64,12 +64,13 @@ class GoogleLocationAdapterTest : BaseTestCase() {
         every { ctGeofenceAPI.ctLocationAdapter } returns ctLocationAdapter
         every { ctGeofenceAPI.cleverTapApi } returns cleverTapAPI
 
-        val config = Configuration.Builder().setMinimumLoggingLevel(Log.DEBUG)
-            .setExecutor(SynchronousExecutor()).build()
+        val config =
+            Configuration.Builder().setMinimumLoggingLevel(Log.DEBUG).setExecutor(SynchronousExecutor()).build()
 
         // Initialize WorkManager for unit test.
         WorkManagerTestInitHelper.initializeTestWorkManager(
-            application, config
+            application,
+            config,
         )
     }
 
@@ -84,11 +85,15 @@ class GoogleLocationAdapterTest : BaseTestCase() {
 
     @Test
     fun testApplySettings() {
-        val ctGeofenceSettings = CTGeofenceSettings.Builder()
-            .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC)
-            .enableBackgroundLocationUpdates(true).setInterval(2000000).setFastestInterval(2000000)
-            .setLocationAccuracy(CTGeofenceSettings.ACCURACY_LOW).setSmallestDisplacement(900f)
-            .build()
+        val ctGeofenceSettings =
+            CTGeofenceSettings.Builder()
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC)
+                .enableBackgroundLocationUpdates(true)
+                .setInterval(2000000)
+                .setFastestInterval(2000000)
+                .setLocationAccuracy(CTGeofenceSettings.ACCURACY_LOW)
+                .setSmallestDisplacement(900f)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
@@ -103,7 +108,11 @@ class GoogleLocationAdapterTest : BaseTestCase() {
 
         assertEquals(ctGeofenceSettings.interval, actualLocationRequest.intervalMillis)
         assertEquals(ctGeofenceSettings.fastestInterval, actualLocationRequest.minUpdateIntervalMillis)
-        assertEquals(ctGeofenceSettings.smallestDisplacement, actualLocationRequest.minUpdateDistanceMeters, absoluteTolerance = 0f)
+        assertEquals(
+            ctGeofenceSettings.smallestDisplacement,
+            actualLocationRequest.minUpdateDistanceMeters,
+            absoluteTolerance = 0f,
+        )
         assertEquals(Priority.PRIORITY_LOW_POWER, actualLocationRequest.priority)
     }
 
@@ -118,9 +127,7 @@ class GoogleLocationAdapterTest : BaseTestCase() {
 
         val locationAdapter = GoogleLocationAdapter(application)
 
-        locationAdapter.getLastLocation { location ->
-            assertSame(expectedLocation, location)
-        }
+        locationAdapter.getLastLocation { location -> assertSame(expectedLocation, location) }
     }
 
     @Test
@@ -131,10 +138,11 @@ class GoogleLocationAdapterTest : BaseTestCase() {
 
         val locationAdapter = GoogleLocationAdapter(application)
 
-        val ctGeofenceSettings = CTGeofenceSettings.Builder()
-            .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
-            .enableBackgroundLocationUpdates(false)
-            .build()
+        val ctGeofenceSettings =
+            CTGeofenceSettings.Builder()
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
+                .enableBackgroundLocationUpdates(false)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
@@ -153,24 +161,35 @@ class GoogleLocationAdapterTest : BaseTestCase() {
 
         val locationAdapter = GoogleLocationAdapter(application)
 
-        val ctGeofenceSettings = CTGeofenceSettings.Builder()
-            .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
-            .enableBackgroundLocationUpdates(true).build()
+        val ctGeofenceSettings =
+            CTGeofenceSettings.Builder()
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
+                .enableBackgroundLocationUpdates(true)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
         // enqueue work to verify later that work is cancelled by method under test
         val workManager = WorkManager.getInstance(application)
 
-        val locationRequest = PeriodicWorkRequest.Builder(
-            BackgroundLocationWork::class.java,
-            1800000, TimeUnit.MILLISECONDS,
-            600000, TimeUnit.MILLISECONDS
-        ).build()
+        val locationRequest =
+            PeriodicWorkRequest.Builder(
+                    BackgroundLocationWork::class.java,
+                    1800000,
+                    TimeUnit.MILLISECONDS,
+                    600000,
+                    TimeUnit.MILLISECONDS,
+                )
+                .build()
 
-        workManager.enqueueUniquePeriodicWork(
-            TAG_WORK_LOCATION_UPDATES, ExistingPeriodicWorkPolicy.KEEP, locationRequest
-        ).result.get()
+        workManager
+            .enqueueUniquePeriodicWork(
+                TAG_WORK_LOCATION_UPDATES,
+                ExistingPeriodicWorkPolicy.KEEP,
+                locationRequest,
+            )
+            .result
+            .get()
 
         // call method under test
         locationAdapter.requestLocationUpdates()
@@ -193,15 +212,19 @@ class GoogleLocationAdapterTest : BaseTestCase() {
 
         val locationAdapter = GoogleLocationAdapter(application)
 
-        val ctGeofenceSettings = CTGeofenceSettings.Builder()
-            .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC)
-            .enableBackgroundLocationUpdates(true).build()
+        val ctGeofenceSettings =
+            CTGeofenceSettings.Builder()
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC)
+                .enableBackgroundLocationUpdates(true)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
         // simulate current location request exists in OS
         PendingIntentFactory.getPendingIntent(
-            application, PendingIntentFactory.PENDING_INTENT_LOCATION, FLAG_UPDATE_CURRENT
+            application,
+            PendingIntentFactory.PENDING_INTENT_LOCATION,
+            FLAG_UPDATE_CURRENT,
         )
 
         // call method under test

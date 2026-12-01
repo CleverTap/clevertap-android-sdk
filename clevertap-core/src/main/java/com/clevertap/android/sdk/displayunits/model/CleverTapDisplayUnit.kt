@@ -7,10 +7,9 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.displayunits.CTDisplayUnitType
 import org.json.JSONObject
 
-/**
- * This model class holds the data of an individual Display Unit.
- */
-public open class CleverTapDisplayUnit private constructor(
+/** This model class holds the data of an individual Display Unit. */
+public open class CleverTapDisplayUnit
+private constructor(
     private var jsonObjectValue: JSONObject?,
     /** Display unit identifier */
     private var unitIDValue: String?,
@@ -21,15 +20,15 @@ public open class CleverTapDisplayUnit private constructor(
     /** List of Display Content Items */
     private var contentsValue: ArrayList<CleverTapDisplayUnitContent>?,
     kvObject: JSONObject?,
-    private var errorValue: String?
+    private var errorValue: String?,
 ) : Parcelable {
 
     /** Custom Key Value Pairs */
     private var customExtrasValue: HashMap<String, String>? = getKeyValues(kvObject)
 
     /**
-     * Reads the fields in writeToParcel order. A failure keeps whatever was read so far and records
-     * the error, as the Java original did.
+     * Reads the fields in writeToParcel order. A failure keeps whatever was read so far and records the error, as the
+     * Java original did.
      */
     // Kept as a (private) secondary constructor: its synthetic JVM bridge is part of the API dump.
     @Suppress("UNCHECKED_CAST", "DEPRECATION")
@@ -46,11 +45,12 @@ public open class CleverTapDisplayUnit private constructor(
                 contentsValue = null
             }
             customExtrasValue = parcel.readHashMap(null) as HashMap<String, String>?
-            jsonObjectValue = if (parcel.readByte().toInt() == 0x00) {
-                null
-            } else {
-                JSONObject(checkNotNull(parcel.readString()))
-            }
+            jsonObjectValue =
+                if (parcel.readByte().toInt() == 0x00) {
+                    null
+                } else {
+                    JSONObject(checkNotNull(parcel.readString()))
+                }
             errorValue = parcel.readString()
         } catch (e: Exception) {
             val error = "Error Creating Display Unit from parcel : ${e.localizedMessage}"
@@ -95,19 +95,17 @@ public open class CleverTapDisplayUnit private constructor(
         @JvmSynthetic @JvmName("ktGetCustomExtras") inline get() = getCustomExtras()
 
     /**
-     * Returns the per-item `wzrk_*` attribution for the content item at
-     * `contentIndex`, including server-supplied element ID/index, title-based
-     * CTA, and Android action/data fields.
+     * Returns the per-item `wzrk_*` attribution for the content item at `contentIndex`, including server-supplied
+     * element ID/index, title-based CTA, and Android action/data fields.
      *
-     * Ready for use with display unit element click/view events. Returns an empty
-     * map when the index is invalid or no item-level attribution exists, in which
-     * case only unit-level `wzrk_*` attribution is recorded. Applies to all
+     * Ready for use with display unit element click/view events. Returns an empty map when the index is invalid or no
+     * item-level attribution exists, in which case only unit-level `wzrk_*` attribution is recorded. Applies to all
      * Native Display types.
      *
      * @param contentIndex zero-based index into [getContents]
      * @return item-level attribution; never null
      */
-    public open fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any?> {
+    public open fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any> {
         val contents = contentsValue
         if (contents == null || contentIndex !in contents.indices) {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Content index $contentIndex out of range for unit $unitIDValue")
@@ -186,26 +184,27 @@ public open class CleverTapDisplayUnit private constructor(
     public val wzrkFields: JSONObject?
         @JvmSynthetic @JvmName("ktGetWZRKFields") inline get() = getWZRKFields()
 
-    override fun toString(): String = try {
-        buildString {
-            append("[ Unit id- ").append(unitIDValue)
-            append(", Type- ").append(typeValue?.toString())
-            append(", bgColor- ").append(bgColorValue)
-            // elements can be null when the list came from a Parcel
-            contentsValue?.forEachIndexed { i, item: CleverTapDisplayUnitContent? ->
-                if (item != null) {
-                    append(", Content Item:").append(i).append(" ").append(item.toString()).append("\n")
+    override fun toString(): String =
+        try {
+            buildString {
+                append("[ Unit id- ").append(unitIDValue)
+                append(", Type- ").append(typeValue?.toString())
+                append(", bgColor- ").append(bgColorValue)
+                // elements can be null when the list came from a Parcel
+                contentsValue?.forEachIndexed { i, item: CleverTapDisplayUnitContent? ->
+                    if (item != null) {
+                        append(", Content Item:").append(i).append(" ").append(item.toString()).append("\n")
+                    }
                 }
+                customExtrasValue?.let { append(", Custom KV:").append(it) }
+                append(", JSON -").append(jsonObjectValue)
+                append(", Error-").append(errorValue)
+                append(" ]")
             }
-            customExtrasValue?.let { append(", Custom KV:").append(it) }
-            append(", JSON -").append(jsonObjectValue)
-            append(", Error-").append(errorValue)
-            append(" ]")
+        } catch (e: Exception) {
+            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Exception in toString:$e")
+            super.toString()
         }
-    } catch (e: Exception) {
-        Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Exception in toString:$e")
-        super.toString()
-    }
 
     override fun writeToParcel(parcel: Parcel, i: Int) {
         parcel.writeString(unitIDValue)
@@ -260,10 +259,10 @@ public open class CleverTapDisplayUnit private constructor(
         @JvmField
         public val CREATOR: Parcelable.Creator<CleverTapDisplayUnit> =
             object : Parcelable.Creator<CleverTapDisplayUnit> {
-            override fun createFromParcel(parcel: Parcel): CleverTapDisplayUnit = CleverTapDisplayUnit(parcel)
+                override fun createFromParcel(parcel: Parcel): CleverTapDisplayUnit = CleverTapDisplayUnit(parcel)
 
-            override fun newArray(size: Int): Array<CleverTapDisplayUnit?> = arrayOfNulls(size)
-        }
+                override fun newArray(size: Int): Array<CleverTapDisplayUnit?> = arrayOfNulls(size)
+            }
 
         /**
          * static method to convert json to Display Unit
@@ -278,21 +277,24 @@ public open class CleverTapDisplayUnit private constructor(
                 return errorDisplayUnit(null)
             }
             return try {
-                val unitID = if (jsonObject.has(Constants.NOTIFICATION_ID_TAG)) {
-                    jsonObject.getString(Constants.NOTIFICATION_ID_TAG)
-                } else {
-                    Constants.TEST_IDENTIFIER
-                }
-                val displayUnitType = if (jsonObject.has(Constants.KEY_TYPE)) {
-                    CTDisplayUnitType.type(jsonObject.getString(Constants.KEY_TYPE))
-                } else {
-                    null
-                }
-                val bgColor = if (jsonObject.has(Constants.KEY_BG)) {
-                    jsonObject.getString(Constants.KEY_BG)
-                } else {
-                    ""
-                }
+                val unitID =
+                    if (jsonObject.has(Constants.NOTIFICATION_ID_TAG)) {
+                        jsonObject.getString(Constants.NOTIFICATION_ID_TAG)
+                    } else {
+                        Constants.TEST_IDENTIFIER
+                    }
+                val displayUnitType =
+                    if (jsonObject.has(Constants.KEY_TYPE)) {
+                        CTDisplayUnitType.type(jsonObject.getString(Constants.KEY_TYPE))
+                    } else {
+                        null
+                    }
+                val bgColor =
+                    if (jsonObject.has(Constants.KEY_BG)) {
+                        jsonObject.getString(Constants.KEY_BG)
+                    } else {
+                        ""
+                    }
 
                 val contentArrayList = ArrayList<CleverTapDisplayUnitContent>()
                 if (jsonObject.has(Constants.KEY_CONTENT)) {
@@ -304,12 +306,13 @@ public open class CleverTapDisplayUnit private constructor(
                         }
                     }
                 }
-                //custom KV can be added to Display unit of any types, no need to add type check here
-                val customKV = if (jsonObject.has(Constants.KEY_CUSTOM_KV)) {
-                    jsonObject.getJSONObject(Constants.KEY_CUSTOM_KV)
-                } else {
-                    null
-                }
+                // custom KV can be added to Display unit of any types, no need to add type check here
+                val customKV =
+                    if (jsonObject.has(Constants.KEY_CUSTOM_KV)) {
+                        jsonObject.getJSONObject(Constants.KEY_CUSTOM_KV)
+                    } else {
+                        null
+                    }
                 CleverTapDisplayUnit(jsonObject, unitID, displayUnitType, bgColor, contentArrayList, customKV, null)
             } catch (e: Exception) {
                 errorDisplayUnit(e.localizedMessage)
@@ -319,8 +322,13 @@ public open class CleverTapDisplayUnit private constructor(
         private fun errorDisplayUnit(reason: String?): CleverTapDisplayUnit {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Unable to init CleverTapDisplayUnit with JSON - $reason")
             return CleverTapDisplayUnit(
-                null, "", null, null, null, null,
-                "Error Creating Display Unit from JSON : $reason"
+                null,
+                "",
+                null,
+                null,
+                null,
+                null,
+                "Error Creating Display Unit from JSON : $reason",
             )
         }
     }

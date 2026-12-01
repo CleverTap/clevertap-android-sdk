@@ -7,8 +7,8 @@ import androidx.annotation.RestrictTo
 /**
  * Immutable animation configuration for a PIP session.
  *
- * Holds the animation type, duration, easing interpolator, and optional move-in direction.
- * Parsed from the server's `animation` JSON object by `PIPConfigFactory`.
+ * Holds the animation type, duration, easing interpolator, and optional move-in direction. Parsed from the server's
+ * `animation` JSON object by `PIPConfigFactory`.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal data class PIPAnimationConfig(
@@ -22,7 +22,12 @@ internal data class PIPAnimationConfig(
     }
 
     /** Explicit direction for MOVE_IN entry animation. */
-    enum class MoveInDirection { LEFT, RIGHT, TOP, BOTTOM }
+    enum class MoveInDirection {
+        LEFT,
+        RIGHT,
+        TOP,
+        BOTTOM,
+    }
 
     companion object {
         const val DEFAULT_DURATION_MS = 300L

@@ -23,24 +23,16 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class GifFrame {
 
-    /**
-     * Index in the raw buffer where we need to start reading to decode.
-     */
+    /** Index in the raw buffer where we need to start reading to decode. */
     var bufferFrameStart = 0
 
-    /**
-     * Delay, in ms, to next frame.
-     */
+    /** Delay, in ms, to next frame. */
     var delay = 0
 
-    /**
-     * Disposal Method.
-     */
+    /** Disposal Method. */
     var dispose = 0
 
-    /**
-     * Control Flag.
-     */
+    /** Control Flag. */
     var interlace = false
 
     var ix = 0
@@ -48,18 +40,12 @@ internal class GifFrame {
     var iw = 0
     var ih = 0
 
-    /**
-     * Local Color Table.
-     */
+    /** Local Color Table. */
     var lct: IntArray? = null
 
-    /**
-     * Transparency Index.
-     */
+    /** Transparency Index. */
     var transIndex = 0
 
-    /**
-     * Control Flag.
-     */
+    /** Control Flag. */
     var transparency = false
 }

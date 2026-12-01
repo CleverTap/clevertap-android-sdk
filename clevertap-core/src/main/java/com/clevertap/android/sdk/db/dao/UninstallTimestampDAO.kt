@@ -5,9 +5,7 @@ import androidx.annotation.WorkerThread
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface UninstallTimestampDAO {
-    @WorkerThread
-    fun storeUninstallTimestamp()
-    
-    @WorkerThread
-    fun getLastUninstallTimestamp(): Long
+    @WorkerThread fun storeUninstallTimestamp()
+
+    @WorkerThread fun getLastUninstallTimestamp(): Long
 }

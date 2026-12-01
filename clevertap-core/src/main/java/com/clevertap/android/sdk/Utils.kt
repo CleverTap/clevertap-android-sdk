@@ -50,9 +50,9 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Bucket D/E: used by geofence, hms, pushtemplates and the wrapper SDKs (Leanplum, react-native).
- * An `object` whose members are all `@JvmStatic`, so every former `Utils.x(...)` static method keeps
- * its JVM signature and Kotlin call sites still compile to static calls.
+ * Bucket D/E: used by geofence, hms, pushtemplates and the wrapper SDKs (Leanplum, react-native). An `object` whose
+ * members are all `@JvmStatic`, so every former `Utils.x(...)` static method keeps its JVM signature and Kotlin call
+ * sites still compile to static calls.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP_PREFIX)
 public object Utils {
@@ -92,7 +92,7 @@ public object Utils {
 
     @JvmStatic
     public fun convertJSONArrayOfJSONObjectsToArrayListOfHashMaps(
-        jsonArray: JSONArray?
+        jsonArray: JSONArray?,
     ): ArrayList<HashMap<String, Any>> {
         val hashMapArrayList = ArrayList<HashMap<String, Any>>()
         if (jsonArray == null) {
@@ -154,19 +154,20 @@ public object Utils {
         var convertNext = true
         return buildString {
             for (c in text) {
-                val ch = when {
-                    Character.isSpaceChar(c) -> {
-                        convertNext = true
-                        c
-                    }
+                val ch =
+                    when {
+                        Character.isSpaceChar(c) -> {
+                            convertNext = true
+                            c
+                        }
 
-                    convertNext -> {
-                        convertNext = false
-                        Character.toTitleCase(c)
-                    }
+                        convertNext -> {
+                            convertNext = false
+                            Character.toTitleCase(c)
+                        }
 
-                    else -> Character.toLowerCase(c)
-                }
+                        else -> Character.toLowerCase(c)
+                    }
                 append(ch)
             }
         }
@@ -179,22 +180,21 @@ public object Utils {
         return HttpBitmapLoader.getHttpBitmap(HttpBitmapOperation.DOWNLOAD_INAPP_BITMAP, bitmapDownloadRequest).bitmap
     }
 
-    @JvmStatic
-    public fun getNowInMillis(): Long = System.currentTimeMillis()
+    @JvmStatic public fun getNowInMillis(): Long = System.currentTimeMillis()
 
     @JvmStatic
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     public fun getDeviceNetworkType(context: Context): String {
         // Fall back to network type
-        val teleMan = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager?
-            ?: return "Unavailable"
+        val teleMan = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager? ?: return "Unavailable"
 
-        val networkType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            readDataNetworkType(context, teleMan)
-        } else {
-            teleMan.networkType
-        }
+        val networkType =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                readDataNetworkType(context, teleMan)
+            } else {
+                teleMan.networkType
+            }
 
         return when (networkType) {
             TelephonyManager.NETWORK_TYPE_GPRS,
@@ -224,10 +224,12 @@ public object Utils {
     @SuppressLint("MissingPermission")
     private fun readDataNetworkType(context: Context, teleMan: TelephonyManager): Int {
         var networkType = TelephonyManager.NETWORK_TYPE_UNKNOWN
-        if (hasPermission(context, Manifest.permission.READ_BASIC_PHONE_STATE) || hasPermission(
-                context,
-                Manifest.permission.READ_PHONE_STATE
-            )
+        if (
+            hasPermission(context, Manifest.permission.READ_BASIC_PHONE_STATE) ||
+                hasPermission(
+                    context,
+                    Manifest.permission.READ_PHONE_STATE,
+                )
         ) {
             try {
                 networkType = teleMan.dataNetworkType
@@ -237,7 +239,7 @@ public object Utils {
         } else {
             Logger.d(
                 TAG,
-                "READ_PHONE_STATE or READ_BASIC_PHONE_STATE permission not asked by the app or not granted by the user"
+                "READ_PHONE_STATE or READ_BASIC_PHONE_STATE permission not asked by the app or not granted by the user",
             )
         }
         return networkType
@@ -252,72 +254,90 @@ public object Utils {
 
     @JvmStatic
     public fun getDownloadedBitmapPostFallbackIconCheck(
-        fallbackToAppIcon: Boolean, context: Context?,
-        ic: DownloadedBitmap
-    ): DownloadedBitmap = when {
-        ic.bitmap != null -> ic
-        fallbackToAppIcon -> getAppIcon(context)
-        else -> ic
-    }
+        fallbackToAppIcon: Boolean,
+        context: Context?,
+        ic: DownloadedBitmap,
+    ): DownloadedBitmap =
+        when {
+            ic.bitmap != null -> ic
+            fallbackToAppIcon -> getAppIcon(context)
+            else -> ic
+        }
 
     /**
-     * get bitmap from url within defined timeoutMillis bound and sizeBytes bound or else return
-     * null or app icon based on fallbackToAppIcon param
+     * get bitmap from url within defined timeoutMillis bound and sizeBytes bound or else return null or app icon based
+     * on fallbackToAppIcon param
      */
     @JvmStatic
     @Throws(NullPointerException::class)
     public fun getNotificationBitmapWithTimeoutAndSize(
-        icoPath: String?, fallbackToAppIcon: Boolean,
-        context: Context?, config: CleverTapInstanceConfig?, timeoutMillis: Long, sizeBytes: Int
+        icoPath: String?,
+        fallbackToAppIcon: Boolean,
+        context: Context?,
+        config: CleverTapInstanceConfig?,
+        timeoutMillis: Long,
+        sizeBytes: Int,
     ): DownloadedBitmap {
-        val bitmapDownloadRequest = BitmapDownloadRequest(
-            icoPath, fallbackToAppIcon,
-            context, config, timeoutMillis, sizeBytes
-        )
+        val bitmapDownloadRequest =
+            BitmapDownloadRequest(
+                icoPath,
+                fallbackToAppIcon,
+                context,
+                config,
+                timeoutMillis,
+                sizeBytes,
+            )
         return HttpBitmapLoader.getHttpBitmap(
             HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT,
-            bitmapDownloadRequest
+            bitmapDownloadRequest,
         )
     }
 
     @JvmStatic
     @Throws(NullPointerException::class)
     public fun getNotificationBitmapWithTimeout(
-        icoPath: String?, fallbackToAppIcon: Boolean,
-        context: Context?, config: CleverTapInstanceConfig?, timeoutMillis: Long
+        icoPath: String?,
+        fallbackToAppIcon: Boolean,
+        context: Context?,
+        config: CleverTapInstanceConfig?,
+        timeoutMillis: Long,
     ): DownloadedBitmap {
-        val bitmapDownloadRequest = BitmapDownloadRequest(
-            icoPath, fallbackToAppIcon,
-            context, config, timeoutMillis
-        )
+        val bitmapDownloadRequest =
+            BitmapDownloadRequest(
+                icoPath,
+                fallbackToAppIcon,
+                context,
+                config,
+                timeoutMillis,
+            )
         return HttpBitmapLoader.getHttpBitmap(
             HttpBitmapOperation.DOWNLOAD_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT,
-            bitmapDownloadRequest
+            bitmapDownloadRequest,
         )
     }
 
-    /**
-     * Downloads an animated GIF from URL and returns the downloaded bytes
-     */
+    /** Downloads an animated GIF from URL and returns the downloaded bytes */
     private fun downloadGif(url: String?, context: Context?, config: CleverTapInstanceConfig): DownloadedBitmap? {
         try {
             if (url == null || !url.lowercase(Locale.getDefault()).endsWith(".gif")) {
                 return null
             }
 
-            val downloadRequest = BitmapDownloadRequest(
-                url,
-                false,
-                context,
-                config,
-                Constants.PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS,  // downloadTimeLimitInMillis
-                -1
-            )
+            val downloadRequest =
+                BitmapDownloadRequest(
+                    url,
+                    false,
+                    context,
+                    config,
+                    Constants.PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS, // downloadTimeLimitInMillis
+                    -1,
+                )
 
-            val downloadedBitmap = HttpBitmapLoader.getHttpBitmap(
-                HttpBitmapOperation.DOWNLOAD_BYTES_WITH_TIME_LIMIT,
-                downloadRequest
-            )
+            val downloadedBitmap =
+                HttpBitmapLoader.getHttpBitmap(
+                    HttpBitmapOperation.DOWNLOAD_BYTES_WITH_TIME_LIMIT,
+                    downloadRequest,
+                )
 
             config.logger.debug(config.accountId, "Downloaded GIF in : ${downloadedBitmap.downloadTime}")
 
@@ -330,28 +350,27 @@ public object Utils {
         } catch (e: Exception) {
             config.logger.debug(
                 config.accountId,
-                "Couldn't download gif for notification: ", e
+                "Couldn't download gif for notification: ",
+                e,
             )
             return null
         }
     }
 
-    /**
-     * Saves GIF bytes to a file and returns a content URI
-     */
+    /** Saves GIF bytes to a file and returns a content URI */
     @RequiresApi(26)
     private fun saveGifToFileAndGetUri(
         gifBytes: ByteArray?,
         context: Context,
         config: CleverTapInstanceConfig,
-        clock: Clock
+        clock: Clock,
     ): Uri? {
         try {
             val pushDir = context.getDir(Constants.PUSH_DIRECTORY_NAME, Context.MODE_PRIVATE)
             if (pushDir == null) {
                 config.logger.debug(
                     config.accountId,
-                    "CleverTap.Push dir not available for gif"
+                    "CleverTap.Push dir not available for gif",
                 )
                 return null
             }
@@ -364,15 +383,15 @@ public object Utils {
         } catch (e: Exception) {
             config.logger.debug(
                 config.accountId,
-                "Failed to write gif to file or create URI: $e"
+                "Failed to write gif to file or create URI: $e",
             )
             return null
         }
     }
 
     /**
-     * Saves an animated image from URL to a file and returns a content URI
-     * This is the main function that orchestrates the two operations
+     * Saves an animated image from URL to a file and returns a content URI This is the main function that orchestrates
+     * the two operations
      */
     @JvmStatic
     @RequiresApi(26)
@@ -380,7 +399,7 @@ public object Utils {
         url: String?,
         context: Context,
         config: CleverTapInstanceConfig,
-        clock: Clock
+        clock: Clock,
     ): Uri? {
         // Download the GIF
         val downloadedBitmap = downloadGif(url, context, config) ?: return null
@@ -390,13 +409,11 @@ public object Utils {
     }
 
     /**
-     * Cleans up old GIF image files from the push notification cache directory.
-     * Only removes GIF files that are one day (24 hours) or older, based on the timestamp
-     * embedded in their filename.
+     * Cleans up old GIF image files from the push notification cache directory. Only removes GIF files that are one day
+     * (24 hours) or older, based on the timestamp embedded in their filename.
      *
-     * This method expects GIF files to be named in the format "timestamp.gif" where
-     * timestamp is the creation time in milliseconds (e.g., "1234567890123.gif").
-     * Files that don't match this naming convention will be skipped.
+     * This method expects GIF files to be named in the format "timestamp.gif" where timestamp is the creation time in
+     * milliseconds (e.g., "1234567890123.gif"). Files that don't match this naming convention will be skipped.
      *
      * @param context The application context used to access the cache directory
      * @param config The CleverTap instance configuration containing logger and account information
@@ -413,19 +430,21 @@ public object Utils {
 
             val currentTimeMillis = clock.currentTimeMillis()
             val deletedCount = files.count { file ->
-                file.isFile && file.name.endsWith(".gif") &&
+                file.isFile &&
+                    file.name.endsWith(".gif") &&
                     deleteGifIfOld(file = file, currentTimeMillis = currentTimeMillis, config = config)
             }
             if (deletedCount > 0) {
                 config.logger.debug(
                     config.accountId,
-                    "Cleaned up $deletedCount old animated notification files"
+                    "Cleaned up $deletedCount old animated notification files",
                 )
             }
         } catch (e: Exception) {
             config.logger.debug(
                 config.accountId,
-                "Error during animated image cleanup: ", e
+                "Error during animated image cleanup: ",
+                e,
             )
         }
     }
@@ -463,15 +482,16 @@ public object Utils {
     /**
      * Checks whether a particular permission is available or not.
      *
-     * @param context    The Android [Context]
+     * @param context The Android [Context]
      * @param permission The fully qualified Android permission name
      */
     @JvmStatic
-    public fun hasPermission(context: Context, permission: String): Boolean = try {
-        PackageManager.PERMISSION_GRANTED == ContextCompat.checkSelfPermission(context, permission)
-    } catch (t: Throwable) {
-        false
-    }
+    public fun hasPermission(context: Context, permission: String): Boolean =
+        try {
+            PackageManager.PERMISSION_GRANTED == ContextCompat.checkSelfPermission(context, permission)
+        } catch (t: Throwable) {
+            false
+        }
 
     @JvmStatic
     public fun isActivityDead(activity: Activity?): Boolean =
@@ -518,10 +538,10 @@ public object Utils {
     public fun runOnUiThread(runnable: Runnable?) {
         runnable ?: return
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            //run if already on the UI thread
+            // run if already on the UI thread
             runnable.run()
         } else {
-            //post on UI thread if called from Non-UI thread.
+            // post on UI thread if called from Non-UI thread.
             Handler(Looper.getMainLooper()).post(runnable)
         }
     }
@@ -556,21 +576,22 @@ public object Utils {
 
     @JvmStatic
     public fun validateCTID(cleverTapID: String?): Boolean {
-        val error = when {
-            cleverTapID == null ->
-                "CLEVERTAP_USE_CUSTOM_ID has been set as 1 in AndroidManifest.xml but custom CleverTap ID passed is NULL."
+        val error =
+            when {
+                cleverTapID == null ->
+                    "CLEVERTAP_USE_CUSTOM_ID has been set as 1 in AndroidManifest.xml but custom CleverTap ID passed is NULL."
 
-            cleverTapID.isEmpty() ->
-                "CLEVERTAP_USE_CUSTOM_ID has been set as 1 in AndroidManifest.xml but custom CleverTap ID passed is empty."
+                cleverTapID.isEmpty() ->
+                    "CLEVERTAP_USE_CUSTOM_ID has been set as 1 in AndroidManifest.xml but custom CleverTap ID passed is empty."
 
-            cleverTapID.length > MAX_CUSTOM_CLEVERTAP_ID_LENGTH ->
-                "Custom CleverTap ID passed is greater than 64 characters. "
+                cleverTapID.length > MAX_CUSTOM_CLEVERTAP_ID_LENGTH ->
+                    "Custom CleverTap ID passed is greater than 64 characters. "
 
-            !cleverTapID.matches(Regex("[=|<>;+.A-Za-z0-9()!:$@_-]*")) ->
-                "Custom CleverTap ID cannot contain special characters apart from : =,(,),_,!,@,$,|<,>,;,+,. and - "
+                !cleverTapID.matches(Regex("[=|<>;+.A-Za-z0-9()!:$@_-]*")) ->
+                    "Custom CleverTap ID cannot contain special characters apart from : =,(,),_,!,@,$,|<,>,;,+,. and - "
 
-            else -> return true
-        }
+                else -> return true
+            }
         Logger.i(TAG, error)
         return false
     }
@@ -582,10 +603,12 @@ public object Utils {
             return drawable.bitmap
         }
 
-        val bitmap = Bitmap.createBitmap(
-            drawable.intrinsicWidth,
-            drawable.intrinsicHeight, Bitmap.Config.ARGB_8888
-        )
+        val bitmap =
+            Bitmap.createBitmap(
+                drawable.intrinsicWidth,
+                drawable.intrinsicHeight,
+                Bitmap.Config.ARGB_8888,
+            )
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)
@@ -602,8 +625,7 @@ public object Utils {
         // Try to get the app logo first
         return try {
             val ctx = requireContext()
-            val logo = ctx.packageManager.getApplicationLogo(ctx.applicationInfo)
-                ?: throw Exception("Logo is null")
+            val logo = ctx.packageManager.getApplicationLogo(ctx.applicationInfo) ?: throw Exception("Logo is null")
             DownloadedBitmapFactory.successBitmap(drawableToBitmap(logo), 0, null)
         } catch (e: Exception) {
             Logger.v(TAG, "Failed to get app logo, falling back to app icon", e)
@@ -611,7 +633,8 @@ public object Utils {
             val ctx = requireContext()
             DownloadedBitmapFactory.successBitmap(
                 drawableToBitmap(ctx.packageManager.getApplicationIcon(ctx.applicationInfo)),
-                0, null
+                0,
+                null,
             )
         }
     }
@@ -623,10 +646,11 @@ public object Utils {
         return "${parts[0]}.$AUTH.${parts[1]}"
     }
 
+    @Suppress("UnusedParameter") // context kept: the wrapper SDKs call this two-argument signature
     @JvmStatic
     public fun isRenderFallback(remoteMessage: RemoteMessage, context: Context?): Boolean {
         // Boolean.parseBoolean semantics: only a case-insensitive "true" is true.
-        val renderRateKillSwitch = "true".equals(remoteMessage.data[Constants.WZRK_TSR_FB], ignoreCase = true) //tsrfb
+        val renderRateKillSwitch = "true".equals(remoteMessage.data[Constants.WZRK_TSR_FB], ignoreCase = true) // tsrfb
         val renderRateFallback =
             "true".equals(remoteMessage.data[Constants.NOTIFICATION_RENDER_FALLBACK], ignoreCase = true)
 
@@ -635,34 +659,36 @@ public object Utils {
 
     @JvmStatic
     public fun navigateToAndroidSettingsForNotifications(context: Context) {
-        val intent = Intent().apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                action = Settings.ACTION_APP_NOTIFICATION_SETTINGS
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            } else {
-                action = "android.settings.APP_NOTIFICATION_SETTINGS"
-                putExtra("app_package", context.packageName)
-                putExtra("app_uid", context.applicationInfo.uid)
+        val intent =
+            Intent().apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    action = Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                } else {
+                    action = "android.settings.APP_NOTIFICATION_SETTINGS"
+                    putExtra("app_package", context.packageName)
+                    putExtra("app_uid", context.applicationInfo.uid)
+                }
             }
-        }
         context.startActivity(intent)
     }
 
     @JvmStatic
     @WorkerThread
-    public fun isMainProcess(context: Context, mainProcessName: String?): Boolean = try {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager?
-        // Java dereferenced both without null checks; that failure is caught below.
-        val processInfos = checkNotNull(am?.runningAppProcesses) { "running app processes unavailable" }
-        val myPid = Process.myPid()
-        processInfos.any { info ->
-            info.pid == myPid && checkNotNull(mainProcessName) { "main process name is null" } == info.processName
+    public fun isMainProcess(context: Context, mainProcessName: String?): Boolean =
+        try {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager?
+            // Java dereferenced both without null checks; that failure is caught below.
+            val processInfos = checkNotNull(am?.runningAppProcesses) { "running app processes unavailable" }
+            val myPid = Process.myPid()
+            processInfos.any { info ->
+                info.pid == myPid && checkNotNull(mainProcessName) { "main process name is null" } == info.processName
+            }
+        } catch (e: Exception) {
+            Logger.v(TAG, "Error checking if main process", e)
+            false
         }
-    } catch (e: Exception) {
-        Logger.v(TAG, "Error checking if main process", e)
-        false
-    }
 
     @JvmStatic
     public fun toJSONObjectList(jsonArray: JSONArray): MutableList<JSONObject> =
@@ -702,7 +728,7 @@ public object Utils {
     /**
      * Reads the content of a file from the "assets" folder.
      *
-     * @param context  The application context.
+     * @param context The application context.
      * @param fileName The name of the file to be read from the "assets" folder.
      * @return The content of the file as a String.
      * @throws IOException If an I/O error occurs while reading the file.
@@ -732,7 +758,7 @@ public object Utils {
     /**
      * Check if two event/property names are equal with applied CT normalization
      *
-     * @param name  Event or property name
+     * @param name Event or property name
      * @param other Event or property name to compare to
      * @see getNormalizedName
      */

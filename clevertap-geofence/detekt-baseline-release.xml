@@ -13,25 +13,19 @@
     <ID>CanBeNonNullable:Utils.kt$Utils$permission: String?</ID>
     <ID>CyclomaticComplexMethod:CTGeofenceSettings.kt$CTGeofenceSettings$override fun equals(other: Any?): Boolean</ID>
     <ID>CyclomaticComplexMethod:LocationUpdateTask.kt$LocationUpdateTask$private fun isRequestLocation(locationPendingIntent: PendingIntent?): Boolean</ID>
-    <ID>LargeClass:CTGeofenceAPI.kt$CTGeofenceAPI : GeofenceCallback</ID>
-    <ID>LongMethod:BackgroundLocationWork.kt$BackgroundLocationWork$override fun startWork(): ListenableFuture&lt;Result&gt;</ID>
     <ID>LongMethod:CTGeofenceAPI.kt$CTGeofenceAPI$internal fun processTriggeredLocation(location: Location): Future&lt;*&gt;?</ID>
     <ID>MagicNumber:Logger.kt$Logger$4000</ID>
-    <ID>MaxLineLength:Utils.kt$Utils$"Critical issue :: After calling CleverTapAPI.getGlobalInstance also init is failed! Dropping this call"</ID>
     <ID>MemberNameEqualsClassName:CTGeofenceAPI.kt$CTGeofenceAPI.Companion$private var ctGeofenceAPI: CTGeofenceAPI? = null</ID>
-    <ID>NoNameShadowing:PendingIntentFactory.kt$PendingIntentFactory$flags</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$cleverTapAPI!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$cleverTapApi!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$ctGeofenceAdapter!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$ctGeofenceSettings!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$ctLocationAdapter!!</ID>
-    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$onGeofenceApiInitializedListener!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$this.cleverTapApi!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI.Companion$ctGeofenceAPI!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceSettings.kt$CTGeofenceSettings$idValue!!</ID>
     <ID>UnsafeCallOnNullableType:CTGeofenceTaskManager.kt$CTGeofenceTaskManager.Companion$taskManager!!</ID>
-    <ID>UnsafeCallOnNullableType:CTLocationUpdateReceiver.kt$CTLocationUpdateReceiver$intent!!</ID>
     <ID>UnsafeCallOnNullableType:FileUtils.kt$FileUtils$context!!</ID>
     <ID>UnsafeCallOnNullableType:FileUtils.kt$FileUtils$dirName!!</ID>
     <ID>UnsafeCallOnNullableType:FileUtils.kt$FileUtils$fileName!!</ID>

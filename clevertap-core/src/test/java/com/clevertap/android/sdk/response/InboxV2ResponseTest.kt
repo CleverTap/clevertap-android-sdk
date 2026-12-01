@@ -14,11 +14,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
 
 class InboxV2ResponseTest {
 
@@ -40,24 +40,21 @@ class InboxV2ResponseTest {
         every { controller.userId } returns "u"
         every { controller.processV2Response(any(), any()) } returns true
 
-        response = InboxV2Response(
-            config = config,
-            ctLockManager = ctLockManager,
-            callbackManager = callbackManager,
-            controllerManager = controllerManager,
-            logger = logger
-        )
+        response =
+            InboxV2Response(
+                config = config,
+                ctLockManager = ctLockManager,
+                callbackManager = callbackManager,
+                controllerManager = controllerManager,
+                logger = logger,
+            )
     }
 
     private fun validResponseJson(ids: List<String> = listOf("m1")): JSONObject {
         val arr = JSONArray()
         ids.forEach { id ->
             arr.put(
-                JSONObject()
-                    .put("_id", id)
-                    .put("date", 1)
-                    .put("wzrk_ttl", 2)
-                    .put("msg", JSONObject())
+                JSONObject().put("_id", id).put("date", 1).put("wzrk_ttl", 2).put("msg", JSONObject()),
             )
         }
         return JSONObject().put("inbox_notifs_v2", arr)
@@ -121,16 +118,13 @@ class InboxV2ResponseTest {
         val captured = slot<List<CTMessageDAO>>()
         every { controller.processV2Response(capture(captured), any()) } returns true
 
-        val arr = JSONArray().apply {
-            put(
-                JSONObject()
-                    .put("_id", "m1")
-                    .put("date", 1)
-                    .put("wzrk_ttl", 2)
-                    .put("msg", JSONObject())
-            )
-            put(JSONObject().put("date", 99))
-        }
+        val arr =
+            JSONArray().apply {
+                put(
+                    JSONObject().put("_id", "m1").put("date", 1).put("wzrk_ttl", 2).put("msg", JSONObject()),
+                )
+                put(JSONObject().put("date", 99))
+            }
 
         response.processResponse(JSONObject().put("inbox_notifs_v2", arr))
 

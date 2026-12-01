@@ -5,14 +5,14 @@ import com.clevertap.android.sdk.StorageHelper
 import com.clevertap.android.sdk.db.DBAdapter
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.*
-import org.json.JSONObject
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
 
 class DataMigrationRepositoryTest : BaseTestCase() {
 
@@ -22,11 +22,12 @@ class DataMigrationRepositoryTest : BaseTestCase() {
     @Before
     fun setup() {
         dbAdapter = mockk(relaxed = true)
-        dataMigrationRepository = DataMigrationRepository(
-            context = appCtx,
-            config = cleverTapInstanceConfig,
-            dbAdapter = dbAdapter
-        )
+        dataMigrationRepository =
+            DataMigrationRepository(
+                context = appCtx,
+                config = cleverTapInstanceConfig,
+                dbAdapter = dbAdapter,
+            )
     }
 
     @After
@@ -147,7 +148,7 @@ class DataMigrationRepositoryTest : BaseTestCase() {
         // Act
         dataMigrationRepository.saveCachedGuidJson(firstValue)
         val firstResult = dataMigrationRepository.cachedGuidString()
-        
+
         dataMigrationRepository.saveCachedGuidJson(secondValue)
         val secondResult = dataMigrationRepository.cachedGuidString()
 
@@ -186,7 +187,7 @@ class DataMigrationRepositoryTest : BaseTestCase() {
         // Arrange
         val guid = "test-guid-12345"
         dataMigrationRepository.saveCachedGuidJson(guid)
-        
+
         // Verify it was saved
         assertNotNull(dataMigrationRepository.cachedGuidString())
 
@@ -217,12 +218,13 @@ class DataMigrationRepositoryTest : BaseTestCase() {
         val length = 150
         dataMigrationRepository.saveCachedGuidJsonLength(length)
 
-        val op = StorageHelper.getIntFromPrefs(
-            appCtx,
-            cleverTapInstanceConfig.accountId,
-            Constants.CACHED_GUIDS_LENGTH_KEY,
-            -1
-        )
+        val op =
+            StorageHelper.getIntFromPrefs(
+                appCtx,
+                cleverTapInstanceConfig.accountId,
+                Constants.CACHED_GUIDS_LENGTH_KEY,
+                -1,
+            )
 
         assertEquals(op, length)
     }
@@ -232,52 +234,44 @@ class DataMigrationRepositoryTest : BaseTestCase() {
     @Test
     fun `userProfilesInAccount should return profiles map when profiles exist`() {
         // Arrange
-        val expectedProfiles = mapOf(
-            "device1" to JSONObject("""{"name":"User1"}"""),
-            "device2" to JSONObject("""{"name":"User2"}""")
-        )
-        every {
-            dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId)
-        } returns expectedProfiles
+        val expectedProfiles =
+            mapOf(
+                "device1" to JSONObject("""{"name":"User1"}"""),
+                "device2" to JSONObject("""{"name":"User2"}"""),
+            )
+        every { dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId) } returns expectedProfiles
 
         // Act
         val result = dataMigrationRepository.userProfilesInAccount()
 
         // Assert
         assertEquals(expectedProfiles, result)
-        verify(exactly = 1) {
-            dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId)
-        }
+        verify(exactly = 1) { dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId) }
     }
 
     @Test
     fun `userProfilesInAccount should return empty map when no profiles exist`() {
         // Arrange
-        every {
-            dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId)
-        } returns emptyMap()
+        every { dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId) } returns emptyMap()
 
         // Act
         val result = dataMigrationRepository.userProfilesInAccount()
 
         // Assert
         assertEquals(0, result.size)
-        verify(exactly = 1) {
-            dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId)
-        }
+        verify(exactly = 1) { dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId) }
     }
 
     @Test
     fun `userProfilesInAccount should return multiple profiles correctly`() {
         // Arrange
-        val expectedProfiles = mapOf(
-            "device1" to JSONObject("""{"name":"User1","age":25}"""),
-            "device2" to JSONObject("""{"name":"User2","age":30}"""),
-            "device3" to JSONObject("""{"name":"User3","age":35}""")
-        )
-        every {
-            dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId)
-        } returns expectedProfiles
+        val expectedProfiles =
+            mapOf(
+                "device1" to JSONObject("""{"name":"User1","age":25}"""),
+                "device2" to JSONObject("""{"name":"User2","age":30}"""),
+                "device3" to JSONObject("""{"name":"User3","age":35}"""),
+            )
+        every { dbAdapter.fetchUserProfilesByAccountId(cleverTapInstanceConfig.accountId) } returns expectedProfiles
 
         // Act
         val result = dataMigrationRepository.userProfilesInAccount()
@@ -296,18 +290,14 @@ class DataMigrationRepositoryTest : BaseTestCase() {
         val deviceId = "device-123"
         val profile = JSONObject("""{"name":"Test User"}""")
         val expectedRowId = 42L
-        every {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        } returns expectedRowId
+        every { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) } returns expectedRowId
 
         // Act
         val result = dataMigrationRepository.saveUserProfile(deviceId, profile)
 
         // Assert
         assertEquals(expectedRowId, result)
-        verify(exactly = 1) {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        }
+        verify(exactly = 1) { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) }
     }
 
     @Test
@@ -316,18 +306,14 @@ class DataMigrationRepositoryTest : BaseTestCase() {
         val deviceId = ""
         val profile = JSONObject("""{"name":"Test User"}""")
         val expectedRowId = 1L
-        every {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        } returns expectedRowId
+        every { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) } returns expectedRowId
 
         // Act
         val result = dataMigrationRepository.saveUserProfile(deviceId, profile)
 
         // Assert
         assertEquals(expectedRowId, result)
-        verify(exactly = 1) {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        }
+        verify(exactly = 1) { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) }
     }
 
     @Test
@@ -336,36 +322,34 @@ class DataMigrationRepositoryTest : BaseTestCase() {
         val deviceId = "device-123"
         val profile = JSONObject()
         val expectedRowId = 1L
-        every {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        } returns expectedRowId
+        every { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) } returns expectedRowId
 
         // Act
         val result = dataMigrationRepository.saveUserProfile(deviceId, profile)
 
         // Assert
         assertEquals(expectedRowId, result)
-        verify(exactly = 1) {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        }
+        verify(exactly = 1) { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) }
     }
 
     @Test
     fun `saveUserProfile should handle complex profile data`() {
         // Arrange
         val deviceId = "device-456"
-        val profile = JSONObject("""
-            {
-                "name":"John Doe",
-                "age":30,
-                "email":"john@example.com",
-                "tags":["premium","active"]
-            }
-        """.trimIndent())
+        val profile =
+            JSONObject(
+                """
+                {
+                    "name":"John Doe",
+                    "age":30,
+                    "email":"john@example.com",
+                    "tags":["premium","active"]
+                }
+                """
+                    .trimIndent(),
+            )
         val expectedRowId = 100L
-        every {
-            dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile)
-        } returns expectedRowId
+        every { dbAdapter.storeUserProfile(cleverTapInstanceConfig.accountId, deviceId, profile) } returns expectedRowId
 
         // Act
         val result = dataMigrationRepository.saveUserProfile(deviceId, profile)
@@ -424,7 +408,8 @@ class DataMigrationRepositoryTest : BaseTestCase() {
     @Test
     fun `should handle complex JSON operations`() {
         // Arrange
-        val complexJson = """
+        val complexJson =
+            """
             {
                 "users": [
                     {"id": 1, "name": "Alice"},
@@ -435,7 +420,8 @@ class DataMigrationRepositoryTest : BaseTestCase() {
                     "timestamp": 1234567890
                 }
             }
-        """.trimIndent()
+            """
+                .trimIndent()
 
         // Act
         dataMigrationRepository.saveCachedGuidJson(complexJson)

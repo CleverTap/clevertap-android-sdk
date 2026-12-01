@@ -2,11 +2,11 @@ package com.clevertap.android.sdk.validation.eventname
 
 import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.pipeline.ModificationReason
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class EventNameNormalizerTest {
 
@@ -47,9 +47,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize removes disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = normalizer.normalize("Event!Name@Test#", config)
 
@@ -60,9 +58,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize removes multiple disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('$', '%', '&', '*'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('$', '%', '&', '*')).build()
 
         val result = normalizer.normalize("\$Event%Name&Test*", config)
 
@@ -73,9 +69,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize does not modify when no disallowed chars present`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = normalizer.normalize("CleanEventName", config)
 
@@ -86,9 +80,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize truncates to max length`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(10).build()
 
         val result = normalizer.normalize("ThisIsAVeryLongEventName", config)
 
@@ -99,9 +91,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize does not truncate when under max length`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(50).build()
 
         val result = normalizer.normalize("ShortName", config)
 
@@ -112,9 +102,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize does not truncate when exactly at max length`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(10).build()
 
         val result = normalizer.normalize("ExactlyTen", config)
 
@@ -125,10 +113,11 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize applies both character removal and truncation`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@'))
-            .addEventNameLengthValidation(10)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!', '@'))
+                .addEventNameLengthValidation(10)
+                .build()
 
         val result = normalizer.normalize("Event!Name@TestLong", config)
 
@@ -140,10 +129,11 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize removes characters then truncates in correct order`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('X', 'Y', 'Z'))
-            .addEventNameLengthValidation(5)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('X', 'Y', 'Z'))
+                .addEventNameLengthValidation(5)
+                .build()
 
         val result = normalizer.normalize("ABXCYDZE", config)
 
@@ -155,10 +145,11 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize trims whitespace after all modifications`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .addEventNameLengthValidation(15)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!'))
+                .addEventNameLengthValidation(15)
+                .build()
 
         val result = normalizer.normalize("  Event!Name  ", config)
 
@@ -191,9 +182,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize removes all characters when all are disallowed`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = normalizer.normalize("!@#", config)
 
@@ -226,9 +215,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize with empty disallowed chars set does not remove anything`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(emptySet())
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(emptySet()).build()
 
         val result = normalizer.normalize("Event!@#Name", config)
 
@@ -239,9 +226,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize handles unicode characters`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("Event你好!世界", config)
 
@@ -252,9 +237,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize handles special characters in disallowed set`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('\n', '\t', '\r'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('\n', '\t', '\r')).build()
 
         val result = normalizer.normalize("Event\nName\tTest\r", config)
 
@@ -265,9 +248,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize with zero max length truncates to empty`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(0).build()
 
         val result = normalizer.normalize("EventName", config)
 
@@ -278,9 +259,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize preserves spaces within event name`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("Event Name Test", config)
 
@@ -291,9 +270,7 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize handles mixed case characters`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("EVENTname!TEST", config)
 
@@ -304,10 +281,11 @@ class EventNameNormalizerTest {
 
     @Test
     fun `normalize handles numbers in event name`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .addEventNameLengthValidation(20)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!'))
+                .addEventNameLengthValidation(20)
+                .build()
 
         val result = normalizer.normalize("Event123!Name456", config)
 

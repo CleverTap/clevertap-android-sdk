@@ -8,6 +8,7 @@ import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -18,113 +19,91 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
-import kotlin.test.assertEquals
 
 class FilePreloaderCoroutineTest {
 
     private val mockBitmap = mockk<Bitmap>()
-    private val byteArray = ByteArray(10) { pos ->
-        pos.toByte()
-    }
+    private val byteArray = ByteArray(10) { pos -> pos.toByte() }
     private val mFileResourceProvider = mockk<FileResourceProvider>()
     private val logger = TestLogger()
 
     private val testScheduler = TestCoroutineScheduler()
     private val dispatchers = TestDispatchers(testScheduler)
 
-    private val filePreloaderCoroutine = FilePreloaderCoroutine(
-        { mFileResourceProvider },
-        logger = logger,
-        dispatchers = dispatchers
-    )
+    private val filePreloaderCoroutine =
+        FilePreloaderCoroutine(
+            { mFileResourceProvider },
+            logger = logger,
+            dispatchers = dispatchers,
+        )
 
     @Test
     fun `preload image fetches images from all urls`() = testScheduler.run {
-
-        val urls = mutableListOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k").map {
-            Pair(
-                it,
-                CtCacheType.IMAGE
-            )
-        }
+        val urls =
+            mutableListOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k").map {
+                Pair(
+                    it,
+                    CtCacheType.IMAGE,
+                )
+            }
         val successUrls = mutableListOf<String>()
 
-        urls.forEach {
-            every {
-                mFileResourceProvider.fetchInAppImageV1(it.first)
-            } returns mockBitmap
-        }
+        urls.forEach { every { mFileResourceProvider.fetchInAppImageV1(it.first) } returns mockBitmap }
 
-        val func = fun(url: Pair<String, CtCacheType>) {
-            // dummy func
-            successUrls.add(url.first)
-        }
+        val func =
+            fun(url: Pair<String, CtCacheType>) {
+                // dummy func
+                successUrls.add(url.first)
+            }
 
         filePreloaderCoroutine.preloadFilesAndCache(urls, func, {}, {}, {})
         advanceUntilIdle()
 
-        urls.forEach {
-            verify {
-                mFileResourceProvider.fetchInAppImageV1(it.first)
-            }
-        }
+        urls.forEach { verify { mFileResourceProvider.fetchInAppImageV1(it.first) } }
         assertEquals(urls.size, successUrls.size)
     }
 
     @Test
     fun `preload gifs fetches gif from all urls`() = testScheduler.run {
-
-        val urls = mutableListOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k")
-            .map { Pair(it, CtCacheType.GIF) }
+        val urls =
+            mutableListOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k").map { Pair(it, CtCacheType.GIF) }
         val successUrls = mutableListOf<String>()
 
-        urls.forEach {
-            every {
-                mFileResourceProvider.fetchInAppGifV1(it.first)
-            } returns byteArray
-        }
+        urls.forEach { every { mFileResourceProvider.fetchInAppGifV1(it.first) } returns byteArray }
 
-        val func = fun(url: Pair<String, CtCacheType>) {
-            // dummy func
-            successUrls.add(url.first)
-        }
+        val func =
+            fun(url: Pair<String, CtCacheType>) {
+                // dummy func
+                successUrls.add(url.first)
+            }
 
         filePreloaderCoroutine.preloadFilesAndCache(urls, func, {}, {}, {})
         advanceUntilIdle()
 
-        urls.forEach {
-            verify {
-                mFileResourceProvider.fetchInAppGifV1(it.first)
-            }
-        }
+        urls.forEach { verify { mFileResourceProvider.fetchInAppGifV1(it.first) } }
         assertEquals(urls.size, successUrls.size)
     }
 
     @Test
     fun `preload files fetches files from all urls`() = testScheduler.run {
-        val urls = mutableListOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k")
-            .map { Pair(it, CtCacheType.FILES) }
+        val urls =
+            mutableListOf("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k").map { Pair(it, CtCacheType.FILES) }
         val successUrls = mutableListOf<String>()
 
         // replace with forEach
-        urls.forEach {
-            every {
-                mFileResourceProvider.fetchFile(it.first)
-            } returns byteArray
-        }
+        urls.forEach { every { mFileResourceProvider.fetchFile(it.first) } returns byteArray }
 
-        filePreloaderCoroutine.preloadFilesAndCache(urls, { url ->
-            successUrls.add(url.first)
-        }, {}, {}, {})
+        filePreloaderCoroutine.preloadFilesAndCache(
+            urls,
+            { url -> successUrls.add(url.first) },
+            {},
+            {},
+            {},
+        )
         advanceUntilIdle()
 
-        urls.forEach {
-            verify {
-                mFileResourceProvider.fetchFile(it.first)
-            }
-        }
+        urls.forEach { verify { mFileResourceProvider.fetchFile(it.first) } }
         assertEquals(urls.size, successUrls.size)
-
     }
 
     @Test
@@ -137,7 +116,7 @@ class FilePreloaderCoroutineTest {
 
         urls.forEach {
             every { mFileResourceProvider.fetchInAppImageV1(it.first) } returns
-                    if (it.first == "b") null else mockBitmap // Simulate failure for "b"
+                if (it.first == "b") null else mockBitmap // Simulate failure for "b"
         }
 
         filePreloaderCoroutine.preloadFilesAndCache(
@@ -145,7 +124,7 @@ class FilePreloaderCoroutineTest {
             successBlock = { url -> successUrls.add(url.first) },
             failureBlock = { url -> failureUrls.add(url.first) },
             startedBlock = { url -> startedUrls.add(url.first) },
-            preloadFinished = { status -> finishedStatus.putAll(status) }
+            preloadFinished = { status -> finishedStatus.putAll(status) },
         )
         advanceUntilIdle()
 
@@ -165,7 +144,7 @@ class FilePreloaderCoroutineTest {
 
         urls.forEach {
             every { mFileResourceProvider.fetchInAppGifV1(it.first) } returns
-                    if (it.first == "y") null else byteArray // Simulate failure for "y"
+                if (it.first == "y") null else byteArray // Simulate failure for "y"
         }
 
         filePreloaderCoroutine.preloadFilesAndCache(
@@ -173,7 +152,7 @@ class FilePreloaderCoroutineTest {
             successBlock = { url -> successUrls.add(url.first) },
             failureBlock = { url -> failureUrls.add(url.first) },
             startedBlock = { url -> startedUrls.add(url.first) },
-            preloadFinished = { status -> finishedStatus.putAll(status) }
+            preloadFinished = { status -> finishedStatus.putAll(status) },
         )
         advanceUntilIdle()
 
@@ -181,7 +160,6 @@ class FilePreloaderCoroutineTest {
         assertEquals(listOf("y"), failureUrls)
         assertEquals(listOf("x", "y", "z"), startedUrls)
         assertEquals(mapOf("x" to true, "y" to false, "z" to true), finishedStatus)
-
     }
 
     @Test
@@ -193,14 +171,14 @@ class FilePreloaderCoroutineTest {
         val finishedStatus = mutableMapOf<String, Boolean>()
         urls.forEach {
             every { mFileResourceProvider.fetchFile(it.first) } returns
-                    if (it.first == "q") null else byteArray //Simulate failure for "q"
+                if (it.first == "q") null else byteArray // Simulate failure for "q"
         }
         filePreloaderCoroutine.preloadFilesAndCache(
             urls,
             successBlock = { url -> successUrls.add(url.first) },
             failureBlock = { url -> failureUrls.add(url.first) },
             startedBlock = { url -> startedUrls.add(url.first) },
-            preloadFinished = { status -> finishedStatus.putAll(status) }
+            preloadFinished = { status -> finishedStatus.putAll(status) },
         )
         advanceUntilIdle()
 
@@ -214,12 +192,13 @@ class FilePreloaderCoroutineTest {
     fun `check results in case of timeout along with failures`() = testScheduler.run {
 
         // Prepare data - setup, Given :
-        val filePreloaderCoroutineWithTimeout = FilePreloaderCoroutine(
-            { mFileResourceProvider },
-            logger = logger,
-            dispatchers = dispatchers,
-            timeoutForPreload = 100 // 100ms
-        )
+        val filePreloaderCoroutineWithTimeout =
+            FilePreloaderCoroutine(
+                { mFileResourceProvider },
+                logger = logger,
+                dispatchers = dispatchers,
+                timeoutForPreload = 100, // 100ms
+            )
 
         val urls = buildList {
             add("p" to CtCacheType.FILES)
@@ -246,17 +225,18 @@ class FilePreloaderCoroutineTest {
         val successfulExpected = mutableSetOf("p", "q", "a", "b", "m", "n") // expected success
         val failedExpected = mutableSetOf("c", "r", "o") // expected failures
         val startedExpected = mutableSetOf("p", "q", "r", "a", "b", "c", "m", "n", "o")
-        val finishedExpected = mapOf(
-            "p" to true,
-            "q" to true,
-            "r" to false,
-            "a" to true,
-            "b" to true,
-            "c" to false,
-            "m" to true,
-            "n" to true,
-            "o" to false,
-        ) // expected final map of statuses
+        val finishedExpected =
+            mapOf(
+                "p" to true,
+                "q" to true,
+                "r" to false,
+                "a" to true,
+                "b" to true,
+                "c" to false,
+                "m" to true,
+                "n" to true,
+                "o" to false,
+            ) // expected final map of statuses
 
         // Prep containers to gather results.
         val successUrls = mutableSetOf<String>()
@@ -270,7 +250,7 @@ class FilePreloaderCoroutineTest {
             successBlock = { url -> successUrls.add(url.first) },
             failureBlock = { url -> failedUrls.add(url.first) },
             startedBlock = { url -> completedUrls.add(url.first) },
-            preloadFinished = { status -> finishedStatus.putAll(status) }
+            preloadFinished = { status -> finishedStatus.putAll(status) },
         )
         advanceUntilIdle()
 
@@ -280,12 +260,14 @@ class FilePreloaderCoroutineTest {
         assertEquals(startedExpected, completedUrls)
         assertEquals(
             expected = finishedExpected,
-            actual = finishedStatus
+            actual = finishedStatus,
         )
     }
 }
 
-class MainDispatcherRule @OptIn(ExperimentalCoroutinesApi::class) constructor(
+class MainDispatcherRule
+@OptIn(ExperimentalCoroutinesApi::class)
+constructor(
     private val testDispatcher: TestDispatcher = UnconfinedTestDispatcher(),
 ) : TestWatcher() {
     @OptIn(ExperimentalCoroutinesApi::class)

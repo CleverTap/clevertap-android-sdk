@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.res.Resources
 import android.content.res.XmlResourceParser
 import android.util.Log
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants.LOG_TAG_PRODUCT_CONFIG
 import org.xmlpull.v1.XmlPullParser
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class DefaultXmlParser {
@@ -18,7 +18,7 @@ internal open class DefaultXmlParser {
         if (resources == null) {
             Log.e(
                 "ProductConfig",
-                "Could not find the resources of the current context while trying to set defaults from an XML."
+                "Could not find the resources of the current context while trying to set defaults from an XML.",
             )
             return
         }
@@ -43,10 +43,11 @@ internal open class DefaultXmlParser {
                     when (curTag) {
                         XML_TAG_KEY -> key = xmlParser.text
                         XML_TAG_VALUE -> value = xmlParser.text
-                        else -> Log.w(
-                            LOG_TAG_PRODUCT_CONFIG,
-                            "Encountered an unexpected tag while parsing the defaults XML."
-                        )
+                        else ->
+                            Log.w(
+                                LOG_TAG_PRODUCT_CONFIG,
+                                "Encountered an unexpected tag while parsing the defaults XML.",
+                            )
                     }
                 }
             } else {
@@ -56,7 +57,7 @@ internal open class DefaultXmlParser {
                     } else {
                         Log.w(
                             LOG_TAG_PRODUCT_CONFIG,
-                            "An entry in the defaults XML has an invalid key and/or value tag."
+                            "An entry in the defaults XML has an invalid key and/or value tag.",
                         )
                     }
 

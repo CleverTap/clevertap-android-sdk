@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.images.preload
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.inapp.data.CtCacheType
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
@@ -8,17 +9,18 @@ import com.clevertap.android.sdk.task.CTExecutors
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.minutes
-import androidx.annotation.RestrictTo
 
 private const val PRELOAD_TIMEOUT_MINUTES = 5L
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class FilePreloaderExecutors @JvmOverloads constructor(
+internal class FilePreloaderExecutors
+@JvmOverloads
+constructor(
     override val fileResourceProvider: () -> FileResourceProvider,
     override val logger: ILogger? = null,
     private val executor: CTExecutors = CTExecutorFactory.executorResourceDownloader(),
     override val config: FilePreloadConfig = FilePreloadConfig.default(),
-    override val timeoutForPreload: Long = 5.minutes.inWholeMilliseconds
+    override val timeoutForPreload: Long = 5.minutes.inWholeMilliseconds,
 ) : FilePreloaderStrategy {
 
     override fun preloadFilesAndCache(
@@ -26,16 +28,15 @@ internal class FilePreloaderExecutors @JvmOverloads constructor(
         successBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit,
         failureBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit,
         startedBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit,
-        preloadFinished: (urlDownloadStatus: Map<String, Boolean>) -> Unit
+        preloadFinished: (urlDownloadStatus: Map<String, Boolean>) -> Unit,
     ) {
         preloadAssets(
             urlMetas = urlMetas,
             successBlock = successBlock,
             failureBlock = failureBlock,
             startedBlock = startedBlock,
-            preloadFinished = preloadFinished
+            preloadFinished = preloadFinished,
         ) { urlMeta: Pair<String, CtCacheType> ->
-
             val url = urlMeta.first
             when (urlMeta.second) {
                 CtCacheType.IMAGE -> fileResourceProvider().fetchInAppImageV1(url)
@@ -51,14 +52,10 @@ internal class FilePreloaderExecutors @JvmOverloads constructor(
         failureBlock: (meta: Pair<String, CtCacheType>) -> Unit = {},
         startedBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit,
         preloadFinished: (urlDownloadStatus: Map<String, Boolean>) -> Unit,
-        assetBlock: (meta: Pair<String, CtCacheType>) -> Any?
+        assetBlock: (meta: Pair<String, CtCacheType>) -> Any?,
     ) {
         val countDownLatch = CountDownLatch(urlMetas.size)
-        val downloadStatus = urlMetas.map { meta ->
-            meta.first to false
-        }.associate {
-            it
-        }.toMutableMap()
+        val downloadStatus = urlMetas.map { meta -> meta.first to false }.associate { it }.toMutableMap()
 
         for (url in urlMetas) {
             val task = executor.ioTaskWithCallbackOnCurrentThread<Unit>()
@@ -82,12 +79,12 @@ internal class FilePreloaderExecutors @JvmOverloads constructor(
             if (success) {
                 preloadFinished.invoke(downloadStatus)
             }
-        } catch (e : InterruptedException) {
-            //noop - not required for now
+        } catch (e: InterruptedException) {
+            // noop - not required for now
         }
     }
 
     override fun cleanup() {
-        //executor?.shutdown
+        // executor?.shutdown
     }
 }

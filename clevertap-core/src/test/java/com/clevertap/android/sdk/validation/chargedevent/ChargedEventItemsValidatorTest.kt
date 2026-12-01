@@ -4,10 +4,10 @@ import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.ValidationError
 import com.clevertap.android.sdk.validation.ValidationOutcome
 import com.clevertap.android.sdk.validation.pipeline.ChargedEventItemsNormalizationResult
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class ChargedEventItemsValidatorTest {
 
@@ -16,9 +16,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate returns Success for zero items`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 0)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -29,9 +27,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate returns Success when count is below limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 25)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -42,9 +38,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate returns Success when count equals limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 50)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -55,9 +49,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate returns Warning when count exceeds limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 51)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -69,9 +61,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate returns Warning when count far exceeds limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 100)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -83,9 +73,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate returns Warning when count slightly exceeds limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 51)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -107,9 +95,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate never returns Drop outcome`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 1000)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -122,16 +108,12 @@ class ChargedEventItemsValidatorTest {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 30)
 
         // Test with limit 50 - should pass
-        val config1 = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config1 = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val result1 = validator.validate(input, config1)
         assertTrue(result1 is ValidationOutcome.Success)
 
         // Test with limit 20 - should warn
-        val config2 = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(20)
-            .build()
+        val config2 = ValidationConfig.Builder().addChargedEventItemsCountValidation(20).build()
         val result2 = validator.validate(input, config2)
         assertTrue(result2 is ValidationOutcome.Warning)
     }
@@ -139,9 +121,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate with zero max count warns for any items`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 1)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(0).build()
 
         val result = validator.validate(input, config)
 
@@ -152,9 +132,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate with zero items and zero max count is Success`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 0)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(0).build()
 
         val result = validator.validate(input, config)
 
@@ -165,9 +143,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate with very large max count`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 100)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(10000)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(10000).build()
 
         val result = validator.validate(input, config)
 
@@ -178,9 +154,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate boundary case exactly one over limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 51)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -191,9 +165,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate boundary case exactly at limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 50)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 
@@ -204,9 +176,7 @@ class ChargedEventItemsValidatorTest {
     @Test
     fun `validate boundary case exactly one under limit`() {
         val input = ChargedEventItemsNormalizationResult(itemsCount = 49)
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         val result = validator.validate(input, config)
 

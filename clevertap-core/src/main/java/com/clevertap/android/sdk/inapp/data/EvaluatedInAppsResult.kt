@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.inapp.data
 
-import org.json.JSONObject
 import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
 /**
  * Represents the result of evaluating in-app notifications for an event.
@@ -19,14 +19,14 @@ import androidx.annotation.RestrictTo
 internal data class EvaluatedInAppsResult(
     val immediateClientSideInApps: List<JSONObject>,
     val delayedClientSideInApps: List<JSONObject>,
-    val serverSideInActionInApps: List<JSONObject>
+    val serverSideInActionInApps: List<JSONObject>,
 )
 
 /**
  * Represents the result of evaluating client-side in-app notifications for App Launched event.
  *
- * This is a simpler result containing only immediate and delayed client-side in-apps,
- * without server-side in-action metadata (which is handled separately for app launch).
+ * This is a simpler result containing only immediate and delayed client-side in-apps, without server-side in-action
+ * metadata (which is handled separately for app launch).
  *
  * @property immediateInApps In-apps without delay (or delay = 0) ready for immediate display
  * @property delayedInApps In-apps with delayAfterTrigger > 0 and <= 1200 seconds to be scheduled
@@ -34,5 +34,5 @@ internal data class EvaluatedInAppsResult(
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal data class ClientSideInAppsResult(
     val immediateInApps: List<JSONObject>,
-    val delayedInApps: List<JSONObject>
+    val delayedInApps: List<JSONObject>,
 )

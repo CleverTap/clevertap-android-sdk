@@ -4,15 +4,15 @@ import android.os.Bundle
 import androidx.annotation.RestrictTo
 
 /**
- * Thin contract for a surface that hosts an in-app [CTInAppWebView] and reacts to its interactions
- * (url loads, JS-driven actions and dismissals).
+ * Thin contract for a surface that hosts an in-app [CTInAppWebView] and reacts to its interactions (url loads,
+ * JS-driven actions and dismissals).
  *
  * Implemented by:
- *  - [com.clevertap.android.sdk.inapp.fragment.CTInAppBaseFragment] for fragment-hosted in-apps, and
- *  - [CTHtmlBannerCallbacksBridge] for the non-fragment [CTInAppHtmlBannerOverlay] path.
+ * - [com.clevertap.android.sdk.inapp.fragment.CTInAppBaseFragment] for fragment-hosted in-apps, and
+ * - [CTHtmlBannerCallbacksBridge] for the non-fragment [CTInAppHtmlBannerOverlay] path.
  *
- * It lets [com.clevertap.android.sdk.CTWebInterface] and [InAppWebViewClient] drive either host
- * without knowing which one is backing the WebView.
+ * It lets [com.clevertap.android.sdk.CTWebInterface] and [InAppWebViewClient] drive either host without knowing which
+ * one is backing the WebView.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface InAppWebInteraction {

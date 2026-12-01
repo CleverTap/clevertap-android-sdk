@@ -3,11 +3,11 @@ package com.clevertap.android.sdk.task
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.spyk
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CTExecutorFactoryTest : BaseTestCase() {
