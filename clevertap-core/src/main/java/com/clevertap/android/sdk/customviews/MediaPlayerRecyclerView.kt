@@ -36,11 +36,11 @@ class MediaPlayerRecyclerView : RecyclerView {
             super.onScrollStateChanged(recyclerView, newState)
             if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
                 // The user took over the scroll, so the waiting start of the chosen row must not run mid-gesture
-                handler.removeCallbacks(playChosenRow)
+                removeCallbacks(playChosenRow)
             } else if (newState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
                 dropPickedVideoIfAway()
                 playVideo()
-                handler.removeCallbacks(playChosenRow)
+                removeCallbacks(playChosenRow)
             }
         }
     }
@@ -145,17 +145,15 @@ class MediaPlayerRecyclerView : RecyclerView {
         val messageId = holder.messageId ?: return
         val scrollNeeded = scrollNeededToShow(holder)
         pickedVideo = InboxVideoStates.PickedVideo(messageId, holder.mediaUrl).also { pickedSeenHere = it }
-        handler.removeCallbacks(playChosenRow)
+        removeCallbacks(playChosenRow)
         if (scrollNeeded != 0 && canScrollVertically(Integer.signum(scrollNeeded))) {
             // The video starts when the scroll stops; the timeout covers a scroll that never happens
             scrollBy.invoke(scrollNeeded)
-            handler.postDelayed(playChosenRow, SCROLL_TIMEOUT_MS)
+            postDelayed(playChosenRow, SCROLL_TIMEOUT_MS)
             return
         }
         playChosenRow.run()
     }
-
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** Starts the chosen row now, unless it plays already or the list was released. */
     private val playChosenRow = Runnable {
@@ -278,7 +276,7 @@ class MediaPlayerRecyclerView : RecyclerView {
 
     /** Stops the video and releases the player; the next [playVideo] after a restart creates a new one. */
     fun releasePlayer() {
-        handler.removeCallbacks(playChosenRow)
+        removeCallbacks(playChosenRow)
         released = true
         stopVideo()
         handle.release()

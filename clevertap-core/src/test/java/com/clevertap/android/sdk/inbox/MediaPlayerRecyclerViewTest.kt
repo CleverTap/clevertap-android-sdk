@@ -162,6 +162,17 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         }
     }
 
+    /** Puts the list on a window, as in the app: a view that is not attached does not run its postDelayed(). */
+    private fun attachToWindow() {
+        Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+            .setContentView(list, ViewGroup.LayoutParams(LIST_WIDTH, LIST_HEIGHT))
+        list.measure(
+            MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+        )
+        list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
+    }
+
     /** What the list would give to a new screen: the places of all videos, including the one playing now. */
     private fun savedStates(): Bundle {
         list.rememberPlayingVideo()
@@ -1020,6 +1031,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     @Test
     fun `a chosen row that shows less than a video needs still plays after the scroll or the timeout`() {
         showList(rows = 6)
+        attachToWindow()
         val chosen = rowAt(1)
         list.scrollBy(0, SCROLL_LEAVING_LITTLE_OF_SECOND_ROW) // 350 px of the row are left, a video needs 400
         assertSame(chosen, rowAt(1))
@@ -1035,6 +1047,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     @Test
     fun `a chosen row whose middle is off screen plays but is dropped when the list stops scrolling`() {
         showList(rows = 6)
+        attachToWindow()
         val chosen = rowAt(1)
         list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_GONE)
         list.scrollBy = { } // the list does not scroll
@@ -1228,6 +1241,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     @Test
     fun `a chosen video starts after a short time when the list does not scroll`() {
         showList(rows = 6)
+        attachToWindow()
         scrollPastTwoRows()
         val chosen = rowAt(2)
         list.scrollBy = { } // the scroll never happens
