@@ -198,6 +198,7 @@ internal object ProgressTrackRenderer {
         return ColorUtils.LABToColor(low, lab[1], lab[2])
     }
 
+    @Suppress("LongMethod") // one geometry pass over the segments; ktfmt layout puts it past 60 lines
     fun layout(
         spec: Spec,
         segments: List<ProgressPayloadParser.SegmentData>,
