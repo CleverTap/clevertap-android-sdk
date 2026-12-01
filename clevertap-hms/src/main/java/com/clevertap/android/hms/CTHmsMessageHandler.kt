@@ -1,8 +1,8 @@
 package com.clevertap.android.hms
 
 import android.content.Context
-import com.clevertap.android.hms.HmsConstants.Companion.HMS_LOG_TAG
-import com.clevertap.android.hms.HmsConstants.Companion.HPS
+import com.clevertap.android.hms.HmsConstants.HMS_LOG_TAG
+import com.clevertap.android.hms.HmsConstants.HPS
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.interfaces.INotificationParser

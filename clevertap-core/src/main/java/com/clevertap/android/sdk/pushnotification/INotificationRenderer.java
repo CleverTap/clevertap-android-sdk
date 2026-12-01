@@ -32,9 +32,13 @@ import org.json.JSONObject;
  * {@code CleverTapAPI.renderPushNotification}, or the thread that delivered the push (for example
  * the FCM service thread) when the SDK renders a received push itself.
  * <p>
- * Kept in Java on purpose (SDK-6395): Kotlin sees the parameters as platform types, so customer
- * renderers keep compiling with the override signatures they used before, and
- * {@link #setActionButtons} stays a plain Java default method. Do not convert this file to Kotlin.
+ * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same and
+ * {@link #setActionButtons} stays a plain Java default method. The parameters are unannotated on
+ * purpose, so a Kotlin override compiles whether it declares them as {@code T} or {@code T?}, as
+ * 8.x code could. Each {@code @param} states whether the SDK can pass {@code null}. Returns the SDK
+ * accepts as {@code null} are {@code @Nullable}, which both override styles satisfy; no return is
+ * {@code @NonNull}, because that would reject a {@code T?} override. Do not convert this file to
+ * Kotlin.
  */
 public interface INotificationRenderer {
 
@@ -42,7 +46,7 @@ public interface INotificationRenderer {
      * Returns the collapse key, used to derive the notification id when the payload sets none. A
      * {@link Number} is used as is; a {@link String} is parsed as an integer, or its hash code is used.
      *
-     * @param extras the push payload
+     * @param extras the push payload; never null
      * @return the collapse key, or {@code null} to let the SDK pick a random id
      */
     @Nullable
@@ -52,7 +56,7 @@ public interface INotificationRenderer {
      * Returns the notification message. An empty or {@code null} message makes the SDK treat the push
      * as silent and not render it (except for Live Updates rendered by a non-core renderer).
      *
-     * @param extras the push payload
+     * @param extras the push payload; never null
      * @return the message, or {@code null} if there is none
      */
     @Nullable
@@ -61,8 +65,8 @@ public interface INotificationRenderer {
     /**
      * Returns the notification title.
      *
-     * @param extras  the push payload
-     * @param context a context, for example to read the app name as a fallback
+     * @param extras  the push payload; never null
+     * @param context a context, for example to read the app name as a fallback; never null
      * @return the title, or {@code null} if there is none
      */
     @Nullable
@@ -73,10 +77,10 @@ public interface INotificationRenderer {
      * {@code nb} for the notification channel and set its priority (and badge and sound where
      * applicable); it posts the returned builder's notification under {@code notificationId}.
      *
-     * @param extras         the push payload
-     * @param context        a context
-     * @param nb             the builder prepared by the SDK
-     * @param config         the configuration of the CleverTap instance rendering the push
+     * @param extras         the push payload; never null
+     * @param context        a context; never null
+     * @param nb             the builder prepared by the SDK; never null
+     * @param config         the configuration of the CleverTap instance rendering the push; never null
      * @param notificationId the id the notification will be posted with
      * @return the builder to post, or {@code null} to not show a notification
      */
@@ -89,7 +93,7 @@ public interface INotificationRenderer {
      * icon. Implementations keep it to use in {@link #renderNotification}.
      *
      * @param smallIcon the drawable resource id
-     * @param context   a context
+     * @param context   a context; never null
      */
     void setSmallIcon(int smallIcon, final Context context);
 
@@ -98,6 +102,7 @@ public interface INotificationRenderer {
      *
      * @return the icon key, for example {@code ico}
      */
+    @Nullable
     String getActionButtonIconKey();
 
     /**
@@ -107,6 +112,8 @@ public interface INotificationRenderer {
      * actions without a label or id are skipped. Clicks are routed through
      * {@code CTNotificationIntentService} when it is available and needed, otherwise straight to the
      * deep link or the app's launch activity.
+     * <p>
+     * The SDK never calls this on your renderer; your {@link #renderNotification} can call it.
      *
      * @param context        a context; must not be {@code null}
      * @param extras         the push payload, copied into each action's intent

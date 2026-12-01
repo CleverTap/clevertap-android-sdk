@@ -30,6 +30,56 @@ calls that pass an explicit `null`:
   `processPushAmp(context, message)` must declare `message` nullable (`RemoteMessage?`); a null message is
   ignored (FCM) or logged (HMS), as in earlier versions. Java subclasses are unaffected.
 
+##### Kotlin source changes
+These affect Kotlin code only. Java callers and implementers are unaffected.
+
+**Unchanged.** Core calls (`pushEvent`, `onUserLogin`, `pushProfile`, ...), SAM lambdas, property syntax
+(`cleverTapAPI.inboxMessageCount`), qualified statics (`CleverTapAPI.getDefaultInstance(context)`,
+`CleverTapAPI.LogLevel.DEBUG`, `HmsConstants.HPS`), `import ...PTConstants.PT_ID` and
+`import ...HmsConstants.HPS`, and callback overrides written either way:
+```kotlin
+override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>?) { }  // compiles
+override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>) { }   // also compiles
+override fun devicePushTokenDidRefresh(token: String?, type: PushType?) { }     // as generated for 8.x
+```
+
+**Getters that can return `null` are now typed `T?`.** Add `?.`, `?:` or a null check:
+```kotlin
+// 8.x
+val id: String = cleverTapAPI.cleverTapID
+val title: String = inboxMessage.title
+// 9.0
+val id = cleverTapAPI.cleverTapID ?: ""
+val title = inboxMessage.title.orEmpty()
+
+// 8.x
+val config = CleverTapInstanceConfig.createInstance(context, "ACCOUNT_ID", "ACCOUNT_TOKEN")
+config.setDebugLevel(CleverTapAPI.LogLevel.DEBUG)
+// 9.0: null only when accountId or accountToken is null
+val config = CleverTapInstanceConfig.createInstance(context, "ACCOUNT_ID", "ACCOUNT_TOKEN") ?: return
+config.setDebugLevel(CleverTapAPI.LogLevel.DEBUG)
+```
+This applies to `cleverTapID`, `CleverTapInstanceConfig.createInstance`, `getDefaultInstance(context, accountId)` and `instanceWithConfig`,
+`getProperty` and `getProfile`, `getInboxMessageForId` and the inbox and display unit model getters
+(`CTInboxMessage.title`, `CTInboxMessageContent.message`, `CleverTapDisplayUnit.contents`, ...),
+`defineVariable`, `defineFileVariable` and `getVariable`, `productConfig()` and `featureFlag()`,
+`Var.stringValue()`, `numberValue()` and `kind()`, and the `UTMDetail` getters. For a file variable,
+`value()` is `null` until the file is downloaded, so read it as `String?`.
+
+**Overrides of these parameters must be declared `T?`**, because the SDK does pass `null`:
+```kotlin
+// 8.x
+override fun onLocationUpdates(location: Location) { }
+// 9.0
+override fun onLocationUpdates(location: Location?) { }
+```
+The others are the `actionExtras` of `InAppNotificationListener.onDismissed`, the `applicationContext`
+and `pushType` of `NotificationHandler.onMessageReceived`, and `processPushAmp` (see Behaviour Changes).
+
+**Static imports** of `CleverTapAPI`, `CleverTapInstanceConfig`, `Logger` and other companion members need
+`.Companion` (`import com.clevertap.android.sdk.CleverTapAPI.Companion.getDefaultInstance`); qualified calls
+such as `CleverTapAPI.getDefaultInstance(context)` are unchanged.
+
 #### Notes
 * **`@Variable` Fields:** Do not declare `@Variable` fields as `final`. Apps that target Android 17 cannot
   change `static final` fields, so their values are not updated. See [Variables](Variables.md).

@@ -24,7 +24,7 @@ public open class CleverTapDisplayUnitContent private constructor(
      * Per-item `wzrk_*` attribution from BE metadata and SDK-derived
      * Android action/data. `null` if no metadata was provided.
      */
-    private val metaDataValue: HashMap<String, Any?>?,
+    private val metaDataValue: HashMap<String, Any>?,
     private val errorValue: String?
 ) : Parcelable {
 
@@ -44,7 +44,7 @@ public open class CleverTapDisplayUnitContent private constructor(
         metaDataValue = if (parcel.readByte().toInt() == 0x00) {
             null
         } else {
-            parcel.readHashMap(null) as HashMap<String, Any?>?
+            parcel.readHashMap(null) as HashMap<String, Any>?
         },
         errorValue = parcel.readString()
     )
@@ -119,10 +119,10 @@ public open class CleverTapDisplayUnitContent private constructor(
      * @return attribution map, or `null`
      */
     // Defensive copy, same reason as CleverTapDisplayUnit#getMetaDataForContent(int).
-    public open fun getMetaData(): HashMap<String, Any?>? = metaDataValue?.let { HashMap(it) }
+    public open fun getMetaData(): HashMap<String, Any>? = metaDataValue?.let { HashMap(it) }
 
     /** Kotlin property syntax, equivalent to [getMetaData]. */
-    public val metaData: HashMap<String, Any?>?
+    public val metaData: HashMap<String, Any>?
         @JvmSynthetic @JvmName("ktGetMetaData") inline get() = getMetaData()
 
     /**
@@ -330,13 +330,13 @@ public open class CleverTapDisplayUnitContent private constructor(
          * @param actionUrl resolved Android action URL
          * @return attribution map, or `null` if it would be empty
          */
-        private fun parseMetaData(contentObject: JSONObject, actionUrl: String?): HashMap<String, Any?>? {
+        private fun parseMetaData(contentObject: JSONObject, actionUrl: String?): HashMap<String, Any>? {
             val metaDataObject = if (contentObject.has(Constants.KEY_METADATA)) {
                 contentObject.optJSONObject(Constants.KEY_METADATA)
             } else {
                 null
             }
-            val metaData = HashMap<String, Any?>()
+            val metaData = HashMap<String, Any>()
             for (key in metaDataObject?.keys() ?: emptyList<String>().iterator()) {
                 // keys only come from a non-null metaDataObject
                 val value = metaDataObject?.opt(key)

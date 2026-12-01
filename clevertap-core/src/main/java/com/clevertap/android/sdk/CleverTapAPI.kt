@@ -94,8 +94,12 @@ public open class CleverTapAPI internal constructor(
     public fun interface DevicePushTokenRefreshListener {
 
         /**
-         * @param token the device token
-         * @param type  the token type com.clevertap.android.sdk.PushType (FCM)
+         * Both parameters are declared nullable, as Android Studio generated them for 8.x
+         * implementers, so existing overrides keep compiling. In practice the SDK never passes
+         * `null`: it only calls this with a non-empty token and the push type that issued it.
+         *
+         * @param token the device token; never null in practice
+         * @param type  the token type com.clevertap.android.sdk.PushType (FCM); never null in practice
          */
         public fun devicePushTokenDidRefresh(token: String?, type: PushType?)
     }
@@ -110,7 +114,7 @@ public open class CleverTapAPI internal constructor(
          * @param token the device token
          * @param type  the token type com.clevertap.android.sdk.PushType (FCM)
          */
-        public fun onDevicePushToken(token: String?, type: PushType?)
+        public fun onDevicePushToken(token: String?, type: PushType)
     }
 
     /**
@@ -432,8 +436,8 @@ public open class CleverTapAPI internal constructor(
         coreState.callbackManager.scDomainListener = scDomainListener
 
         val domain = coreState.networkManager.getDomain(EventGroup.REGULAR) ?: return
-        // Java dereferenced the listener here too: a null listener with a known domain is an NPE.
-        scDomainListener!!.onSCDomainAvailable(getSCDomain(domain))
+        // Clearing the listener with null has nothing to notify.
+        scDomainListener?.onSCDomainAvailable(getSCDomain(domain))
     }
 
     /**
@@ -1286,13 +1290,12 @@ public open class CleverTapAPI internal constructor(
     override fun messageDidClick(
         ctInboxActivity: CTInboxActivity?,
         contentPageIndex: Int,
-        inboxMessage: CTInboxMessage?,
+        inboxMessage: CTInboxMessage,
         data: Bundle?,
         keyValue: HashMap<String, String>?,
         buttonIndex: Int
     ) {
-        // CTInboxActivity always passes the clicked message; Java threw an NPE for null as well.
-        coreState.analyticsManager.pushInboxMessageStateEvent(true, inboxMessage!!, data)
+        coreState.analyticsManager.pushInboxMessageStateEvent(true, inboxMessage, data)
 
         Logger.v("clicked inbox notification.")
         //notify the onInboxItemClicked callback if the listener is set.
@@ -2244,8 +2247,13 @@ public open class CleverTapAPI internal constructor(
     /**
      * Defines a new file variable. Disclaimer: cannot be used with @Variable annotation.
      *
+     * The returned variable's [Var.value] is the local path of the downloaded file, and is `null`
+     * until the file is downloaded, although Kotlin sees it as `String`. Kotlin callers should treat
+     * it as `String?` (`val path: String? = fileVar.value()`), or read it in
+     * [Var.addFileReadyHandler].
+     *
      * @param name Name of the variable.
-     * @return Returns the Var instance.
+     * @return Returns the Var instance, or `null` if [name] is invalid.
      */
     // Var.define returns null for an invalid name, as it did in Java.
     @Suppress("UNCHECKED_CAST")

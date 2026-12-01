@@ -183,10 +183,11 @@ public open class Var<T> internal constructor(
 
     /**
      * Returns the current value: the latest value received from the server, otherwise the default
-     * value. For a file variable it is the local path of the downloaded file, or `null` while
-     * the file is not cached. Logs a warning (once) if called before the first fetch completed.
+     * value. For a file variable it is the local path of the downloaded file, or `null` until the
+     * file is downloaded, even though the declared type of a `Var<String>` is `String`: Kotlin callers
+     * should treat it as `String?`. Logs a warning (once) if called before the first fetch completed.
      *
-     * @return the current value
+     * @return the current value; for a file variable, `null` until the file is downloaded
      */
     @Suppress("UNCHECKED_CAST")
     public open fun value(): T {

@@ -3,8 +3,8 @@ package com.clevertap.android.hms
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.annotation.RestrictTo
-import com.clevertap.android.hms.HmsConstants.Companion.HPS
-import com.clevertap.android.hms.HmsConstants.Companion.MIN_CT_ANDROID_SDK_VERSION
+import com.clevertap.android.hms.HmsConstants.HPS
+import com.clevertap.android.hms.HmsConstants.MIN_CT_ANDROID_SDK_VERSION
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.pushnotification.CTPushProvider
 import com.clevertap.android.sdk.pushnotification.CTPushProviderListener

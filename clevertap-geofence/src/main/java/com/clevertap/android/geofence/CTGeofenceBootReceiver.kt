@@ -9,13 +9,11 @@ import com.clevertap.android.geofence.CTGeofenceAPI.Companion.GEOFENCE_LOG_TAG
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import androidx.annotation.RestrictTo
 
 /**
  * A [BroadcastReceiver] which will reset geofence monitoring and location updates on device boot
  */
-@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class CTGeofenceBootReceiver : BroadcastReceiver() {
+public open class CTGeofenceBootReceiver : BroadcastReceiver() {
 
     /**
      * Validates necessary location permissions and creates [GeofenceUpdateTask] and
@@ -26,7 +24,11 @@ internal open class CTGeofenceBootReceiver : BroadcastReceiver() {
      * @param intent  an instance of [Intent]
      */
     @MainThread
-    override fun onReceive(context: Context, intent: Intent?) {
+    override fun onReceive(context: Context?, intent: Intent?) {
+        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+        if (context == null || intent == null) {
+            return
+        }
         val applicationContext = context.applicationContext
 
         CTGeofenceAPI.getLogger().debug(
@@ -34,7 +36,7 @@ internal open class CTGeofenceBootReceiver : BroadcastReceiver() {
                     "device reboot"
         )
 
-        if (intent == null || intent.action == null) {
+        if (intent.action == null) {
             return
         }
 
@@ -158,7 +160,7 @@ internal open class CTGeofenceBootReceiver : BroadcastReceiver() {
         }
     }
 
-    companion object {
+    private companion object {
         /**
          * Timeout to prevent ANR
          */
