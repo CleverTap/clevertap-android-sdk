@@ -981,12 +981,11 @@ public class CleverTapAPI implements CTInboxActivity.InboxActivityListener {
                     return new CleverTapAPI(context, config, cleverTapID);
                 });
         if (created[0]) {
-            // The screen resumed before this instance existed, so it missed the "activity resumed" step.
-            // Run it now so App Launched is sent and pending in-apps can show. (SDK-6397)
-            Activity resumedActivity = CoreMetaData.getCurrentActivity();
-            if (resumedActivity != null && CoreMetaData.isAppForeground()) {
+            // The screen resumed before this instance existed, so it missed the resume tasks.
+            // Run them now so App Launched is sent and pending in-apps can show. (SDK-6397)
+            if (CoreMetaData.getCurrentActivity() != null && CoreMetaData.isAppForeground()) {
                 try {
-                    instance.coreState.getActivityLifeCycleManager().activityResumed(resumedActivity);
+                    instance.coreState.getActivityLifeCycleManager().runResumeTasks();
                 } catch (Throwable t) {
                     Logger.v("Throwable - " + t.getLocalizedMessage());
                 }

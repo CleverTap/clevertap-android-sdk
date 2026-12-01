@@ -105,6 +105,14 @@ class ActivityLifeCycleManager {
 
     //Lifecycle
     public void activityResumed(Activity activity) {
+        runResumeTasks();
+    }
+
+    /**
+     * The work this instance does when the app is in the foreground. It runs from {@link #activityResumed(Activity)},
+     * and also when an instance is created after the screen has already resumed.
+     */
+    void runResumeTasks() {
         config.getLogger().verbose(config.getAccountId(), "App in foreground");
         sessionManager.checkTimeoutSession();
 
