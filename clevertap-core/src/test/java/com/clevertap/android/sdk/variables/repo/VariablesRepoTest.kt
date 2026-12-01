@@ -6,10 +6,10 @@ import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
 
 class VariablesRepoTest {
 
@@ -19,11 +19,12 @@ class VariablesRepoTest {
     @Before
     fun setup() {
         dbEncryptionHandler = mockk()
-        variablesRepo = VariablesRepo(
-            context = mockk(relaxed = true),
-            accountId = "Account-id",
-            dbEncryptionHandler = dbEncryptionHandler
-        )
+        variablesRepo =
+            VariablesRepo(
+                context = mockk(relaxed = true),
+                accountId = "Account-id",
+                dbEncryptionHandler = dbEncryptionHandler,
+            )
     }
 
     @After

@@ -1,91 +1,90 @@
 package com.clevertap.android.pushtemplates
 
 import android.os.Bundle
-import com.clevertap.android.pushtemplates.styles.ProgressPayloadParser
-import com.clevertap.android.pushtemplates.PTConstants.Companion.ONE_SECOND_LONG
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BG
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BIG_IMG
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BIG_IMG_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BIG_IMG_ALT_ALT_TEXT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BIG_IMG_ALT_TEXT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BIG_IMG_COLLAPSED
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BIG_IMG_COLLAPSED_ALT_TEXT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CANCEL_NOTIF_ID
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_BG_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_BORDER_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_GRAD_CLR1
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_GRAD_CLR2
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_GRAD_DIR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_STYLE
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_TITLE_COLOUR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_DEFAULT_DL
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_BORDER_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_DL
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_GRAD_CLR1
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_GRAD_CLR2
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_BORDER_RADIUS
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_BORDER_RADIUS_DEFAULT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_BORDER_WIDTH
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_BORDER_WIDTH_DEFAULT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_GRAD_DIR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_GRAD_DIR_DEFAULT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_NAME
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_STYLE
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_BTN_TEXT_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_DISMISS
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_DISMISS_ON_CLICK
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_GIF
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_GIF_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_GIF_COLLAPSED
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_GIF_FRAMES
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_GIF_FRAMES_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_GIF_FRAMES_COLLAPSED
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_INPUT_AUTO_OPEN
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_INPUT_FEEDBACK
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_INPUT_LABEL
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_MANUAL_CAROUSEL_TYPE
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_META_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_MSG
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_MSG_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_MSG_COLOR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_MSG_SUMMARY
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_MSG_SUMMARY_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_NOTIF_ICON
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_PRODUCT_DISPLAY_ACTION
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_PRODUCT_DISPLAY_ACTION_COLOUR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_PRODUCT_DISPLAY_ACTION_TEXT_COLOUR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_PRODUCT_DISPLAY_LINEAR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_RENDER_TERMINAL
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_SCALE_TYPE
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_SCALE_TYPE_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_SCALE_TYPE_COLLAPSED
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_SMALL_VIEW
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_STICKY
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_SUBTITLE
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TEXT1
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TEXT1_COLOR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TEXT2
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TEXT2_COLOR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TITLE
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TITLE_ALT
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_TITLE_COLOR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.TEXT_ONLY
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_BORDER_RADIUS
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_CHRONO_BORDER_WIDTH
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_IMG_BORDER_CLR
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_IMG_BORDER_WIDTH
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_IMG_CORNER_RADIUS
+import androidx.annotation.RestrictTo
+import com.clevertap.android.pushtemplates.PTConstants.ONE_SECOND_LONG
+import com.clevertap.android.pushtemplates.PTConstants.PT_BG
+import com.clevertap.android.pushtemplates.PTConstants.PT_BIG_IMG
+import com.clevertap.android.pushtemplates.PTConstants.PT_BIG_IMG_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BIG_IMG_ALT_ALT_TEXT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BIG_IMG_ALT_TEXT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BIG_IMG_COLLAPSED
+import com.clevertap.android.pushtemplates.PTConstants.PT_BIG_IMG_COLLAPSED_ALT_TEXT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_BORDER_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_BORDER_RADIUS
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_BORDER_RADIUS_DEFAULT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_BORDER_WIDTH
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_BORDER_WIDTH_DEFAULT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_DL
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_GRAD_CLR1
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_GRAD_CLR2
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_GRAD_DIR
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_GRAD_DIR_DEFAULT
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_NAME
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_STYLE
+import com.clevertap.android.pushtemplates.PTConstants.PT_BTN_TEXT_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_CANCEL_NOTIF_ID
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_BG_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_BORDER_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_BORDER_RADIUS
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_BORDER_WIDTH
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_GRAD_CLR1
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_GRAD_CLR2
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_GRAD_DIR
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_STYLE
+import com.clevertap.android.pushtemplates.PTConstants.PT_CHRONO_TITLE_COLOUR
+import com.clevertap.android.pushtemplates.PTConstants.PT_DEFAULT_DL
+import com.clevertap.android.pushtemplates.PTConstants.PT_DISMISS
+import com.clevertap.android.pushtemplates.PTConstants.PT_DISMISS_ON_CLICK
+import com.clevertap.android.pushtemplates.PTConstants.PT_GIF
+import com.clevertap.android.pushtemplates.PTConstants.PT_GIF_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_GIF_COLLAPSED
+import com.clevertap.android.pushtemplates.PTConstants.PT_GIF_FRAMES
+import com.clevertap.android.pushtemplates.PTConstants.PT_GIF_FRAMES_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_GIF_FRAMES_COLLAPSED
+import com.clevertap.android.pushtemplates.PTConstants.PT_IMG_BORDER_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_IMG_BORDER_WIDTH
+import com.clevertap.android.pushtemplates.PTConstants.PT_IMG_CORNER_RADIUS
+import com.clevertap.android.pushtemplates.PTConstants.PT_INPUT_AUTO_OPEN
+import com.clevertap.android.pushtemplates.PTConstants.PT_INPUT_FEEDBACK
+import com.clevertap.android.pushtemplates.PTConstants.PT_INPUT_LABEL
+import com.clevertap.android.pushtemplates.PTConstants.PT_MANUAL_CAROUSEL_TYPE
+import com.clevertap.android.pushtemplates.PTConstants.PT_META_CLR
+import com.clevertap.android.pushtemplates.PTConstants.PT_MSG
+import com.clevertap.android.pushtemplates.PTConstants.PT_MSG_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_MSG_COLOR
+import com.clevertap.android.pushtemplates.PTConstants.PT_MSG_SUMMARY
+import com.clevertap.android.pushtemplates.PTConstants.PT_MSG_SUMMARY_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_NOTIF_ICON
+import com.clevertap.android.pushtemplates.PTConstants.PT_PRODUCT_DISPLAY_ACTION
+import com.clevertap.android.pushtemplates.PTConstants.PT_PRODUCT_DISPLAY_ACTION_COLOUR
+import com.clevertap.android.pushtemplates.PTConstants.PT_PRODUCT_DISPLAY_ACTION_TEXT_COLOUR
+import com.clevertap.android.pushtemplates.PTConstants.PT_PRODUCT_DISPLAY_LINEAR
+import com.clevertap.android.pushtemplates.PTConstants.PT_RENDER_TERMINAL
+import com.clevertap.android.pushtemplates.PTConstants.PT_SCALE_TYPE
+import com.clevertap.android.pushtemplates.PTConstants.PT_SCALE_TYPE_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_SCALE_TYPE_COLLAPSED
+import com.clevertap.android.pushtemplates.PTConstants.PT_SMALL_VIEW
+import com.clevertap.android.pushtemplates.PTConstants.PT_STICKY
+import com.clevertap.android.pushtemplates.PTConstants.PT_SUBTITLE
+import com.clevertap.android.pushtemplates.PTConstants.PT_TEXT1
+import com.clevertap.android.pushtemplates.PTConstants.PT_TEXT1_COLOR
+import com.clevertap.android.pushtemplates.PTConstants.PT_TEXT2
+import com.clevertap.android.pushtemplates.PTConstants.PT_TEXT2_COLOR
+import com.clevertap.android.pushtemplates.PTConstants.PT_TITLE
+import com.clevertap.android.pushtemplates.PTConstants.PT_TITLE_ALT
+import com.clevertap.android.pushtemplates.PTConstants.PT_TITLE_COLOR
+import com.clevertap.android.pushtemplates.PTConstants.TEXT_ONLY
 import com.clevertap.android.pushtemplates.handlers.TimerTemplateHandler
+import com.clevertap.android.pushtemplates.styles.ProgressPayloadParser
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Constants.WZRK_COLOR
 import org.json.JSONArray
-import androidx.annotation.RestrictTo
 
 /**
- * Factory class for creating TemplateData objects based on template type.
- * This factory follows the same parsing logic as TemplateRenderer and provides
- * a clean interface for instantiating the appropriate TemplateData subclass.
+ * Factory class for creating TemplateData objects based on template type. This factory follows the same parsing logic
+ * as TemplateRenderer and provides a clean interface for instantiating the appropriate TemplateData subclass.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object TemplateDataFactory {
@@ -104,78 +103,26 @@ internal object TemplateDataFactory {
         extras: Bundle,
         isDarkMode: Boolean,
         defaultAltText: String,
-        notificationIdsProvider: () -> ArrayList<Int>
+        notificationIdsProvider: () -> ArrayList<Int>,
     ): TemplateData? {
         // Handle dark mode colors (same logic as TemplateRenderer)
         val darkModeAdaptiveColors = Utils.createColorMap(extras, isDarkMode)
 
         return when (templateType) {
-            TemplateType.BASIC -> createBasicTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.AUTO_CAROUSEL -> createAutoCarouselTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.MANUAL_CAROUSEL -> createManualCarouselTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.RATING -> createRatingTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.FIVE_ICONS -> createFiveIconsTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.ICONS -> createIconsTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.PRODUCT_DISPLAY -> createProductTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.ZERO_BEZEL -> createZeroBezelTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
-            TemplateType.TIMER -> createTimerTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
+            TemplateType.BASIC -> createBasicTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.AUTO_CAROUSEL -> createAutoCarouselTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.MANUAL_CAROUSEL ->
+                createManualCarouselTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.RATING -> createRatingTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.FIVE_ICONS -> createFiveIconsTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.ICONS -> createIconsTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.PRODUCT_DISPLAY -> createProductTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.ZERO_BEZEL -> createZeroBezelTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
+            TemplateType.TIMER -> createTimerTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
             TemplateType.INPUT_BOX -> createInputBoxTemplateData(extras, defaultAltText)
-            TemplateType.CANCEL -> createCancelTemplateData(
-                extras,
-                notificationIdsProvider
-            )
-
-            TemplateType.VERTICAL_IMAGE -> createVerticalImageTemplateData(
-                extras,
-                darkModeAdaptiveColors,
-                defaultAltText
-            )
-
+            TemplateType.CANCEL -> createCancelTemplateData(extras, notificationIdsProvider)
+            TemplateType.VERTICAL_IMAGE ->
+                createVerticalImageTemplateData(extras, darkModeAdaptiveColors, defaultAltText)
             TemplateType.PROGRESS -> createProgressTemplateData(extras)
 
             else -> null
@@ -193,65 +140,68 @@ internal object TemplateDataFactory {
             points = ProgressPayloadParser.parsePoints(extras.getString(PTConstants.PT_PROGRESS_POINTS)),
             largeIcon = extras.getString(PT_NOTIF_ICON)?.takeIf { it.isNotBlank() },
             // Seconds, like the other templates. Zero, negative or too large for ms is ignored.
-            dismissAfter = extras.getString(PT_DISMISS)?.toLongOrNull()
-                ?.takeIf { it in 1..(Long.MAX_VALUE / ONE_SECOND_LONG) }?.let { it * ONE_SECOND_LONG },
-            subtitle = getStringWithFallback(extras, PT_SUBTITLE, Constants.WZRK_SUBTITLE)?.takeIf { it.isNotBlank() }
+            dismissAfter =
+                extras
+                    .getString(PT_DISMISS)
+                    ?.toLongOrNull()
+                    ?.takeIf { it in 1..(Long.MAX_VALUE / ONE_SECOND_LONG) }
+                    ?.let { it * ONE_SECOND_LONG },
+            subtitle = getStringWithFallback(extras, PT_SUBTITLE, Constants.WZRK_SUBTITLE)?.takeIf { it.isNotBlank() },
         )
     }
 
     private fun createBasicTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): BasicTemplateData {
         return BasicTemplateData(
             baseContent = createBaseContent(extras, colorMap),
             mediaData = createMediaData(extras, defaultAltText, createImageBorderData(extras, colorMap)),
-            actions = Utils.getActionKeys(extras)
+            actions = Utils.getActionKeys(extras),
         )
     }
 
     private fun createAutoCarouselTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): AutoCarouselTemplateData {
         return AutoCarouselTemplateData(
             carouselData = createCarouselData(extras, colorMap, defaultAltText),
-            flipInterval = Utils.getFlipInterval(extras)
+            flipInterval = Utils.getFlipInterval(extras),
         )
     }
 
     private fun createManualCarouselTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): ManualCarouselTemplateData {
         return ManualCarouselTemplateData(
             carouselData = createCarouselData(extras, colorMap, defaultAltText),
-            carouselType = extras.getString(PT_MANUAL_CAROUSEL_TYPE)
+            carouselType = extras.getString(PT_MANUAL_CAROUSEL_TYPE),
         )
     }
 
     private fun createRatingTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): RatingTemplateData {
-        val defaultDeepLink = extras.getString(PT_DEFAULT_DL)
-            ?: extras.getString(Constants.DEEP_LINK_KEY)
+        val defaultDeepLink = extras.getString(PT_DEFAULT_DL) ?: extras.getString(Constants.DEEP_LINK_KEY)
 
         return RatingTemplateData(
             baseContent = createBaseContent(extras, colorMap),
             mediaData = createMediaData(extras, defaultAltText, createImageBorderData(extras, colorMap)),
-            defaultDeepLink = defaultDeepLink
+            defaultDeepLink = defaultDeepLink,
         )
     }
 
     private fun createFiveIconsTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): FiveIconsTemplateData {
         return FiveIconsTemplateData(
             baseContent = createBaseContent(extras, colorMap),
@@ -263,24 +213,25 @@ internal object TemplateDataFactory {
     private fun createIconsTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): IconsTemplateData {
         return IconsTemplateData(
             baseContent = createBaseContent(extras, colorMap),
             imageList = Utils.getImageDataListFromExtras(extras, defaultAltText),
             // pt_* keys only; an empty string counts as absent.
-            iconTextData = BaseTextData(
-                title = extras.getString(PT_TITLE).takeUnless { it.isNullOrEmpty() },
-                message = extras.getString(PT_MSG).takeUnless { it.isNullOrEmpty() },
-                messageSummary = extras.getString(PT_MSG_SUMMARY).takeUnless { it.isNullOrEmpty() }
-            )
+            iconTextData =
+                BaseTextData(
+                    title = extras.getString(PT_TITLE).takeUnless { it.isNullOrEmpty() },
+                    message = extras.getString(PT_MSG).takeUnless { it.isNullOrEmpty() },
+                    messageSummary = extras.getString(PT_MSG_SUMMARY).takeUnless { it.isNullOrEmpty() },
+                ),
         )
     }
 
     private fun createProductTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): ProductTemplateData {
         return ProductTemplateData(
             baseContent = createBaseContent(extras, colorMap),
@@ -292,8 +243,7 @@ internal object TemplateDataFactory {
             displayActionText = extras.getString(PT_PRODUCT_DISPLAY_ACTION),
             displayActionColor = colorMap[PT_PRODUCT_DISPLAY_ACTION_COLOUR],
             displayActionTextColor = colorMap[PT_PRODUCT_DISPLAY_ACTION_TEXT_COLOUR],
-            isLinear = extras.getString(PT_PRODUCT_DISPLAY_LINEAR)
-                ?.equals("true", ignoreCase = true) ?: false,
+            isLinear = extras.getString(PT_PRODUCT_DISPLAY_LINEAR)?.equals("true", ignoreCase = true) ?: false,
             // No image styling on this template.
         )
     }
@@ -301,7 +251,7 @@ internal object TemplateDataFactory {
     private fun createZeroBezelTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): ZeroBezelTemplateData {
         val mediaData = createMediaData(extras, defaultAltText)
         return ZeroBezelTemplateData(
@@ -310,23 +260,24 @@ internal object TemplateDataFactory {
             mediaData = mediaData,
             showCollapsedBackgroundImage =
                 extras.getString(PT_SMALL_VIEW)?.equals(TEXT_ONLY, ignoreCase = true) != true,
-            collapsedMediaData = createCollapsedMediaData(extras, mediaData)
+            collapsedMediaData = createCollapsedMediaData(extras, mediaData),
         )
     }
 
     private fun createTimerTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): TimerTemplateData {
         val mediaData = createMediaData(extras, defaultAltText, createImageBorderData(extras, colorMap))
         val timerEnd = Utils.getTimerEnd(extras, System.currentTimeMillis())
         val timerThreshold = Utils.getTimerThreshold(extras)
         val dismissAfter = TimerTemplateHandler.getDismissAfterMs(timerEnd, timerThreshold)
         val baseContent = createBaseContent(extras, colorMap)
-        val resolvedBaseContent = baseContent.copy(
-            notificationBehavior = baseContent.notificationBehavior.copy(dismissAfter = dismissAfter)
-        )
+        val resolvedBaseContent =
+            baseContent.copy(
+                notificationBehavior = baseContent.notificationBehavior.copy(dismissAfter = dismissAfter),
+            )
         return TimerTemplateData(
             baseContent = resolvedBaseContent,
             mediaData = mediaData,
@@ -343,14 +294,13 @@ internal object TemplateDataFactory {
                 extras.getString(PT_CHRONO_GRAD_DIR)?.toDoubleOrNull() ?: PT_BTN_GRAD_DIR_DEFAULT,
             chronometerBorderRadius = extras.getString(PT_CHRONO_BORDER_RADIUS)?.toFloatOrNull() ?: 6f,
             chronometerBorderWidth = extras.getString(PT_CHRONO_BORDER_WIDTH)?.toFloatOrNull(),
-            renderTerminal = extras.getString(PT_RENDER_TERMINAL)
-                ?.equals("true", ignoreCase = true) ?: true
+            renderTerminal = extras.getString(PT_RENDER_TERMINAL)?.equals("true", ignoreCase = true) ?: true,
         )
     }
 
     private fun createInputBoxTemplateData(
         extras: Bundle,
-        defaultAltText: String
+        defaultAltText: String,
     ): InputBoxTemplateData {
         return InputBoxTemplateData(
             textData = createBaseTextData(extras),
@@ -361,24 +311,24 @@ internal object TemplateDataFactory {
             inputFeedback = extras.getString(PT_INPUT_FEEDBACK),
             inputAutoOpen = extras.getString(PT_INPUT_AUTO_OPEN),
             dismissOnClick = extras.getString(PT_DISMISS_ON_CLICK),
-            notificationBehavior = createNotificationBehaviorData(extras)
+            notificationBehavior = createNotificationBehaviorData(extras),
         )
     }
 
     private fun createCancelTemplateData(
         extras: Bundle,
-        notificationIdsProvider: () -> ArrayList<Int>
+        notificationIdsProvider: () -> ArrayList<Int>,
     ): CancelTemplateData {
         return CancelTemplateData(
             cancelNotificationId = extras.getString(PT_CANCEL_NOTIF_ID),
-            cancelNotificationIds = notificationIdsProvider()
+            cancelNotificationIds = notificationIdsProvider(),
         )
     }
 
     private fun createVerticalImageTemplateData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): VerticalImageTemplateData {
         val mediaData = createMediaData(extras, defaultAltText, createImageBorderData(extras, colorMap))
         return VerticalImageTemplateData(
@@ -391,7 +341,7 @@ internal object TemplateDataFactory {
             text1Color = colorMap[PT_TEXT1_COLOR],
             text2Color = colorMap[PT_TEXT2_COLOR],
             buttonData = createVerticalImageButtonData(extras, colorMap),
-            collapsedButtonData = createVerticalImageButtonData(extras, colorMap, collapsed = true)
+            collapsedButtonData = createVerticalImageButtonData(extras, colorMap, collapsed = true),
         )
     }
 
@@ -400,7 +350,12 @@ internal object TemplateDataFactory {
         colorMap: Map<String, String>,
         collapsed: Boolean = false,
     ): VerticalImageButtonData? {
-        val suffix = if (collapsed) { "_collapsed" } else { "" }
+        val suffix =
+            if (collapsed) {
+                "_collapsed"
+            } else {
+                ""
+            }
         val btnName = extras.getString(PT_BTN_NAME + suffix)?.takeIf { it.isNotEmpty() } ?: return null
         return VerticalImageButtonData(
             name = btnName,
@@ -426,7 +381,7 @@ internal object TemplateDataFactory {
         return ImageBorderData(
             cornerRadiusPercent = extras.getStylingValue(PT_IMG_CORNER_RADIUS),
             borderWidthValue = extras.getStylingValue(PT_IMG_BORDER_WIDTH),
-            borderColor = colorMap[PT_IMG_BORDER_CLR]?.let { Utils.getColourOrNull(it) }
+            borderColor = colorMap[PT_IMG_BORDER_CLR]?.let { Utils.getColourOrNull(it) },
         )
     }
 
@@ -439,7 +394,7 @@ internal object TemplateDataFactory {
             colorData = createBaseColorData(colorMap, extras.getString(WZRK_COLOR)),
             iconData = createIconData(extras),
             deepLinkList = Utils.getDeepLinkListFromExtras(extras),
-            notificationBehavior = createNotificationBehaviorData(extras)
+            notificationBehavior = createNotificationBehaviorData(extras),
         )
     }
 
@@ -447,18 +402,19 @@ internal object TemplateDataFactory {
         return BaseTextData(
             title = getStringWithFallback(extras, PT_TITLE, Constants.NOTIF_TITLE),
             message = getStringWithFallback(extras, PT_MSG, Constants.NOTIF_MSG),
-            messageSummary = getStringWithFallback(
-                extras,
-                PT_MSG_SUMMARY,
-                Constants.WZRK_MSG_SUMMARY
-            ),
-            subtitle = getStringWithFallback(extras, PT_SUBTITLE, Constants.WZRK_SUBTITLE)
+            messageSummary =
+                getStringWithFallback(
+                    extras,
+                    PT_MSG_SUMMARY,
+                    Constants.WZRK_MSG_SUMMARY,
+                ),
+            subtitle = getStringWithFallback(extras, PT_SUBTITLE, Constants.WZRK_SUBTITLE),
         )
     }
 
     private fun createBaseColorData(
         colorMap: Map<String, String>,
-        defaultColor: String?
+        defaultColor: String?,
     ): BaseColorData {
         return BaseColorData(
             titleColor = colorMap[PT_TITLE_COLOR],
@@ -471,22 +427,24 @@ internal object TemplateDataFactory {
     private fun createMediaData(
         extras: Bundle,
         defaultAltText: String,
-        imageBorderData: ImageBorderData = ImageBorderData()
+        imageBorderData: ImageBorderData = ImageBorderData(),
     ): MediaData {
         val bigImage = getStringWithFallback(extras, PT_BIG_IMG, Constants.WZRK_BIG_PICTURE)
         val gif = extras.getString(PT_GIF)
 
         return MediaData(
-            bigImage = ImageData(
-                url = bigImage,
-                altText = extras.getString(PT_BIG_IMG_ALT_TEXT, defaultAltText)
-            ),
-            gif = GifData(
-                url = gif,
-                numberOfFrames = extras.getString(PT_GIF_FRAMES)?.toIntOrNull() ?: 10
-            ),
+            bigImage =
+                ImageData(
+                    url = bigImage,
+                    altText = extras.getString(PT_BIG_IMG_ALT_TEXT, defaultAltText),
+                ),
+            gif =
+                GifData(
+                    url = gif,
+                    numberOfFrames = extras.getString(PT_GIF_FRAMES)?.toIntOrNull() ?: 10,
+                ),
             scaleType = PTScaleType.fromString(extras.getString(PT_SCALE_TYPE)),
-            imageBorderData = imageBorderData
+            imageBorderData = imageBorderData,
         )
     }
 
@@ -495,50 +453,59 @@ internal object TemplateDataFactory {
         val gifCollapsed = extras.getString(PT_GIF_COLLAPSED)
 
         return MediaData(
-            bigImage = ImageData(
-                url = bigImageCollapsed ?: defaultMediaData.bigImage.url,
-                altText = extras.getString(
-                    PT_BIG_IMG_COLLAPSED_ALT_TEXT,
-                    defaultMediaData.bigImage.altText
-                )
-            ),
+            bigImage =
+                ImageData(
+                    url = bigImageCollapsed ?: defaultMediaData.bigImage.url,
+                    altText =
+                        extras.getString(
+                            PT_BIG_IMG_COLLAPSED_ALT_TEXT,
+                            defaultMediaData.bigImage.altText,
+                        ),
+                ),
 
             // Priority for picking url:
             // 1. Use gifCollapsed if available
             // 2. If gifCollapsed is null but bigImageCollapsed exists, force url = null
             // 3. If both are null, fallback to defaultMediaData.gif.url
-            gif = GifData(
-                url = when {
-                    gifCollapsed != null -> gifCollapsed
-                    bigImageCollapsed != null -> null
-                    else -> defaultMediaData.gif.url
-                },
-                numberOfFrames = extras.getString(PT_GIF_FRAMES_COLLAPSED)?.toIntOrNull()
-                    ?: defaultMediaData.gif.numberOfFrames
-            ),
-            scaleType = PTScaleType.fromString(
-                extras.getString(
-                    PT_SCALE_TYPE_COLLAPSED,
-                    defaultMediaData.scaleType.name
-                )
-            )
+            gif =
+                GifData(
+                    url =
+                        when {
+                            gifCollapsed != null -> gifCollapsed
+                            bigImageCollapsed != null -> null
+                            else -> defaultMediaData.gif.url
+                        },
+                    numberOfFrames =
+                        extras.getString(PT_GIF_FRAMES_COLLAPSED)?.toIntOrNull() ?: defaultMediaData.gif.numberOfFrames,
+                ),
+            scaleType =
+                PTScaleType.fromString(
+                    extras.getString(
+                        PT_SCALE_TYPE_COLLAPSED,
+                        defaultMediaData.scaleType.name,
+                    ),
+                ),
         )
     }
 
     private fun createCollapsedMediaDataWithoutFallback(extras: Bundle, defaultAltText: String): MediaData? {
         val bigImageCollapsed = extras.getString(PT_BIG_IMG_COLLAPSED)?.takeIf { it.isNotBlank() }
         val gifCollapsed = extras.getString(PT_GIF_COLLAPSED)?.takeIf { it.isNotBlank() }
-        if (bigImageCollapsed == null && gifCollapsed == null) { return null }
+        if (bigImageCollapsed == null && gifCollapsed == null) {
+            return null
+        }
         return MediaData(
-            bigImage = ImageData(
-                url = bigImageCollapsed,
-                altText = extras.getString(PT_BIG_IMG_COLLAPSED_ALT_TEXT, defaultAltText)
-            ),
-            gif = GifData(
-                url = gifCollapsed,
-                numberOfFrames = extras.getString(PT_GIF_FRAMES_COLLAPSED)?.toIntOrNull() ?: 10
-            ),
-            scaleType = PTScaleType.fromString(extras.getString(PT_SCALE_TYPE_COLLAPSED))
+            bigImage =
+                ImageData(
+                    url = bigImageCollapsed,
+                    altText = extras.getString(PT_BIG_IMG_COLLAPSED_ALT_TEXT, defaultAltText),
+                ),
+            gif =
+                GifData(
+                    url = gifCollapsed,
+                    numberOfFrames = extras.getString(PT_GIF_FRAMES_COLLAPSED)?.toIntOrNull() ?: 10,
+                ),
+            scaleType = PTScaleType.fromString(extras.getString(PT_SCALE_TYPE_COLLAPSED)),
         )
     }
 
@@ -550,54 +517,57 @@ internal object TemplateDataFactory {
     private fun createCarouselData(
         extras: Bundle,
         colorMap: Map<String, String>,
-        defaultAltText: String
+        defaultAltText: String,
     ): CarouselData {
         return CarouselData(
             baseContent = createBaseContent(extras, colorMap),
             actions = Utils.getActionKeys(extras),
             imageList = Utils.getImageDataListFromExtras(extras, defaultAltText),
             scaleType = PTScaleType.fromString(extras.getString(PT_SCALE_TYPE)),
-            imageBorderData = createImageBorderData(extras, colorMap)
+            imageBorderData = createImageBorderData(extras, colorMap),
         )
     }
 
     private fun createTerminalTextData(
         extras: Bundle,
-        defaultTextData: BaseTextData
+        defaultTextData: BaseTextData,
     ): BaseTextData {
         return BaseTextData(
             title = extras.getString(PT_TITLE_ALT) ?: defaultTextData.title,
             message = extras.getString(PT_MSG_ALT) ?: defaultTextData.message,
             messageSummary = extras.getString(PT_MSG_SUMMARY_ALT) ?: defaultTextData.messageSummary,
-            subtitle = null // Terminal text data doesn't seem to have subtitle in the current implementation
+            subtitle = null, // Terminal text data doesn't seem to have subtitle in the current implementation
         )
     }
 
     private fun createTerminalMediaData(
         extras: Bundle,
         defaultAltText: String,
-        defaultMediaData: MediaData
+        defaultMediaData: MediaData,
     ): MediaData {
         val terminalBigImage = extras.getString(PT_BIG_IMG_ALT) ?: defaultMediaData.bigImage.url
         val terminalGif = extras.getString(PT_GIF_ALT)
 
         return MediaData(
-            bigImage = ImageData(
-                url = terminalBigImage,
-                altText = extras.getString(PT_BIG_IMG_ALT_ALT_TEXT, defaultAltText)
-            ),
-            gif = GifData(
-                url = terminalGif,
-                numberOfFrames =
-                    extras.getString(PT_GIF_FRAMES_ALT)?.toIntOrNull() ?: defaultMediaData.gif.numberOfFrames
-            ),
-            scaleType = PTScaleType.fromString(
-                extras.getString(
-                    PT_SCALE_TYPE_ALT,
-                    defaultMediaData.scaleType.name
-                )
-            ),
-            imageBorderData = defaultMediaData.imageBorderData
+            bigImage =
+                ImageData(
+                    url = terminalBigImage,
+                    altText = extras.getString(PT_BIG_IMG_ALT_ALT_TEXT, defaultAltText),
+                ),
+            gif =
+                GifData(
+                    url = terminalGif,
+                    numberOfFrames =
+                        extras.getString(PT_GIF_FRAMES_ALT)?.toIntOrNull() ?: defaultMediaData.gif.numberOfFrames,
+                ),
+            scaleType =
+                PTScaleType.fromString(
+                    extras.getString(
+                        PT_SCALE_TYPE_ALT,
+                        defaultMediaData.scaleType.name,
+                    ),
+                ),
+            imageBorderData = defaultMediaData.imageBorderData,
         )
     }
 
@@ -606,24 +576,22 @@ internal object TemplateDataFactory {
 
         return ImageData(
             url = imageUrl,
-            altText = extras.getString(PT_BIG_IMG_ALT_TEXT, defaultAltText)
+            altText = extras.getString(PT_BIG_IMG_ALT_TEXT, defaultAltText),
         )
-
     }
 
-    private fun createNotificationBehaviorData(extras: Bundle) : NotificationBehavior {
+    private fun createNotificationBehaviorData(extras: Bundle): NotificationBehavior {
         return NotificationBehavior(
             isSticky = extras.getString(PT_STICKY).toBoolean(),
-            dismissAfter = extras.getString(PT_DISMISS)?.toLongOrNull()?.let { it * ONE_SECOND_LONG })
+            dismissAfter = extras.getString(PT_DISMISS)?.toLongOrNull()?.let { it * ONE_SECOND_LONG },
+        )
     }
 
-    /**
-     * Gets string value with fallback logic, same as TemplateRenderer.setKeysFromDashboard
-     */
+    /** Gets string value with fallback logic, same as TemplateRenderer.setKeysFromDashboard */
     private fun getStringWithFallback(
         extras: Bundle,
         primaryKey: String,
-        fallbackKey: String
+        fallbackKey: String,
     ): String? {
         val primaryValue = extras.getString(primaryKey)
         return if (primaryValue.isNullOrEmpty()) {
@@ -634,9 +602,8 @@ internal object TemplateDataFactory {
     }
 
     /**
-     * Converts a TimerTemplateData to BasicTemplateData by copying all compatible fields.
-     * This is useful for converting a timer template to a basic template when the timer expires
-     * or when fallback behavior is needed.
+     * Converts a TimerTemplateData to BasicTemplateData by copying all compatible fields. This is useful for converting
+     * a timer template to a basic template when the timer expires or when fallback behavior is needed.
      *
      * @return A new BasicTemplateData with copied compatible fields
      */
@@ -644,7 +611,7 @@ internal object TemplateDataFactory {
         return BasicTemplateData(
             baseContent = this.baseContent,
             mediaData = this.mediaData,
-            actions = this.actions
+            actions = this.actions,
         )
     }
 
@@ -652,29 +619,31 @@ internal object TemplateDataFactory {
         return BasicTemplateData(
             baseContent = this.baseContent.copy(textData = this.terminalTextData),
             mediaData = this.terminalMediaData,
-            actions = this.actions
+            actions = this.actions,
         )
     }
 
     internal fun FiveIconsTemplateData.toBasicTemplateData(): BasicTemplateData {
         return BasicTemplateData(
             baseContent = this.baseContent,
-            mediaData = MediaData(
-                bigImage = ImageData(altText = ""),
-                gif = GifData()
-            ),
-            actions = null
+            mediaData =
+                MediaData(
+                    bigImage = ImageData(altText = ""),
+                    gif = GifData(),
+                ),
+            actions = null,
         )
     }
 
     internal fun IconsTemplateData.toBasicTemplateData(): BasicTemplateData {
         return BasicTemplateData(
             baseContent = this.baseContent,
-            mediaData = MediaData(
-                bigImage = ImageData(altText = ""),
-                gif = GifData()
-            ),
-            actions = null
+            mediaData =
+                MediaData(
+                    bigImage = ImageData(altText = ""),
+                    gif = GifData(),
+                ),
+            actions = null,
         )
     }
 
@@ -684,7 +653,7 @@ internal object TemplateDataFactory {
             colorData = BaseColorData(),
             iconData = IconData(),
             deepLinkList = this.deepLinkList,
-            notificationBehavior = this.notificationBehavior
+            notificationBehavior = this.notificationBehavior,
         )
     }
 

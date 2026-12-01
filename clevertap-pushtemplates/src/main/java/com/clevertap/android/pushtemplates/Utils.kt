@@ -22,19 +22,19 @@ import android.os.Bundle
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.annotation.RestrictTo
 import androidx.core.content.ContextCompat
-import com.clevertap.android.pushtemplates.PTConstants.Companion.ALT_TEXT_SUFFIX
-import com.clevertap.android.pushtemplates.PTConstants.Companion.COLOR_KEYS
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_DARK_MODE_SUFFIX
+import com.clevertap.android.pushtemplates.PTConstants.ALT_TEXT_SUFFIX
+import com.clevertap.android.pushtemplates.PTConstants.COLOR_KEYS
+import com.clevertap.android.pushtemplates.PTConstants.PT_DARK_MODE_SUFFIX
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.task.CTExecutorFactory
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.util.regex.Pattern
-import androidx.annotation.RestrictTo
+import org.json.JSONArray
+import org.json.JSONObject
 
 /*
  * Several helpers below collect Bundle.getString() results into ArrayList<String> / Map<String, String>.
@@ -46,13 +46,17 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object Utils {
 
+    /** Length of the "pt_st" key prefix; the small-text index digit follows it. */
+    private const val SMALL_TEXT_KEY_PREFIX_LENGTH = 5
+
     /** Throws a [NullPointerException] for a null [context], for the callers to handle. */
+    @JvmStatic
     fun getAppIcon(context: Context?): Bitmap {
         context ?: throw NullPointerException("context")
         // Try to get the app logo first
         return try {
-            val logo = context.packageManager.getApplicationLogo(context.applicationInfo)
-                ?: throw Exception("Logo is null")
+            val logo =
+                context.packageManager.getApplicationLogo(context.applicationInfo) ?: throw Exception("Logo is null")
             drawableToBitmap(logo)
         } catch (e: Exception) {
             // Try to get the app icon now
@@ -62,10 +66,12 @@ internal object Utils {
     }
 
     fun drawableToBitmap(drawable: Drawable): Bitmap {
-        val bitmap = Bitmap.createBitmap(
-            drawable.intrinsicWidth,
-            drawable.intrinsicHeight, Bitmap.Config.ARGB_8888
-        )
+        val bitmap =
+            Bitmap.createBitmap(
+                drawable.intrinsicWidth,
+                drawable.intrinsicHeight,
+                Bitmap.Config.ARGB_8888,
+            )
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)
@@ -74,18 +80,19 @@ internal object Utils {
     }
 
     @Suppress("DEPRECATION")
-    fun getManifestStringValueForKey(manifest: Bundle?, name: String?): String? = try {
-        manifest?.get(name)?.toString()
-    } catch (t: Throwable) {
-        null
-    }
+    fun getManifestStringValueForKey(manifest: Bundle?, name: String?): String? =
+        try {
+            manifest?.get(name)?.toString()
+        } catch (t: Throwable) {
+            null
+        }
 
     fun getAppIconAsIntId(context: Context): Int = context.applicationInfo.icon
 
     fun getImageDataListFromExtras(extras: Bundle, defaultAltText: String?): ArrayList<ImageData> {
         val imageList = ArrayList<ImageData>()
         for (key in extras.keySet()) {
-            if (key.startsWith("pt_img") && key.length > 6 && key[6].isDigit() && !key.endsWith(ALT_TEXT_SUFFIX)) {
+            if (isImageUrlKey(key)) {
                 val imageUrl = extras.getString(key)
                 val altText = extras.getString("$key$ALT_TEXT_SUFFIX", "$defaultAltText${imageList.size + 1}")
                 imageList.add(ImageData(imageUrl, altText))
@@ -93,6 +100,10 @@ internal object Utils {
         }
         return imageList
     }
+
+    /** `pt_img<digit>...` keys hold image URLs; the matching `...<ALT_TEXT_SUFFIX>` keys hold their alt text. */
+    private fun isImageUrlKey(key: String): Boolean =
+        key.startsWith("pt_img") && key.length > 6 && key[6].isDigit() && !key.endsWith(ALT_TEXT_SUFFIX)
 
     @Suppress("unused")
     fun getCTAListFromExtras(extras: Bundle): ArrayList<String> {
@@ -128,7 +139,11 @@ internal object Utils {
     fun getSmallTextFromExtras(extras: Bundle): ArrayList<String> {
         val values = ArrayList<String?>()
         for (key in extras.keySet()) {
-            if (key.startsWith("pt_st") && key.length > 5 && key[5].isDigit()) {
+            if (
+                key.startsWith("pt_st") &&
+                    key.length > SMALL_TEXT_KEY_PREFIX_LENGTH &&
+                    key[SMALL_TEXT_KEY_PREFIX_LENGTH].isDigit()
+            ) {
                 values.add(extras.getString(key))
             }
         }
@@ -147,14 +162,17 @@ internal object Utils {
 
     /**
      * Creates a map of colors for the specified display mode (dark/light)
+     *
      * @param extras The original extras bundle containing all color values
      * @param isDarkMode Whether to use dark mode colors
      * @return A map containing appropriate colors for the specified mode
      */
+    @JvmStatic
     fun createColorMap(extras: Bundle, isDarkMode: Boolean): Map<String, String> {
-        val colorMap = COLOR_KEYS.associateWithTo(HashMap<String, String?>()) { key ->
-            getDarkModeAdaptiveColor(extras, isDarkMode, key)
-        }
+        val colorMap =
+            COLOR_KEYS.associateWithTo(HashMap<String, String?>()) { key ->
+                getDarkModeAdaptiveColor(extras, isDarkMode, key)
+            }
 
         @Suppress("UNCHECKED_CAST")
         return colorMap as Map<String, String>
@@ -162,6 +180,7 @@ internal object Utils {
 
     /**
      * Gets color value based on dark mode preference
+     *
      * @param extras The extras bundle containing color values
      * @param isDarkMode Whether to use dark mode colors
      * @param key The color key to retrieve
@@ -170,15 +189,22 @@ internal object Utils {
     fun getDarkModeAdaptiveColor(extras: Bundle, isDarkMode: Boolean, key: String): String? {
         val colorDark = extras.getString("$key$PT_DARK_MODE_SUFFIX")
         val color = extras.getString(key)
-        return if (isDarkMode && colorDark != null) { colorDark } else { color }
+        return if (isDarkMode && colorDark != null) {
+            colorDark
+        } else {
+            color
+        }
     }
 
+    @JvmStatic
     fun isDarkMode(context: Context): Boolean =
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
+    @JvmStatic
     fun getTimeStamp(context: Context?, timeMillis: Long): String =
         DateUtils.formatDateTime(context, timeMillis, DateUtils.FORMAT_SHOW_TIME)
 
+    @JvmStatic
     fun getApplicationName(context: Context): String {
         val applicationInfo = context.applicationInfo
         val stringId = applicationInfo.labelRes
@@ -212,8 +238,9 @@ internal object Utils {
 
     fun cancelNotification(ctx: Context?, notifyId: Int) {
         // Java dereferenced a null context as well (callers log the failure).
-        val notificationManager = requireNotNull(ctx) { "cancelNotification needs a context" }
-            .getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager =
+            requireNotNull(ctx) { "cancelNotification needs a context" }.getSystemService(NOTIFICATION_SERVICE)
+                as NotificationManager
         notificationManager.cancel(notifyId)
     }
 
@@ -230,8 +257,10 @@ internal object Utils {
 
     fun setPackageNameFromResolveInfoList(context: Context, launchIntent: Intent) {
         val appPackageName = context.packageName
-        val resolvesToApp = context.packageManager.queryIntentActivities(launchIntent, 0)
-            .any { it.activityInfo.packageName == appPackageName }
+        val resolvesToApp =
+            context.packageManager.queryIntentActivities(launchIntent, 0).any {
+                it.activityInfo.packageName == appPackageName
+            }
         if (resolvesToApp) {
             launchIntent.setPackage(appPackageName)
         }
@@ -257,8 +286,10 @@ internal object Utils {
     }
 
     fun raiseCleverTapEvent(
-        context: Context?, config: CleverTapInstanceConfig?, evtName: String?,
-        eProps: Map<String, *>?
+        context: Context?,
+        config: CleverTapInstanceConfig?,
+        evtName: String?,
+        eProps: Map<String, *>?,
     ) {
         pushEventIfNamed(instanceFor(context, config), evtName, eProps)
     }
@@ -278,15 +309,15 @@ internal object Utils {
         b.remove("config")
         val map = HashMap<String, Any?>()
         for (s in b.keySet()) {
-            if (s.contains("wzrk_") || s == PTConstants.PT_ID) {
+            if (!s.contains("wzrk_") && s != PTConstants.PT_ID) {
+                continue
+            }
+            @Suppress("DEPRECATION") val o = b.get(s)
+            if (o is Bundle) {
+                map.putAll(convertRatingBundleObjectToHashMap(o))
+            } else {
                 @Suppress("DEPRECATION")
-                val o = b.get(s)
-                if (o is Bundle) {
-                    map.putAll(convertRatingBundleObjectToHashMap(o))
-                } else {
-                    @Suppress("DEPRECATION")
-                    map[s] = b.get(s)
-                }
+                map[s] = b.get(s)
             }
         }
         return map
@@ -301,20 +332,39 @@ internal object Utils {
 
         for (key in extras.keySet()) {
             if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
-                val propValue = extras.getString(key)
-                if (!propValue.isNullOrEmpty()) {
-                    if (key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
-                        val eProp = Pattern.compile(PTConstants.PT_EVENT_PROPERTY_SEPERATOR).split(key)
-                        eProps[eProp[1]] = if (propValue.equals(pkey, ignoreCase = true)) { value } else { propValue }
-                    } else {
-                        PTLog.verbose("Property $key does not have the separator")
-                    }
-                } else {
-                    PTLog.verbose("Property Key is Empty. Skipping Property: $key")
-                }
+                putEventProperty(eProps, key, extras.getString(key), pkey, value)
             }
         }
         return eProps
+    }
+
+    /**
+     * Puts the property named by the part of [key] after the separator into [eProps], with [value] in place of
+     * [propValue] when [propValue] equals [pkey] (ignoring case). Empty values and keys without the separator are
+     * logged and skipped.
+     */
+    private fun putEventProperty(
+        eProps: HashMap<String, Any?>,
+        key: String,
+        propValue: String?,
+        pkey: String?,
+        value: String?,
+    ) {
+        if (propValue.isNullOrEmpty()) {
+            PTLog.verbose("Property Key is Empty. Skipping Property: $key")
+            return
+        }
+        if (!key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
+            PTLog.verbose("Property $key does not have the separator")
+            return
+        }
+        val eProp = Pattern.compile(PTConstants.PT_EVENT_PROPERTY_SEPERATOR).split(key)
+        eProps[eProp[1]] =
+            if (propValue.equals(pkey, ignoreCase = true)) {
+                value
+            } else {
+                propValue
+            }
     }
 
     fun getEventPropertiesFromExtras(extras: Bundle): HashMap<String, Any?> {
@@ -322,22 +372,14 @@ internal object Utils {
 
         for (key in extras.keySet()) {
             if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
-                val propValue = extras.getString(key)
-                if (!propValue.isNullOrEmpty()) {
-                    if (key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
-                        val eProp = Pattern.compile(PTConstants.PT_EVENT_PROPERTY_SEPERATOR).split(key)
-                        eProps[eProp[1]] = propValue
-                    } else {
-                        PTLog.verbose("Property $key does not have the separator")
-                    }
-                } else {
-                    PTLog.verbose("Property Key is Empty. Skipping Property: $key")
-                }
+                // A null pkey never matches a non-empty value, so every property keeps its own value.
+                putEventProperty(eProps, key, extras.getString(key), pkey = null, value = null)
             }
         }
         return eProps
     }
 
+    @JvmStatic
     fun getTimerEnd(extras: Bundle, currentTs: Long): Int {
         var value: String? = "-1"
         for (key in extras.keySet()) {
@@ -351,23 +393,29 @@ internal object Utils {
             timerEnd = Pattern.compile(PTConstants.PT_TIMER_SPLIT).split(timerEnd)[1]
         }
         // Parsed before the "-1" check, as before: a malformed value throws.
-        val diff = (timerEnd.toLong() - (currentTs / 1000)).toInt()
+        val diff = (timerEnd.toLong() - (currentTs / PTConstants.ONE_SECOND)).toInt()
         if (timerEnd == "-1") {
             return Int.MIN_VALUE
-        } //For empty check in timer_end
+        } // For empty check in timer_end
         return diff
     }
 
     @RequiresApi(api = Build.VERSION_CODES.M)
+    @JvmStatic
     fun isNotificationInTray(context: Context, notificationId: Int): Boolean =
-        (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .activeNotifications.any { it.id == notificationId }
+        (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager).activeNotifications.any {
+            it.id == notificationId
+        }
 
     @RequiresApi(api = Build.VERSION_CODES.M)
+    @JvmStatic
     fun getNotificationById(context: Context, notificationId: Int): Notification? =
         (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
-            .activeNotifications.firstOrNull { it.id == notificationId }?.notification
+            .activeNotifications
+            .firstOrNull { it.id == notificationId }
+            ?.notification
 
+    @JvmStatic
     fun getNotificationIds(context: Context): ArrayList<Int> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             return ArrayList()
@@ -393,8 +441,9 @@ internal object Utils {
     }
 
     fun showToast(
-        context: Context?, message: String?,
-        config: CleverTapInstanceConfig?
+        context: Context?,
+        message: String?,
+        config: CleverTapInstanceConfig?,
     ) {
         if (config != null) {
             val task = CTExecutorFactory.executors(config).mainTask<Void?>()
@@ -408,9 +457,7 @@ internal object Utils {
     }
 
     fun createSilentNotificationChannel(context: Context) {
-        val notificationManager = context
-            .getSystemService(NOTIFICATION_SERVICE) as NotificationManager?
-            ?: return
+        val notificationManager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager? ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return
         }
@@ -418,17 +465,20 @@ internal object Utils {
         if (existingChannel != null && isNotificationChannelEnabled(existingChannel)) {
             return
         }
-        val soundUri: Uri? = Uri.parse(
-            "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/${PTConstants.PT_SOUND_FILE_NAME}"
-        )
-        val notificationChannel = NotificationChannel(
-            PTConstants.PT_SILENT_CHANNEL_ID,
-            PTConstants.PT_SILENT_CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH
-        )
+        val soundUri: Uri? =
+            Uri.parse(
+                "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/${PTConstants.PT_SOUND_FILE_NAME}",
+            )
+        val notificationChannel =
+            NotificationChannel(
+                PTConstants.PT_SILENT_CHANNEL_ID,
+                PTConstants.PT_SILENT_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_HIGH,
+            )
         if (soundUri != null) {
             notificationChannel.setSound(
                 soundUri,
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build(),
             )
         }
         notificationChannel.description = PTConstants.PT_SILENT_CHANNEL_DESC
@@ -437,20 +487,23 @@ internal object Utils {
     }
 
     fun deleteSilentNotificationChannel(context: Context) {
-        val notificationManager = context
-            .getSystemService(NOTIFICATION_SERVICE) as NotificationManager?
-            ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            isNotificationChannelEnabled(notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID))
+        val notificationManager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager? ?: return
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                isNotificationChannelEnabled(
+                    notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID),
+                )
         ) {
             notificationManager.deleteNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID)
         }
     }
 
     fun isNotificationChannelEnabled(channel: NotificationChannel?): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && channel != null &&
-                channel.importance != NotificationManager.IMPORTANCE_NONE
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            channel != null &&
+            channel.importance != NotificationManager.IMPORTANCE_NONE
 
+    @JvmStatic
     fun setBitMapColour(context: Context, resourceID: Int, clr: String?, defaultClr: String?): Bitmap? {
         val color = getColour(clr, defaultClr)
 
@@ -463,28 +516,34 @@ internal object Utils {
         }
     }
 
-    fun getColour(clr: String?, defaultClr: String?): Int = try {
-        Color.parseColor(clr)
-    } catch (e: Exception) {
-        PTLog.debug("Can not parse colour value: $clr Switching to default colour: $defaultClr")
-        Color.parseColor(defaultClr)
-    }
+    @JvmStatic
+    fun getColour(clr: String?, defaultClr: String?): Int =
+        try {
+            Color.parseColor(clr)
+        } catch (e: Exception) {
+            PTLog.debug("Can not parse colour value: $clr Switching to default colour: $defaultClr")
+            Color.parseColor(defaultClr)
+        }
 
     /**
      * Safely parses a color string (e.g., "#RRGGBB" or "#AARRGGBB") into an integer color value.
      *
-     * If the input is null, empty, or an invalid color format, this method returns `null` instead of throwing an exception.
+     * If the input is null, empty, or an invalid color format, this method returns `null` instead of throwing an
+     * exception.
      *
      * @param clr the color string to parse (e.g., "#FF0000" for red)
      * @return the parsed color as an [Integer], or `null` if parsing fails
      */
-    fun getColourOrNull(clr: String?): Int? = try {
-        Color.parseColor(clr)
-    } catch (e: Exception) {
-        PTLog.debug("Can not parse colour value: $clr")
-        null
-    }
+    @JvmStatic
+    fun getColourOrNull(clr: String?): Int? =
+        try {
+            Color.parseColor(clr)
+        } catch (e: Exception) {
+            PTLog.debug("Can not parse colour value: $clr")
+            null
+        }
 
+    @JvmStatic
     fun getFlipInterval(extras: Bundle): Int {
         val interval = extras.getString(PTConstants.PT_FLIP_INTERVAL) ?: return PTConstants.PT_FLIP_INTERVAL_TIME
         return try {
@@ -492,7 +551,7 @@ internal object Utils {
         } catch (e: Exception) {
             PTLog.debug(
                 "Flip Interval couldn't be converted to number: $interval - Defaulting to base value: " +
-                        "${PTConstants.PT_FLIP_INTERVAL_TIME}"
+                    "${PTConstants.PT_FLIP_INTERVAL_TIME}",
             )
             PTConstants.PT_FLIP_INTERVAL_TIME
         }

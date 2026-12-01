@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk.network.fetch
 
-import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import org.junit.Test
 
 class CallResultTest {
 
@@ -41,13 +41,14 @@ class CallResultTest {
 
     @Test
     fun `exhaustive when compiles`() {
-        fun label(r: CallResult<Int>): String = when (r) {
-            is CallResult.Success -> "ok"
-            CallResult.Throttled -> "throttled"
-            CallResult.Disabled -> "disabled"
-            is CallResult.HttpError -> "http"
-            is CallResult.NetworkFailure -> "net"
-        }
+        fun label(r: CallResult<Int>): String =
+            when (r) {
+                is CallResult.Success -> "ok"
+                CallResult.Throttled -> "throttled"
+                CallResult.Disabled -> "disabled"
+                is CallResult.HttpError -> "http"
+                is CallResult.NetworkFailure -> "net"
+            }
         assertEquals("ok", label(CallResult.Success(1)))
     }
 }

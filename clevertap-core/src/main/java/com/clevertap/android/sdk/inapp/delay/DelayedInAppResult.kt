@@ -1,11 +1,9 @@
 package com.clevertap.android.sdk.inapp.delay
 
-import org.json.JSONObject
 import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
-/**
- * Sealed class representing the result of a delayed in-app callback
- */
+/** Sealed class representing the result of a delayed in-app callback */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal sealed interface DelayedInAppResult {
 
@@ -17,7 +15,7 @@ internal sealed interface DelayedInAppResult {
      */
     data class Success(
         val inAppId: String,
-        val inApp: JSONObject
+        val inApp: JSONObject,
     ) : DelayedInAppResult
 
     /**
@@ -30,12 +28,10 @@ internal sealed interface DelayedInAppResult {
     data class Error(
         val inAppId: String,
         val reason: ErrorReason,
-        val throwable: Throwable? = null
+        val throwable: Throwable? = null,
     ) : DelayedInAppResult {
 
-        /**
-         * Enum representing specific error reasons
-         */
+        /** Enum representing specific error reasons */
         enum class ErrorReason(val message: String) {
             NOT_FOUND_IN_DB("Delayed in-app not found in database"),
             STORE_NOT_INITIALIZED("DelayedLegacyInAppStore is not initialized"),
@@ -52,7 +48,10 @@ internal sealed interface DelayedInAppResult {
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal sealed interface InActionResult {
     data class ReadyToFetch(val targetId: Long, val metadata: JSONObject) : InActionResult
+
     data class Error(val targetId: Long, val message: String) : InActionResult
+
     data class Cancelled(val targetId: Long) : InActionResult
+
     data class Discarded(val targetId: Long, val reason: String) : InActionResult
 }

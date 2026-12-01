@@ -3,11 +3,11 @@ package com.clevertap.android.sdk.inbox
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
+import androidx.annotation.RestrictTo
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.viewpager.widget.ViewPager
 import com.clevertap.android.sdk.R
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class CTCarouselViewPager : ViewPager {
@@ -50,30 +50,31 @@ internal open class CTCarouselViewPager : ViewPager {
     /**
      * Publishes the currently visible page to screen readers as a state change.
      *
-     * Call this on bind and from `OnPageChangeListener.onPageSelected`. Uses
-     * stateDescription rather than contentDescription so TalkBack announces the change itself
-     * and the carousel is not announced twice.
+     * Call this on bind and from `OnPageChangeListener.onPageSelected`. Uses stateDescription rather than
+     * contentDescription so TalkBack announces the change itself and the carousel is not announced twice.
      *
      * @param pageDescription description of the current page's content
-     * @param position        zero-based index of the current page
-     * @param total           total number of pages
+     * @param position zero-based index of the current page
+     * @param total total number of pages
      */
     fun setAccessibilityState(pageDescription: CharSequence, position: Int, total: Int) {
         ViewCompat.setStateDescription(
-            this, context.getString(
-                R.string.ct_carousel_position, pageDescription, position + 1, total
-            )
+            this,
+            context.getString(
+                R.string.ct_carousel_position,
+                pageDescription,
+                position + 1,
+                total,
+            ),
         )
     }
 
     /**
-     * Installs an accessibility-only `ACTION_CLICK` so a screen-reader user can open the
-     * carousel message.
+     * Installs an accessibility-only `ACTION_CLICK` so a screen-reader user can open the carousel message.
      *
-     * Needed because the adapter hides each page from the accessibility tree, which also hides
-     * the per-page `OnClickListener`; without this the carousel can be paged through but
-     * never opened. Registered as an accessibility action rather than via
-     * `setOnClickListener` because ViewPager consumes the touch stream in
+     * Needed because the adapter hides each page from the accessibility tree, which also hides the per-page
+     * `OnClickListener`; without this the carousel can be paged through but never opened. Registered as an
+     * accessibility action rather than via `setOnClickListener` because ViewPager consumes the touch stream in
      * `onTouchEvent()` and never calls `performClick()`.
      *
      * @param listener the same listener used for the row body click
@@ -82,7 +83,7 @@ internal open class CTCarouselViewPager : ViewPager {
         ViewCompat.replaceAccessibilityAction(
             this,
             AccessibilityActionCompat.ACTION_CLICK,
-            context.getString(R.string.ct_carousel_open_message)
+            context.getString(R.string.ct_carousel_open_message),
         ) { view, _ ->
             listener.onClick(view)
             true
@@ -97,11 +98,12 @@ internal open class CTCarouselViewPager : ViewPager {
             tallestChild = maxOf(tallestChild, child.measuredHeight)
         }
 
-        val heightSpec = if (tallestChild != 0) {
-            MeasureSpec.makeMeasureSpec(tallestChild, MeasureSpec.EXACTLY)
-        } else {
-            heightMeasureSpec
-        }
+        val heightSpec =
+            if (tallestChild != 0) {
+                MeasureSpec.makeMeasureSpec(tallestChild, MeasureSpec.EXACTLY)
+            } else {
+                heightMeasureSpec
+            }
 
         super.onMeasure(widthMeasureSpec, heightSpec)
     }

@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.ImpressionManager
 import com.clevertap.android.sdk.inapp.TriggerCounting
-import androidx.annotation.RestrictTo
 
 /**
- * The `LimitsMatcher` class is responsible for evaluating limits defined by [LimitAdapter]s for a given campaign.
- * It checks whether the specified limits are met and provides functionality to determine if an impression should
- * be discarded based on certain conditions.
+ * The `LimitsMatcher` class is responsible for evaluating limits defined by [LimitAdapter]s for a given campaign. It
+ * checks whether the specified limits are met and provides functionality to determine if an impression should be
+ * discarded based on certain conditions.
  *
  * @property manager The [ImpressionManager] used to track campaign impressions.
  * @property triggerManager The [TriggerCounting] source of per-campaign trigger counts (the live
@@ -16,13 +16,13 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class LimitsMatcher(
     private val manager: ImpressionManager,
-    private val triggerManager: TriggerCounting
+    private val triggerManager: TriggerCounting,
 ) {
 
     /**
-     * A view of this matcher that counts triggers via [counter] instead of the live store, reusing
-     * the same [ImpressionManager]. Used by the non-mutating dry-run evaluation to match limits
-     * against a virtual trigger count without incrementing.
+     * A view of this matcher that counts triggers via [counter] instead of the live store, reusing the same
+     * [ImpressionManager]. Used by the non-mutating dry-run evaluation to match limits against a virtual trigger count
+     * without incrementing.
      */
     fun withTriggerCounter(counter: TriggerCounting): LimitsMatcher = LimitsMatcher(manager, counter)
 
@@ -36,9 +36,7 @@ internal class LimitsMatcher(
     fun matchWhenLimits(
         whenLimits: List<LimitAdapter>,
         campaignId: String,
-    ): Boolean = whenLimits.all {
-        matchLimit(it, campaignId)
-    }
+    ): Boolean = whenLimits.all { matchLimit(it, campaignId) }
 
     /**
      * Checks if a single limit specified by the [limit] adapter is met for a campaign.
@@ -49,7 +47,7 @@ internal class LimitsMatcher(
      */
     private fun matchLimit(
         limit: LimitAdapter,
-        campaignId: String
+        campaignId: String,
     ): Boolean {
         return when (limit.limitType) {
             LimitType.Session -> manager.perSession(campaignId) < limit.limit
@@ -59,15 +57,18 @@ internal class LimitsMatcher(
             LimitType.Days -> manager.perDay(campaignId, limit.frequency) < limit.limit
             LimitType.Weeks -> manager.perWeek(campaignId, limit.frequency) < limit.limit
             LimitType.Ever -> manager.getImpressions(campaignId).size < limit.limit
-            LimitType.OnEvery -> {
-                val triggerCount = triggerManager.getTriggers(campaignId)
-                triggerCount % limit.limit == 0
-            }
+            LimitType.OnEvery,
+            LimitType.OnExactly -> matchTriggerCountLimit(limit, campaignId)
+        }
+    }
 
-            LimitType.OnExactly -> {
-                val triggerCount = triggerManager.getTriggers(campaignId)
-                triggerCount == limit.limit
-            }
+    /** onEvery / onExactly limits: checked against the campaign's trigger count. */
+    private fun matchTriggerCountLimit(limit: LimitAdapter, campaignId: String): Boolean {
+        val triggerCount = triggerManager.getTriggers(campaignId)
+        return if (limit.limitType == LimitType.OnEvery) {
+            triggerCount % limit.limit == 0
+        } else {
+            triggerCount == limit.limit
         }
     }
 
@@ -77,16 +78,17 @@ internal class LimitsMatcher(
     ): Boolean {
         var discard = false
         whenLimits.forEach { limitAdapter ->
-            discard = discard || when (limitAdapter.limitType) {
-                LimitType.Ever -> {
-                    !matchLimit(limitAdapter, campaignId)
-                }
-                else -> {
-                    false
-                }
-            }
+            discard =
+                discard ||
+                    when (limitAdapter.limitType) {
+                        LimitType.Ever -> {
+                            !matchLimit(limitAdapter, campaignId)
+                        }
+                        else -> {
+                            false
+                        }
+                    }
         }
         return discard
     }
-
 }

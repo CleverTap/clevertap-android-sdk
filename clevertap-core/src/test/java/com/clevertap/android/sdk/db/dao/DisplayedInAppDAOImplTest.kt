@@ -4,26 +4,26 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.TestClock
 import com.clevertap.android.sdk.db.Column
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.sdk.db.DelayedLegacyInAppDAOImpl
 import com.clevertap.android.sdk.db.DelayedLegacyInAppData
 import com.clevertap.android.sdk.db.Table
-import com.clevertap.android.sdk.Logger
-import com.clevertap.android.sdk.TestClock
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class DisplayedInAppDAOImplTest {
@@ -90,12 +90,15 @@ class DisplayedInAppDAOImplTest {
     fun `save writes the creation time from the clock`() {
         assertTrue(dao.save(inApp1))
 
-        databaseHelper.readableDatabase.rawQuery(
-            "SELECT ${Column.CREATED_AT} FROM ${Table.DISPLAYED_INAPP.tableName};", null
-        ).use {
-            assertTrue(it.moveToFirst())
-            assertEquals(mockTime, it.getLong(0))
-        }
+        databaseHelper.readableDatabase
+            .rawQuery(
+                "SELECT ${Column.CREATED_AT} FROM ${Table.DISPLAYED_INAPP.tableName};",
+                null,
+            )
+            .use {
+                assertTrue(it.moveToFirst())
+                assertEquals(mockTime, it.getLong(0))
+            }
     }
 
     @Test
@@ -143,9 +146,8 @@ class DisplayedInAppDAOImplTest {
     @Test
     fun `fetch returns null when the read fails`() {
         val dbHelper = mockk<DatabaseHelper>(relaxed = true)
-        every {
-            dbHelper.readableDatabase.query(any(), any(), any(), any(), any(), any(), any(), any())
-        } throws SQLiteException()
+        every { dbHelper.readableDatabase.query(any(), any(), any(), any(), any(), any(), any(), any()) } throws
+            SQLiteException()
         val dao = DisplayedInAppDAOImpl(dbHelper, logger)
 
         assertNull(dao.fetch(inApp1.inAppId))
@@ -214,10 +216,13 @@ class DisplayedInAppDAOImplTest {
     }
 
     private fun rowCount(): Int =
-        databaseHelper.readableDatabase.rawQuery(
-            "SELECT count(*) FROM ${Table.DISPLAYED_INAPP.tableName};", null
-        ).use {
-            it.moveToFirst()
-            it.getInt(0)
-        }
+        databaseHelper.readableDatabase
+            .rawQuery(
+                "SELECT count(*) FROM ${Table.DISPLAYED_INAPP.tableName};",
+                null,
+            )
+            .use {
+                it.moveToFirst()
+                it.getInt(0)
+            }
 }

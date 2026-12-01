@@ -3,20 +3,20 @@ package com.clevertap.android.geofence
 import com.clevertap.android.geofence.fakes.GeofenceJSON
 import com.clevertap.android.geofence.interfaces.CTGeofenceAdapter
 import com.clevertap.android.geofence.model.CTGeofence
-import io.mockk.unmockkObject
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.skyscreamer.jsonassert.JSONAssert
-import kotlin.test.assertEquals
 
 class GeofenceUpdateTaskTest : BaseTestCase() {
 
@@ -54,8 +54,7 @@ class GeofenceUpdateTaskTest : BaseTestCase() {
         every { FileUtils.getCachedFullPath(any(), any()) } returns ""
         every { FileUtils.readFromFile(any(), any()) } returns ""
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
         val updateTask = GeofenceUpdateTask(application, GeofenceJSON.geofence)
@@ -80,8 +79,7 @@ class GeofenceUpdateTaskTest : BaseTestCase() {
         every { FileUtils.getCachedFullPath(any(), any()) } returns ""
         every { FileUtils.readFromFile(any(), any()) } returns ""
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
         val updateTask = GeofenceUpdateTask(application, GeofenceJSON.emptyGeofence)
@@ -106,8 +104,7 @@ class GeofenceUpdateTaskTest : BaseTestCase() {
         every { FileUtils.getCachedFullPath(any(), any()) } returns ""
         every { FileUtils.readFromFile(any(), any()) } returns ""
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
         val updateTask = GeofenceUpdateTask(application, GeofenceJSON.emptyJson)
@@ -132,8 +129,7 @@ class GeofenceUpdateTaskTest : BaseTestCase() {
         every { FileUtils.getCachedFullPath(any(), any()) } returns ""
         every { FileUtils.readFromFile(any(), any()) } returns GeofenceJSON.first.toString()
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().setGeofenceMonitoringCount(1).build()
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
         val updateTask = GeofenceUpdateTask(application, GeofenceJSON.geofence)
@@ -153,8 +149,7 @@ class GeofenceUpdateTaskTest : BaseTestCase() {
         every { FileUtils.getCachedFullPath(any(), any()) } returns ""
         every { FileUtils.readFromFile(any(), any()) } returns GeofenceJSON.GEOFENCE_JSON_STRING
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().setGeofenceMonitoringCount(2).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().setGeofenceMonitoringCount(2).build()
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
         val updateTask = GeofenceUpdateTask(application, null)

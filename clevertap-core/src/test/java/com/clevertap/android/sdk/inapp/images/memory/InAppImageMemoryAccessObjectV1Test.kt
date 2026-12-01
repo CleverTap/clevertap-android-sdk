@@ -12,13 +12,13 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
-import org.junit.Before
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class InAppImageMemoryAccessObjectV1Test {
 
@@ -71,20 +71,24 @@ class InAppImageMemoryAccessObjectV1Test {
     @Test
     fun `fetchInMemoryAndTransform returns null when data not in memory cache`() {
         every { mockMemoryCache.get(key) } returns null
-        assertNull(inAppImageMemoryAccessObjectV1.fetchInMemoryAndTransform(
+        assertNull(
+            inAppImageMemoryAccessObjectV1.fetchInMemoryAndTransform(
                 key,
-                ToBitmap
-            ))
+                ToBitmap,
+            ),
+        )
     }
 
     @Test
     fun `fetchInMemoryAndTransform returns null when transformation fails`() {
         every { mockMemoryCache.get(key) } returns mockData
         every { bitmapToBytes(mockBitmap) } returns null
-        assertNull(inAppImageMemoryAccessObjectV1.fetchInMemoryAndTransform(
+        assertNull(
+            inAppImageMemoryAccessObjectV1.fetchInMemoryAndTransform(
                 key,
-                ToByteArray
-            ))
+                ToByteArray,
+            ),
+        )
     }
 
     @Test
@@ -105,20 +109,24 @@ class InAppImageMemoryAccessObjectV1Test {
     @Test
     fun `fetchDiskMemoryAndTransform returns null when data not in disk cache`() {
         every { mockDiskCache.get(key) } returns null
-        assertNull(inAppImageMemoryAccessObjectV1.fetchDiskMemoryAndTransform(
+        assertNull(
+            inAppImageMemoryAccessObjectV1.fetchDiskMemoryAndTransform(
                 key,
-                ToBitmap
-            ))
+                ToBitmap,
+            ),
+        )
     }
 
     @Test
     fun `fetchDiskMemoryAndTransform returns null when transformation fails`() {
         every { mockDiskCache.get(key) } returns mockFile
         every { fileToBitmap(mockFile) } returns null
-        assertNull(inAppImageMemoryAccessObjectV1.fetchDiskMemoryAndTransform(
+        assertNull(
+            inAppImageMemoryAccessObjectV1.fetchDiskMemoryAndTransform(
                 key,
-                ToBitmap
-            ))
+                ToBitmap,
+            ),
+        )
     }
 
     @Test

@@ -1,15 +1,15 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
+import kotlin.math.min
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import kotlin.math.min
-import androidx.annotation.RestrictTo
 
 /**
- * Handles array-specific operations: ARRAY_ADD, ARRAY_REMOVE, GET, UPDATE, and array element processing.
- * Supports both simple array operations and complex element-wise operations.
+ * Handles array-specific operations: ARRAY_ADD, ARRAY_REMOVE, GET, UPDATE, and array element processing. Supports both
+ * simple array operations and complex element-wise operations.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTracker) {
@@ -35,7 +35,7 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         currentPath: String,
         changes: MutableMap<String, ProfileChange>,
         operation: ProfileOperation,
-        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit
+        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit,
     ) {
         if (newArray.length() == 0) {
             return
@@ -43,53 +43,56 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
 
         when (operation) {
             ProfileOperation.ARRAY_ADD -> handleArrayAdd(oldArray, newArray, currentPath, changes)
-            ProfileOperation.ARRAY_REMOVE -> handleArrayRemove(
-                parentJson,
-                key,
-                oldArray,
-                newArray,
-                currentPath,
-                changes
-            )
+            ProfileOperation.ARRAY_REMOVE ->
+                handleArrayRemove(
+                    parentJson,
+                    key,
+                    oldArray,
+                    newArray,
+                    currentPath,
+                    changes,
+                )
 
-            ProfileOperation.GET -> getArrayElements(
-                oldArray,
-                newArray,
-                currentPath,
-                changes,
-                recursiveTraversal
-            )
+            ProfileOperation.GET ->
+                getArrayElements(
+                    oldArray,
+                    newArray,
+                    currentPath,
+                    changes,
+                    recursiveTraversal,
+                )
 
-            ProfileOperation.UPDATE -> handleArrayReplacement(
-                parentJson,
-                key,
-                oldArray,
-                newArray,
-                currentPath,
-                changes,
-            )
+            ProfileOperation.UPDATE ->
+                handleArrayReplacement(
+                    parentJson,
+                    key,
+                    oldArray,
+                    newArray,
+                    currentPath,
+                    changes,
+                )
 
-            ProfileOperation.INCREMENT, ProfileOperation.DECREMENT -> processArrayElements(
-                oldArray,
-                newArray,
-                currentPath,
-                changes,
-                operation,
-                recursiveTraversal
-            )
+            ProfileOperation.INCREMENT,
+            ProfileOperation.DECREMENT ->
+                processArrayElements(
+                    oldArray,
+                    newArray,
+                    currentPath,
+                    changes,
+                    operation,
+                    recursiveTraversal,
+                )
 
             else -> {}
         }
     }
 
-    /**
-     * Adds string values to array (allows duplicates).
-     */
+    /** Adds string values to array (allows duplicates). */
     private fun handleArrayAdd(
         oldArray: JSONArray,
         newArray: JSONArray,
         path: String,
-        changes: MutableMap<String, ProfileChange>
+        changes: MutableMap<String, ProfileChange>,
     ) {
         val oldArrayCopy = oldArray.deepCopy()
         var modified = false
@@ -107,16 +110,14 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         }
     }
 
-    /**
-     * Replaces the entire array with new array for UPDATE operation.
-     */
+    /** Replaces the entire array with new array for UPDATE operation. */
     private fun handleArrayReplacement(
         parentJson: JSONObject,
         key: String,
         oldArray: JSONArray,
         newArray: JSONArray,
         path: String,
-        changes: MutableMap<String, ProfileChange>
+        changes: MutableMap<String, ProfileChange>,
     ) {
         // Only record change if arrays are different
         if (!JsonComparisonUtils.areEqual(oldArray, newArray)) {
@@ -125,16 +126,14 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         }
     }
 
-    /**
-     * Removes string values from array.
-     */
+    /** Removes string values from array. */
     private fun handleArrayRemove(
         parentJson: JSONObject,
         key: String,
         oldArray: JSONArray,
         newArray: JSONArray,
         path: String,
-        changes: MutableMap<String, ProfileChange>
+        changes: MutableMap<String, ProfileChange>,
     ) {
         val oldArrayCopy = oldArray.deepCopy()
         val resultArray = JSONArray()
@@ -156,8 +155,8 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
     }
 
     /**
-     * Processes array elements individually for INCREMENT/DECREMENT operations.
-     * Handles objects, numbers, and simple values differently based on operation.
+     * Processes array elements individually for INCREMENT/DECREMENT operations. Handles objects, numbers, and simple
+     * values differently based on operation.
      */
     private fun processArrayElements(
         oldArray: JSONArray,
@@ -165,7 +164,7 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         basePath: String,
         changes: MutableMap<String, ProfileChange>,
         operation: ProfileOperation,
-        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit
+        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit,
     ) {
         val oldArrayCopy = oldArray.deepCopy()
         var arrayModified = false
@@ -173,24 +172,16 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         val arrayLength = min(oldArray.length(), newArray.length())
 
         for (i in 0 until arrayLength) {
-            val oldElement = oldArray.get(i)
-            val newElement = newArray.get(i)
-
-            when {
-                oldElement is JSONObject && newElement is JSONObject -> {
-                    val elementChanges = mutableMapOf<String, ProfileChange>()
-                    recursiveTraversal(oldElement, newElement, "", elementChanges)
-                    if (elementChanges.isNotEmpty()) {
-                        arrayModified = true
-                    }
-                }
-                oldElement is Number && newElement is Number -> {
-                    val result = applyNumberOperation(oldElement, newElement, operation)
-                    if (!JsonComparisonUtils.areEqual(oldElement, result)) {
-                        oldArray.put(i, result)
-                        arrayModified = true
-                    }
-                }
+            val elementModified =
+                processArrayElement(
+                    oldArray = oldArray,
+                    newArray = newArray,
+                    i = i,
+                    operation = operation,
+                    recursiveTraversal = recursiveTraversal,
+                )
+            if (elementModified) {
+                arrayModified = true
             }
         }
 
@@ -200,13 +191,45 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
     }
 
     /**
-     * Applies arithmetic operation to numbers.
-     * Only called for INCREMENT/DECREMENT operations.
+     * Applies [operation] to the element at [i]: nested objects are traversed, numbers are updated in place in
+     * [oldArray]; anything else is left alone.
+     *
+     * @return true if the element changed
      */
+    private fun processArrayElement(
+        oldArray: JSONArray,
+        newArray: JSONArray,
+        i: Int,
+        operation: ProfileOperation,
+        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit,
+    ): Boolean {
+        val oldElement = oldArray.get(i)
+        val newElement = newArray.get(i)
+
+        return when {
+            oldElement is JSONObject && newElement is JSONObject -> {
+                val elementChanges = mutableMapOf<String, ProfileChange>()
+                recursiveTraversal(oldElement, newElement, "", elementChanges)
+                elementChanges.isNotEmpty()
+            }
+            oldElement is Number && newElement is Number -> {
+                val result = applyNumberOperation(oldElement, newElement, operation)
+                if (!JsonComparisonUtils.areEqual(oldElement, result)) {
+                    oldArray.put(i, result)
+                    true
+                } else {
+                    false
+                }
+            }
+            else -> false
+        }
+    }
+
+    /** Applies arithmetic operation to numbers. Only called for INCREMENT/DECREMENT operations. */
     private fun applyNumberOperation(
         oldValue: Number,
         newValue: Number,
-        operation: ProfileOperation
+        operation: ProfileOperation,
     ): Number {
         return if (operation == ProfileOperation.INCREMENT) {
             NumberOperationUtils.addNumbers(oldValue, newValue)
@@ -216,15 +239,15 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
     }
 
     /**
-     * Gets array elements for GET operation without modifying the array.
-     * Reports each accessed element with "__CLEVERTAP_GET__" as the new value.
+     * Gets array elements for GET operation without modifying the array. Reports each accessed element with
+     * "__CLEVERTAP_GET__" as the new value.
      */
     private fun getArrayElements(
         oldArray: JSONArray,
         newArray: JSONArray,
         basePath: String,
         changes: MutableMap<String, ProfileChange>,
-        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit
+        recursiveTraversal: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit,
     ) {
         for (i in 0 until newArray.length()) {
             if (i >= oldArray.length()) {

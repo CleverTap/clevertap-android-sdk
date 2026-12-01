@@ -13,15 +13,19 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
-
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RestrictTo
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
-
 import com.clevertap.android.sdk.inapp.CTInAppAction
+import com.clevertap.android.sdk.inapp.CTInAppNotification
+import com.clevertap.android.sdk.inapp.CTInAppNotificationButton
+import com.clevertap.android.sdk.inapp.CTInAppType
+import com.clevertap.android.sdk.inapp.InAppActionType
+import com.clevertap.android.sdk.inapp.InAppController
 import com.clevertap.android.sdk.inapp.InAppDisplayListener
+import com.clevertap.android.sdk.inapp.InAppListener
 import com.clevertap.android.sdk.inapp.fragment.CTInAppBaseFullFragment
 import com.clevertap.android.sdk.inapp.fragment.CTInAppHtmlCoverFragment
 import com.clevertap.android.sdk.inapp.fragment.CTInAppHtmlHalfInterstitialFragment
@@ -32,24 +36,21 @@ import com.clevertap.android.sdk.inapp.fragment.CTInAppNativeHalfInterstitialFra
 import com.clevertap.android.sdk.inapp.fragment.CTInAppNativeHalfInterstitialImageFragment
 import com.clevertap.android.sdk.inapp.fragment.CTInAppNativeInterstitialFragment
 import com.clevertap.android.sdk.inapp.fragment.CTInAppNativeInterstitialImageFragment
-import com.clevertap.android.sdk.inapp.CTInAppNotification
-import com.clevertap.android.sdk.inapp.CTInAppNotificationButton
-import com.clevertap.android.sdk.inapp.CTInAppType
-import com.clevertap.android.sdk.inapp.InAppActionType
-import com.clevertap.android.sdk.inapp.InAppController
-import com.clevertap.android.sdk.inapp.InAppListener
-
 import java.lang.ref.WeakReference
 
 /**
  * Hosts full-screen in-app notifications and the push-permission prompt.
  *
- * Declared in the SDK manifest (keep the FQN). Kotlin `internal`: it implements SDK-internal
- * interfaces and is instantiated only by the framework, so it stays JVM-public.
+ * Declared in the SDK manifest (keep the FQN). Kotlin `internal`: it implements SDK-internal interfaces and is
+ * instantiated only by the framework, so it stays JVM-public.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
-    DidClickForHardPermissionListener, PushPermissionHandler.PushPermissionResultCallback, InAppDisplayListener,
+internal class InAppNotificationActivity :
+    FragmentActivity(),
+    InAppListener,
+    DidClickForHardPermissionListener,
+    PushPermissionHandler.PushPermissionResultCallback,
+    InAppDisplayListener,
     InAppController.RestoredInAppListener {
 
     // Set by setUp; stays null while an in-app is being restored, or when setUp gave up early.
@@ -75,7 +76,13 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         // it saved for this activity. That fragment's in-app is no longer in memory, and recreating
         // it would run onCreateView against an unset in-app. restoreInApp adds a fresh fragment once
         // the in-app has been read back from storage.
-        super.onCreate(if (restoring) { null } else { savedInstanceState })
+        super.onCreate(
+            if (restoring) {
+                null
+            } else {
+                savedInstanceState
+            },
+        )
         if (restoring) {
             // The in-app is no longer in memory, e.g. Android recreated this activity after the app
             // process was killed. Try to show the in-app again from storage; close if that cannot
@@ -83,7 +90,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
             if (!restoreInApp()) {
                 Logger.v(
                     "In-app ${intent.getStringExtra(Constants.INAPP_ID_KEY)} is no longer available, " +
-                        "closing InAppNotificationActivity"
+                        "closing InAppNotificationActivity",
                 )
                 finish()
             }
@@ -93,46 +100,82 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
     }
 
     private fun setUp(savedInstanceState: Bundle?) {
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                finish()
-                didDismiss(null)
-            }
-        })
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    finish()
+                    didDismiss(null)
+                }
+            },
+        )
 
         val orientation = resources.configuration.orientation
         if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            window?.let { window ->
-                window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
-                WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
-            }
+            hideSystemBars()
         }
-        val (inAppConfig, notification) = try {
+        val (inAppConfig, notification) = loadDisplayingInApp() ?: return
+
+        if (dismissIfOrientationNotSupported(notification = notification, orientation = orientation)) {
+            return
+        }
+
+        if (savedInstanceState == null) {
+            createContentFragment(notification, inAppConfig)?.let { contentFragment ->
+                contentFragment.setArguments(notification, inAppConfig)
+                supportFragmentManager
+                    .beginTransaction()
+                    .setCustomAnimations(android.R.animator.fade_in, android.R.animator.fade_out)
+                    .add(android.R.id.content, contentFragment, fragmentTag(inAppConfig))
+                    .commitNow()
+            }
+        } else if (isAlertVisible) {
+            createContentFragment(notification, inAppConfig)
+        }
+    }
+
+    private fun hideSystemBars() {
+        window?.let { window ->
+            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+            WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    /**
+     * Part of [setUp]: reads the config from the intent, sets up the SDK side (push permission handler, display
+     * listener) and finds the in-app in memory. Returns null when [setUp] must stop: the activity was opened for the
+     * push permission prompt, or it is closing because the in-app is gone or the intent is invalid.
+     */
+    private fun loadDisplayingInApp(): Pair<CleverTapInstanceConfig, CTInAppNotification>? {
+        return try {
             val intentExtras = intent.extras ?: throw IllegalArgumentException()
 
-            val intentConfig = intentExtras.getParcelable<CleverTapInstanceConfig>(INTENT_EXTRA_CT_CONFIG)
-                ?: throw IllegalArgumentException()
+            val intentConfig =
+                intentExtras.getParcelable<CleverTapInstanceConfig>(INTENT_EXTRA_CT_CONFIG)
+                    ?: throw IllegalArgumentException()
             config = intentConfig
 
             // Pass the application context: instanceWithConfig may construct a CleverTapAPI that
             // retains the Context for the instance's (long) lifetime, so handing it an Activity
             // context would leak this Activity.
-            val cleverTapAPI = checkNotNull(CleverTapAPI.instanceWithConfig(applicationContext, intentConfig)) {
-                "No CleverTap instance for the in-app config"
-            }
+            val cleverTapAPI =
+                checkNotNull(CleverTapAPI.instanceWithConfig(applicationContext, intentConfig)) {
+                    "No CleverTap instance for the in-app config"
+                }
             val ctState = cleverTapAPI.coreState
 
-            pushPermissionHandler = PushPermissionHandler(
-                intentConfig,
-                ctState.callbackManager.pushPermissionResponseListenerList,
-                this
-            )
+            pushPermissionHandler =
+                PushPermissionHandler(
+                    intentConfig,
+                    ctState.callbackManager.pushPermissionResponseListenerList,
+                    this,
+                )
 
             if (intentExtras.getBoolean(INTENT_EXTRA_DISPLAY_PUSH_PERMISSION_PROMPT, false)) {
                 showPushPermissionPrompt(
-                    intentExtras.getBoolean(INTENT_EXTRA_PUSH_PERMISSION_FALLBACK_TO_SETTINGS, false)
+                    intentExtras.getBoolean(INTENT_EXTRA_PUSH_PERMISSION_FALLBACK_TO_SETTINGS, false),
                 )
-                return
+                return null
             }
 
             listenerWeakReference = WeakReference(ctState.inAppController)
@@ -145,29 +188,34 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
                 // Not in memory (e.g. the app process was killed): close without tracking.
                 intentConfig.logger.verbose(
                     intentConfig.accountId,
-                    "In-app $inAppId is no longer available, closing InAppNotificationActivity"
+                    "In-app $inAppId is no longer available, closing InAppNotificationActivity",
                 )
                 finish()
-                return
+                return null
             }
             intentConfig.logger.verbose(
                 intentConfig.accountId,
-                "InAppNotificationActivity loaded in-app $inAppId from memory"
+                "InAppNotificationActivity loaded in-app $inAppId from memory",
             )
             intentConfig to inApp
         } catch (t: Throwable) {
             Logger.v("Cannot find a valid notification bundle to show!", t)
             finish()
-            return
+            null
         }
+    }
 
-        //Allow rotation for all InApps but respect the flags sent from dashboard
+    /**
+     * Allow rotation for all InApps but respect the flags sent from dashboard: a portrait-only in-app in landscape (or
+     * the reverse) closes the activity. Returns true if it did.
+     */
+    private fun dismissIfOrientationNotSupported(notification: CTInAppNotification, orientation: Int): Boolean {
         if (notification.isPortrait && !notification.isLandscape) {
             if (orientation == Configuration.ORIENTATION_LANDSCAPE) {
                 Logger.d("App in Landscape, dismissing portrait InApp Notification")
                 finish()
                 didDismiss(null)
-                return
+                return true
             } else {
                 Logger.d("App in Portrait, displaying InApp Notification anyway")
             }
@@ -178,23 +226,12 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
                 Logger.d("App in Portrait, dismissing landscape InApp Notification")
                 finish()
                 didDismiss(null)
-                return
+                return true
             } else {
                 Logger.d("App in Landscape, displaying InApp Notification anyway")
             }
         }
-
-        if (savedInstanceState == null) {
-            createContentFragment(notification, inAppConfig)?.let { contentFragment ->
-                contentFragment.setArguments(notification, inAppConfig)
-                supportFragmentManager.beginTransaction()
-                    .setCustomAnimations(android.R.animator.fade_in, android.R.animator.fade_out)
-                    .add(android.R.id.content, contentFragment, fragmentTag(inAppConfig))
-                    .commitNow()
-            }
-        } else if (isAlertVisible) {
-            createContentFragment(notification, inAppConfig)
-        }
+        return false
     }
 
     override fun onResume() {
@@ -211,10 +248,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         // After a process kill this is often the call that creates the SDK instance for the new
         // process. As in setUp, any error closes the screen instead of crashing the app.
         return try {
-            val extras = intent.extras ?: return false
-            val inAppId = extras.getString(Constants.INAPP_ID_KEY) ?: return false
-            val restoreConfig = extras.getParcelable<CleverTapInstanceConfig>(INTENT_EXTRA_CT_CONFIG) ?: return false
-            val cleverTapAPI = CleverTapAPI.instanceWithConfig(applicationContext, restoreConfig) ?: return false
+            val (inAppId, cleverTapAPI) = restoreTarget() ?: return false
             Logger.v("In-app $inAppId is not in memory, restoring it from storage")
             // This window is transparent and has no content yet, but it still covers the app and
             // would take every tap. Let taps through to the app until the in-app is ready.
@@ -229,8 +263,20 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
     }
 
     /**
-     * Result of [InAppController.restoreDisplayedInApp]. The activity is the listener itself,
-     * so the controller can hold it weakly.
+     * The id of the in-app to restore and the SDK instance for its config, or null if the intent lacks either or the
+     * instance cannot be created. Called inside [restoreInApp]'s try.
+     */
+    private fun restoreTarget(): Pair<String, CleverTapAPI>? {
+        val extras = intent.extras ?: return null
+        val inAppId = extras.getString(Constants.INAPP_ID_KEY) ?: return null
+        val restoreConfig = extras.getParcelable<CleverTapInstanceConfig>(INTENT_EXTRA_CT_CONFIG) ?: return null
+        val cleverTapAPI = CleverTapAPI.instanceWithConfig(applicationContext, restoreConfig) ?: return null
+        return inAppId to cleverTapAPI
+    }
+
+    /**
+     * Result of [InAppController.restoreDisplayedInApp]. The activity is the listener itself, so the controller can
+     * hold it weakly.
      */
     override fun onRestoreResult(restoredInApp: CTInAppNotification?): Boolean {
         if (restoreFinished || isFinishing || isDestroyed) {
@@ -241,7 +287,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         if (restoredInApp == null || supportFragmentManager.isStateSaved) {
             Logger.v(
                 "In-app ${intent.getStringExtra(Constants.INAPP_ID_KEY)} could not be restored, " +
-                    "closing InAppNotificationActivity"
+                    "closing InAppNotificationActivity",
             )
             finish()
             return false
@@ -263,7 +309,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         restoreFinished = true
         Logger.v(
             "Restoring in-app ${intent.getStringExtra(Constants.INAPP_ID_KEY)} took too long, " +
-                "closing InAppNotificationActivity"
+                "closing InAppNotificationActivity",
         )
         finish()
     }
@@ -274,8 +320,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         if (VERSION.SDK_INT >= VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, android.R.anim.fade_in, android.R.anim.fade_out)
         } else {
-            @Suppress("DEPRECATION")
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+            @Suppress("DEPRECATION") overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         }
     }
 
@@ -283,7 +328,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         inAppNotification: CTInAppNotification,
         button: CTInAppNotificationButton,
         buttonIndex: Int,
-        activityContext: Context?
+        activityContext: Context?,
     ): Bundle? = currentListener()?.inAppNotificationDidClick(inAppNotification, button, buttonIndex, this)
 
     override fun inAppNotificationDidDismiss(inAppNotification: CTInAppNotification, formData: Bundle?) {
@@ -299,14 +344,16 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         action: CTInAppAction,
         callToAction: String,
         additionalData: Bundle?,
-        activityContext: Context?
-    ): Bundle? = currentListener()?.inAppNotificationActionTriggered(
-        inAppNotification,
-        action,
-        callToAction,
-        additionalData,
-        this
-    )
+        activityContext: Context?,
+    ): Bundle? =
+        currentListener()
+            ?.inAppNotificationActionTriggered(
+                inAppNotification,
+                action,
+                callToAction,
+                additionalData,
+                this,
+            )
 
     override fun didClickForHardPermissionWithFallbackSettings(fallbackToSettings: Boolean) {
         showPushPermissionPrompt(fallbackToSettings)
@@ -324,19 +371,22 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<String>,
-        grantResults: IntArray
+        grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         pushPermissionHandler?.onRequestPermissionsResult(this, requestCode, grantResults)
     }
 
     override fun onPushPermissionResult(isGranted: Boolean) {
-        val data = inAppNotification?.takeIf { it.isLocalInApp }?.let { notification ->
-            Bundle().apply {
-                putString(Constants.KEY_C2A, notification.buttons[0].text)
-                putString(Constants.NOTIFICATION_ID_TAG, "")
-            }
-        }
+        val data =
+            inAppNotification
+                ?.takeIf { it.isLocalInApp }
+                ?.let { notification ->
+                    Bundle().apply {
+                        putString(Constants.KEY_C2A, notification.buttons[0].text)
+                        putString(Constants.NOTIFICATION_ID_TAG, "")
+                    }
+                }
         didDismiss(data)
     }
 
@@ -372,7 +422,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
             config?.let {
                 it.logger.verbose(
                     it.accountId,
-                    "InAppActivityListener is null for notification: ${notification.jsonDescription}"
+                    "InAppActivityListener is null for notification: ${notification.jsonDescription}",
                 )
             }
         }
@@ -382,37 +432,38 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
     private fun didClick(
         notification: CTInAppNotification,
         button: CTInAppNotificationButton,
-        buttonIndex: Int
+        buttonIndex: Int,
     ): Bundle? = currentListener()?.inAppNotificationDidClick(notification, button, buttonIndex, this)
 
     private fun createContentFragment(
         notification: CTInAppNotification,
-        config: CleverTapInstanceConfig
-    ): CTInAppBaseFullFragment? = when (val type = notification.inAppType) {
-        CTInAppType.CTInAppTypeCoverHTML -> CTInAppHtmlCoverFragment()
-        CTInAppType.CTInAppTypeInterstitialHTML -> CTInAppHtmlInterstitialFragment()
-        CTInAppType.CTInAppTypeHalfInterstitialHTML -> CTInAppHtmlHalfInterstitialFragment()
-        CTInAppType.CTInAppTypeCover -> CTInAppNativeCoverFragment()
-        CTInAppType.CTInAppTypeInterstitial -> CTInAppNativeInterstitialFragment()
-        CTInAppType.CTInAppTypeHalfInterstitial -> CTInAppNativeHalfInterstitialFragment()
-        CTInAppType.CTInAppTypeCoverImageOnly -> CTInAppNativeCoverImageFragment()
-        CTInAppType.CTInAppTypeInterstitialImageOnly -> CTInAppNativeInterstitialImageFragment()
-        CTInAppType.CTInAppTypeHalfInterstitialImageOnly -> CTInAppNativeHalfInterstitialImageFragment()
-        CTInAppType.CTInAppTypeAlert -> {
-            showAlertDialogForInApp(notification, config)
-            null
+        config: CleverTapInstanceConfig,
+    ): CTInAppBaseFullFragment? =
+        when (val type = notification.inAppType) {
+            CTInAppType.CTInAppTypeCoverHTML -> CTInAppHtmlCoverFragment()
+            CTInAppType.CTInAppTypeInterstitialHTML -> CTInAppHtmlInterstitialFragment()
+            CTInAppType.CTInAppTypeHalfInterstitialHTML -> CTInAppHtmlHalfInterstitialFragment()
+            CTInAppType.CTInAppTypeCover -> CTInAppNativeCoverFragment()
+            CTInAppType.CTInAppTypeInterstitial -> CTInAppNativeInterstitialFragment()
+            CTInAppType.CTInAppTypeHalfInterstitial -> CTInAppNativeHalfInterstitialFragment()
+            CTInAppType.CTInAppTypeCoverImageOnly -> CTInAppNativeCoverImageFragment()
+            CTInAppType.CTInAppTypeInterstitialImageOnly -> CTInAppNativeInterstitialImageFragment()
+            CTInAppType.CTInAppTypeHalfInterstitialImageOnly -> CTInAppNativeHalfInterstitialImageFragment()
+            CTInAppType.CTInAppTypeAlert -> {
+                showAlertDialogForInApp(notification, config)
+                null
+            }
+            else -> {
+                config.logger.verbose("InAppNotificationActivity: Unhandled InApp Type: $type")
+                null
+            }
         }
-        else -> {
-            config.logger.verbose("InAppNotificationActivity: Unhandled InApp Type: $type")
-            null
-        }
-    }
 
     private fun fragmentTag(config: CleverTapInstanceConfig): String = "${config.accountId}:CT_INAPP_CONTENT_FRAGMENT"
 
     /**
-     * True when this activity was opened for an in-app that is no longer in memory, which happens
-     * when Android recreates it after the app process was killed.
+     * True when this activity was opened for an in-app that is no longer in memory, which happens when Android
+     * recreates it after the app process was killed.
      */
     private fun isInAppMissing(): Boolean {
         val extras = intent.extras
@@ -430,14 +481,15 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         }
         val positiveButton = buttons[0]
 
-        val alertDialog = AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
-            .setCancelable(false)
-            .setTitle(notification.title)
-            .setMessage(notification.message)
-            .setPositiveButton(positiveButton.text) { _, _ ->
-                onAlertButtonClick(notification, positiveButton, 0, true)
-            }
-            .create()
+        val alertDialog =
+            AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setCancelable(false)
+                .setTitle(notification.title)
+                .setMessage(notification.message)
+                .setPositiveButton(positiveButton.text) { _, _ ->
+                    onAlertButtonClick(notification, positiveButton, 0, true)
+                }
+                .create()
 
         if (buttons.size == 2) {
             val negativeButton = buttons[1]
@@ -446,7 +498,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
             }
         }
 
-        //By default, we will allow 2 button alerts and set a third button if it is configured
+        // By default, we will allow 2 button alerts and set a third button if it is configured
         if (buttons.size > 2) {
             val button = buttons[2]
             alertDialog.setButton(DialogInterface.BUTTON_NEUTRAL, button.text) { _, _ ->
@@ -462,7 +514,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
     private fun onAlertButtonClickLegacy(
         notification: CTInAppNotification,
         button: CTInAppNotificationButton,
-        buttonIndex: Int
+        buttonIndex: Int,
     ) {
         didDismiss(didClick(notification, button, buttonIndex))
     }
@@ -471,7 +523,7 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         notification: CTInAppNotification,
         button: CTInAppNotificationButton,
         buttonIndex: Int,
-        isPositive: Boolean
+        isPositive: Boolean,
     ) {
         val clickData = didClick(notification, button, buttonIndex)
 
@@ -523,34 +575,38 @@ internal class InAppNotificationActivity : FragmentActivity(), InAppListener,
         private const val RESTORE_TIMEOUT_MS: Long = 4000
 
         @RestrictTo(RestrictTo.Scope.LIBRARY)
+        @JvmStatic
         fun launchForPushPermissionPrompt(
             activity: Activity,
             config: CleverTapInstanceConfig?,
-            showFallbackSettings: Boolean
+            showFallbackSettings: Boolean,
         ) {
             if (activity !is InAppNotificationActivity) {
-                val intent = Intent(activity, InAppNotificationActivity::class.java)
-                    .putExtra(INTENT_EXTRA_CT_CONFIG, config)
-                    .putExtra(INTENT_EXTRA_DISPLAY_PUSH_PERMISSION_PROMPT, true)
-                    .putExtra(INTENT_EXTRA_PUSH_PERMISSION_FALLBACK_TO_SETTINGS, showFallbackSettings)
+                val intent =
+                    Intent(activity, InAppNotificationActivity::class.java)
+                        .putExtra(INTENT_EXTRA_CT_CONFIG, config)
+                        .putExtra(INTENT_EXTRA_DISPLAY_PUSH_PERMISSION_PROMPT, true)
+                        .putExtra(INTENT_EXTRA_PUSH_PERMISSION_FALLBACK_TO_SETTINGS, showFallbackSettings)
                 activity.startActivity(intent)
             }
         }
 
         @RestrictTo(RestrictTo.Scope.LIBRARY)
+        @JvmStatic
         fun launchForInAppNotification(
             context: Context,
             inAppNotification: CTInAppNotification,
-            config: CleverTapInstanceConfig
+            config: CleverTapInstanceConfig,
         ) {
             // Only the id is sent; the in-app is read from InAppController. Sending the whole object
             // can exceed the Binder limit for large HTML (TransactionTooLargeException, SDK-6299).
-            val intent = Intent(context, InAppNotificationActivity::class.java)
-                .putExtra(Constants.INAPP_ID_KEY, inAppNotification.campaignId)
-                .putExtra(INTENT_EXTRA_CT_CONFIG, config)
+            val intent =
+                Intent(context, InAppNotificationActivity::class.java)
+                    .putExtra(Constants.INAPP_ID_KEY, inAppNotification.campaignId)
+                    .putExtra(INTENT_EXTRA_CT_CONFIG, config)
             config.logger.verbose(
                 config.accountId,
-                "Launching InAppNotificationActivity with in-app id: ${inAppNotification.campaignId}"
+                "Launching InAppNotificationActivity with in-app id: ${inAppNotification.campaignId}",
             )
             context.startActivity(intent)
         }

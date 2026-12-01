@@ -1,27 +1,33 @@
 package com.clevertap.android.sdk.inapp.images.cleanup
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.task.CTExecutors
-import androidx.annotation.RestrictTo
+
 /**
  * A file cleanup strategy that utilizes thread pools for asynchronous file deletion.
  *
  * This strategy clears file assets associated with provided URLs by executing deletion tasks on a background thread.
  *
  * @param { fileResourceProvider } The provider for accessing and managing file resources.
- * @param executor The executor providing a thread pool for asynchronous file deletion (defaults to a resource downloader executor with 8 threads).
+ * @param executor The executor providing a thread pool for asynchronous file deletion (defaults to a resource
+ *   downloader executor with 8 threads).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class FileCleanupStrategyExecutors @JvmOverloads constructor(
+internal class FileCleanupStrategyExecutors
+@JvmOverloads
+constructor(
     override val fileResourceProvider: () -> FileResourceProvider,
-    private val executor: CTExecutors = CTExecutorFactory.executorResourceDownloader()
+    private val executor: CTExecutors = CTExecutorFactory.executorResourceDownloader(),
 ) : FileCleanupStrategy {
 
     companion object {
         private const val TAG = "fileCleanupExecutor"
     }
-    /** Clears file assets associated with the given URLs asynchronously using a thread pool.
+
+    /**
+     * Clears file assets associated with the given URLs asynchronously using a thread pool.
      *
      * @param urls A list of URLs representing the file assets to be cleared.
      * @param successBlock A function to be executed for each URL that is successfully cleared.
@@ -36,6 +42,7 @@ internal class FileCleanupStrategyExecutors @JvmOverloads constructor(
             }
         }
     }
+
     /**
      * Stops any ongoing file cleanup operations initiated by this strategy.
      *

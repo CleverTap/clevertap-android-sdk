@@ -8,16 +8,17 @@ import android.widget.TextView
 import com.clevertap.demo.R
 
 data class CtFeatureRowBinding(
-    val title: TextView
+    val title: TextView,
 )
 
 data class CtFeatureFunctionsBinding(
-    val fTitle: TextView
+    val fTitle: TextView,
 )
+
 class HomeScreenListAdapter(
     private val viewModel: HomeScreenViewModel,
     private val titleList: List<String>,
-    private val detailsList: Map<String, List<String>>
+    private val detailsList: Map<String, List<String>>,
 ) : BaseExpandableListAdapter() {
 
     override fun getGroup(groupPosition: Int): Any = titleList[groupPosition]
@@ -28,13 +29,15 @@ class HomeScreenListAdapter(
 
     override fun getGroupView(groupPosition: Int, isExpanded: Boolean, convertView: View?, parent: ViewGroup?): View {
 
-        val view = convertView
-            ?: LayoutInflater.from(parent?.context).inflate(R.layout.ct_feature_row, parent, false).also { view ->
-                val binding = CtFeatureRowBinding(
-                    title = view.findViewById(R.id.featureTitle)
-                )
-                view.tag = binding
-            }
+        val view =
+            convertView
+                ?: LayoutInflater.from(parent?.context).inflate(R.layout.ct_feature_row, parent, false).also { view ->
+                    val binding =
+                        CtFeatureRowBinding(
+                            title = view.findViewById(R.id.featureTitle),
+                        )
+                    view.tag = binding
+                }
 
         (view.tag as? CtFeatureRowBinding)?.title?.text = getGroup(groupPosition) as String
 
@@ -56,22 +59,23 @@ class HomeScreenListAdapter(
         childPosition: Int,
         isLastChild: Boolean,
         convertView: View?,
-        parent: ViewGroup?
+        parent: ViewGroup?,
     ): View {
 
-        val view = convertView
-            ?: LayoutInflater.from(parent?.context).inflate(R.layout.ct_feature_functions, parent, false).also { view ->
-                val binding = CtFeatureFunctionsBinding(
-                    fTitle = view.findViewById(R.id.functionTitle)
-                )
-                view.tag = binding
-            }
+        val view =
+            convertView
+                ?: LayoutInflater.from(parent?.context).inflate(R.layout.ct_feature_functions, parent, false).also {
+                    view ->
+                    val binding =
+                        CtFeatureFunctionsBinding(
+                            fTitle = view.findViewById(R.id.functionTitle),
+                        )
+                    view.tag = binding
+                }
         (view.tag as? CtFeatureFunctionsBinding)?.fTitle?.apply {
             text = getChild(groupPosition, childPosition) as String
             setOnClickListener(null)
-            setOnClickListener {
-                viewModel.onChildClick(groupPosition = groupPosition, childPosition = childPosition)
-            }
+            setOnClickListener { viewModel.onChildClick(groupPosition = groupPosition, childPosition = childPosition) }
         }
 
         return view

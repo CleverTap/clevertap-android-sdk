@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.video.InboxVideoPlayerHandle
 import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.MediaItem
@@ -20,19 +21,18 @@ import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter
 import com.google.android.exoplayer2.upstream.DefaultDataSource
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
 import com.google.android.exoplayer2.util.Util
-import androidx.annotation.RestrictTo
 
 /**
- * Handle wrapping exoplayer library used to render video and audio for Inbox feature.
- * All the player and surface related functionality to be limited to this class to we can have multiple
- * handles for video/audio support.
+ * Handle wrapping exoplayer library used to render video and audio for Inbox feature. All the player and surface
+ * related functionality to be limited to this class to we can have multiple handles for video/audio support.
  *
- * @deprecated ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed
- * in v9.0.0. Migrate to Media3 (androidx.media3) and use [com.clevertap.android.sdk.video.inbox.Media3Handle] instead.
+ * @deprecated ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in
+ *   v9.0.0. Migrate to Media3 (androidx.media3) and use [com.clevertap.android.sdk.video.inbox.Media3Handle] instead.
  */
 @Deprecated(
-    message = "ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3) and use Media3Handle instead.",
-    replaceWith = ReplaceWith("Media3Handle()", "com.clevertap.android.sdk.video.inbox.Media3Handle")
+    message =
+        "ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3) and use Media3Handle instead.",
+    replaceWith = ReplaceWith("Media3Handle()", "com.clevertap.android.sdk.video.inbox.Media3Handle"),
 )
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ExoplayerHandle : InboxVideoPlayerHandle {
@@ -54,39 +54,42 @@ internal class ExoplayerHandle : InboxVideoPlayerHandle {
 
         val defaultBandwidthMeter = DefaultBandwidthMeter.Builder(context).build()
         val userAgent = Util.getUserAgent(context, context.packageName)
-        val dsf = DefaultHttpDataSource.Factory().setUserAgent(userAgent)
-            .setTransferListener(defaultBandwidthMeter)
+        val dsf = DefaultHttpDataSource.Factory().setUserAgent(userAgent).setTransferListener(defaultBandwidthMeter)
         val dataSourceFactory = DefaultDataSource.Factory(context, dsf)
 
-        player = ExoPlayer.Builder(context)
-            .setTrackSelector(trackSelector)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-            .build()
-            .apply {
-                volume = 0f // start off muted
-                addListener(object : ExoplayerPlayerListener() {
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        when (playbackState) {
-                            Player.STATE_BUFFERING -> {
-                                buffering.invoke()
-                            }
+        player =
+            ExoPlayer.Builder(context)
+                .setTrackSelector(trackSelector)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+                .apply {
+                    volume = 0f // start off muted
+                    addListener(
+                        object : ExoplayerPlayerListener() {
+                            override fun onPlaybackStateChanged(playbackState: Int) {
+                                when (playbackState) {
+                                    Player.STATE_BUFFERING -> {
+                                        buffering.invoke()
+                                    }
 
-                            Player.STATE_ENDED -> if (player != null) {
-                                seekTo(0)
-                                playWhenReady = false
-                                videoSurfaceView?.showController()
-                            }
+                                    Player.STATE_ENDED ->
+                                        if (player != null) {
+                                            seekTo(0)
+                                            playWhenReady = false
+                                            videoSurfaceView?.showController()
+                                        }
 
-                            Player.STATE_READY -> {
-                                playerReady.invoke()
-                            }
+                                    Player.STATE_READY -> {
+                                        playerReady.invoke()
+                                    }
 
-                            Player.STATE_IDLE -> {}
-                            else -> {}
-                        }
-                    }
-                })
-            }
+                                    Player.STATE_IDLE -> {}
+                                    else -> {}
+                                }
+                            }
+                        },
+                    )
+                }
     }
 
     override fun videoSurface(): View {
@@ -94,9 +97,7 @@ internal class ExoplayerHandle : InboxVideoPlayerHandle {
     }
 
     override fun setPlayWhenReady(play: Boolean) {
-        player?.let { ep ->
-            ep.playWhenReady = play
-        }
+        player?.let { ep -> ep.playWhenReady = play }
     }
 
     override fun stop() {
@@ -124,21 +125,23 @@ internal class ExoplayerHandle : InboxVideoPlayerHandle {
         if (videoSurfaceView != null) {
             return
         }
-        videoSurfaceView = StyledPlayerView(context).apply {
-            setBackgroundColor(Color.TRANSPARENT)
+        videoSurfaceView =
+            StyledPlayerView(context).apply {
+                setBackgroundColor(Color.TRANSPARENT)
 
-            resizeMode = if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                AspectRatioFrameLayout.RESIZE_MODE_FILL
-            } else {
-                AspectRatioFrameLayout.RESIZE_MODE_FIT
+                resizeMode =
+                    if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                        AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    } else {
+                        AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                useArtwork = true
+                defaultArtwork = artworkAsset.invoke()
+
+                useController = true
+                controllerAutoShow = false
+                player = this@ExoplayerHandle.player
             }
-            useArtwork = true
-            defaultArtwork = artworkAsset.invoke()
-
-            useController = true
-            controllerAutoShow = false
-            player = this@ExoplayerHandle.player
-        }
     }
 
     override fun playerVolume(): Float = player?.volume ?: 0f
@@ -167,7 +170,7 @@ internal class ExoplayerHandle : InboxVideoPlayerHandle {
             ep.setMediaItem(mediaItem, startPositionMs)
             ep.prepare()
             if (isMediaAudio) {
-                videoSurfaceView?.showController() //show controller for audio as it is not autoplay
+                videoSurfaceView?.showController() // show controller for audio as it is not autoplay
                 ep.playWhenReady = false
                 ep.volume = 1f
             } else if (isMediaVideo) {

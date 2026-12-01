@@ -7,25 +7,24 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.text.TextPaint
 import android.text.TextUtils
-import androidx.core.graphics.ColorUtils
 import androidx.annotation.RestrictTo
+import androidx.core.graphics.ColorUtils
 
 /**
  * Draws the pre-16 milestone track (segments + points + point titles + progress) into a Bitmap.
  *
- * RemoteViews cannot set `layout_weight` at runtime, so a row of views can only give every segment
- * the same width. Drawing the track ourselves lets segment widths follow their `length` and points
- * sit at their `position`, on the same scale Android 16's native ProgressStyle uses
- * (track total = sum of segment lengths).
+ * RemoteViews cannot set `layout_weight` at runtime, so a row of views can only give every segment the same width.
+ * Drawing the track ourselves lets segment widths follow their `length` and points sit at their `position`, on the same
+ * scale Android 16's native ProgressStyle uses (track total = sum of segment lengths).
  *
  * Progress is shown the way the native bar shows it (NotificationProgressBar, API 36):
  * - the tracker icon sits on the track at the progress position;
- * - when styled by progress, everything ahead of the progress is faded (half alpha, thinner
- *   segments), with a small gap at the progress position when there is no tracker to cover it.
+ * - when styled by progress, everything ahead of the progress is faded (half alpha, thinner segments), with a small gap
+ *   at the progress position when there is no tracker to cover it.
  *
- * Colors follow the native palette rules: a segment/point without its own color uses the theme
- * accent ([Spec.defaultColor]), and every color is nudged lighter/darker until it has 3:1 contrast
- * with the card background ([ensureContrast]), so payload colors stay visible in light and dark mode.
+ * Colors follow the native palette rules: a segment/point without its own color uses the theme accent
+ * ([Spec.defaultColor]), and every color is nudged lighter/darker until it has 3:1 contrast with the card background
+ * ([ensureContrast]), so payload colors stay visible in light and dark mode.
  *
  * The geometry ([layout]) is a pure function so it can be unit-tested without real drawing.
  */
@@ -41,11 +40,13 @@ internal object ProgressTrackRenderer {
         /** Point title text color (native: secondary text). */
         val titleColor: Int,
         /** The card background the track is drawn on, used for the contrast check. */
-        val backgroundColor: Int
+        val backgroundColor: Int,
     )
 
     data class SegmentRect(val left: Float, val right: Float, val color: Int, val faded: Boolean = false)
+
     data class Dot(val cx: Float, val color: Int, val title: String?)
+
     data class Layout(
         val width: Int,
         val height: Int,
@@ -58,7 +59,7 @@ internal object ProgressTrackRenderer {
         val titleBaseline: Float,
         val progressX: Float,
         /** Tracker bounds on the track; null when there is no tracker icon. */
-        val tracker: RectF?
+        val tracker: RectF?,
     )
 
     private const val DOT_DP = 14f
@@ -72,6 +73,12 @@ internal object ProgressTrackRenderer {
     private const val FADED_OPACITY = 0.5f // native NotificationProgressBar.FADED_OPACITY
     private const val MIN_CONTRAST = 3.0 // native ProgressStyle.sanitizeProgressColor
     private const val DARK_BG_LUMINANCE = 0.17912878474 // native Notification.Builder.isColorDark
+    private const val ROUND_HALF_UP = 0.5f // rounds the faded alpha to the nearest int
+    private const val OPAQUE_ALPHA = 255
+    private const val COLOR_COMPONENTS = 3 // HSL and LAB both have 3 components
+    private const val CONTRAST_SEARCH_STEPS = 15 // native ContrastColorUtil binary-search steps
+    private const val HSL_LIGHTNESS_EPSILON = 0.00001f
+    private const val LAB_LIGHTNESS_EPSILON = 0.00001
 
     private const val MAX_SEGMENTS = 10 // native MAX_PROGRESS_SEGMENT_LIMIT
     private const val MAX_POINTS = 4 // native MAX_PROGRESS_POINT_LIMIT
@@ -81,36 +88,39 @@ internal object ProgressTrackRenderer {
     data class Track(
         val segments: List<ProgressPayloadParser.SegmentData>,
         val points: List<ProgressPayloadParser.PointData>,
-        val total: Int
+        val total: Int,
     )
 
     /**
-     * Applies native ProgressStyle's rules (Notification.ProgressStyle.createProgressModel, API 36) so
-     * one payload draws the same track on every tier:
+     * Applies native ProgressStyle's rules (Notification.ProgressStyle.createProgressModel, API 36) so one payload
+     * draws the same track on every tier:
      * - segments with length <= 0 are dropped; the total is the sum of the rest;
      * - no segments (or a total that overflows) -> one default-colored segment of 100;
-     * - more than 10 segments -> one segment of the same total, keeping the color only when all
-     *   segments share it;
-     * - points at or before 0 or at or past the total are dropped, and only the first 4 are kept;
-     *   of points sharing a position the last one wins (native keys them by position).
+     * - more than 10 segments -> one segment of the same total, keeping the color only when all segments share it;
+     * - points at or before 0 or at or past the total are dropped, and only the first 4 are kept; of points sharing a
+     *   position the last one wins (native keys them by position).
      */
     fun nativeTrack(
         segments: List<ProgressPayloadParser.SegmentData>,
-        points: List<ProgressPayloadParser.PointData>
+        points: List<ProgressPayloadParser.PointData>,
     ): Track {
         val valid = segments.filter { it.length > 0 }
         val sum = valid.sumOf { it.length.toLong() }
-        val (segs, total) = when {
-            valid.isEmpty() || sum > Int.MAX_VALUE ->
-                listOf(ProgressPayloadParser.SegmentData(DEFAULT_TOTAL, null)) to DEFAULT_TOTAL
-            valid.size > MAX_SEGMENTS -> {
-                val first = valid.first().color
-                listOf(
-                    ProgressPayloadParser.SegmentData(sum.toInt(), first.takeIf { valid.all { s -> s.color == first } })
-                ) to sum.toInt()
+        val (segs, total) =
+            when {
+                valid.isEmpty() || sum > Int.MAX_VALUE ->
+                    listOf(ProgressPayloadParser.SegmentData(DEFAULT_TOTAL, null)) to DEFAULT_TOTAL
+                valid.size > MAX_SEGMENTS -> {
+                    val first = valid.first().color
+                    listOf(
+                        ProgressPayloadParser.SegmentData(
+                            sum.toInt(),
+                            first.takeIf { valid.all { s -> s.color == first } },
+                        ),
+                    ) to sum.toInt()
+                }
+                else -> valid to sum.toInt()
             }
-            else -> valid to sum.toInt()
-        }
         val kept = points.filter { it.position in 1 until total }.take(MAX_POINTS)
         return Track(segs, kept.associateBy { it.position }.values.toList(), total)
     }
@@ -118,51 +128,77 @@ internal object ProgressTrackRenderer {
     /** Native fade: same color at half its alpha. */
     fun faded(color: Int): Int =
         Color.argb(
-            (Color.alpha(color) * FADED_OPACITY + 0.5f).toInt(),
+            (Color.alpha(color) * FADED_OPACITY + ROUND_HALF_UP).toInt(),
             Color.red(color),
             Color.green(color),
-            Color.blue(color)
+            Color.blue(color),
         )
 
     /**
-     * Native ProgressStyle.sanitizeProgressColor (Notification.Builder.ensureColorContrast, API 36):
-     * keeps the hue and moves only the lightness, just enough to reach 3:1 contrast with [bg]. Like
-     * native, a dark background (luminance <= 0.179) lightens the color in HSL; a light one darkens
-     * it in LAB. Each is a 15-step binary search, as in ContrastColorUtil.
+     * Native ProgressStyle.sanitizeProgressColor (Notification.Builder.ensureColorContrast, API 36): keeps the hue and
+     * moves only the lightness, just enough to reach 3:1 contrast with [bg]. Like native, a dark background (luminance
+     * <= 0.179) lightens the color in HSL; a light one darkens it in LAB. Each is a 15-step binary search, as in
+     * ContrastColorUtil.
      */
     fun ensureContrast(color: Int, bg: Int): Int {
-        val opaqueBg = ColorUtils.setAlphaComponent(bg, 255)
-        fun meets(c: Int) = ColorUtils.calculateContrast(c, opaqueBg) > MIN_CONTRAST
-        val opaque = ColorUtils.setAlphaComponent(color, 255)
-        if (ColorUtils.calculateContrast(opaque, opaqueBg) >= MIN_CONTRAST) { return color }
-
-        val adjusted = if (ColorUtils.calculateLuminance(opaqueBg) <= DARK_BG_LUMINANCE) {
-            // ContrastColorUtil.findContrastColorAgainstDark: raise the HSL lightness.
-            val hsl = FloatArray(3).also { ColorUtils.colorToHSL(opaque, it) }
-            var low = hsl[2]
-            var high = 1f
-            for (i in 0 until 15) {
-                if (high - low <= 0.00001f) { break }
-                hsl[2] = (low + high) / 2
-                if (meets(ColorUtils.HSLToColor(hsl))) { high = hsl[2] } else { low = hsl[2] }
-            }
-            hsl[2] = high
-            ColorUtils.HSLToColor(hsl)
-        } else {
-            // ContrastColorUtil.findContrastColor: lower the LAB lightness.
-            val lab = DoubleArray(3).also { ColorUtils.colorToLAB(opaque, it) }
-            var low = 0.0
-            var high = lab[0]
-            for (i in 0 until 15) {
-                if (high - low <= 0.00001) { break }
-                val l = (low + high) / 2
-                if (meets(ColorUtils.LABToColor(l, lab[1], lab[2]))) { low = l } else { high = l }
-            }
-            ColorUtils.LABToColor(low, lab[1], lab[2])
+        val opaqueBg = ColorUtils.setAlphaComponent(bg, OPAQUE_ALPHA)
+        val opaque = ColorUtils.setAlphaComponent(color, OPAQUE_ALPHA)
+        if (ColorUtils.calculateContrast(opaque, opaqueBg) >= MIN_CONTRAST) {
+            return color
         }
+
+        val adjusted =
+            if (ColorUtils.calculateLuminance(opaqueBg) <= DARK_BG_LUMINANCE) {
+                lightenForContrast(opaque, opaqueBg)
+            } else {
+                darkenForContrast(opaque, opaqueBg)
+            }
         return ColorUtils.setAlphaComponent(adjusted, Color.alpha(color))
     }
 
+    private fun meetsContrast(color: Int, opaqueBg: Int): Boolean =
+        ColorUtils.calculateContrast(color, opaqueBg) > MIN_CONTRAST
+
+    /** ContrastColorUtil.findContrastColorAgainstDark: raise the HSL lightness of [opaque]. */
+    private fun lightenForContrast(opaque: Int, opaqueBg: Int): Int {
+        val hsl = FloatArray(COLOR_COMPONENTS).also { ColorUtils.colorToHSL(opaque, it) }
+        var low = hsl[2]
+        var high = 1f
+        for (i in 0 until CONTRAST_SEARCH_STEPS) {
+            if (high - low <= HSL_LIGHTNESS_EPSILON) {
+                break
+            }
+            hsl[2] = (low + high) / 2
+            if (meetsContrast(ColorUtils.HSLToColor(hsl), opaqueBg)) {
+                high = hsl[2]
+            } else {
+                low = hsl[2]
+            }
+        }
+        hsl[2] = high
+        return ColorUtils.HSLToColor(hsl)
+    }
+
+    /** ContrastColorUtil.findContrastColor: lower the LAB lightness of [opaque]. */
+    private fun darkenForContrast(opaque: Int, opaqueBg: Int): Int {
+        val lab = DoubleArray(COLOR_COMPONENTS).also { ColorUtils.colorToLAB(opaque, it) }
+        var low = 0.0
+        var high = lab[0]
+        for (i in 0 until CONTRAST_SEARCH_STEPS) {
+            if (high - low <= LAB_LIGHTNESS_EPSILON) {
+                break
+            }
+            val l = (low + high) / 2
+            if (meetsContrast(ColorUtils.LABToColor(l, lab[1], lab[2]), opaqueBg)) {
+                low = l
+            } else {
+                high = l
+            }
+        }
+        return ColorUtils.LABToColor(low, lab[1], lab[2])
+    }
+
+    @Suppress("LongMethod") // one geometry pass over the segments; ktfmt layout puts it past 60 lines
     fun layout(
         spec: Spec,
         segments: List<ProgressPayloadParser.SegmentData>,
@@ -171,19 +207,25 @@ internal object ProgressTrackRenderer {
         progress: Int,
         styledByProgress: Boolean,
         hasTracker: Boolean,
-        titlePaint: TextPaint
+        titlePaint: TextPaint,
     ): Layout {
         val dotRadius = DOT_DP * spec.density / 2f
         val trackThickness = TRACK_DP * spec.density
-        val trackerSize = if (hasTracker) { TRACKER_DP * spec.density } else { 0f }
+        val trackerSize =
+            if (hasTracker) {
+                TRACKER_DP * spec.density
+            } else {
+                0f
+            }
         // The track runs through the middle of the tallest thing on it (dot or tracker).
         val trackY = maxOf(dotRadius, trackerSize / 2f)
         val hasTitles = points.any { !it.title.isNullOrEmpty() }
-        val titleHeight = if (hasTitles) {
-            TITLE_GAP_DP * spec.density + (titlePaint.fontMetrics.descent - titlePaint.fontMetrics.ascent)
-        } else {
-            0f
-        }
+        val titleHeight =
+            if (hasTitles) {
+                TITLE_GAP_DP * spec.density + (titlePaint.fontMetrics.descent - titlePaint.fontMetrics.ascent)
+            } else {
+                0f
+            }
         val width = spec.widthPx.coerceAtLeast(1)
         val height = Math.ceil((trackY * 2 + titleHeight).toDouble()).toInt().coerceAtLeast(1)
 
@@ -196,7 +238,12 @@ internal object ProgressTrackRenderer {
         val progressX = x(clampedProgress)
         val fadeAhead = styledByProgress && clampedProgress < total
         // Without a tracker, native leaves a gap before the progress so the split is visible.
-        val progressGap = if (hasTracker) { 0f } else { PROGRESS_GAP_DP * spec.density }
+        val progressGap =
+            if (hasTracker) {
+                0f
+            } else {
+                PROGRESS_GAP_DP * spec.density
+            }
 
         var acc = 0
         val segmentRects = ArrayList<SegmentRect>(segments.size + 1)
@@ -214,29 +261,58 @@ internal object ProgressTrackRenderer {
                 }
             }
         }
-        val dots = points.map {
-            val color = ensureContrast(it.color ?: spec.defaultColor, spec.backgroundColor)
-            Dot(x(it.position), if (fadeAhead && it.position > clampedProgress) { faded(color) } else { color },
-                it.title?.takeIf { t -> t.isNotEmpty() })
-        }
+        val dots = dots(points, spec, fadeAhead, clampedProgress, ::x)
         // Tracker centered on the progress, kept fully on the canvas at both ends.
-        val tracker = if (hasTracker) {
-            val left = (progressX - trackerSize / 2f).coerceIn(0f, (width - trackerSize).coerceAtLeast(0f))
-            val top = trackY - trackerSize / 2f
-            RectF(left, top, left + trackerSize, top + trackerSize)
-        } else {
-            null
-        }
+        val tracker =
+            if (hasTracker) {
+                val left = (progressX - trackerSize / 2f).coerceIn(0f, (width - trackerSize).coerceAtLeast(0f))
+                val top = trackY - trackerSize / 2f
+                RectF(left, top, left + trackerSize, top + trackerSize)
+            } else {
+                null
+            }
         val titleBaseline = trackY * 2 + TITLE_GAP_DP * spec.density - titlePaint.fontMetrics.ascent
-        return Layout(width, height, trackY, trackThickness, FADED_TRACK_DP * spec.density, dotRadius,
-            segmentRects, dots, titleBaseline, progressX, tracker)
+        return Layout(
+            width,
+            height,
+            trackY,
+            trackThickness,
+            FADED_TRACK_DP * spec.density,
+            dotRadius,
+            segmentRects,
+            dots,
+            titleBaseline,
+            progressX,
+            tracker,
+        )
     }
 
-    fun titlePaint(spec: Spec) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = TITLE_SP * spec.scaledDensity
-        color = spec.titleColor
-        textAlign = Paint.Align.LEFT
+    /** One [Dot] per point, faded when it lies ahead of the progress and [fadeAhead] is set. */
+    private fun dots(
+        points: List<ProgressPayloadParser.PointData>,
+        spec: Spec,
+        fadeAhead: Boolean,
+        clampedProgress: Int,
+        x: (Int) -> Float,
+    ): List<Dot> = points.map {
+        val color = ensureContrast(it.color ?: spec.defaultColor, spec.backgroundColor)
+        Dot(
+            x(it.position),
+            if (fadeAhead && it.position > clampedProgress) {
+                faded(color)
+            } else {
+                color
+            },
+            it.title?.takeIf { t -> t.isNotEmpty() },
+        )
     }
+
+    fun titlePaint(spec: Spec) =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = TITLE_SP * spec.scaledDensity
+            color = spec.titleColor
+            textAlign = Paint.Align.LEFT
+        }
 
     fun render(
         spec: Spec,
@@ -245,7 +321,7 @@ internal object ProgressTrackRenderer {
         total: Int,
         progress: Int,
         styledByProgress: Boolean,
-        tracker: Bitmap?
+        tracker: Bitmap?,
     ): Bitmap {
         val titlePaint = titlePaint(spec)
         val l = layout(spec, segments, points, total, progress, styledByProgress, tracker != null, titlePaint)
@@ -254,8 +330,15 @@ internal object ProgressTrackRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
         for (seg in l.segments) {
-            if (seg.right <= seg.left) { continue }
-            val half = (if (seg.faded) { l.fadedTrackThickness } else { l.trackThickness }) / 2
+            if (seg.right <= seg.left) {
+                continue
+            }
+            val half =
+                (if (seg.faded) {
+                    l.fadedTrackThickness
+                } else {
+                    l.trackThickness
+                }) / 2
             paint.color = seg.color
             canvas.drawRect(seg.left, l.trackY - half, seg.right, l.trackY + half, paint)
         }
@@ -276,14 +359,13 @@ internal object ProgressTrackRenderer {
     data class TitleSlot(val left: Float, val right: Float)
 
     /**
-     * Gives each title a slot so neighbours never overlap and keep [gap] between them. [centers]
-     * (the dots, sorted) and [widths] (each title's natural width) line up by index.
+     * Gives each title a slot so neighbours never overlap and keep [gap] between them. [centers] (the dots, sorted) and
+     * [widths] (each title's natural width) line up by index.
      *
-     * Each title starts centered under its dot (kept on-canvas). Where two collide they first slide
-     * apart, each still reaching its own dot; if that is not enough they are trimmed (ellipsized
-     * later), again only as far as each still reaches its dot; dots closer than [gap] split at the
-     * midpoint. So two milestones close together (say at 40% and 45%) shift apart instead of drawing
-     * over each other.
+     * Each title starts centered under its dot (kept on-canvas). Where two collide they first slide apart, each still
+     * reaching its own dot; if that is not enough they are trimmed (ellipsized later), again only as far as each still
+     * reaches its dot; dots closer than [gap] split at the midpoint. So two milestones close together (say at 40% and
+     * 45%) shift apart instead of drawing over each other.
      */
     fun titleSlots(centers: List<Float>, widths: List<Float>, canvasWidth: Float, gap: Float): List<TitleSlot> {
         val n = centers.size
@@ -297,29 +379,48 @@ internal object ProgressTrackRenderer {
         for (i in 0 until n - 1) {
             val j = i + 1
             var overflow = right[i] + gap - left[j]
-            if (overflow <= 0) { continue }
+            if (overflow <= 0) {
+                continue
+            }
 
             // 1. Slide apart: the left title not past its own left neighbour, neither past its dot.
-            val floor = if (i == 0) { 0f } else { right[i - 1] + gap }
-            val slideLeft = minOf(
-                overflow,
-                (left[i] - maxOf(floor, centers[i] - (right[i] - left[i]))).coerceAtLeast(0f)
-            )
-            left[i] -= slideLeft; right[i] -= slideLeft; overflow -= slideLeft
-            val slideRight = minOf(
-                overflow,
-                (minOf(centers[j], canvasWidth - (right[j] - left[j])) - left[j]).coerceAtLeast(0f)
-            )
-            left[j] += slideRight; right[j] += slideRight; overflow -= slideRight
-            if (overflow <= 0) { continue }
+            val floor =
+                if (i == 0) {
+                    0f
+                } else {
+                    right[i - 1] + gap
+                }
+            val slideLeft =
+                minOf(
+                    overflow,
+                    (left[i] - maxOf(floor, centers[i] - (right[i] - left[i]))).coerceAtLeast(0f),
+                )
+            left[i] -= slideLeft
+            right[i] -= slideLeft
+            overflow -= slideLeft
+            val slideRight =
+                minOf(
+                    overflow,
+                    (minOf(centers[j], canvasWidth - (right[j] - left[j])) - left[j]).coerceAtLeast(0f),
+                )
+            left[j] += slideRight
+            right[j] += slideRight
+            overflow -= slideRight
+            if (overflow <= 0) {
+                continue
+            }
 
             // 2. Trim the facing ends, sharing the overflow, each only down to its own dot.
             val capLeft = (right[i] - maxOf(centers[i], left[i])).coerceAtLeast(0f)
             val capRight = (centers[j] - left[j]).coerceAtLeast(0f)
             val trimRight = minOf(capRight, overflow - minOf(capLeft, overflow / 2))
             val trimLeft = minOf(capLeft, overflow - trimRight)
-            right[i] -= trimLeft; left[j] += trimRight; overflow -= trimLeft + trimRight
-            if (overflow <= 0) { continue }
+            right[i] -= trimLeft
+            left[j] += trimRight
+            overflow -= trimLeft + trimRight
+            if (overflow <= 0) {
+                continue
+            }
 
             // 3. Dots closer than the gap itself: split at the midpoint.
             val mid = (centers[i] + centers[j]) / 2
@@ -335,9 +436,11 @@ internal object ProgressTrackRenderer {
         val slots = titleSlots(titled.map { it.cx }, titled.map { paint.measureText(it.title) }, l.width.toFloat(), gap)
         titled.forEachIndexed { i, dot ->
             val slot = slots[i]
-            val text = TextUtils.ellipsize(dot.title, paint, slot.right - slot.left, TextUtils.TruncateAt.END)
-                .toString()
-            if (text.isEmpty()) { return@forEachIndexed }
+            val text =
+                TextUtils.ellipsize(dot.title, paint, slot.right - slot.left, TextUtils.TruncateAt.END).toString()
+            if (text.isEmpty()) {
+                return@forEachIndexed
+            }
             val w = paint.measureText(text)
             val x = (dot.cx - w / 2).coerceIn(slot.left, maxOf(slot.left, slot.right - w))
             canvas.drawText(text, x, l.titleBaseline, paint)

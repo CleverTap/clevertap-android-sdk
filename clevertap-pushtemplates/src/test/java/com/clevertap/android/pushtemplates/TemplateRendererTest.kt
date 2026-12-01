@@ -27,6 +27,10 @@ import com.clevertap.android.sdk.Constants.NOTIF_TITLE
 import com.clevertap.android.sdk.ManifestInfo
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
+import io.mockk.mockkStatic
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.junit.After
 import org.junit.Before
@@ -37,70 +41,48 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowPackageManager
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
 class TemplateRendererTest {
 
-    @MockK
-    private lateinit var mockNotificationBuilder: NotificationCompat.Builder
+    @MockK private lateinit var mockNotificationBuilder: NotificationCompat.Builder
 
-    @MockK
-    private lateinit var mockConfig: CleverTapInstanceConfig
+    @MockK private lateinit var mockConfig: CleverTapInstanceConfig
 
-    @MockK
-    private lateinit var mockContentValidator: ContentValidator
+    @MockK private lateinit var mockContentValidator: ContentValidator
 
-    @MockK
-    private lateinit var mockNotificationManager: NotificationManager
+    @MockK private lateinit var mockNotificationManager: NotificationManager
 
-    @MockK
-    private lateinit var mockBitmap: Bitmap
+    @MockK private lateinit var mockBitmap: Bitmap
 
-    @MockK
-    private lateinit var mockManifestInfo: ManifestInfo
+    @MockK private lateinit var mockManifestInfo: ManifestInfo
 
-    @MockK(relaxed = true)
-    private lateinit var mockBasicTemplateData: BasicTemplateData
+    @MockK(relaxed = true) private lateinit var mockBasicTemplateData: BasicTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockProgressTemplateData: ProgressTemplateData
+    @MockK(relaxed = true) private lateinit var mockProgressTemplateData: ProgressTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockAutoCarouselTemplateData: AutoCarouselTemplateData
+    @MockK(relaxed = true) private lateinit var mockAutoCarouselTemplateData: AutoCarouselTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockManualCarouselTemplateData: ManualCarouselTemplateData
+    @MockK(relaxed = true) private lateinit var mockManualCarouselTemplateData: ManualCarouselTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockRatingTemplateData: RatingTemplateData
+    @MockK(relaxed = true) private lateinit var mockRatingTemplateData: RatingTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockFiveIconsTemplateData: FiveIconsTemplateData
+    @MockK(relaxed = true) private lateinit var mockFiveIconsTemplateData: FiveIconsTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockIconsTemplateData: IconsTemplateData
+    @MockK(relaxed = true) private lateinit var mockIconsTemplateData: IconsTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockProductTemplateData: ProductTemplateData
+    @MockK(relaxed = true) private lateinit var mockProductTemplateData: ProductTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockZeroBezelTemplateData: ZeroBezelTemplateData
+    @MockK(relaxed = true) private lateinit var mockZeroBezelTemplateData: ZeroBezelTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockTimerTemplateData: TimerTemplateData
+    @MockK(relaxed = true) private lateinit var mockTimerTemplateData: TimerTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockInputBoxTemplateData: InputBoxTemplateData
+    @MockK(relaxed = true) private lateinit var mockInputBoxTemplateData: InputBoxTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockCancelTemplateData: CancelTemplateData
+    @MockK(relaxed = true) private lateinit var mockCancelTemplateData: CancelTemplateData
 
-    @MockK(relaxed = true)
-    private lateinit var mockVerticalImageTemplateData: VerticalImageTemplateData
+    @MockK(relaxed = true) private lateinit var mockVerticalImageTemplateData: VerticalImageTemplateData
 
     private lateinit var testBundle: Bundle
     private lateinit var templateRenderer: TemplateRenderer
@@ -116,14 +98,16 @@ class TemplateRendererTest {
         context = RuntimeEnvironment.getApplication()
         shadowPackageManager = shadowOf(context.packageManager)
 
-        val service = ServiceInfo().also {
-            it.name = "com.clevertap.android.sdk.pushnotification.CTNotificationIntentService"
-            it.packageName = "com.clevertap.android.pushtemplates.test"
-        }
-        val packageInfo = PackageInfo().also {
-            it.services = arrayOf(service)
-            it.packageName = "com.clevertap.android.pushtemplates.test"
-        }
+        val service =
+            ServiceInfo().also {
+                it.name = "com.clevertap.android.sdk.pushnotification.CTNotificationIntentService"
+                it.packageName = "com.clevertap.android.pushtemplates.test"
+            }
+        val packageInfo =
+            PackageInfo().also {
+                it.services = arrayOf(service)
+                it.packageName = "com.clevertap.android.pushtemplates.test"
+            }
 
         shadowPackageManager.installPackage(packageInfo)
 
@@ -131,6 +115,7 @@ class TemplateRendererTest {
         mockkObject(TemplateDataFactory)
         mockkObject(ValidatorFactory)
         mockkObject(Utils)
+        mockkStatic(Utils::class) // its former-Java statics are @JvmStatic
         mockkObject(ManifestInfo.Companion)
 
         // Default bundle setup
@@ -140,7 +125,8 @@ class TemplateRendererTest {
 
         // Setup common mocks
         every { ManifestInfo.getInstance(any()) } returns mockManifestInfo
-        every { mockManifestInfo.intentServiceName } returns "com.clevertap.android.sdk.pushnotification.CTNotificationIntentService"
+        every { mockManifestInfo.intentServiceName } returns
+            "com.clevertap.android.sdk.pushnotification.CTNotificationIntentService"
         every { Utils.isDarkMode(any()) } returns false
 
         // We use a mock for NotificationManager as this is simpler to verify
@@ -199,7 +185,6 @@ class TemplateRendererTest {
         val title = templateRendererLocal.getTitle(fallbackBundle, context)
         assertEquals("Fallback Title", title)
     }
-
 
     @Test
     fun test_getMessage_fallbackCorrectMessage() {
@@ -268,7 +253,6 @@ class TemplateRendererTest {
         assertEquals(testIcon, templateRenderer.smallIcon)
     }
 
-
     @Test
     fun test_setSmallIcon_throwsNPE() {
         // Arrange
@@ -296,7 +280,7 @@ class TemplateRendererTest {
                 basicBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockBasicTemplateData
         every { ValidatorFactory.getValidator(mockBasicTemplateData) } returns mockContentValidator
@@ -304,31 +288,34 @@ class TemplateRendererTest {
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            basicBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                basicBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                basicBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    basicBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -353,19 +340,21 @@ class TemplateRendererTest {
         // block below, it would be recorded in round 1 only, so mockk sees a different call count
         // per recording round and throws ("Recorded calls count differ between runs").
         Class.forName("com.clevertap.android.pushtemplates.styles.ProgressStyle")
-        every {
-            anyConstructed<ProgressStyle>().builderFromStyle(any(), any(), any(), any())
-        } returns mockNotificationBuilder
+        every { anyConstructed<ProgressStyle>().builderFromStyle(any(), any(), any(), any()) } returns
+            mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            progressBundle, context, mockNotificationBuilder, mockConfig, 123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                progressBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert: ProgressStyle (not a Style subclass) rendered it via the when-dispatch, not the old early-return.
-        verify {
-            anyConstructed<ProgressStyle>().builderFromStyle(any(), progressBundle, 123, mockNotificationBuilder)
-        }
+        verify { anyConstructed<ProgressStyle>().builderFromStyle(any(), progressBundle, 123, mockNotificationBuilder) }
         assertEquals(mockNotificationBuilder, result)
     }
 
@@ -382,9 +371,14 @@ class TemplateRendererTest {
         every { ValidatorFactory.getValidator(mockProgressTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false // e.g. no title / no indicator
 
-        val result = templateRendererLocal.renderNotification(
-            progressBundle, context, mockNotificationBuilder, mockConfig, 123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                progressBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -403,20 +397,21 @@ class TemplateRendererTest {
                 basicBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockBasicTemplateData
         every { ValidatorFactory.getValidator(mockBasicTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            basicBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                basicBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -436,20 +431,21 @@ class TemplateRendererTest {
                 autoCarouselBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockAutoCarouselTemplateData
         every { ValidatorFactory.getValidator(mockAutoCarouselTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            autoCarouselBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                autoCarouselBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -469,20 +465,21 @@ class TemplateRendererTest {
                 manualCarouselBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockManualCarouselTemplateData
         every { ValidatorFactory.getValidator(mockManualCarouselTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            manualCarouselBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                manualCarouselBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -502,20 +499,21 @@ class TemplateRendererTest {
                 ratingBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockRatingTemplateData
         every { ValidatorFactory.getValidator(mockRatingTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            ratingBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                ratingBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -536,38 +534,40 @@ class TemplateRendererTest {
                 fiveIconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockFiveIconsTemplateData
         every { ValidatorFactory.getValidator(mockFiveIconsTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
-        every { with(TemplateDataFactory) { mockFiveIconsTemplateData.toBasicTemplateData() } } returns mockFiveIconsFallbackData
+        every { with(TemplateDataFactory) { mockFiveIconsTemplateData.toBasicTemplateData() } } returns
+            mockFiveIconsFallbackData
         every { ValidatorFactory.getValidator(mockFiveIconsFallbackData) } returns mockContentValidator
         every { mockContentValidator.validate() } returnsMany listOf(false, true)
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                fiveIconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    fiveIconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            fiveIconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                fiveIconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
     }
-
 
     @Test
     fun test_renderNotification_icons_template_invalid() {
@@ -584,33 +584,36 @@ class TemplateRendererTest {
                 iconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockIconsTemplateData
         every { ValidatorFactory.getValidator(mockIconsTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
-        every { with(TemplateDataFactory) { mockIconsTemplateData.toBasicTemplateData() } } returns mockIconsFallbackData
+        every { with(TemplateDataFactory) { mockIconsTemplateData.toBasicTemplateData() } } returns
+            mockIconsFallbackData
         every { ValidatorFactory.getValidator(mockIconsFallbackData) } returns mockContentValidator
         every { mockContentValidator.validate() } returnsMany listOf(false, true)
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                iconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    iconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            iconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                iconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -630,20 +633,21 @@ class TemplateRendererTest {
                 productBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockProductTemplateData
         every { ValidatorFactory.getValidator(mockProductTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            productBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                productBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -663,20 +667,21 @@ class TemplateRendererTest {
                 zeroBezelBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockZeroBezelTemplateData
         every { ValidatorFactory.getValidator(mockZeroBezelTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            zeroBezelBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                zeroBezelBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -696,20 +701,21 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockTimerTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -729,20 +735,21 @@ class TemplateRendererTest {
                 inputBoxBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockInputBoxTemplateData
         every { ValidatorFactory.getValidator(mockInputBoxTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            inputBoxBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                inputBoxBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -762,19 +769,20 @@ class TemplateRendererTest {
                 basicBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockBasicTemplateData
         every { ValidatorFactory.getValidator(mockBasicTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            basicBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                basicBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -793,19 +801,20 @@ class TemplateRendererTest {
                 autoCarouselBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockAutoCarouselTemplateData
         every { ValidatorFactory.getValidator(mockAutoCarouselTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            autoCarouselBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                autoCarouselBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -824,19 +833,20 @@ class TemplateRendererTest {
                 manualCarouselBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockManualCarouselTemplateData
         every { ValidatorFactory.getValidator(mockManualCarouselTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            manualCarouselBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                manualCarouselBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -855,19 +865,20 @@ class TemplateRendererTest {
                 ratingBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockRatingTemplateData
         every { ValidatorFactory.getValidator(mockRatingTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            ratingBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                ratingBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -886,23 +897,23 @@ class TemplateRendererTest {
                 fiveIconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockFiveIconsTemplateData
         every { ValidatorFactory.getValidator(mockFiveIconsTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            fiveIconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                fiveIconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
-
 
     @Test
     fun test_renderNotification_icons_template_null_validator() {
@@ -918,19 +929,20 @@ class TemplateRendererTest {
                 iconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockIconsTemplateData
         every { ValidatorFactory.getValidator(mockIconsTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            iconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                iconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -949,19 +961,20 @@ class TemplateRendererTest {
                 productBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockProductTemplateData
         every { ValidatorFactory.getValidator(mockProductTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            productBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                productBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -980,19 +993,20 @@ class TemplateRendererTest {
                 zeroBezelBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockZeroBezelTemplateData
         every { ValidatorFactory.getValidator(mockZeroBezelTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            zeroBezelBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                zeroBezelBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -1011,19 +1025,20 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockTimerTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -1042,19 +1057,20 @@ class TemplateRendererTest {
                 inputBoxBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockInputBoxTemplateData
         every { ValidatorFactory.getValidator(mockInputBoxTemplateData) } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            inputBoxBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                inputBoxBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -1073,7 +1089,7 @@ class TemplateRendererTest {
                 carouselBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockAutoCarouselTemplateData
         every { ValidatorFactory.getValidator(mockAutoCarouselTemplateData) } returns mockContentValidator
@@ -1081,31 +1097,34 @@ class TemplateRendererTest {
 
         mockkConstructor(AutoCarouselStyle::class)
         every {
-            anyConstructed<AutoCarouselStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<AutoCarouselStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            carouselBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                carouselBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<AutoCarouselStyle>().builderFromStyle(
-                any(),
-                carouselBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<AutoCarouselStyle>()
+                .builderFromStyle(
+                    any(),
+                    carouselBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -1124,7 +1143,7 @@ class TemplateRendererTest {
                 ratingBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockRatingTemplateData
         every { ValidatorFactory.getValidator(mockRatingTemplateData) } returns mockContentValidator
@@ -1132,35 +1151,37 @@ class TemplateRendererTest {
 
         mockkConstructor(RatingStyle::class)
         every {
-            anyConstructed<RatingStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<RatingStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            ratingBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                ratingBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<RatingStyle>().builderFromStyle(
-                any(),
-                ratingBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<RatingStyle>()
+                .builderFromStyle(
+                    any(),
+                    ratingBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
-
 
     @Test
     fun test_renderNotification_manual_carousel_template_valid() {
@@ -1176,7 +1197,7 @@ class TemplateRendererTest {
                 carouselBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockManualCarouselTemplateData
         every { ValidatorFactory.getValidator(mockManualCarouselTemplateData) } returns mockContentValidator
@@ -1184,35 +1205,37 @@ class TemplateRendererTest {
 
         mockkConstructor(ManualCarouselStyle::class)
         every {
-            anyConstructed<ManualCarouselStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<ManualCarouselStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            carouselBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                carouselBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<ManualCarouselStyle>().builderFromStyle(
-                any(),
-                carouselBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<ManualCarouselStyle>()
+                .builderFromStyle(
+                    any(),
+                    carouselBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
-
 
     @Test
     fun test_renderNotification_five_icons_template_valid() {
@@ -1228,7 +1251,7 @@ class TemplateRendererTest {
                 fiveIconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockFiveIconsTemplateData
         every { ValidatorFactory.getValidator(mockFiveIconsTemplateData) } returns mockContentValidator
@@ -1242,42 +1265,41 @@ class TemplateRendererTest {
         mockkConstructor(FiveIconStyle::class)
         mockkConstructor(IconsStyle::class)
         every {
-            anyConstructed<FiveIconStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<FiveIconStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
         every { anyConstructed<FiveIconStyle>().fiveIconSmallContentView } returns mockSmallContentView
         every { anyConstructed<FiveIconStyle>().fiveIconBigContentView } returns mockBigContentView
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            fiveIconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                fiveIconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<FiveIconStyle>().builderFromStyle(
-                any(),
-                fiveIconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<FiveIconStyle>()
+                .builderFromStyle(
+                    any(),
+                    fiveIconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         // Must not render as pt_icons
-        verify(exactly = 0) {
-            anyConstructed<IconsStyle>().builderFromStyle(any(), any(), any(), any())
-        }
+        verify(exactly = 0) { anyConstructed<IconsStyle>().builderFromStyle(any(), any(), any(), any()) }
         assertEquals(mockNotificationBuilder, result)
     }
-
-
 
     @Test
     fun test_renderNotification_icons_template_valid() {
@@ -1293,7 +1315,7 @@ class TemplateRendererTest {
                 iconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockIconsTemplateData
         every { ValidatorFactory.getValidator(mockIconsTemplateData) } returns mockContentValidator
@@ -1307,38 +1329,39 @@ class TemplateRendererTest {
         mockkConstructor(IconsStyle::class)
         mockkConstructor(FiveIconStyle::class)
         every {
-            anyConstructed<IconsStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<IconsStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
         every { anyConstructed<IconsStyle>().iconsSmallContentView } returns mockSmallContentView
         every { anyConstructed<IconsStyle>().iconsBigContentView } returns mockBigContentView
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            iconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                iconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<IconsStyle>().builderFromStyle(
-                any(),
-                iconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<IconsStyle>()
+                .builderFromStyle(
+                    any(),
+                    iconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         // Must not render as pt_five_icons
-        verify(exactly = 0) {
-            anyConstructed<FiveIconStyle>().builderFromStyle(any(), any(), any(), any())
-        }
+        verify(exactly = 0) { anyConstructed<FiveIconStyle>().builderFromStyle(any(), any(), any(), any()) }
         assertEquals(mockNotificationBuilder, result)
     }
 
@@ -1357,12 +1380,13 @@ class TemplateRendererTest {
                 fiveIconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockFiveIconsTemplateData
         every { ValidatorFactory.getValidator(mockFiveIconsTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns true
-        every { with(TemplateDataFactory) { mockFiveIconsTemplateData.toBasicTemplateData() } } returns mockFiveIconsFallbackData
+        every { with(TemplateDataFactory) { mockFiveIconsTemplateData.toBasicTemplateData() } } returns
+            mockFiveIconsFallbackData
         every { ValidatorFactory.getValidator(mockFiveIconsFallbackData) } returns mockContentValidator
         every { mockContentValidator.validate() } returnsMany listOf(true, true)
 
@@ -1373,38 +1397,39 @@ class TemplateRendererTest {
 
         mockkConstructor(FiveIconStyle::class)
         every {
-            anyConstructed<FiveIconStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<FiveIconStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
         every { anyConstructed<FiveIconStyle>().fiveIconSmallContentView } returns mockSmallContentView
         every { anyConstructed<FiveIconStyle>().fiveIconBigContentView } returns mockBigContentView
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                fiveIconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    fiveIconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            fiveIconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                fiveIconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertEquals(mockNotificationBuilder, result)
     }
-
-
 
     @Test
     fun test_renderNotification_icons_small_unloaded_count_3() {
@@ -1421,12 +1446,13 @@ class TemplateRendererTest {
                 iconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockIconsTemplateData
         every { ValidatorFactory.getValidator(mockIconsTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns true
-        every { with(TemplateDataFactory) { mockIconsTemplateData.toBasicTemplateData() } } returns mockIconsFallbackData
+        every { with(TemplateDataFactory) { mockIconsTemplateData.toBasicTemplateData() } } returns
+            mockIconsFallbackData
         every { ValidatorFactory.getValidator(mockIconsFallbackData) } returns mockContentValidator
         every { mockContentValidator.validate() } returnsMany listOf(true, true)
 
@@ -1437,33 +1463,36 @@ class TemplateRendererTest {
 
         mockkConstructor(IconsStyle::class)
         every {
-            anyConstructed<IconsStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<IconsStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
         every { anyConstructed<IconsStyle>().iconsSmallContentView } returns mockSmallContentView
         every { anyConstructed<IconsStyle>().iconsBigContentView } returns mockBigContentView
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                iconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    iconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            iconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                iconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertEquals(mockNotificationBuilder, result)
     }
@@ -1483,12 +1512,13 @@ class TemplateRendererTest {
                 fiveIconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockFiveIconsTemplateData
         every { ValidatorFactory.getValidator(mockFiveIconsTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns true
-        every { with(TemplateDataFactory) { mockFiveIconsTemplateData.toBasicTemplateData() } } returns mockFiveIconsFallbackData
+        every { with(TemplateDataFactory) { mockFiveIconsTemplateData.toBasicTemplateData() } } returns
+            mockFiveIconsFallbackData
         every { ValidatorFactory.getValidator(mockFiveIconsFallbackData) } returns mockContentValidator
         every { mockContentValidator.validate() } returnsMany listOf(true, true)
 
@@ -1499,37 +1529,39 @@ class TemplateRendererTest {
 
         mockkConstructor(FiveIconStyle::class)
         every {
-            anyConstructed<FiveIconStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<FiveIconStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
         every { anyConstructed<FiveIconStyle>().fiveIconSmallContentView } returns mockSmallContentView
         every { anyConstructed<FiveIconStyle>().fiveIconBigContentView } returns mockBigContentView
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                fiveIconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    fiveIconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            fiveIconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                fiveIconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertEquals(mockNotificationBuilder, result)
     }
-
 
     @Test
     fun test_renderNotification_icons_big_unloaded_count_3() {
@@ -1546,12 +1578,13 @@ class TemplateRendererTest {
                 iconsBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockIconsTemplateData
         every { ValidatorFactory.getValidator(mockIconsTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns true
-        every { with(TemplateDataFactory) { mockIconsTemplateData.toBasicTemplateData() } } returns mockIconsFallbackData
+        every { with(TemplateDataFactory) { mockIconsTemplateData.toBasicTemplateData() } } returns
+            mockIconsFallbackData
         every { ValidatorFactory.getValidator(mockIconsFallbackData) } returns mockContentValidator
         every { mockContentValidator.validate() } returnsMany listOf(true, true)
 
@@ -1562,33 +1595,36 @@ class TemplateRendererTest {
 
         mockkConstructor(IconsStyle::class)
         every {
-            anyConstructed<IconsStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<IconsStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
         every { anyConstructed<IconsStyle>().iconsSmallContentView } returns mockSmallContentView
         every { anyConstructed<IconsStyle>().iconsBigContentView } returns mockBigContentView
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                iconsBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    iconsBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            iconsBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                iconsBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertEquals(mockNotificationBuilder, result)
     }
@@ -1607,7 +1643,7 @@ class TemplateRendererTest {
                 productBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockProductTemplateData
         every { ValidatorFactory.getValidator(mockProductTemplateData) } returns mockContentValidator
@@ -1615,31 +1651,34 @@ class TemplateRendererTest {
 
         mockkConstructor(ProductDisplayStyle::class)
         every {
-            anyConstructed<ProductDisplayStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<ProductDisplayStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            productBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                productBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<ProductDisplayStyle>().builderFromStyle(
-                any(),
-                productBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<ProductDisplayStyle>()
+                .builderFromStyle(
+                    any(),
+                    productBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -1658,7 +1697,7 @@ class TemplateRendererTest {
                 zeroBezelBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockZeroBezelTemplateData
         every { ValidatorFactory.getValidator(mockZeroBezelTemplateData) } returns mockContentValidator
@@ -1666,31 +1705,34 @@ class TemplateRendererTest {
 
         mockkConstructor(ZeroBezelStyle::class)
         every {
-            anyConstructed<ZeroBezelStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<ZeroBezelStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            zeroBezelBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                zeroBezelBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<ZeroBezelStyle>().builderFromStyle(
-                any(),
-                zeroBezelBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<ZeroBezelStyle>()
+                .builderFromStyle(
+                    any(),
+                    zeroBezelBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -1719,7 +1761,7 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockTimerTemplateData) } returns mockContentValidator
@@ -1728,33 +1770,46 @@ class TemplateRendererTest {
         mockkConstructor(TimerStyle::class)
         mockkObject(TimerTemplateHandler)
         every {
-            anyConstructed<TimerStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<TimerStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<TimerStyle>().builderFromStyle(
-                any(),
+            anyConstructed<TimerStyle>()
+                .builderFromStyle(
+                    any(),
+                    timerBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
+        }
+        verify {
+            TimerTemplateHandler.scheduleTimer(
+                context,
                 timerBundle,
                 123,
-                mockNotificationBuilder
+                10000,
+                mockTimerTemplateData,
+                mockConfig,
+                any(),
             )
         }
-        verify { TimerTemplateHandler.scheduleTimer(context, timerBundle, 123, 10000, mockTimerTemplateData, mockConfig, any()) }
         assertEquals(mockNotificationBuilder, result)
     }
 
@@ -1781,7 +1836,7 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockTimerTemplateData) } returns mockContentValidator
@@ -1790,31 +1845,34 @@ class TemplateRendererTest {
         mockkConstructor(TimerStyle::class)
         mockkObject(TimerTemplateHandler)
         every {
-            anyConstructed<TimerStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<TimerStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<TimerStyle>().builderFromStyle(
-                any(),
-                timerBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<TimerStyle>()
+                .builderFromStyle(
+                    any(),
+                    timerBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         verify(exactly = 0) { TimerTemplateHandler.scheduleTimer(any(), any(), any(), any(), any(), any()) }
         assertEquals(mockNotificationBuilder, result)
@@ -1845,7 +1903,7 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockBasicTemplateData) } returns mockContentValidator
@@ -1853,32 +1911,35 @@ class TemplateRendererTest {
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert - should render via BasicStyle with terminal content
         verify { mockTimerTemplateData.toTerminalBasicTemplateData() }
         verify {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                timerBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    timerBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -1908,20 +1969,21 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockBasicTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify { mockTimerTemplateData.toTerminalBasicTemplateData() }
@@ -1952,20 +2014,21 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { ValidatorFactory.getValidator(mockTimerTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns true
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert - should skip notification, no terminal conversion attempted
         verify(exactly = 0) { mockTimerTemplateData.toTerminalBasicTemplateData() }
@@ -1987,7 +2050,7 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { mockTimerTemplateData.toBasicTemplateData() } returns mockBasicTemplateData
@@ -1996,31 +2059,34 @@ class TemplateRendererTest {
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                timerBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    timerBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -2040,7 +2106,7 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { mockTimerTemplateData.toBasicTemplateData() } returns mockBasicTemplateData
@@ -2048,22 +2114,24 @@ class TemplateRendererTest {
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -2084,7 +2152,7 @@ class TemplateRendererTest {
                 timerBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockTimerTemplateData
         every { mockTimerTemplateData.toBasicTemplateData() } returns mockBasicTemplateData
@@ -2093,22 +2161,24 @@ class TemplateRendererTest {
 
         mockkConstructor(BasicStyle::class)
         every {
-            anyConstructed<BasicStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<BasicStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            timerBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                timerBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -2128,7 +2198,7 @@ class TemplateRendererTest {
                 inputBoxBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockInputBoxTemplateData
         every { ValidatorFactory.getValidator(mockInputBoxTemplateData) } returns mockContentValidator
@@ -2136,31 +2206,34 @@ class TemplateRendererTest {
 
         mockkConstructor(InputBoxStyle::class)
         every {
-            anyConstructed<InputBoxStyle>().builderFromStyle(
-                any(),
-                any(),
-                any(),
-                any()
-            )
+            anyConstructed<InputBoxStyle>()
+                .builderFromStyle(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            inputBoxBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                inputBoxBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         verify {
-            anyConstructed<InputBoxStyle>().builderFromStyle(
-                any(),
-                inputBoxBundle,
-                123,
-                mockNotificationBuilder
-            )
+            anyConstructed<InputBoxStyle>()
+                .builderFromStyle(
+                    any(),
+                    inputBoxBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -2179,18 +2252,19 @@ class TemplateRendererTest {
                 unknownBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns null
 
         // Act
-        val result = templateRendererLocal.renderNotification(
-            unknownBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                unknownBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         // Should log "operation not defined!" and return null
@@ -2206,13 +2280,14 @@ class TemplateRendererTest {
         // Note: We're not adding PT_ID on purpose
 
         // Act
-        val result = templateRenderer.renderNotification(
-            nullIdBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRenderer.renderNotification(
+                nullIdBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         // Assert
         assertNull(result)
@@ -2221,8 +2296,9 @@ class TemplateRendererTest {
     @Test
     fun test_getActionButtons_with_valid_actions() {
         // Arrange
-        val actionsJson = JSONArray(
-            """
+        val actionsJson =
+            JSONArray(
+                """
             [
                 {
                     "l": "Action 1",
@@ -2237,8 +2313,8 @@ class TemplateRendererTest {
                     "ac": false
                 }
             ]
-        """
-        )
+        """,
+            )
 
         // Mock the necessary methods with relaxed settings
         mockkStatic(Uri::class)
@@ -2259,16 +2335,17 @@ class TemplateRendererTest {
     fun test_setActionButtons_with_empty_action_buttons_list() {
         // Arrange - Use an empty actionButtons list
         templateRenderer.actionButtons = emptyList()
-        templateRenderer.actionButtonPendingIntents = mutableMapOf()
+        templateRenderer.actionButtonPendingIntents.clear()
 
         // Act
-        val result = templateRenderer.setActionButtons(
-            context,
-            testBundle,
-            123,
-            mockNotificationBuilder,
-            null
-        )
+        val result =
+            templateRenderer.setActionButtons(
+                context,
+                testBundle,
+                123,
+                mockNotificationBuilder,
+                null,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -2285,27 +2362,30 @@ class TemplateRendererTest {
         val actionButton2 = ActionButton("action2", "Action 2", 456)
 
         templateRenderer.actionButtons = listOf(actionButton1, actionButton2)
-        templateRenderer.actionButtonPendingIntents = mutableMapOf(
-            "action1" to mockPendingIntent1,
-            "action2" to mockPendingIntent2
+        templateRenderer.actionButtonPendingIntents.putAll(
+            mapOf(
+                "action1" to mockPendingIntent1,
+                "action2" to mockPendingIntent2,
+            ),
         )
 
         every {
             mockNotificationBuilder.addAction(
                 any(),
                 any(),
-                any()
+                any(),
             )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRenderer.setActionButtons(
-            context,
-            testBundle,
-            123,
-            mockNotificationBuilder,
-            null
-        )
+        val result =
+            templateRenderer.setActionButtons(
+                context,
+                testBundle,
+                123,
+                mockNotificationBuilder,
+                null,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -2321,16 +2401,17 @@ class TemplateRendererTest {
         val actionButton2 = ActionButton("action2", "Action 2", 456)
 
         templateRenderer.actionButtons = listOf(actionButton1, actionButton2)
-        templateRenderer.actionButtonPendingIntents = mutableMapOf() // Empty pending intents
+        templateRenderer.actionButtonPendingIntents.clear() // Empty pending intents
 
         // Act
-        val result = templateRenderer.setActionButtons(
-            context,
-            testBundle,
-            123,
-            mockNotificationBuilder,
-            null
-        )
+        val result =
+            templateRenderer.setActionButtons(
+                context,
+                testBundle,
+                123,
+                mockNotificationBuilder,
+                null,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -2347,27 +2428,30 @@ class TemplateRendererTest {
         val actionButton3 = ActionButton("action3", "Action 3", 789)
 
         templateRenderer.actionButtons = listOf(actionButton1, actionButton2, actionButton3)
-        templateRenderer.actionButtonPendingIntents = mutableMapOf(
-            "action1" to mockPendingIntent1,
-            // Note: action2 and action3 don't have pending intents
+        templateRenderer.actionButtonPendingIntents.putAll(
+            mapOf(
+                "action1" to mockPendingIntent1,
+                // Note: action2 and action3 don't have pending intents
+            ),
         )
 
         every {
             mockNotificationBuilder.addAction(
                 any(),
                 any(),
-                any()
+                any(),
             )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRenderer.setActionButtons(
-            context,
-            testBundle,
-            123,
-            mockNotificationBuilder,
-            null
-        )
+        val result =
+            templateRenderer.setActionButtons(
+                context,
+                testBundle,
+                123,
+                mockNotificationBuilder,
+                null,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -2382,24 +2466,25 @@ class TemplateRendererTest {
         val actionButton1 = ActionButton("action1", "Action 1", 123)
 
         templateRenderer.actionButtons = listOf(actionButton1)
-        templateRenderer.actionButtonPendingIntents = mutableMapOf("action1" to mockPendingIntent1)
+        templateRenderer.actionButtonPendingIntents.putAll(mapOf("action1" to mockPendingIntent1))
 
         every {
             mockNotificationBuilder.addAction(
                 any(),
                 any(),
-                any()
+                any(),
             )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRenderer.setActionButtons(
-            null, // null context
-            testBundle,
-            123,
-            mockNotificationBuilder,
-            null
-        )
+        val result =
+            templateRenderer.setActionButtons(
+                null, // null context
+                testBundle,
+                123,
+                mockNotificationBuilder,
+                null,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -2413,24 +2498,25 @@ class TemplateRendererTest {
         val actionButton1 = ActionButton("action1", "Action 1", 123)
 
         templateRenderer.actionButtons = listOf(actionButton1)
-        templateRenderer.actionButtonPendingIntents = mutableMapOf("action1" to mockPendingIntent1)
+        templateRenderer.actionButtonPendingIntents.putAll(mapOf("action1" to mockPendingIntent1))
 
         every {
             mockNotificationBuilder.addAction(
                 any(),
                 any(),
-                any()
+                any(),
             )
         } returns mockNotificationBuilder
 
         // Act
-        val result = templateRenderer.setActionButtons(
-            context,
-            null, // null extras
-            123,
-            mockNotificationBuilder,
-            null
-        )
+        val result =
+            templateRenderer.setActionButtons(
+                context,
+                null, // null extras
+                123,
+                mockNotificationBuilder,
+                null,
+            )
 
         // Assert
         assertEquals(mockNotificationBuilder, result)
@@ -2440,8 +2526,9 @@ class TemplateRendererTest {
     @Test
     fun test_getActionButtons_with_missing_required_fields() {
         // Arrange
-        val actionsJson = JSONArray(
-            """
+        val actionsJson =
+            JSONArray(
+                """
             [
                 {
                     "l": "",
@@ -2452,8 +2539,8 @@ class TemplateRendererTest {
                     "id": ""
                 }
             ]
-        """
-        )
+        """,
+            )
 
         // Act
         val result = templateRenderer.getActionButtons(context, testBundle, 123, actionsJson)
@@ -2461,7 +2548,6 @@ class TemplateRendererTest {
         // Assert
         assertTrue(result.isEmpty())
     }
-
 
     @Test
     fun test_renderNotification_vertical_image_template_valid() {
@@ -2476,25 +2562,33 @@ class TemplateRendererTest {
                 verticalBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockVerticalImageTemplateData
         every { ValidatorFactory.getValidator(mockVerticalImageTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns true
 
         mockkConstructor(VerticalImageStyle::class)
-        every {
-            anyConstructed<VerticalImageStyle>().builderFromStyle(any(), any(), any(), any())
-        } returns mockNotificationBuilder
+        every { anyConstructed<VerticalImageStyle>().builderFromStyle(any(), any(), any(), any()) } returns
+            mockNotificationBuilder
 
-        val result = templateRendererLocal.renderNotification(
-            verticalBundle, context, mockNotificationBuilder, mockConfig, 123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                verticalBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         verify {
-            anyConstructed<VerticalImageStyle>().builderFromStyle(
-                any(), verticalBundle, 123, mockNotificationBuilder
-            )
+            anyConstructed<VerticalImageStyle>()
+                .builderFromStyle(
+                    any(),
+                    verticalBundle,
+                    123,
+                    mockNotificationBuilder,
+                )
         }
         assertEquals(mockNotificationBuilder, result)
     }
@@ -2508,15 +2602,24 @@ class TemplateRendererTest {
 
         every {
             TemplateDataFactory.createTemplateData(
-                TemplateType.VERTICAL_IMAGE, verticalBundle, false, any(), any()
+                TemplateType.VERTICAL_IMAGE,
+                verticalBundle,
+                false,
+                any(),
+                any(),
             )
         } returns mockVerticalImageTemplateData
         every { ValidatorFactory.getValidator(mockVerticalImageTemplateData) } returns mockContentValidator
         every { mockContentValidator.validate() } returns false
 
-        val result = templateRendererLocal.renderNotification(
-            verticalBundle, context, mockNotificationBuilder, mockConfig, 123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                verticalBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -2530,14 +2633,23 @@ class TemplateRendererTest {
 
         every {
             TemplateDataFactory.createTemplateData(
-                TemplateType.VERTICAL_IMAGE, verticalBundle, false, any(), any()
+                TemplateType.VERTICAL_IMAGE,
+                verticalBundle,
+                false,
+                any(),
+                any(),
             )
         } returns mockVerticalImageTemplateData
         every { ValidatorFactory.getValidator(mockVerticalImageTemplateData) } returns null
 
-        val result = templateRendererLocal.renderNotification(
-            verticalBundle, context, mockNotificationBuilder, mockConfig, 123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                verticalBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         assertNull(result)
     }
@@ -2557,19 +2669,19 @@ class TemplateRendererTest {
                 cancelBundle,
                 false,
                 any(),
-                any()
+                any(),
             )
         } returns mockCancelTemplateData
 
-
         // Act
-        val result = templateRendererLocal.renderNotification(
-            cancelBundle,
-            context,
-            mockNotificationBuilder,
-            mockConfig,
-            123
-        )
+        val result =
+            templateRendererLocal.renderNotification(
+                cancelBundle,
+                context,
+                mockNotificationBuilder,
+                mockConfig,
+                123,
+            )
 
         verify { CancelTemplateHandler.renderCancelNotification(context, mockCancelTemplateData) }
         assertNull(result)

@@ -8,31 +8,30 @@ import android.widget.RelativeLayout
 import androidx.activity.ComponentDialog
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.OptIn
-import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
+import androidx.annotation.RestrictTo
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
 import com.clevertap.android.sdk.inapp.CTInAppNotificationMedia
 import com.clevertap.android.sdk.video.InAppVideoPlayerHandle
 import com.clevertap.android.sdk.video.VideoLibChecker
 import com.clevertap.android.sdk.video.VideoLibraryIntegrated
 import com.clevertap.android.sdk.video.inapps.ExoplayerHandle
 import com.clevertap.android.sdk.video.inapps.Media3Handle
-import androidx.annotation.RestrictTo
 
 /**
- * Handler for video/audio stream media in InApp notifications.
- * Manages ExoPlayer/Media3 player lifecycle, view binding, and fullscreen dialog.
+ * Handler for video/audio stream media in InApp notifications. Manages ExoPlayer/Media3 player lifecycle, view binding,
+ * and fullscreen dialog.
  */
 @OptIn(UnstableApi::class)
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class InAppStreamMediaHandler
-    (
+internal class InAppStreamMediaHandler(
     private val fragment: Fragment,
     private val media: CTInAppNotificationMedia,
     private val isTablet: Boolean,
-    private val onActionClick: (() -> Unit)? = null
+    private val onActionClick: (() -> Unit)? = null,
 ) : InAppMediaHandler {
 
     private var handle: InAppVideoPlayerHandle? = null
@@ -41,29 +40,31 @@ internal class InAppStreamMediaHandler
     private var videoFrameInDialog: FrameLayout? = null
     private var exoPlayerFullscreen = false
 
-    private val onBackPressedCallback = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() {
-            if (exoPlayerFullscreen) {
-                closeFullscreenDialog()
-                isEnabled = false
+    private val onBackPressedCallback =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                if (exoPlayerFullscreen) {
+                    closeFullscreenDialog()
+                    isEnabled = false
+                }
             }
         }
-    }
 
     init {
-         // Reclaim a live player that survived rotation, falling back to a fresh handle.
-        handle = InAppVideoPlayerCache.consume()
-            ?: if (VideoLibChecker.mediaLibType == VideoLibraryIntegrated.MEDIA3) {
-                Media3Handle()
-            } else {
-                ExoplayerHandle()
-            }
+        // Reclaim a live player that survived rotation, falling back to a fresh handle.
+        handle =
+            InAppVideoPlayerCache.consume()
+                ?: if (VideoLibChecker.mediaLibType == VideoLibraryIntegrated.MEDIA3) {
+                    Media3Handle()
+                } else {
+                    ExoplayerHandle()
+                }
     }
 
     override fun setup(
         relativeLayout: RelativeLayout?,
         config: InAppMediaConfig,
-        clickListener: View.OnClickListener?
+        clickListener: View.OnClickListener?,
     ) {
         if (config.videoFrameId != 0) {
             videoFrameLayout = relativeLayout?.findViewById(config.videoFrameId)
@@ -80,7 +81,7 @@ internal class InAppStreamMediaHandler
         videoFrameLayout?.let { layout ->
             layout.setContentDescriptionOrDefault(
                 media.contentDescription,
-                layout.context.getString(R.string.ct_inapp_media)
+                layout.context.getString(R.string.ct_inapp_media),
             )
         }
     }
@@ -133,9 +134,7 @@ internal class InAppStreamMediaHandler
             }
         }
         handle.setMuteClickListener()
-        onActionClick?.let { callback ->
-            handle.setActionClickListener { callback() }
-        }
+        onActionClick?.let { callback -> handle.setActionClickListener { callback() } }
         addViewsForStreamMedia()
         handle.initExoplayer(fragment.requireContext(), media.mediaUrl)
     }
@@ -149,10 +148,11 @@ internal class InAppStreamMediaHandler
 
         val handle = handle ?: return
         val videoSurface = handle.videoSurface()
-        videoSurface.layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        )
+        videoSurface.layoutParams =
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
         if (videoSurface.parent == null) {
             videoFrameLayout?.addView(videoSurface)
         }
@@ -180,15 +180,17 @@ internal class InAppStreamMediaHandler
 
         if (fullScreenDialog == null) {
             val context = fragment.requireContext()
-            val dialog = ComponentDialog(
-                context,
-                android.R.style.Theme_Black_NoTitleBar_Fullscreen
-            )
+            val dialog =
+                ComponentDialog(
+                    context,
+                    android.R.style.Theme_Black_NoTitleBar_Fullscreen,
+                )
             this.fullScreenDialog = dialog
-            val fullScreenParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
+            val fullScreenParams =
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
             val frame = FrameLayout(context)
             this.videoFrameInDialog = frame
             dialog.addContentView(frame, fullScreenParams)

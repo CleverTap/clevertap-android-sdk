@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.inapp.delay
 
 import com.clevertap.android.sdk.Constants
-import org.json.JSONObject
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Before
+import org.junit.Test
 
 class InActionStorageStrategyTest {
 
@@ -138,11 +138,12 @@ class InActionStorageStrategyTest {
     @Test
     fun `retrieveAfterTimer returns full JSONObject with all fields`() {
         // Arrange
-        val inApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "full_inapp")
-            .put("title", "Test Title")
-            .put("message", "Test Message")
-            .put("priority", 100)
+        val inApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "full_inapp")
+                .put("title", "Test Title")
+                .put("message", "Test Message")
+                .put("priority", 100)
         strategy.prepareForScheduling(listOf(inApp))
 
         // Act
@@ -245,9 +246,7 @@ class InActionStorageStrategyTest {
         strategy.clearAll()
 
         // Assert
-        (1..10).forEach { i ->
-            assertNull(strategy.retrieveAfterTimer("inapp$i"))
-        }
+        (1..10).forEach { i -> assertNull(strategy.retrieveAfterTimer("inapp$i")) }
     }
 
     @Test
@@ -370,7 +369,6 @@ class InActionStorageStrategyTest {
         // Assert
         assertNotNull(strategy.retrieveAfterTimer(numericId))
     }
-
 
     @Test
     fun `cache persists across multiple prepareForScheduling calls`() {

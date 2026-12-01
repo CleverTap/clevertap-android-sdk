@@ -9,8 +9,12 @@ interface CustomInboxViewModelContract {
     val inboxMessages: List<CTInboxMessage>
 
     fun messageToString(message: CTInboxMessage?): String
+
     fun click(message: CTInboxMessage)
+
     fun view(message: CTInboxMessage)
+
     fun markRead(message: CTInboxMessage)
+
     fun delete(message: CTInboxMessage)
 }

@@ -1,13 +1,14 @@
 package com.clevertap.android.sdk.db
 
 import android.content.ContentValues
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.db.DBAdapter.Companion.NOT_ENOUGH_SPACE_LOG
 import com.clevertap.android.sdk.utils.Clock
-import androidx.annotation.RestrictTo
 
 /**
  * Data class representing a delayed legacy in-app entry for batch operations
@@ -20,7 +21,7 @@ import androidx.annotation.RestrictTo
 internal data class DelayedLegacyInAppData(
     val inAppId: String,
     val delay: Int,
-    val inAppData: String
+    val inAppData: String,
 )
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -31,8 +32,7 @@ internal interface DelayedLegacyInAppDAO {
      * @param delayedInApps list of DelayedLegacyInAppData to insert
      * @return true if all insertions were successful, false otherwise
      */
-    @WorkerThread
-    fun insertBatch(delayedInApps: List<DelayedLegacyInAppData>): Boolean
+    @WorkerThread fun insertBatch(delayedInApps: List<DelayedLegacyInAppData>): Boolean
 
     /**
      * Remove a delayed legacy in-app notification by its ID
@@ -40,8 +40,7 @@ internal interface DelayedLegacyInAppDAO {
      * @param inAppId the unique identifier for the in-app campaign
      * @return true if the record was deleted, false otherwise
      */
-    @WorkerThread
-    fun remove(inAppId: String): Boolean
+    @WorkerThread fun remove(inAppId: String): Boolean
 
     /**
      * Fetch a single delayed legacy in-app notification by its ID
@@ -49,16 +48,14 @@ internal interface DelayedLegacyInAppDAO {
      * @param inAppId the unique identifier for the in-app campaign
      * @return String containing the in-app data, or null if not found
      */
-    @WorkerThread
-    fun fetchSingleInApp(inAppId: String): String?
+    @WorkerThread fun fetchSingleInApp(inAppId: String): String?
 
     /**
      * Remove all delayed legacy in-app notifications from the table
      *
      * @return true if the operation was successful, false otherwise
      */
-    @WorkerThread
-    fun clearAll(): Boolean
+    @WorkerThread fun clearAll(): Boolean
 }
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -89,21 +86,7 @@ internal class DelayedLegacyInAppDAOImpl(
             val now = clock.currentTimeMillis()
 
             delayedInApps.forEach { delayedInApp ->
-                logger.verbose("DelayedLegacyInAppDAO: Batch inserting ${delayedInApp.inAppId}")
-
-                val values = ContentValues().apply {
-                    put(Column.INAPP_ID, delayedInApp.inAppId)
-                    put(Column.DELAY, delayedInApp.delay)
-                    put(Column.DATA, delayedInApp.inAppData)
-                    put(Column.CREATED_AT, now)
-                }
-
-                db.writableDatabase.insertWithOnConflict(
-                    tableName,
-                    null,
-                    values,
-                    SQLiteDatabase.CONFLICT_REPLACE
-                )
+                insertDelayedInApp(tableName = tableName, delayedInApp = delayedInApp, now = now)
             }
 
             db.writableDatabase.setTransactionSuccessful()
@@ -121,17 +104,37 @@ internal class DelayedLegacyInAppDAOImpl(
         }
     }
 
+    private fun insertDelayedInApp(tableName: String, delayedInApp: DelayedLegacyInAppData, now: Long) {
+        logger.verbose("DelayedLegacyInAppDAO: Batch inserting ${delayedInApp.inAppId}")
+
+        val values =
+            ContentValues().apply {
+                put(Column.INAPP_ID, delayedInApp.inAppId)
+                put(Column.DELAY, delayedInApp.delay)
+                put(Column.DATA, delayedInApp.inAppData)
+                put(Column.CREATED_AT, now)
+            }
+
+        db.writableDatabase.insertWithOnConflict(
+            tableName,
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE,
+        )
+    }
+
     @WorkerThread
     override fun remove(inAppId: String): Boolean {
         val tableName = table.tableName
 
         return try {
             logger.verbose("Removing delayed legacy in-app: $inAppId from $tableName")
-            val rowsDeleted = db.writableDatabase.delete(
-                tableName,
-                "${Column.INAPP_ID} = ?",
-                arrayOf(inAppId)
-            )
+            val rowsDeleted =
+                db.writableDatabase.delete(
+                    tableName,
+                    "${Column.INAPP_ID} = ?",
+                    arrayOf(inAppId),
+                )
             rowsDeleted > 0
         } catch (e: SQLiteException) {
             logger.verbose("Could not remove delayed legacy in-app from database $tableName.", e)
@@ -147,17 +150,28 @@ internal class DelayedLegacyInAppDAOImpl(
         val projection = arrayOf(Column.DATA)
 
         return try {
-            db.readableDatabase.query(
-                tableName, projection, selection, selectionArgs, null, null, null, null
-            ).use { cursor ->
-                if (cursor.moveToFirst()) {
-                    cursor.getString(cursor.getColumnIndexOrThrow(Column.DATA))
-                } else {
-                    null
-                }
-            }
+            db.readableDatabase
+                .query(
+                    tableName,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    null,
+                    null,
+                )
+                .use { cursor -> readFirstData(cursor) }
         } catch (e: Exception) {
             logger.verbose("Could not fetch delayed legacy in-app from database $tableName.", e)
+            null
+        }
+    }
+
+    private fun readFirstData(cursor: Cursor): String? {
+        return if (cursor.moveToFirst()) {
+            cursor.getString(cursor.getColumnIndexOrThrow(Column.DATA))
+        } else {
             null
         }
     }

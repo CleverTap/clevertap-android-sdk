@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.network
 
 import android.content.Context
 import android.text.TextUtils
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapAPI
@@ -35,13 +36,14 @@ import com.clevertap.android.sdk.response.ARPResponse
 import com.clevertap.android.sdk.response.ClevertapResponseHandler
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.toJsonOrNull
+import java.net.HttpURLConnection
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class NetworkManager constructor(
+internal class NetworkManager
+constructor(
     private val context: Context,
     private val config: CleverTapInstanceConfig,
     private val deviceInfo: DeviceInfo,
@@ -55,11 +57,20 @@ internal class NetworkManager constructor(
     private val networkRepo: NetworkRepo,
     private val queueHeaderBuilder: QueueHeaderBuilder,
     private val cleverTapResponseHandler: ClevertapResponseHandler,
-    private val logger: ILogger = config.logger
+    private val logger: ILogger = config.logger,
 ) {
 
     companion object {
         private const val BATCH_SIZE = 50
+
+        /** Consecutive failed requests after which a handshake is forced. */
+        private const val MAX_FAILURES_BEFORE_HANDSHAKE = 5
+
+        /** Backend could not decrypt the request: fall back to unencrypted requests. */
+        private const val HTTP_DECRYPTION_FAILED = 419
+
+        /** Encryption in transit is not enabled for the account. */
+        private const val HTTP_ENCRYPTION_NOT_ENABLED = 402
     }
 
     private var responseFailureCount = 0
@@ -81,16 +92,16 @@ internal class NetworkManager constructor(
     /**
      * Flushes the events queue from the local database to CleverTap servers.
      *
-     * @param context    The Context object.
+     * @param context The Context object.
      * @param eventGroup The EventGroup indicating the type of events to be flushed.
-     * @param caller     The optional caller identifier.
-     * @param isUserSwitchFlush     True when user is switching.
+     * @param caller The optional caller identifier.
+     * @param isUserSwitchFlush True when user is switching.
      */
     fun flushDBQueue(
         context: Context,
         eventGroup: EventGroup,
         caller: String?,
-        isUserSwitchFlush: Boolean
+        isUserSwitchFlush: Boolean,
     ) {
         config.logger.verbose(config.accountId, "Starting queue flush to CleverTap servers")
         var continueProcessing = true
@@ -98,11 +109,12 @@ internal class NetworkManager constructor(
 
         while (continueProcessing) {
             // Retrieve combined batch of events (events + profile events)
-            val queueData: QueueData = databaseManager.getQueuedEvents(
-                context = context,
-                batchSize = BATCH_SIZE,
-                eventGroup = eventGroup
-            )
+            val queueData: QueueData =
+                databaseManager.getQueuedEvents(
+                    context = context,
+                    batchSize = BATCH_SIZE,
+                    eventGroup = eventGroup,
+                )
 
             if (queueData.isEmpty) {
                 config.logger.verbose(config.accountId, "No more events in queue")
@@ -113,16 +125,17 @@ internal class NetworkManager constructor(
             val batchSize = queue.length()
             config.logger.verbose(
                 config.accountId,
-                "Processing batch of $batchSize events (${queueData.eventIds.size} from events, ${queueData.profileEventIds.size} from profile)"
+                "Processing batch of $batchSize events (${queueData.eventIds.size} from events, ${queueData.profileEventIds.size} from profile)",
             )
             // Send the combined batch to CleverTap servers
-            val networkCallSuccess = sendQueue(
-                context = context,
-                eventGroup = eventGroup,
-                queue = queue,
-                caller = caller,
-                isUserSwitchFlush = isUserSwitchFlush
-            )
+            val networkCallSuccess =
+                sendQueue(
+                    context = context,
+                    eventGroup = eventGroup,
+                    queue = queue,
+                    caller = caller,
+                    isUserSwitchFlush = isUserSwitchFlush,
+                )
 
             if (networkCallSuccess.not()) {
                 // Network error - don't cleanup, events will be retried
@@ -141,14 +154,14 @@ internal class NetworkManager constructor(
                 // we know queueData does not contain profile ids in this case.
                 databaseManager.cleanupPushNotificationEvents(
                     context = context,
-                    ids = queueData.eventIds
+                    ids = queueData.eventIds,
                 )
                 notifyListenersForPushImpressionSentToServer(queueData.data)
             } else {
                 databaseManager.cleanupSentEvents(
                     context = context,
                     eventIds = queueData.eventIds,
-                    profileEventIds = queueData.profileEventIds
+                    profileEventIds = queueData.profileEventIds,
                 )
             }
 
@@ -159,14 +172,15 @@ internal class NetworkManager constructor(
 
         config.logger.verbose(
             config.accountId,
-            "Queue flush completed. Total events sent: $totalEventsSent"
+            "Queue flush completed. Total events sent: $totalEventsSent",
         )
     }
 
     fun getDelayFrequency(): Int {
         minDelayFrequency = networkRepo.getMinDelayFrequency(minDelayFrequency, networkRetryCount)
         logger.debug(
-            config.accountId, "Setting delay frequency to $minDelayFrequency"
+            config.accountId,
+            "Setting delay frequency to $minDelayFrequency",
         )
         return minDelayFrequency
     }
@@ -180,10 +194,11 @@ internal class NetworkManager constructor(
 
     @WorkerThread
     fun needsHandshakeForDomain(eventGroup: EventGroup): Boolean {
-        val needsHandshake = ctApiWrapper.needsHandshake(
-            eventGroup == EventGroup.PUSH_NOTIFICATION_VIEWED
-        )
-        val needHandshakeDueToFailure = responseFailureCount > 5
+        val needsHandshake =
+            ctApiWrapper.needsHandshake(
+                eventGroup == EventGroup.PUSH_NOTIFICATION_VIEWED,
+            )
+        val needHandshakeDueToFailure = responseFailureCount > MAX_FAILURES_BEFORE_HANDSHAKE
 
         if (needHandshakeDueToFailure) {
             setDomain(null)
@@ -205,9 +220,7 @@ internal class NetworkManager constructor(
         return newDomain != oldDomain
     }
 
-    /**
-     * Use QueueHeaderBuilder for header construction
-     */
+    /** Use QueueHeaderBuilder for header construction */
     private fun getQueueHeader(caller: String?): JSONObject? {
         return queueHeaderBuilder.buildHeader(caller)
     }
@@ -215,29 +228,29 @@ internal class NetworkManager constructor(
     @WorkerThread
     fun performHandshakeForDomain(
         eventGroup: EventGroup,
-        handshakeSuccessCallback: Runnable
+        handshakeSuccessCallback: Runnable,
     ) {
         try {
-            ctApiWrapper.ctApi.performHandshakeForDomain(eventGroup == EventGroup.PUSH_NOTIFICATION_VIEWED)
-                .use { response ->
-                    if (response.isSuccess()) {
-                        logger.verbose(config.accountId, "Received success from handshake :)")
+            ctApiWrapper.ctApi.performHandshakeForDomain(eventGroup == EventGroup.PUSH_NOTIFICATION_VIEWED).use {
+                response ->
+                if (response.isSuccess()) {
+                    logger.verbose(config.accountId, "Received success from handshake :)")
 
-                        if (shouldMuteSdk(response)) {
-                            return
-                        }
-
-                        saveDomainChanges(response)
-                        logger.verbose(config.accountId, "We are not muted")
-                        // We have a new domain, run the callback
-                        handshakeSuccessCallback.run()
-                    } else {
-                        logger.verbose(
-                            config.accountId,
-                            "Invalid HTTP status code received for handshake - " + response.code
-                        )
+                    if (shouldMuteSdk(response)) {
+                        return
                     }
+
+                    saveDomainChanges(response)
+                    logger.verbose(config.accountId, "We are not muted")
+                    // We have a new domain, run the callback
+                    handshakeSuccessCallback.run()
+                } else {
+                    logger.verbose(
+                        config.accountId,
+                        "Invalid HTTP status code received for handshake - " + response.code,
+                    )
                 }
+            }
         } catch (e: Exception) {
             logger.verbose(config.accountId, "Failed to perform handshake!", e)
         }
@@ -271,7 +284,10 @@ internal class NetworkManager constructor(
     }
 
     private fun shouldMuteSdk(response: Response): Boolean {
-        response.getHeaderValue(CtApi.HEADER_MUTE)?.trim()?.takeIf { it.isNotEmpty() }
+        response
+            .getHeaderValue(CtApi.HEADER_MUTE)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
             ?.let { muteCommand ->
                 // muteCommand is guaranteed to be non-null and non-empty here
                 if (muteCommand == "true") {
@@ -287,17 +303,18 @@ internal class NetworkManager constructor(
 
     /**
      * Parses the X-WZRK-MUTE-DURATION header value as an absolute epoch timestamp in milliseconds.
+     *
      * @return The mute expiry epoch ms, or null if the header is absent or invalid.
      */
     private fun parseMuteExpiryMs(response: Response): Long? {
-        val value = response.getHeaderValue(CtApi.HEADER_MUTE_DURATION)
-            ?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val value =
+            response.getHeaderValue(CtApi.HEADER_MUTE_DURATION)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return try {
             value.toLong()
         } catch (_: NumberFormatException) {
             logger.verbose(
                 config.accountId,
-                "Invalid X-WZRK-MUTE-DURATION value: $value, falling back to default mute"
+                "Invalid X-WZRK-MUTE-DURATION value: $value, falling back to default mute",
             )
             null
         }
@@ -306,10 +323,10 @@ internal class NetworkManager constructor(
     /**
      * Sends the queue to the CleverTap server.
      *
-     * @param context    The Context object.
+     * @param context The Context object.
      * @param eventGroup The EventGroup representing the type of event queue.
-     * @param queue      The JSON array containing the event queue.
-     * @param caller     The optional caller identifier.
+     * @param queue The JSON array containing the event queue.
+     * @param caller The optional caller identifier.
      * @return True if the queue was sent successfully, false otherwise.
      */
     fun sendQueue(
@@ -317,7 +334,7 @@ internal class NetworkManager constructor(
         eventGroup: EventGroup,
         queue: JSONArray?,
         caller: String?,
-        isUserSwitchFlush: Boolean = false
+        isUserSwitchFlush: Boolean = false,
     ): Boolean {
         if (queue == null || queue.length() <= 0) {
             // Empty queue, no need to send
@@ -336,13 +353,13 @@ internal class NetworkManager constructor(
         val requestBody = SendQueueRequestBody(queueHeader, queue)
         logger.debug(
             config.accountId,
-            "Send queue contains " + queue.length() + " items: " + requestBody
+            "Send queue contains " + queue.length() + " items: " + requestBody,
         )
         try {
             val headersDoneListener = {
                 notifyHeaderListeners(
                     requestBody,
-                    endpointId
+                    endpointId,
                 )
             }
             return networkCall(eventGroup, requestBody, headersDoneListener, isUserSwitchFlush)
@@ -351,7 +368,9 @@ internal class NetworkManager constructor(
             responseFailureCount++
             logger.debug(
                 config.accountId,
-                "An exception occurred while sending the queue, will retry: ", e)
+                "An exception occurred while sending the queue, will retry: ",
+                e,
+            )
             if (callbackManager.failureFlushListener != null) {
                 callbackManager.failureFlushListener?.failureFlush(context)
             }
@@ -363,42 +382,54 @@ internal class NetworkManager constructor(
         eventGroup: EventGroup,
         requestBody: SendQueueRequestBody,
         notifyNetworkHeaderListeners: () -> Unit,
-        isUserSwitchFlush: Boolean
-    ): Boolean = callApiForEventGroup(eventGroup, requestBody).use { response ->
-        networkRetryCount = 0
-        return when (eventGroup) {
-            EventGroup.VARIABLES -> {
-                handleVariablesResponse(response = response)
-            }
-
-            EventGroup.REGULAR -> {
-                handleSendQueueResponse(
-                    response = response,
-                    isFullResponse = doesBodyContainAppLaunchedOrFetchEvents(requestBody),
-                    notifyNetworkHeaderListeners = notifyNetworkHeaderListeners,
-                    isUserSwitchFlush = isUserSwitchFlush
-                ).also { isProcessed ->
-                    responseFailureCount = if (isProcessed) { 0 } else { responseFailureCount + 1 }
+        isUserSwitchFlush: Boolean,
+    ): Boolean =
+        callApiForEventGroup(eventGroup, requestBody).use { response ->
+            networkRetryCount = 0
+            return when (eventGroup) {
+                EventGroup.VARIABLES -> {
+                    handleVariablesResponse(response = response)
                 }
-            }
 
-            EventGroup.PUSH_NOTIFICATION_VIEWED -> {
-                handlePushImpressionsResponse(response = response).also { isProcessed ->
-                    responseFailureCount = if (isProcessed) { 0 } else { responseFailureCount + 1 }
+                EventGroup.REGULAR -> {
+                    handleSendQueueResponse(
+                            response = response,
+                            isFullResponse = doesBodyContainAppLaunchedOrFetchEvents(requestBody),
+                            notifyNetworkHeaderListeners = notifyNetworkHeaderListeners,
+                            isUserSwitchFlush = isUserSwitchFlush,
+                        )
+                        .also { isProcessed ->
+                            responseFailureCount =
+                                if (isProcessed) {
+                                    0
+                                } else {
+                                    responseFailureCount + 1
+                                }
+                        }
+                }
+
+                EventGroup.PUSH_NOTIFICATION_VIEWED -> {
+                    handlePushImpressionsResponse(response = response).also { isProcessed ->
+                        responseFailureCount =
+                            if (isProcessed) {
+                                0
+                            } else {
+                                responseFailureCount + 1
+                            }
+                    }
                 }
             }
         }
-    }
 
     private fun notifyHeaderListeners(
         requestBody: SendQueueRequestBody,
-        endpointId: EndpointId
+        endpointId: EndpointId,
     ) {
         if (requestBody.queueHeader != null) {
             for (listener: NetworkHeadersListener in mNetworkHeadersListeners) {
                 listener.onSentHeaders(
                     allHeaders = requestBody.queueHeader,
-                    endpointId = endpointId
+                    endpointId = endpointId,
                 )
             }
         }
@@ -429,7 +460,7 @@ internal class NetworkManager constructor(
 
     private fun applyQueueHeaderListeners(
         queueHeader: JSONObject?,
-        endpointId: EndpointId
+        endpointId: EndpointId,
     ) {
         if (queueHeader != null) {
             for (listener in mNetworkHeadersListeners) {
@@ -452,7 +483,7 @@ internal class NetworkManager constructor(
                 } else {
                     logger.debug(
                         config.accountId,
-                        "Failed to fetch inapp payload. Response code: ${response.code}"
+                        "Failed to fetch inapp payload. Response code: ${response.code}",
                     )
                     return null
                 }
@@ -460,7 +491,9 @@ internal class NetworkManager constructor(
         } catch (e: Exception) {
             logger.debug(
                 config.accountId,
-                "An exception occurred while fetching the inapp payload from URL" , e)
+                "An exception occurred while fetching the inapp payload from URL",
+                e,
+            )
             return null
         }
     }
@@ -468,7 +501,7 @@ internal class NetworkManager constructor(
     @WorkerThread
     private fun callApiForEventGroup(
         eventGroup: EventGroup,
-        body: SendQueueRequestBody
+        body: SendQueueRequestBody,
     ): Response {
         return when (eventGroup) {
             EventGroup.VARIABLES -> {
@@ -491,15 +524,17 @@ internal class NetworkManager constructor(
             val sessionEncryptionKey = encryptionManager.sessionEncryptionKey()
 
             if (encryptionResult is EncryptionSuccess) {
-                val bodyEnc = EncryptedSendQueueRequestBody(
-                    encryptedPayload = encryptionResult.data,
-                    key = sessionEncryptionKey,
-                    iv = encryptionResult.iv
-                ).toJsonString()
+                val bodyEnc =
+                    EncryptedSendQueueRequestBody(
+                            encryptedPayload = encryptionResult.data,
+                            key = sessionEncryptionKey,
+                            iv = encryptionResult.iv,
+                        )
+                        .toJsonString()
                 logger.verbose(config.accountId, "Encrypted Request = $bodyEnc")
                 return ctApiWrapper.ctApi.sendQueue(
                     body = bodyEnc,
-                    isEncrypted = true
+                    isEncrypted = true,
                 )
             } else {
                 logger.verbose(config.accountId, "Normal Request cause encryption failed = $body")
@@ -529,7 +564,7 @@ internal class NetworkManager constructor(
 
     private fun handleVarsOrTemplatesResponseError(response: Response, logTag: String) {
         when (response.code) {
-            400 -> {
+            HttpURLConnection.HTTP_BAD_REQUEST -> {
                 val errorStreamJson = response.readBody().toJsonOrNull()
                 if (errorStreamJson != null && !TextUtils.isEmpty(errorStreamJson.optString("error"))) {
                     val errorMessage = errorStreamJson.optString("error")
@@ -540,10 +575,11 @@ internal class NetworkManager constructor(
                 return
             }
 
-            401 -> {
+            HttpURLConnection.HTTP_UNAUTHORIZED -> {
                 logger.info(
-                    logTag, "Unauthorized access from a non-test profile. "
-                            + "Please mark this profile as a test profile from the CleverTap dashboard."
+                    logTag,
+                    "Unauthorized access from a non-test profile. " +
+                        "Please mark this profile as a test profile from the CleverTap dashboard.",
                 )
                 return
             }
@@ -581,7 +617,7 @@ internal class NetworkManager constructor(
 
         logger.verbose(
             config.accountId,
-            "Processing response : ${response.readBody().toJsonOrNull()}"
+            "Processing response : ${response.readBody().toJsonOrNull()}",
         )
         return true
     }
@@ -591,7 +627,7 @@ internal class NetworkManager constructor(
         response: Response,
         isFullResponse: Boolean,
         notifyNetworkHeaderListeners: () -> Unit,
-        isUserSwitchFlush: Boolean
+        isUserSwitchFlush: Boolean,
     ): Boolean {
         if (!response.isSuccess()) {
             handleSendQueueResponseError(response)
@@ -621,8 +657,7 @@ internal class NetworkManager constructor(
 
         val isEncryptedResponse = response.getHeaderValue(HEADER_ENCRYPTION_ENABLED).toBoolean()
         if (isEncryptedResponse) {
-            when (val decryptResponse =
-                encryptionManager.decryptResponse(bodyString = bodyString)) {
+            when (val decryptResponse = encryptionManager.decryptResponse(bodyString = bodyString)) {
                 is EncryptionFailure -> {
                     logger.verbose(config.accountId, "Failed to decrypt response")
                     return false
@@ -639,7 +674,7 @@ internal class NetworkManager constructor(
             isFullResponse,
             bodyJson,
             bodyString,
-            isUserSwitchFlush
+            isUserSwitchFlush,
         )
         return true
     }
@@ -651,7 +686,7 @@ internal class NetworkManager constructor(
             setDomain(newDomain)
             logger.debug(
                 config.accountId,
-                "The domain has changed to $newDomain. The request will be retried shortly."
+                "The domain has changed to $newDomain. The request will be retried shortly.",
             )
             return true
         }
@@ -661,18 +696,18 @@ internal class NetworkManager constructor(
     private fun handleSendQueueResponseError(response: Response) {
         logger.info(config.accountId, "Received error response code: " + response.code)
         when (response.code) {
-            419 -> {
+            HTTP_DECRYPTION_FAILED -> {
                 logger.verbose(
                     config.accountId,
-                    "There is decryption failure on backend, disabling encrypted requests."
+                    "There is decryption failure on backend, disabling encrypted requests.",
                 )
                 coreMetaData.isRelaxNetwork = true
             }
 
-            402 -> {
+            HTTP_ENCRYPTION_NOT_ENABLED -> {
                 logger.verbose(
                     config.accountId,
-                    "Encryption in transit feature on not enabled for your account, please contact Clevertap support."
+                    "Encryption in transit feature on not enabled for your account, please contact Clevertap support.",
                 )
                 coreMetaData.isRelaxNetwork = true
             }
@@ -696,7 +731,7 @@ internal class NetworkManager constructor(
                     }
                 }
             } catch (jsonException: JSONException) {
-                //skip
+                // skip
             }
         }
         return false
@@ -705,8 +740,8 @@ internal class NetworkManager constructor(
     @Throws(JSONException::class)
     private fun notifyListenersForPushImpressionSentToServer(queue: JSONArray) {
         /* verify whether there is a listener assigned to the push ID for monitoring the 'push impression'
-                event.
-                */
+        event.
+        */
         for (i in 0..<queue.length()) {
             try {
                 val notif = queue.getJSONObject(i).optJSONObject("evtData")
@@ -717,18 +752,22 @@ internal class NetworkManager constructor(
                     notifyListenerForPushImpressionSentToServer(
                         PushNotificationUtil.buildPushNotificationRenderedListenerKey(
                             pushAccountId,
-                            pushId
-                        )
+                            pushId,
+                        ),
                     )
                 }
             } catch (e: JSONException) {
                 logger.verbose(
                     config.accountId,
-                    "Encountered an exception while parsing the push notification viewed event queue", e)
+                    "Encountered an exception while parsing the push notification viewed event queue",
+                    e,
+                )
             } catch (e: Exception) {
                 logger.verbose(
                     config.accountId,
-                    "Exception occurred while notifying push impression listeners" , e)
+                    "Exception occurred while notifying push impression listeners",
+                    e,
+                )
             }
         }
 
@@ -741,7 +780,7 @@ internal class NetworkManager constructor(
         if (notificationRenderedListener != null) {
             logger.verbose(
                 config.accountId,
-                "notifying listener $listenerKey, that push impression sent successfully"
+                "notifying listener $listenerKey, that push impression sent successfully",
             )
             notificationRenderedListener.onNotificationRendered(true)
         }
@@ -778,8 +817,8 @@ internal class NetworkManager constructor(
 
     /**
      * @param mute Whether to mute or unmute the SDK.
-     * @param muteExpiryMs The absolute epoch timestamp in milliseconds when the mute should expire.
-     *                     If null, the default 24-hour mute duration is used. Only relevant when [mute] is true.
+     * @param muteExpiryMs The absolute epoch timestamp in milliseconds when the mute should expire. If null, the
+     *   default 24-hour mute duration is used. Only relevant when [mute] is true.
      */
     @WorkerThread
     private fun setMuted(mute: Boolean, muteExpiryMs: Long? = null) {
@@ -794,17 +833,15 @@ internal class NetworkManager constructor(
 
             // Clear all the queues
             val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Unit>()
-            task.execute("CommsManager#setMuted") {
-                databaseManager.clearQueues(context)
-            }
+            task.execute("CommsManager#setMuted") { databaseManager.clearQueues(context) }
         } else {
             networkRepo.setMuted(false)
         }
     }
 
     /**
-     * Clears any active mute state set by the backend, allowing the SDK to resume
-     * normal event tracking and network operations immediately.
+     * Clears any active mute state set by the backend, allowing the SDK to resume normal event tracking and network
+     * operations immediately.
      */
     fun unmute() {
         logger.debug(config.accountId, "unmute called, clearing mute state")

@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.annotation.RestrictTo
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.CleverTapAPI
@@ -20,35 +21,31 @@ import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.task.MainLooperHandler
 import java.lang.ref.WeakReference
-import androidx.annotation.RestrictTo
 
 /**
- * Renders *custom-html* "header" and "footer" [CTInAppNotification]s in a [WindowManager] overlay,
- * used when the current Activity is not a [androidx.fragment.app.FragmentActivity] and the
- * fragment-based banner can therefore not be shown.
+ * Renders *custom-html* "header" and "footer" [CTInAppNotification]s in a [WindowManager] overlay, used when the
+ * current Activity is not a [androidx.fragment.app.FragmentActivity] and the fragment-based banner can therefore not be
+ * shown.
  *
- * **Why a WindowManager overlay and not the content view (as PIP does):** the hosts that need this
- * path are non-FragmentActivity surfaces such as game engines (Unreal/Unity), whose content view
- * is a `SurfaceView` driving a GL surface. A sibling view added to `android.R.id.content`
- * composites unreliably against a SurfaceView (z-ordering punches through), whereas a separate
- * overlay window sits cleanly above it.
+ * **Why a WindowManager overlay and not the content view (as PIP does):** the hosts that need this path are
+ * non-FragmentActivity surfaces such as game engines (Unreal/Unity), whose content view is a `SurfaceView` driving a GL
+ * surface. A sibling view added to `android.R.id.content` composites unreliably against a SurfaceView (z-ordering
+ * punches through), whereas a separate overlay window sits cleanly above it.
  *
- * This class is UI-only. All analytics/action semantics are delegated to [host] (a
- * [CTHtmlBannerCallbacksBridge]), mirroring how the PIP renderer delegates to
- * [PIPInAppCallbacksBridge].
+ * This class is UI-only. All analytics/action semantics are delegated to [host] (a [CTHtmlBannerCallbacksBridge]),
+ * mirroring how the PIP renderer delegates to [PIPInAppCallbacksBridge].
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppHtmlBannerOverlay(
     private val notification: CTInAppNotification,
     private val config: CleverTapInstanceConfig,
     private val host: Callbacks,
-    activity: Activity
+    activity: Activity,
 ) : View.OnTouchListener, View.OnLongClickListener {
 
     /**
-     * The contract the overlay's host must satisfy. Extends [InAppWebInteraction] so the same
-     * object drives the [CTInAppWebView]'s [InAppWebViewClient]/[CTWebInterface] and receives the
-     * banner lifecycle callbacks below.
+     * The contract the overlay's host must satisfy. Extends [InAppWebInteraction] so the same object drives the
+     * [CTInAppWebView]'s [InAppWebViewClient]/[CTWebInterface] and receives the banner lifecycle callbacks below.
      */
     internal interface Callbacks : InAppWebInteraction {
         /** The overlay has been attached to the window. */
@@ -62,6 +59,8 @@ internal class CTInAppHtmlBannerOverlay(
     }
 
     companion object {
+        private const val DISMISS_FADE_DURATION_MS = 250L
+
         fun canDisplay(type: CTInAppType?): Boolean {
             return type == CTInAppType.CTInAppTypeFooterHTML || type == CTInAppType.CTInAppTypeHeaderHTML
         }
@@ -70,14 +69,15 @@ internal class CTInAppHtmlBannerOverlay(
     private val activityWeakRef = WeakReference(activity)
     private val isJsEnabled = notification.isJsEnabled
     private val mainHandler = MainLooperHandler()
-    private val gestureListener = PartialHtmlInAppGestureListener(
-        webViewProvider = { webView },
-        scaledPixels = ::getScaledPixels,
-        // Mark dismissing so the follow-up dismiss() from the close action removes immediately
-        // instead of re-animating.
-        onSwipeStart = { animatingDismiss = true },
-        onSwipeDismiss = { host.onBannerSwipeDismissed() }
-    )
+    private val gestureListener =
+        PartialHtmlInAppGestureListener(
+            webViewProvider = { webView },
+            scaledPixels = ::getScaledPixels,
+            // Mark dismissing so the follow-up dismiss() from the close action removes immediately
+            // instead of re-animating.
+            onSwipeStart = { animatingDismiss = true },
+            onSwipeDismiss = { host.onBannerSwipeDismissed() },
+        )
     private val gd = GestureDetector(activity, gestureListener)
 
     private var wm: WindowManager? = null
@@ -88,7 +88,8 @@ internal class CTInAppHtmlBannerOverlay(
     private var application: Application? = null
 
     /** The host activity, or null if collected. Used as the action activity-context. */
-    val activity: Activity? get() = activityWeakRef.get()
+    val activity: Activity?
+        get() = activityWeakRef.get()
 
     fun show() {
         mainHandler.post(this::build)
@@ -103,7 +104,7 @@ internal class CTInAppHtmlBannerOverlay(
         if (activity == null || html == null) {
             config.logger.debug(
                 config.accountId,
-                "CTInAppHtmlBannerOverlay: cannot show, activity or html is null"
+                "CTInAppHtmlBannerOverlay: cannot show, activity or html is null",
             )
             // Unblock the controller's display queue.
             host.onBannerRemoved()
@@ -116,14 +117,15 @@ internal class CTInAppHtmlBannerOverlay(
             root.isFocusable = true
             overlayRoot = root
 
-            val webView = CTInAppWebView(
-                activity,
-                notification.width,
-                notification.height,
-                notification.widthPercentage,
-                notification.heightPercentage,
-                notification.aspectRatio
-            )
+            val webView =
+                CTInAppWebView(
+                    activity,
+                    notification.width,
+                    notification.height,
+                    notification.widthPercentage,
+                    notification.heightPercentage,
+                    notification.aspectRatio,
+                )
             this.webView = webView
             webView.setWebViewClient(InAppWebViewClient(host))
             // Attach the swipe/pan gesture only when swipe-to-dismiss is enabled and there is no
@@ -142,26 +144,28 @@ internal class CTInAppHtmlBannerOverlay(
 
             config.logger.verbose(
                 config.accountId,
-                "CTInAppHtmlBannerOverlay CTInAppNotification HTML:\n$html"
+                "CTInAppHtmlBannerOverlay CTInAppNotification HTML:\n$html",
             )
 
-            val lp = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                gravity()
-            )
+            val lp =
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    gravity(),
+                )
             root.addView(webView, lp)
 
             // A separate overlay window above the activity (see class docs for the rationale).
-            val wmlp = WindowManager.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, // fit the webview
-                WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, // sit above with own input stream
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-            )
+            val wmlp =
+                WindowManager.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, // fit the webview
+                    WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, // sit above with own input stream
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.TRANSLUCENT,
+                )
             wmlp.gravity = gravity() // TOP or BOTTOM
             wmlp.token = activity.window.decorView.windowToken // tie to this activity
             wm = activity.windowManager
@@ -169,7 +173,8 @@ internal class CTInAppHtmlBannerOverlay(
 
             // Announce the banner to accessibility services (parity with CTInAppBaseFragment).
             ViewCompat.setAccessibilityPaneTitle(
-                root, activity.getString(R.string.ct_inapp_message_shown)
+                root,
+                activity.getString(R.string.ct_inapp_message_shown),
             )
 
             // Tear down the overlay if the host Activity is destroyed, so the window is not leaked
@@ -199,8 +204,8 @@ internal class CTInAppHtmlBannerOverlay(
     }
 
     /**
-     * Removes the overlay from the window. Safe to call from any thread (the JS bridge calls this
-     * off the main thread). Reports [Callbacks.onBannerRemoved] once the view is detached.
+     * Removes the overlay from the window. Safe to call from any thread (the JS bridge calls this off the main thread).
+     * Reports [Callbacks.onBannerRemoved] once the view is detached.
      */
     fun dismiss() {
         mainHandler.post {
@@ -208,15 +213,16 @@ internal class CTInAppHtmlBannerOverlay(
             if (root == null || wm == null) {
                 config.logger.debug(
                     config.accountId,
-                    "CTInAppHtmlBannerOverlay.dismiss() - nothing to remove"
+                    "CTInAppHtmlBannerOverlay.dismiss() - nothing to remove",
                 )
                 return@post
             }
             if (!animatingDismiss) {
                 animatingDismiss = true
-                root.animate()
+                root
+                    .animate()
                     .alpha(0f)
-                    .setDuration(250)
+                    .setDuration(DISMISS_FADE_DURATION_MS)
                     .withEndAction(this::finishDismiss)
                     .start()
             } else {
@@ -246,24 +252,40 @@ internal class CTInAppHtmlBannerOverlay(
         }
     }
 
-    private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
-        override fun onActivityDestroyed(destroyed: Activity) {
-            if (destroyed === activityWeakRef.get()) {
-                // Host Activity is gone: remove the window (best-effort) and report the dismiss so
-                // the controller clears currentlyDisplayingInApp and can show the next in-app.
-                finishDismiss()
+    private val lifecycleCallbacks =
+        object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityDestroyed(destroyed: Activity) {
+                if (destroyed === activityWeakRef.get()) {
+                    // Host Activity is gone: remove the window (best-effort) and report the dismiss so
+                    // the controller clears currentlyDisplayingInApp and can show the next in-app.
+                    finishDismiss()
+                }
+            }
+
+            override fun onActivityCreated(a: Activity, b: Bundle?) {
+                /* No-op: only onActivityDestroyed matters */
+            }
+
+            override fun onActivityStarted(a: Activity) {
+                /* No-op: only onActivityDestroyed matters */
+            }
+
+            override fun onActivityResumed(a: Activity) {
+                /* No-op: only onActivityDestroyed matters */
+            }
+
+            override fun onActivityPaused(a: Activity) {
+                /* No-op: only onActivityDestroyed matters */
+            }
+
+            override fun onActivityStopped(a: Activity) {
+                /* No-op: only onActivityDestroyed matters */
+            }
+
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {
+                // No-op: only onActivityDestroyed matters
             }
         }
-
-        override fun onActivityCreated(a: Activity, b: Bundle?) { /* No-op: only onActivityDestroyed matters */ }
-        override fun onActivityStarted(a: Activity) { /* No-op: only onActivityDestroyed matters */ }
-        override fun onActivityResumed(a: Activity) { /* No-op: only onActivityDestroyed matters */ }
-        override fun onActivityPaused(a: Activity) { /* No-op: only onActivityDestroyed matters */ }
-        override fun onActivityStopped(a: Activity) { /* No-op: only onActivityDestroyed matters */ }
-        override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {
-            // No-op: only onActivityDestroyed matters
-        }
-    }
 
     private fun cleanupWebView() {
         try {
@@ -276,14 +298,16 @@ internal class CTInAppHtmlBannerOverlay(
         }
     }
 
-    private fun isSwipeToDismissEnabled(): Boolean =
-        !notification.isShowClose && notification.swipeToDismiss
+    private fun isSwipeToDismissEnabled(): Boolean = !notification.isShowClose && notification.swipeToDismiss
 
     private fun getScaledPixels(raw: Int): Int {
         val activity = activityWeakRef.get() ?: return raw
         return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, raw.toFloat(), activity.resources.displayMetrics
-        ).toInt()
+                TypedValue.COMPLEX_UNIT_DIP,
+                raw.toFloat(),
+                activity.resources.displayMetrics,
+            )
+            .toInt()
     }
 
     private fun gravity(): Int {

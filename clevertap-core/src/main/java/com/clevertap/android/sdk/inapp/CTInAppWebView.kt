@@ -10,28 +10,30 @@ import android.view.WindowManager
 import android.webkit.WebView
 import androidx.annotation.Px
 import androidx.annotation.RequiresApi
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.Logger
-import androidx.annotation.RestrictTo
 
 @SuppressLint("ViewConstructor")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
+internal class CTInAppWebView
+@SuppressLint("ResourceType")
+constructor(
     private val context: Context,
     private val widthDp: Int,
     private val heightDp: Int,
     private val widthPercentage: Int,
     private val heightPercentage: Int,
-    private val aspectRatio: Double
+    private val aspectRatio: Double,
 ) : WebView(context) {
 
     companion object {
         private const val JAVASCRIPT_INTERFACE_NAME: String = "CleverTap"
         private const val DEFAULT_ASPECT_RATIO = -1.0
+        private const val WEB_VIEW_ID = 188293
     }
 
-    @JvmField
-    val dim: Point = Point()
+    @JvmField val dim: Point = Point()
 
     var isFullscreen = false
 
@@ -41,7 +43,7 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
         widthDp: Int,
         heightDp: Int,
         widthPercentage: Int,
-        heightPercentage: Int
+        heightPercentage: Int,
     ) : this(context, widthDp, heightDp, widthPercentage, heightPercentage, DEFAULT_ASPECT_RATIO)
 
     init {
@@ -53,20 +55,19 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
         setBackgroundColor(0x00000000)
         // set the text zoom in order to ignore device font size changes
         settings.textZoom = 100
-        id = 188293
+        id = WEB_VIEW_ID
         lockDownLocalAccess()
     }
 
     /**
-     * An in-app only ever shows content that came from CleverTap over https, so the
-     * WebView must never read the phone's files or content providers, whether or not
-     * JavaScript is on. Android's defaults leave content access on for every app and
-     * file access on for apps targeting Android 10 or lower, so both are turned off here
-     * on every in-app WebView, not only when JavaScript is enabled.
+     * An in-app only ever shows content that came from CleverTap over https, so the WebView must never read the phone's
+     * files or content providers, whether or not JavaScript is on. Android's defaults leave content access on for every
+     * app and file access on for apps targeting Android 10 or lower, so both are turned off here on every in-app
+     * WebView, not only when JavaScript is enabled.
      *
-     * Example: a campaign with d.url = "content://com.app.fileprovider/cache/session.json"
-     * used to show that file on screen; now the WebView refuses to load it.
-     * Assets under file:///android_asset stay reachable; Android exempts them.
+     * Example: a campaign with d.url = "content://com.app.fileprovider/cache/session.json" used to show that file on
+     * screen; now the WebView refuses to load it. Assets under file:///android_asset stay reachable; Android exempts
+     * them.
      */
     private fun lockDownLocalAccess() {
         settings.apply {
@@ -85,17 +86,16 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
     }
 
     /**
-     * Injects a body sizing style based on the current measured [dim] and loads the in-app html.
-     * Shared by the fragment-hosted partial/full html in-apps and the non-fragment
-     * [CTInAppHtmlBannerOverlay]. Callers must ensure [updateDimension] has run first.
+     * Injects a body sizing style based on the current measured [dim] and loads the in-app html. Shared by the
+     * fragment-hosted partial/full html in-apps and the non-fragment [CTInAppHtmlBannerOverlay]. Callers must ensure
+     * [updateDimension] has run first.
      */
     fun loadInAppHtml(html: String) {
         val d = resources.displayMetrics.density
         val mHeight = (dim.y / d).toInt()
         val mWidth = (dim.x / d).toInt()
 
-        val style =
-            "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
+        val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
         val inAppHtml = html.replaceFirst("<head>", "<head>$style")
@@ -107,19 +107,21 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
 
     fun updateDimension() {
 
-        val width = if (widthDp > 0) {
-            dpToPx(widthDp)
-        } else {
-            calculatePercentageWidth()
-        }
+        val width =
+            if (widthDp > 0) {
+                dpToPx(widthDp)
+            } else {
+                calculatePercentageWidth()
+            }
 
-        val height = if (heightDp > 0) {
-            dpToPx(heightDp)
-        } else if (aspectRatio != DEFAULT_ASPECT_RATIO && aspectRatio > 0.0) {
-            (width / aspectRatio).toInt()
-        } else {
-            calculatePercentageHeight()
-        }
+        val height =
+            if (heightDp > 0) {
+                dpToPx(heightDp)
+            } else if (aspectRatio != DEFAULT_ASPECT_RATIO && aspectRatio > 0.0) {
+                (width / aspectRatio).toInt()
+            } else {
+                calculatePercentageHeight()
+            }
 
         dim.x = width
         dim.y = height
@@ -128,10 +130,11 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
     @Px
     private fun dpToPx(dp: Int): Int {
         return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            dp.toFloat(),
-            resources.displayMetrics
-        ).toInt()
+                TypedValue.COMPLEX_UNIT_DIP,
+                dp.toFloat(),
+                resources.displayMetrics,
+            )
+            .toInt()
     }
 
     @Px
@@ -158,14 +161,16 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
                 ?: return calculateWidthWithDisplayMetrics()
 
         val metrics = windowManager.currentWindowMetrics
-        val availableWidth = if (isFullscreen) {
-            metrics.bounds.width()
-        } else {
-            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-            )
-            metrics.bounds.width() - insets.left - insets.right
-        }
+        val availableWidth =
+            if (isFullscreen) {
+                metrics.bounds.width()
+            } else {
+                val insets =
+                    metrics.windowInsets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                    )
+                metrics.bounds.width() - insets.left - insets.right
+            }
         return (availableWidth * widthPercentage / 100f).toInt()
     }
 
@@ -177,14 +182,16 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
                 ?: return calculateHeightWithDisplayMetrics()
 
         val metrics = windowManager.currentWindowMetrics
-        val availableHeight = if (isFullscreen) {
-            metrics.bounds.height()
-        } else {
-            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-            )
-            metrics.bounds.height() - insets.top - insets.bottom
-        }
+        val availableHeight =
+            if (isFullscreen) {
+                metrics.bounds.height()
+            } else {
+                val insets =
+                    metrics.windowInsets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                    )
+                metrics.bounds.height() - insets.top - insets.bottom
+            }
         return (availableHeight * heightPercentage / 100f).toInt()
     }
 
@@ -205,7 +212,7 @@ internal class CTInAppWebView @SuppressLint("ResourceType") constructor(
         settings.javaScriptEnabled = true
         addJavascriptInterface(
             webInterface,
-            JAVASCRIPT_INTERFACE_NAME
+            JAVASCRIPT_INTERFACE_NAME,
         )
     }
 

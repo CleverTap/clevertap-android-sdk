@@ -2,10 +2,10 @@ package com.clevertap.android.sdk.network
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.annotation.RestrictTo
+import androidx.core.content.edit
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.StorageHelper
-import androidx.core.content.edit
-import androidx.annotation.RestrictTo
 
 private const val NAMESPACE_IJ = "IJ"
 private const val KEY_I = "comms_i"
@@ -20,7 +20,7 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
             context = context,
             namespace = NAMESPACE_IJ,
             key = "$KEY_I:${config.accountId}",
-            value = i
+            value = i,
         )
     }
 
@@ -30,7 +30,7 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
             context = context,
             namespace = NAMESPACE_IJ,
             key = "$KEY_J:${config.accountId}",
-            value = j
+            value = j,
         )
     }
 
@@ -40,7 +40,7 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
             config.accountId,
             KEY_I,
             0,
-            NAMESPACE_IJ
+            NAMESPACE_IJ,
         )
     }
 
@@ -50,7 +50,7 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
             config.accountId,
             KEY_J,
             0,
-            NAMESPACE_IJ
+            NAMESPACE_IJ,
         )
     }
 

@@ -4,8 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppHtmlInterstitialFragment : CTInAppBaseFullHtmlFragment() {
@@ -13,7 +13,7 @@ internal class CTInAppHtmlInterstitialFragment : CTInAppBaseFullHtmlFragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View? {
         val inAppView = super.onCreateView(inflater, container, savedInstanceState)
         if (!isFullscreen) {

@@ -10,19 +10,19 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.tasks.OnSuccessListener
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
-import io.mockk.unmockkObject
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
 
 class GoogleGeofenceAdapterTest : BaseTestCase() {
 
@@ -113,7 +113,7 @@ class GoogleGeofenceAdapterTest : BaseTestCase() {
         verify {
             geofencingClient.addGeofences(
                 capture(geofencingRequestSlot),
-                any()
+                any(),
             )
         }
 

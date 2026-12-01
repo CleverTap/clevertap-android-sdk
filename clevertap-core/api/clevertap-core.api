@@ -40,6 +40,7 @@ public class com/clevertap/android/sdk/CTInboxStyleConfig : android/os/Parcelabl
 	public static final field Companion Lcom/clevertap/android/sdk/CTInboxStyleConfig$Companion;
 	public fun <init> ()V
 	protected fun <init> (Landroid/os/Parcel;)V
+	public synthetic fun <init> (Lcom/clevertap/android/sdk/CTInboxStyleConfig;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun describeContents ()I
 	public fun getBackButtonColor ()Ljava/lang/String;
 	public fun getFirstTabTitle ()Ljava/lang/String;
@@ -1059,6 +1060,7 @@ public final class com/clevertap/android/sdk/inbox/CTInboxImageData {
 public class com/clevertap/android/sdk/inbox/CTInboxMessage : android/os/Parcelable {
 	public static final field CREATOR Landroid/os/Parcelable$Creator;
 	public static final field Companion Lcom/clevertap/android/sdk/inbox/CTInboxMessage$Companion;
+	public synthetic fun <init> (Landroid/os/Parcel;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lorg/json/JSONObject;)V
 	public fun describeContents ()I
 	public fun getActionUrl ()Ljava/lang/String;
@@ -1281,10 +1283,6 @@ public abstract interface class com/clevertap/android/sdk/pushnotification/INoti
 	public abstract fun setSmallIcon (ILandroid/content/Context;)V
 }
 
-public final class com/clevertap/android/sdk/pushnotification/INotificationRenderer$DefaultImpls {
-	public static fun setActionButtons (Lcom/clevertap/android/sdk/pushnotification/INotificationRenderer;Landroid/content/Context;Landroid/os/Bundle;ILandroidx/core/app/NotificationCompat$Builder;Lorg/json/JSONArray;)Landroidx/core/app/NotificationCompat$Builder;
-}
-
 public final class com/clevertap/android/sdk/pushnotification/NotificationInfo {
 	public final field fromCleverTap Z
 	public final field shouldRender Z
@@ -1337,6 +1335,12 @@ public class com/clevertap/android/sdk/pushnotification/fcm/CTFcmMessageHandler 
 	public fun onNewToken (Landroid/content/Context;Ljava/lang/String;)Z
 	public fun processPushAmp (Landroid/content/Context;Lcom/google/firebase/messaging/RemoteMessage;)V
 	public synthetic fun processPushAmp (Landroid/content/Context;Ljava/lang/Object;)V
+}
+
+public class com/clevertap/android/sdk/pushnotification/fcm/CTFirebaseMessagingReceiver : android/content/BroadcastReceiver, com/clevertap/android/sdk/interfaces/NotificationRenderedListener {
+	public fun <init> ()V
+	public fun onNotificationRendered (Z)V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
 }
 
 public class com/clevertap/android/sdk/pushnotification/fcm/FcmMessageListenerService : com/google/firebase/messaging/FirebaseMessagingService {
