@@ -2,6 +2,7 @@ package com.clevertap.android.geofence
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
 import com.clevertap.android.geofence.CTGeofenceAPI.Companion.GEOFENCE_LOG_TAG
 import io.mockk.every
@@ -65,6 +66,39 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
 
                 verify { logger.debug(GEOFENCE_LOG_TAG, "onReceive called after device reboot") }
                 verify { pendingResult.finish() }
+            }
+        }
+    }
+
+    @Test
+    fun testOnReceiveWhenApplicationContextIsNull() {
+        // A null application context must be caught on the worker thread: logged, broadcast finished, no crash
+        val receiver = CTGeofenceBootReceiver()
+        val spy = spyk(receiver)
+        every { spy.goAsync() } returns pendingResult
+
+        val isFinished = arrayOf(false)
+        every { pendingResult.finish() } answers { isFinished[0] = true }
+
+        val context = mockk<Context>(relaxed = true)
+        every { context.applicationContext } returns null
+        val intent = Intent(Intent.ACTION_BOOT_COMPLETED)
+
+        mockkStatic(Utils::class) {
+            every { Utils.hasPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) } returns true
+            every { Utils.hasBackgroundLocationPermission(context) } returns true
+
+            mockkObject(CTGeofenceAPI.Companion) {
+                every { CTGeofenceAPI.getLogger() } returns logger
+
+                spy.onReceive(context, intent)
+                await().until { isFinished[0] }
+
+                verify { pendingResult.finish() }
+                verify {
+                    logger.debug(GEOFENCE_LOG_TAG, "Exception while processing Boot receiver intent", any<Throwable>())
+                }
+                verify(exactly = 0) { Utils.initCTGeofenceApiIfRequired(any()) }
             }
         }
     }

@@ -75,8 +75,11 @@ public open class CTGeofenceBootReceiver : BroadcastReceiver() {
      * Runs on the boot worker thread: re-registers stored geofences and location updates, waiting up to
      * [BROADCAST_INTENT_TIME_MS] for each task, and finishes the pending broadcast [result].
      */
-    private fun registerGeofencesAndLocationUpdates(applicationContext: Context, result: PendingResult?) {
+    private fun registerGeofencesAndLocationUpdates(context: Context?, result: PendingResult?) {
         try {
+            // Checked inside the try, as before the method was extracted: a null context is logged by the catch
+            // below and the pending broadcast is still finished.
+            val applicationContext = checkNotNull(context) { "No application context after device reboot" }
             if (!Utils.initCTGeofenceApiIfRequired(applicationContext)) {
                 // if init fails then return without doing any work
                 finishPendingIntent(result)
