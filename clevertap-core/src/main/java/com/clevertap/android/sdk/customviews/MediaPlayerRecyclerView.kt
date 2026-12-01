@@ -127,9 +127,6 @@ class MediaPlayerRecyclerView : RecyclerView {
     /** The choice that this list has shown a row for. A choice that is not in this list, as one made in another tab, is not dropped here. */
     private var pickedSeenHere: InboxVideoStates.PickedVideo? = null
 
-    /** True while the chosen row starts after the press of its play button, so it plays even if its middle is not on screen yet. */
-    private var pickedJustNow = false
-
     /**
      * Plays the row whose play button the user pressed. When its media is cut off, the list first scrolls just
      * enough to show all of it, and the video starts when the scroll stops. The choice
@@ -161,12 +158,7 @@ class MediaPlayerRecyclerView : RecyclerView {
         if (released || picked == null || playingVideo?.messageId == picked.messageId) {
             return@Runnable
         }
-        pickedJustNow = true
-        try {
-            playVideo()
-        } finally {
-            pickedJustNow = false
-        }
+        playVideo(justPicked = true)
     }
 
     /** How the list scrolls to show a chosen row; tests replace it, because a list that is not on screen does not animate. */
@@ -190,8 +182,15 @@ class MediaPlayerRecyclerView : RecyclerView {
         playVideo()
     }
 
-    fun playVideo() {
-        val pickedHolder = findPickedHolder()
+    /** Plays the chosen row if the middle of its media is on screen, else the most visible video row. */
+    fun playVideo() = playVideo(justPicked = false)
+
+    /**
+     * [justPicked] is true when the user has just pressed the play button of the chosen row: it then plays even if
+     * the middle of its media is not on screen yet.
+     */
+    private fun playVideo(justPicked: Boolean) {
+        val pickedHolder = findPickedHolder(justPicked)
         val targetHolder = pickedHolder ?: findBestVisibleMediaHolder()
 
         // Case 1 : No viewholder has video item in it
@@ -327,10 +326,10 @@ class MediaPlayerRecyclerView : RecyclerView {
     }
 
     /** The row the user chose, while the middle of its media is on screen or the user has just pressed it. */
-    private fun findPickedHolder(): CTInboxBaseMessageViewHolder? {
+    private fun findPickedHolder(justPicked: Boolean): CTInboxBaseMessageViewHolder? {
         val picked = pickedVideo ?: return null
         val holder = findHolder(picked) ?: return null
-        return if (pickedJustNow || holder.isMediaVisible()) holder else null
+        return if (justPicked || holder.isMediaVisible()) holder else null
     }
 
     private fun findHolder(picked: InboxVideoStates.PickedVideo): CTInboxBaseMessageViewHolder? {
