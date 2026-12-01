@@ -69,7 +69,6 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     private WeakReference<CTInboxListViewFragment> parentWeakReference;
 
     private boolean requiresMediaPlayer;
-    private boolean playerAttached;
     private ImageView playButton;
     private final Runnable hideProgress = () -> {
         if (progressBarFrameLayout != null) {
@@ -180,7 +179,6 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
             frameLayout.addView(muteIcon);
         }
 
-        playerAttached = true;
         hidePlayButton();
         playMedia.invoke(firstContentItem.getMedia(), firstContentItem.mediaIsAudio(), firstContentItem.mediaIsVideo());
         return true;
@@ -228,13 +226,11 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     ) {
         context = parent.getContext();
         parentWeakReference = new WeakReference<>(parent);
-        if (message == null || !java.util.Objects.equals(message.getMessageId(), inboxMessage.getMessageId())) {
-            playerAttached = false; // a row bound to another message has not got the player
-        }
         message = inboxMessage;
         firstContentItem = message.getInboxMessageContents().get(0);
         requiresMediaPlayer = firstContentItem.mediaIsStreamable();
-        showPlayButton();
+        // The list knows which row plays; the row only shows what it is told
+        setPlayButtonVisible(!parent.isVideoPlayingIn(this));
     }
 
     int getImageBackgroundColor() {
@@ -300,9 +296,12 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         return firstContentItem != null ? firstContentItem.getMedia() : null;
     }
 
-    /** A video row that does not have the player shows a play button, so the user can start it. */
-    void showPlayButton() {
-        if (mediaLayout == null || !requiresMediaPlayer || playerAttached
+    /**
+     * The list tells the row whether to show the play button: it is shown for a video row that does not have the
+     * player, so the user can start it, and hidden when the list gives the player to the row.
+     */
+    void setPlayButtonVisible(boolean visible) {
+        if (!visible || mediaLayout == null || !requiresMediaPlayer
                 || firstContentItem == null || !firstContentItem.mediaIsVideo()
                 || message == null || message.getMessageId() == null || !hasVideoPlayer()) {
             hidePlayButton();
@@ -398,8 +397,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
             // playerReady() left it VISIBLE; nothing else hides it until the next bind.
             frameLayout.setVisibility(View.GONE);
         }
-        playerAttached = false;
-        showPlayButton();
+        setPlayButtonVisible(true);
     }
 
     String getImageContentDescription(Context context, CTInboxMessage inboxMessage, int position) {

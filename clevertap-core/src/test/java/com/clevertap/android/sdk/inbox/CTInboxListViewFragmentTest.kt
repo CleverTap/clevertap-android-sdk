@@ -688,6 +688,25 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
     }
 
     @Test
+    fun test_isVideoPlayingIn_asks_the_media_recycler() {
+        val fragment = viewReadyFragment()
+        val media = mockk<MediaPlayerRecyclerView>(relaxed = true)
+        val row = mockk<CTInboxBaseMessageViewHolder>(relaxed = true)
+        every { media.isPlaying(row) } returns true
+        fragment.mediaRecyclerView = media
+
+        assertTrue(fragment.isVideoPlayingIn(row))
+    }
+
+    @Test
+    fun test_isVideoPlayingIn_is_false_without_a_media_recycler() {
+        val fragment = viewReadyFragment()
+        fragment.mediaRecyclerView = null
+
+        assertFalse(fragment.isVideoPlayingIn(mockk(relaxed = true)))
+    }
+
+    @Test
     fun test_onPlayButtonClicked_without_a_media_recycler_does_nothing() {
         val fragment = viewReadyFragment()
         fragment.mediaRecyclerView = null

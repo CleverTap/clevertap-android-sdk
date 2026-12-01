@@ -21,6 +21,7 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -1099,6 +1100,46 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         assertEquals(1, rowAt(1).attachCount)
         assertEquals(0, rowAt(0).attachCount)
         assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the list tells which row has the player`() {
+        showList(rows = 6)
+        list.playVideo()
+
+        assertTrue(list.isPlaying(rowAt(0)))
+        assertFalse(list.isPlaying(rowAt(1)))
+    }
+
+    @Test
+    fun `no row has the player before a video starts and after it stops`() {
+        showList(rows = 6)
+        assertFalse(list.isPlaying(rowAt(0)))
+
+        list.playVideo()
+        list.prepareForListRebind()
+
+        assertFalse(list.isPlaying(rowAt(0)))
+    }
+
+    @Test
+    fun `another row that shows the same message does not have the player`() {
+        showList(rows = 6)
+        list.playVideo()
+        val other = rowAt(1)
+        other.messageIdValue = "message0"
+
+        assertFalse(list.isPlaying(other))
+    }
+
+    @Test
+    fun `the row that has the player is not reported as playing once it shows another message`() {
+        showList(rows = 6)
+        list.playVideo()
+        val first = rowAt(0)
+        first.messageIdValue = "another"
+
+        assertFalse(list.isPlaying(first))
     }
 
     @Test

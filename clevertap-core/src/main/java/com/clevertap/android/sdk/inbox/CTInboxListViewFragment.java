@@ -249,6 +249,11 @@ public class CTInboxListViewFragment extends Fragment {
         }
     }
 
+    /** True while the list's player is in this row, showing the message the row shows now. */
+    boolean isVideoPlayingIn(CTInboxBaseMessageViewHolder holder) {
+        return mediaRecyclerView != null && mediaRecyclerView.isPlaying(holder);
+    }
+
     /** The user pressed the play button of a video row. */
     void onPlayButtonClicked(CTInboxBaseMessageViewHolder holder) {
         if (mediaRecyclerView != null) {

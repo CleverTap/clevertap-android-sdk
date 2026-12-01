@@ -323,10 +323,11 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     }
 
     @Test
-    fun `a row that is bound again while it has the player keeps its play button hidden`() {
+    fun `a row that is bound again while the list says it has the player keeps its play button hidden`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
         val button = playButton(views)!!
         addPlayer()
+        every { fragmentSpy.isVideoPlayingIn(holder) } returns true
 
         holder.configureWithMessage(videoMessage("msg_V"), fragmentSpy, 0)
 
@@ -334,10 +335,11 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     }
 
     @Test
-    fun `a row bound to another message gets a play button even if the player was never reported removed`() {
+    fun `a row bound to a message that the list does not play gets a play button even if the player was never reported removed`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
         val button = playButton(views)!!
         addPlayer()
+        every { fragmentSpy.isVideoPlayingIn(holder) } returns false
 
         holder.configureWithMessage(videoMessage("msg_other"), fragmentSpy, 0)
 

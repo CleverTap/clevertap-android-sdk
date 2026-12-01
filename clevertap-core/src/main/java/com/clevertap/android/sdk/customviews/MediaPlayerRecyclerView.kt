@@ -260,6 +260,10 @@ class MediaPlayerRecyclerView : RecyclerView {
         }
     }
 
+    /** True while the player is in [holder], for the message the holder shows now. */
+    fun isPlaying(holder: CTInboxBaseMessageViewHolder): Boolean =
+        holder === playingHolder && playingVideo?.messageId == holder.messageId
+
     /** Call before changing the adapter data, so the player view is not left in a rebound row. */
     fun prepareForListRebind() {
         Logger.v(
