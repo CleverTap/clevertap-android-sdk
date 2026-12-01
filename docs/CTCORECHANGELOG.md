@@ -12,9 +12,11 @@
   screen or return to the inbox. A video that was unmuted keeps its sound, and a new video starts muted from the
   beginning. The inbox now uses one video player for all rows instead of creating a new one for each row.
 * **App Inbox Video Play Button:** A video row that is not playing now shows a play button. Pressing it plays that
-  video and stops the one that was playing. Before, a video that did not autoplay, such as the second of two videos
-  that both fit on the screen, could not be played.
-* **App Inbox Video Placeholder:** A video without a poster now shows a plain grey area instead of the video camera icon.
+  video and stops the one that was playing. If the video is cut off, the list scrolls just enough to show it first.
+  The video you pressed keeps playing after a rotation or a tab change. Before, a video that did not autoplay, such
+  as the second of two videos that both fit on the screen, could not be played.
+* **App Inbox Video Placeholder:** A video row now shows a plain grey area instead of the video camera icon, until
+  its poster loads or if the poster cannot load. A video without a poster shows it always.
 * **Faster Event Delivery On Background:** Queued events are now sent as soon as the app moves to the background, instead of waiting for the next scheduled flush.
 
 #### Bug Fixes
