@@ -23,9 +23,9 @@ import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
-import com.clevertap.android.pushtemplates.PTConstants.Companion.ALT_TEXT_SUFFIX
-import com.clevertap.android.pushtemplates.PTConstants.Companion.COLOR_KEYS
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_DARK_MODE_SUFFIX
+import com.clevertap.android.pushtemplates.PTConstants.ALT_TEXT_SUFFIX
+import com.clevertap.android.pushtemplates.PTConstants.COLOR_KEYS
+import com.clevertap.android.pushtemplates.PTConstants.PT_DARK_MODE_SUFFIX
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants

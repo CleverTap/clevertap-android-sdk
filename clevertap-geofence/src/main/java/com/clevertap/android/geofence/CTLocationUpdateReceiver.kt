@@ -7,7 +7,6 @@ import androidx.annotation.MainThread
 import com.google.android.gms.location.LocationResult
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import androidx.annotation.RestrictTo
 
 /**
  * A [BroadcastReceiver] which receives location updates in foreground as well as in background
@@ -16,8 +15,7 @@ import androidx.annotation.RestrictTo
  * Accuracy and Frequency of location updates depends on accuracy, interval, fastest interval and
  * smallest displacement as set by Client through [CTGeofenceAPI.init]
  */
-@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class CTLocationUpdateReceiver : BroadcastReceiver() {
+public open class CTLocationUpdateReceiver : BroadcastReceiver() {
 
     /**
      * Creates [PushLocationEventTask] and sends it to Queue using [CTGeofenceTaskManager]
@@ -26,7 +24,11 @@ internal open class CTLocationUpdateReceiver : BroadcastReceiver() {
      * @param intent  an instance of [Intent] containing current location of user
      */
     @MainThread
-    override fun onReceive(context: Context, intent: Intent?) {
+    override fun onReceive(context: Context?, intent: Intent?) {
+        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+        if (context == null) {
+            return
+        }
         val result = goAsync()
 
         try {
@@ -35,7 +37,7 @@ internal open class CTLocationUpdateReceiver : BroadcastReceiver() {
                 "Location updates receiver called"
             )
 
-            val locationResult = LocationResult.extractResult(intent!!)
+            val locationResult = intent?.let { LocationResult.extractResult(it) }
 
             if (locationResult != null && locationResult.lastLocation != null) {
                 val thread: Thread = object : Thread() {
@@ -106,7 +108,7 @@ internal open class CTLocationUpdateReceiver : BroadcastReceiver() {
         }
     }
 
-    companion object {
+    private companion object {
         /**
          * Timeout to prevent ANR
          */

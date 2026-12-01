@@ -40,6 +40,16 @@ public abstract interface class com/clevertap/android/geofence/CTGeofenceAPI$OnG
 	public abstract fun OnGeofenceApiInitialized ()V
 }
 
+public class com/clevertap/android/geofence/CTGeofenceBootReceiver : android/content/BroadcastReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
+}
+
+public class com/clevertap/android/geofence/CTGeofenceReceiver : android/content/BroadcastReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
+}
+
 public class com/clevertap/android/geofence/CTGeofenceSettings {
 	public static final field ACCURACY_HIGH B
 	public static final field ACCURACY_LOW B
@@ -89,6 +99,11 @@ public final class com/clevertap/android/geofence/CTGeofenceSettings$Builder {
 }
 
 public final class com/clevertap/android/geofence/CTGeofenceSettings$Companion {
+}
+
+public class com/clevertap/android/geofence/CTLocationUpdateReceiver : android/content/BroadcastReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
 }
 
 public final class com/clevertap/android/geofence/Logger {

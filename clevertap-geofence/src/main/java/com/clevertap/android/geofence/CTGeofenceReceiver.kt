@@ -6,14 +6,12 @@ import android.content.Intent
 import androidx.annotation.MainThread
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import androidx.annotation.RestrictTo
 
 /**
  * A [BroadcastReceiver] which receives geofence enter/exit event updates in foreground as well as in background
  * and in killed state.
  */
-@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class CTGeofenceReceiver : BroadcastReceiver() {
+public open class CTGeofenceReceiver : BroadcastReceiver() {
 
     /**
      * Creates [PushGeofenceEventTask] and sends it to Queue using [CTGeofenceTaskManager]
@@ -23,8 +21,9 @@ internal open class CTGeofenceReceiver : BroadcastReceiver() {
      * [com.google.android.gms.location.GeofencingEvent]
      */
     @MainThread
-    override fun onReceive(context: Context, intent: Intent?) {
-        if (intent == null) {
+    override fun onReceive(context: Context?, intent: Intent?) {
+        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+        if (context == null || intent == null) {
             return
         }
 
@@ -92,7 +91,7 @@ internal open class CTGeofenceReceiver : BroadcastReceiver() {
         )
     }
 
-    companion object {
+    private companion object {
         /**
          * Timeout to prevent ANR
          */
