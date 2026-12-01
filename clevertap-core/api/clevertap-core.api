@@ -1337,6 +1337,12 @@ public class com/clevertap/android/sdk/pushnotification/fcm/CTFcmMessageHandler 
 	public synthetic fun processPushAmp (Landroid/content/Context;Ljava/lang/Object;)V
 }
 
+public class com/clevertap/android/sdk/pushnotification/fcm/CTFirebaseMessagingReceiver : android/content/BroadcastReceiver, com/clevertap/android/sdk/interfaces/NotificationRenderedListener {
+	public fun <init> ()V
+	public fun onNotificationRendered (Z)V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
+}
+
 public class com/clevertap/android/sdk/pushnotification/fcm/FcmMessageListenerService : com/google/firebase/messaging/FirebaseMessagingService {
 	public fun <init> ()V
 	public fun onMessageReceived (Lcom/google/firebase/messaging/RemoteMessage;)V

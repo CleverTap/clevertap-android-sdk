@@ -28,8 +28,15 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public open class CTPushNotificationReceiver : BroadcastReceiver() {
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(context: Context?, intent: Intent?) {
+        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+        if (context == null || intent == null) {
+            return
+        }
+        handleClick(context, intent)
+    }
 
+    private fun handleClick(context: Context, intent: Intent) {
         try {
             val extras = intent.extras ?: return
 

@@ -94,10 +94,14 @@ public open class CleverTapAPI internal constructor(
     public fun interface DevicePushTokenRefreshListener {
 
         /**
-         * @param token the device token
-         * @param type  the token type com.clevertap.android.sdk.PushType (FCM)
+         * Both parameters are declared nullable, as Android Studio generated them for 8.x
+         * implementers, so existing overrides keep compiling. In practice the SDK never passes
+         * `null`: it only calls this with a non-empty token and the push type that issued it.
+         *
+         * @param token the device token; never null in practice
+         * @param type  the token type com.clevertap.android.sdk.PushType (FCM); never null in practice
          */
-        public fun devicePushTokenDidRefresh(token: String, type: PushType)
+        public fun devicePushTokenDidRefresh(token: String?, type: PushType?)
     }
 
     /**
@@ -2243,8 +2247,13 @@ public open class CleverTapAPI internal constructor(
     /**
      * Defines a new file variable. Disclaimer: cannot be used with @Variable annotation.
      *
+     * The returned variable's [Var.value] is the local path of the downloaded file, and is `null`
+     * until the file is downloaded, although Kotlin sees it as `String`. Kotlin callers should treat
+     * it as `String?` (`val path: String? = fileVar.value()`), or read it in
+     * [Var.addFileReadyHandler].
+     *
      * @param name Name of the variable.
-     * @return Returns the Var instance.
+     * @return Returns the Var instance, or `null` if [name] is invalid.
      */
     // Var.define returns null for an invalid name, as it did in Java.
     @Suppress("UNCHECKED_CAST")

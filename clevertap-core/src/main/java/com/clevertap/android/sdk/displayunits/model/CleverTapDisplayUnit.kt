@@ -107,7 +107,7 @@ public open class CleverTapDisplayUnit private constructor(
      * @param contentIndex zero-based index into [getContents]
      * @return item-level attribution; never null
      */
-    public open fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any?> {
+    public open fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any> {
         val contents = contentsValue
         if (contents == null || contentIndex !in contents.indices) {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Content index $contentIndex out of range for unit $unitIDValue")

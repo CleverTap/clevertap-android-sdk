@@ -233,24 +233,33 @@ Java callers and the binary API are unaffected. Kotlin callers may need small ed
   `CTInboxStyleConfig`/`UTMDetail` getters, instance-config region/proxy/domain getters).
 - Boxed results are nullable: `CTFeatureFlagsController.get`, product config
   `getBoolean/getDouble/getLong`.
-- **Callback parameter nullability is fixed by annotations (SDK-6396).** The callback interfaces
-  customers and wrappers implement are Java again (SDK-6395), and their parameters now carry androidx
-  `@NonNull` / `@Nullable` that match what the SDK actually passes. K2 treats these as strict for
-  overrides, so a Kotlin override must use the same nullability. Non-null (an override written `T?`
-  must become `T`): `beforeShow` / `onShow` / `onDismissed` `extras`, `onInAppButtonClick`,
-  `onInboxButtonClick`, `onInboxItemClicked` message, `onDisplayUnitsLoaded`, `profileDidInitialize`,
-  `onInitCleverTapID`, `onNotificationClickedPayloadReceived`, `onPushAmpPayloadReceived`,
-  `onGeofenceEnteredEvent` / `onGeofenceExitedEvent`, `VariableCallback.onValueChanged`,
-  `NotificationHandler.onMessageReceived` message, and the Kotlin
-  `DevicePushTokenRefreshListener.devicePushTokenDidRefresh(token: String, type: PushType)`. Nullable:
-  `onDismissed` `actionExtras`, `onLocationUpdates` location, `SyncListener.profileDataUpdated` (never
-  called), the `NotificationHandler` context / pushType / `onNewToken` arguments, and the
-  `DisplayUnitCache` arguments and returns (unchanged). Kotlin overrides that disagree no longer
-  compile; Java implementers and the bytecode are unaffected (annotations do not change descriptors).
-  The per-parameter evidence is in the SDK-6396 analysis.
-- Constants moved into companions (`HmsConstants`, `PTConstants`, `CTGeofenceSettings.ACCURACY_*`,
-  `CTGeofenceAPI.GEOFENCE_LOG_TAG`): qualified use (`HmsConstants.HPS`) still works; a Kotlin
-  `import ...HmsConstants.HPS` must become `import ...HmsConstants.Companion.HPS`.
+- **Callback parameters are unannotated unless the SDK really passes null (SDK-6396).** The 16
+  callback types customers and wrappers implement are Java again (SDK-6395). K2 treats androidx
+  `@NonNull` / `@Nullable` on a Java parameter as strict for overrides, so an annotated parameter
+  breaks one of the two 8.x override styles (`T` hand-written, `T?` as Android Studio generates it).
+  The parameters are therefore unannotated on purpose, and both styles compile; each `@param` states
+  the contract ("never null" where the SDK logic guarantees it). Only the parameters the SDK does pass
+  as null keep `@Nullable`, so an override must declare them `T?`: `CTLocationUpdatesListener.onLocationUpdates`
+  location, `InAppNotificationListener.onDismissed` `actionExtras`, `NotificationHandler.onMessageReceived`
+  `applicationContext` / `pushType`, and `DisplayUnitCache.getDisplayUnitForID` `unitID` (as in 8.x).
+  `@Nullable` returns stay (both override styles satisfy them); the `@NonNull` return SDK-6396 had put
+  on `INotificationRenderer.setActionButtons` is removed again, because it rejects a `T?` override.
+  The Kotlin `CleverTapAPI.DevicePushTokenRefreshListener` declares `devicePushTokenDidRefresh(token: String?, type: PushType?)`, the style generated for 8.x
+  implementers; the SDK never passes null to it. Java implementers and the bytecode are unaffected
+  (annotations do not change descriptors). The per-parameter evidence is in the SDK-6396 analysis.
+- `HmsConstants` and `PTConstants` are Kotlin `object`s (SDK-6396), so both `HmsConstants.HPS` and
+  `import ...HmsConstants.HPS` work as in 8.x. Every member keeps its static field (`const val` or
+  `@JvmField`); the JVM change is the removed public constructor and `Companion`, an added `INSTANCE`
+  field, and the class becoming final. Constants still in companions (`CTGeofenceSettings.ACCURACY_*`,
+  `CTGeofenceAPI.GEOFENCE_LOG_TAG`, and the statics of `CleverTapAPI`, `CleverTapInstanceConfig`,
+  `Logger`, ...) work qualified; a Kotlin static import needs `.Companion`
+  (`import ...CTGeofenceAPI.Companion.GEOFENCE_LOG_TAG`).
+- `CleverTapDisplayUnit.getMetaDataForContent` returns `HashMap<String, Any>` and
+  `CleverTapDisplayUnitContent.getMetaData` returns `HashMap<String, Any>?`: the parser skips `null`
+  and `JSONObject.NULL` values, so the map values are never null.
+- For a file variable, `Var.value()` is `null` until the file is downloaded, although `Var<String>`
+  declares `String`; Kotlin callers should read it as `String?` (documented on `defineFileVariable`,
+  `Var.value()` and in Variables.md).
 - `DisplayUnitCache` and `INotificationRenderer` are Java interfaces again (SDK-6395), so Kotlin
   callers can use either `getAllDisplayUnits()` or `allDisplayUnits`, as before 9.0.0.
 - Previously-public internals are `internal` now (Kotlin callers lose them; Java callers still link).
@@ -319,9 +328,13 @@ class, real compiles of every wrapper) found these regressions; all are fixed:
   Not restored (deliberate): `Utils.getNotificationGifURI` / `cleanupOldGIFs` (still `internal`; they
   take the internal `Clock`, and no shipped consumer calls them) and `CTJsonConverter.toJsonArray` /
   `toJsonString` / `toList` (deleted as unused, bucket F).
-- **Subclassable again.** `CTHmsMessageService`, `HmsPushProvider`, `PTPushNotificationReceiver`,
-  `PushTemplateReceiver`, `CTGeofenceBootReceiver`, `CTLocationUpdateReceiver`, `CTGeofenceReceiver`
-  are `internal open` (their overrides are open); `LaunchPendingIntentFactory` (D) is an open class with
+- **Subclassable again.** `CTHmsMessageService`, `CTFirebaseMessagingReceiver`,
+  `PTPushNotificationReceiver`, `PushTemplateReceiver`, `CTGeofenceBootReceiver`,
+  `CTLocationUpdateReceiver` and `CTGeofenceReceiver` are `public open` without `@RestrictTo`, as in
+  8.x, so Java and Kotlin apps can subclass them; their `onReceive` / `onMessageReceived` / `onNewToken`
+  are public open overrides (SDK-6396; SDK-6395 had made them `internal open`, which Kotlin apps
+  cannot subclass). `HmsPushProvider` and `FcmPushProvider` stay `internal open` + `@RestrictTo`: they
+  were `@RestrictTo` in 8.x and are instantiated by reflection. `LaunchPendingIntentFactory` (D) is an open class with
   a public constructor again (statics in a `@JvmStatic` companion). Bucket-F classes that stay final
   are listed in the SDK-6395 PR.
 - **Old JVM shapes.** `Constants.SYSTEM_EVENTS` (`String[]`), `LEGACY_IDENTITY_KEYS` /
@@ -335,9 +348,9 @@ class, real compiles of every wrapper) found these regressions; all are fixed:
   `setRequestDevicePushTokenListener(null)` are no-ops; `CTFcmMessageHandler.processPushAmp(ctx, null)`
   is a no-op and `CTHmsMessageHandler.processPushAmp(ctx, null)` logs, as before.
 - **Wrapper source compatibility (option A).** The callback types clients implement are Java again,
-  with androidx nullability annotations that match the SDK logic (SDK-6396), so Kotlin implementations
-  must match those annotations; the Flutter, React Native and native-ui-kit listener proxies need
-  one-token `T?` -> `T` edits (patches in the SDK-6396 notes), and Java implementers are unaffected:
+  with unannotated parameters except where the SDK really passes null (SDK-6396), so the Flutter,
+  React Native and native-ui-kit listener proxies compile unchanged, and Java implementers are
+  unaffected:
   `InAppNotificationListener`,
   `InboxMessageListener`, `DisplayUnitListener`, `InAppNotificationButtonListener`,
   `InboxMessageButtonListener`, `SyncListener`, `OnInitCleverTapIDListener`,

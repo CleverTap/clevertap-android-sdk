@@ -32,29 +32,46 @@ calls that pass an explicit `null`:
 
 ##### Kotlin source changes
 These affect Kotlin code only. Java callers and implementers are unaffected.
-* Many getters that could already return `null` are now declared nullable (`T?`), for example
-  `getCleverTapID()` and `CleverTapAPI.getDefaultInstance(context, region)`. Kotlin callers need `?.` or a null
-  check.
-* Callback interfaces now carry nullability annotations that match what the SDK passes, so Kotlin overrides
-  must use the same nullability. If your override declared one of these parameters as `T?`, change it to `T`:
-  * `InAppNotificationListener.beforeShow(extras)` and the `extras` of `onDismissed(extras, actionExtras)`
-  * `InAppNotificationButtonListener.onInAppButtonClick(payload)`
-  * `InboxMessageButtonListener.onInboxButtonClick(payload)`
-  * `InboxMessageListener.onInboxItemClicked(message, contentPageIndex, buttonIndex)`
-  * `DisplayUnitListener.onDisplayUnitsLoaded(units)`
-  * `SyncListener.profileDidInitialize(cleverTapID)`
-  * `CTPushNotificationListener.onNotificationClickedPayloadReceived(payload)`
-  * `CTPushAmpListener.onPushAmpPayloadReceived(extras)`
-  * `CleverTapAPI.DevicePushTokenRefreshListener.devicePushTokenDidRefresh(token, type)` (both parameters)
 
-  These are non-null too, though overrides usually declare them that way already:
-  `InAppNotificationListener.onShow`, `OnInitCleverTapIDListener.onInitCleverTapID`,
-  `VariableCallback.onValueChanged`, the `message` of `NotificationHandler.onMessageReceived`, and the geofence
-  `CTGeofenceEventsListener` callbacks.
-* These parameters are nullable, so the override must declare them as `T?`:
-  * `CTLocationUpdatesListener.onLocationUpdates(location)` (geofence)
-  * the `actionExtras` of `InAppNotificationListener.onDismissed(extras, actionExtras)`
-  * the `applicationContext` and `pushType` of `NotificationHandler.onMessageReceived(applicationContext, message, pushType)`
+**Unchanged.** Core calls (`pushEvent`, `onUserLogin`, `pushProfile`, ...), SAM lambdas, property syntax
+(`cleverTapAPI.inboxMessageCount`), qualified statics (`CleverTapAPI.getDefaultInstance(context)`,
+`CleverTapAPI.LogLevel.DEBUG`, `HmsConstants.HPS`), `import ...PTConstants.PT_ID` and
+`import ...HmsConstants.HPS`, and callback overrides written either way:
+```kotlin
+override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>?) { }  // compiles
+override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>) { }   // also compiles
+override fun devicePushTokenDidRefresh(token: String?, type: PushType?) { }     // as generated for 8.x
+```
+
+**Getters that can return `null` are now typed `T?`.** Add `?.`, `?:` or a null check:
+```kotlin
+// 8.x
+val id: String = cleverTapAPI.cleverTapID
+val title: String = inboxMessage.title
+// 9.0
+val id = cleverTapAPI.cleverTapID ?: ""
+val title = inboxMessage.title.orEmpty()
+```
+This applies to `cleverTapID`, `getDefaultInstance(context, accountId)` and `instanceWithConfig`,
+`getProperty` and `getProfile`, `getInboxMessageForId` and the inbox and display unit model getters
+(`CTInboxMessage.title`, `CTInboxMessageContent.message`, `CleverTapDisplayUnit.contents`, ...),
+`defineVariable`, `defineFileVariable` and `getVariable`, `productConfig()` and `featureFlag()`,
+`Var.stringValue()`, `numberValue()` and `kind()`, and the `UTMDetail` getters. For a file variable,
+`value()` is `null` until the file is downloaded, so read it as `String?`.
+
+**Overrides of these parameters must be declared `T?`**, because the SDK does pass `null`:
+```kotlin
+// 8.x
+override fun onLocationUpdates(location: Location) { }
+// 9.0
+override fun onLocationUpdates(location: Location?) { }
+```
+The others are the `actionExtras` of `InAppNotificationListener.onDismissed`, the `applicationContext`
+and `pushType` of `NotificationHandler.onMessageReceived`, and `processPushAmp` (see Behaviour Changes).
+
+**Static imports** of `CleverTapAPI`, `CleverTapInstanceConfig`, `Logger` and other companion members need
+`.Companion` (`import com.clevertap.android.sdk.CleverTapAPI.Companion.getDefaultInstance`); qualified calls
+such as `CleverTapAPI.getDefaultInstance(context)` are unchanged.
 
 #### Notes
 * **`@Variable` Fields:** Do not declare `@Variable` fields as `final`. Apps that target Android 17 cannot

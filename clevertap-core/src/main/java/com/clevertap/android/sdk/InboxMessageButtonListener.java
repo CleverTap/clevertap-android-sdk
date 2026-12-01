@@ -1,16 +1,15 @@
 package com.clevertap.android.sdk;
 
-import androidx.annotation.NonNull;
-
 import java.util.HashMap;
 
 /**
  * Receives the custom key-value pairs of an App Inbox button. Register it with
  * {@link CleverTapAPI#setInboxMessageButtonListener(InboxMessageButtonListener)}.
  * <p>
- * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same. The parameter
- * carries androidx nullability annotations that match what the SDK passes (SDK-6396), so a Kotlin
- * override must declare the same nullability. Do not convert this file to Kotlin.
+ * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same. The parameter is
+ * unannotated on purpose, so a Kotlin override compiles whether it declares it as {@code T} or
+ * {@code T?}, as 8.x code could. The {@code @param} states whether the SDK can pass {@code null}.
+ * Do not convert this file to Kotlin.
  *
  * @see InboxMessageListener
  */
@@ -22,7 +21,7 @@ public interface InboxMessageButtonListener {
      * Called on the main thread, only for buttons that carry key-value pairs, and after
      * {@link InboxMessageListener#onInboxItemClicked}.
      *
-     * @param payload the key-value pairs configured on the clicked button
+     * @param payload the key-value pairs configured on the clicked button; never null or empty
      */
-    void onInboxButtonClick(@NonNull HashMap<String, String> payload);
+    void onInboxButtonClick(HashMap<String, String> payload);
 }

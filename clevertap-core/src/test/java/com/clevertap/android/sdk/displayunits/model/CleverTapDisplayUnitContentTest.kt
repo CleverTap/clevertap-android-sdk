@@ -274,7 +274,7 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
             contentJson(null, "https://www.android.com")
         )
         assertEquals(
-            hashMapOf<String, Any?>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
+            hashMapOf<String, Any>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
             content.metaData
         )
     }
@@ -285,7 +285,7 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
             contentJson(JSONObject(), "https://www.android.com")
         )
         assertEquals(
-            hashMapOf<String, Any?>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
+            hashMapOf<String, Any>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
             content.metaData
         )
     }
@@ -295,7 +295,7 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
         val json = contentJson(null, "https://www.android.com").put("metadata", "not-an-object")
         val content = CleverTapDisplayUnitContent.toContent(json)
         assertEquals(
-            hashMapOf<String, Any?>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
+            hashMapOf<String, Any>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
             content.metaData
         )
     }

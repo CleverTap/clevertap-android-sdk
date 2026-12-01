@@ -2,9 +2,9 @@ package com.clevertap.android.hms
 
 import android.content.Context
 import android.text.TextUtils
-import com.clevertap.android.hms.HmsConstants.Companion.APP_ID_KEY
-import com.clevertap.android.hms.HmsConstants.Companion.HCM_SCOPE
-import com.clevertap.android.hms.HmsConstants.Companion.HMS_LOG_TAG
+import com.clevertap.android.hms.HmsConstants.APP_ID_KEY
+import com.clevertap.android.hms.HmsConstants.HCM_SCOPE
+import com.clevertap.android.hms.HmsConstants.HMS_LOG_TAG
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.pushnotification.PushConstants.LOG_TAG
 import com.huawei.agconnect.AGConnectInstance

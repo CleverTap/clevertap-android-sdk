@@ -1,15 +1,14 @@
 package com.clevertap.android.geofence.interfaces;
 
-import androidx.annotation.NonNull;
-
 import org.json.JSONObject;
 
 /**
  * Callback interface to get geofence enter/exit events from OS.
  * <p>
- * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same. The parameters carry
- * androidx nullability annotations that match what the SDK passes (SDK-6396), so a Kotlin override
- * must declare the same nullability. Do not convert this file to Kotlin.
+ * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same. The parameters are
+ * unannotated on purpose, so a Kotlin override compiles whether it declares them as {@code T} or
+ * {@code T?}, as 8.x code could. Each {@code @param} states whether the SDK can pass {@code null}.
+ * Do not convert this file to Kotlin.
  */
 public interface CTGeofenceEventsListener {
 
@@ -29,9 +28,10 @@ public interface CTGeofenceEventsListener {
      * }
      * </pre>
      *
-     * @param geofenceEnteredEventProperties {@link JSONObject} containing geofence event details
+     * @param geofenceEnteredEventProperties {@link JSONObject} containing geofence event details;
+     *                                       never null
      */
-    void onGeofenceEnteredEvent(@NonNull JSONObject geofenceEnteredEventProperties);
+    void onGeofenceEnteredEvent(JSONObject geofenceEnteredEventProperties);
 
     /**
      * This method will be invoked when a user exits geofence. Given below is the JSON structure
@@ -49,7 +49,8 @@ public interface CTGeofenceEventsListener {
      * }
      * </pre>
      *
-     * @param geofenceExitedEventProperties {@link JSONObject} containing geofence event details
+     * @param geofenceExitedEventProperties {@link JSONObject} containing geofence event details;
+     *                                      never null
      */
-    void onGeofenceExitedEvent(@NonNull JSONObject geofenceExitedEventProperties);
+    void onGeofenceExitedEvent(JSONObject geofenceExitedEventProperties);
 }
