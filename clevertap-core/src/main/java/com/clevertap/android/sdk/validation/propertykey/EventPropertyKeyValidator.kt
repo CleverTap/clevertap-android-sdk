@@ -13,8 +13,8 @@ import com.clevertap.android.sdk.validation.pipeline.PropertyKeyNormalizationRes
 import com.clevertap.android.sdk.validation.pipeline.Validator
 
 /**
- * Validates event property keys after normalization.
- * Checks for empty keys, modifications, and multi-value restrictions.
+ * Validates event property keys after normalization. Checks for empty keys, modifications, and multi-value
+ * restrictions.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class EventPropertyKeyValidator : Validator<PropertyKeyNormalizationResult> {
@@ -28,7 +28,7 @@ internal class EventPropertyKeyValidator : Validator<PropertyKeyNormalizationRes
             errors.add(error)
             return ValidationOutcome.Drop(
                 errors = errors,
-                reason = DropReason.EMPTY_KEY
+                reason = DropReason.EMPTY_KEY,
             )
         }
 
@@ -47,14 +47,15 @@ internal class EventPropertyKeyValidator : Validator<PropertyKeyNormalizationRes
     private fun addKeyModificationErrors(
         modification: KeyModification,
         maxKeyLength: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         modification.reasons.forEach { reason ->
-            val error = keyModificationError(
-                modification = modification,
-                reason = reason,
-                maxKeyLength = maxKeyLength
-            )
+            val error =
+                keyModificationError(
+                    modification = modification,
+                    reason = reason,
+                    maxKeyLength = maxKeyLength,
+                )
             if (error != null) {
                 errors.add(error)
             }
@@ -62,20 +63,20 @@ internal class EventPropertyKeyValidator : Validator<PropertyKeyNormalizationRes
     }
 
     /**
-     * Maps one key modification reason to its warning. Returns null for a truncation when no
-     * max key length is configured, which reports nothing.
+     * Maps one key modification reason to its warning. Returns null for a truncation when no max key length is
+     * configured, which reports nothing.
      */
     private fun keyModificationError(
         modification: KeyModification,
         reason: ModificationReason,
-        maxKeyLength: Int?
+        maxKeyLength: Int?,
     ): ValidationResult? {
         return when (reason) {
             ModificationReason.INVALID_CHARACTERS_REMOVED -> {
                 ValidationResultFactory.create(
                     ValidationError.KEY_INVALID_CHARACTERS,
                     modification.originalKey,
-                    modification.cleanedKey
+                    modification.cleanedKey,
                 )
             }
             ModificationReason.TRUNCATED_TO_MAX_LENGTH -> {
@@ -84,7 +85,7 @@ internal class EventPropertyKeyValidator : Validator<PropertyKeyNormalizationRes
                         ValidationError.KEY_LENGTH_EXCEEDED,
                         modification.originalKey,
                         limit.toString(),
-                        modification.cleanedKey
+                        modification.cleanedKey,
                     )
                 }
             }

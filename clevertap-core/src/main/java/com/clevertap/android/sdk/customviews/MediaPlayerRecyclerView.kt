@@ -3,7 +3,6 @@ package com.clevertap.android.sdk.customviews
 import android.content.Context
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import android.os.Bundle
 import android.util.AttributeSet
 import android.view.View
 import android.widget.AbsListView
@@ -32,17 +31,21 @@ internal class MediaPlayerRecyclerView : RecyclerView {
     private val handle: InboxVideoPlayerHandle
     private val rect = Rect()
     private val states: InboxVideoStates
-    private val onScrollListener: OnScrollListener = object : OnScrollListener() {
-        override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-            super.onScrollStateChanged(recyclerView, newState)
-            if (newState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
-                playVideo()
+    private val onScrollListener: OnScrollListener =
+        object : OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                super.onScrollStateChanged(recyclerView, newState)
+                if (newState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+                    playVideo()
+                }
             }
         }
-    }
     private val onChildAttachStateChangeListener: OnChildAttachStateChangeListener =
         object : OnChildAttachStateChangeListener {
-            override fun onChildViewAttachedToWindow(view: View) { /* No-op: only a detached row affects playback. */ }
+            override fun onChildViewAttachedToWindow(view: View) {
+                /* No-op: only a detached row affects playback. */
+            }
+
             override fun onChildViewDetachedFromWindow(view: View) {
                 if (playingHolder?.itemView == view) {
                     // The row can return from the view cache without a rebind, so clear its container
@@ -57,34 +60,28 @@ internal class MediaPlayerRecyclerView : RecyclerView {
     /** True from [releasePlayer] until [onRestartPlayer] or until the list is attached to a window again. */
     private var released = false
 
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
     constructor(context: Context) : super(context) {
         states = InboxVideoStates()
         handle = createHandle()
         registerListeners()
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
     constructor(
         context: Context,
-        attrs: AttributeSet
+        attrs: AttributeSet,
     ) : super(context, attrs) {
         states = InboxVideoStates()
         handle = createHandle()
         registerListeners()
     }
 
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
     constructor(
         context: Context,
         attrs: AttributeSet,
-        defStyleAttr: Int
+        defStyleAttr: Int,
     ) : super(context, attrs, defStyleAttr) {
         states = InboxVideoStates()
         handle = createHandle()
@@ -96,7 +93,7 @@ internal class MediaPlayerRecyclerView : RecyclerView {
     internal constructor(
         context: Context,
         handle: InboxVideoPlayerHandle,
-        states: InboxVideoStates = InboxVideoStates()
+        states: InboxVideoStates = InboxVideoStates(),
     ) : super(context) {
         this.handle = handle
         this.states = states
@@ -106,7 +103,7 @@ internal class MediaPlayerRecyclerView : RecyclerView {
     /** The lists of one inbox screen share [states], so a video keeps its place across its tabs. */
     internal constructor(
         context: Context,
-        states: InboxVideoStates
+        states: InboxVideoStates,
     ) : super(context) {
         this.states = states
         handle = createHandle()
@@ -131,11 +128,12 @@ internal class MediaPlayerRecyclerView : RecyclerView {
         val mediaUrl = targetHolder.mediaUrl
 
         // Case 2 : Found viewholder is same with surface and player attached
-        val alreadyPlaying = updatePlayWhenReadyIfAlreadyPlaying(
-            targetHolder = targetHolder,
-            messageId = messageId,
-            mediaUrl = mediaUrl
-        )
+        val alreadyPlaying =
+            updatePlayWhenReadyIfAlreadyPlaying(
+                targetHolder = targetHolder,
+                messageId = messageId,
+                mediaUrl = mediaUrl,
+            )
         if (alreadyPlaying) {
             return
         }
@@ -150,13 +148,13 @@ internal class MediaPlayerRecyclerView : RecyclerView {
     }
 
     /**
-     * If [targetHolder] already shows the playing video, plays or pauses it by how much of the row is
-     * visible and returns true; otherwise does nothing and returns false.
+     * If [targetHolder] already shows the playing video, plays or pauses it by how much of the row is visible and
+     * returns true; otherwise does nothing and returns false.
      */
     private fun updatePlayWhenReadyIfAlreadyPlaying(
         targetHolder: CTInboxBaseMessageViewHolder,
         messageId: String?,
-        mediaUrl: String?
+        mediaUrl: String?,
     ): Boolean {
         val ph = playingHolder ?: return false
         // The row can be rebound to another message, so also compare the message and media
@@ -182,21 +180,22 @@ internal class MediaPlayerRecyclerView : RecyclerView {
         // Set before addMediaPlayer(), because the player callbacks read playingHolder
         playingHolder = targetHolder
         playingVideo = PlayingVideo(messageId, mediaUrl)
-        val addedVideo = targetHolder.addMediaPlayer(
-            volume,
-            ::toggleMute,
-            { uri: String, isMediaAudio: Boolean, isMediaVideo: Boolean ->
-                handle.startPlaying(
-                    ctx = context,
-                    uriString = uri,
-                    isMediaAudio = isMediaAudio,
-                    isMediaVideo = isMediaVideo,
-                    startPositionMs = savedState?.positionMs ?: InboxVideoPlayerHandle.DEFAULT_START_POSITION
-                )
-                null
-            },
-            handle.videoSurface()
-        )
+        val addedVideo =
+            targetHolder.addMediaPlayer(
+                volume,
+                ::toggleMute,
+                { uri: String, isMediaAudio: Boolean, isMediaVideo: Boolean ->
+                    handle.startPlaying(
+                        ctx = context,
+                        uriString = uri,
+                        isMediaAudio = isMediaAudio,
+                        isMediaVideo = isMediaVideo,
+                        startPositionMs = savedState?.positionMs ?: InboxVideoPlayerHandle.DEFAULT_START_POSITION,
+                    )
+                    null
+                },
+                handle.videoSurface(),
+            )
         if (!addedVideo) {
             playingHolder = null
             playingVideo = null
@@ -210,7 +209,7 @@ internal class MediaPlayerRecyclerView : RecyclerView {
                 "prepareForListRebind: detaching video surface from playing holder"
             } else {
                 "prepareForListRebind: no active video — nothing to detach"
-            }
+            },
         )
         stopVideo()
     }
@@ -234,14 +233,15 @@ internal class MediaPlayerRecyclerView : RecyclerView {
         super.onDetachedFromWindow()
     }
 
-    private fun createHandle(): InboxVideoPlayerHandle = when (VideoLibChecker.mediaLibType) {
-        VideoLibraryIntegrated.MEDIA3 -> {
-            Media3Handle()
+    private fun createHandle(): InboxVideoPlayerHandle =
+        when (VideoLibChecker.mediaLibType) {
+            VideoLibraryIntegrated.MEDIA3 -> {
+                Media3Handle()
+            }
+            else -> {
+                ExoplayerHandle()
+            }
         }
-        else -> {
-            ExoplayerHandle()
-        }
-    }
 
     private fun findBestVisibleMediaHolder(): CTInboxBaseMessageViewHolder? {
         var bestHolder: CTInboxBaseMessageViewHolder? = null
@@ -282,17 +282,23 @@ internal class MediaPlayerRecyclerView : RecyclerView {
         handle.initExoplayer(
             context = context,
             buffering = ::bufferingStarted,
-            playerReady = ::playerReady
+            playerReady = ::playerReady,
         )
         handle.initPlayerView(
             context = context,
-            artworkAsset = ::artworkAsset
+            artworkAsset = ::artworkAsset,
         )
     }
 
     /** Switches between muted and full volume and returns the new volume. */
     private fun toggleMute(): Float {
-        handle.setPlayerVolume(if (handle.playerVolume() > MUTED_VOLUME) { MUTED_VOLUME } else { FULL_VOLUME })
+        handle.setPlayerVolume(
+            if (handle.playerVolume() > MUTED_VOLUME) {
+                MUTED_VOLUME
+            } else {
+                FULL_VOLUME
+            },
+        )
         return handle.playerVolume()
     }
 
@@ -336,7 +342,7 @@ internal class MediaPlayerRecyclerView : RecyclerView {
         val mediaUrl = video.mediaUrl ?: return
         states.remember(
             messageId,
-            InboxVideoStates.VideoState(mediaUrl, handle.currentPositionMs(), handle.playerVolume())
+            InboxVideoStates.VideoState(mediaUrl, handle.currentPositionMs(), handle.playerVolume()),
         )
     }
 

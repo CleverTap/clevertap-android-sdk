@@ -12,9 +12,9 @@ import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData.CREATOR.createFromJson
 import com.clevertap.android.sdk.utils.getStringOrNull
 import com.clevertap.android.sdk.utils.toValidColorOrFallback
+import kotlin.reflect.KClass
 import org.json.JSONException
 import org.json.JSONObject
-import kotlin.reflect.KClass
 
 /**
  * An in-app notification campaign, parsed from its JSON payload. The SDK passes it to
@@ -34,17 +34,14 @@ public class CTInAppNotification : Parcelable {
     public var inAppType: CTInAppType? = null
         private set
 
-    /**
-     * `true` when the campaign is excluded from the global frequency caps (`efc` or
-     * `excludeGlobalFCaps` is 1).
-     */
+    /** `true` when the campaign is excluded from the global frequency caps (`efc` or `excludeGlobalFCaps` is 1). */
     public var isExcludeFromCaps: Boolean = false
         private set
 
     private var _actionExtras: JSONObject? = null
     /**
-     * A copy of the action extras. Legacy field: it is only restored from a [Parcel] and is never set
-     * from the payload, so it is `null` for in-apps built by the SDK.
+     * A copy of the action extras. Legacy field: it is only restored from a [Parcel] and is never set from the payload,
+     * so it is `null` for in-apps built by the SDK.
      */
     public val actionExtras: JSONObject?
         get() = _actionExtras?.copy()
@@ -55,8 +52,8 @@ public class CTInAppNotification : Parcelable {
         get() = _jsonDescription.copy()
 
     /**
-     * Legacy field: it is only restored from a [Parcel] and is never set from the payload, so it is
-     * `null` for in-apps built by the SDK.
+     * Legacy field: it is only restored from a [Parcel] and is never set from the payload, so it is `null` for in-apps
+     * built by the SDK.
      */
     public var landscapeImageUrl: String? = null
         private set
@@ -76,8 +73,8 @@ public class CTInAppNotification : Parcelable {
         private set
 
     /**
-     * `true` when the in-app supports portrait orientation (the default when the payload doesn't say);
-     * `false` for HTML in-apps.
+     * `true` when the in-app supports portrait orientation (the default when the payload doesn't say); `false` for HTML
+     * in-apps.
      */
     public var isPortrait: Boolean = false
         private set
@@ -91,8 +88,8 @@ public class CTInAppNotification : Parcelable {
         private set
 
     /**
-     * When the in-app expires, in Unix epoch seconds (`wzrk_ttl`); defaults to two days after it was
-     * parsed ([defaultTtl]).
+     * When the in-app expires, in Unix epoch seconds (`wzrk_ttl`); defaults to two days after it was parsed
+     * ([defaultTtl]).
      */
     public var timeToLive: Long = 0
         private set
@@ -110,8 +107,8 @@ public class CTInAppNotification : Parcelable {
         private set
 
     /**
-     * `true` when a local push-permission in-app should open the notification settings if the
-     * permission was already denied (see [CTLocalInApp.Builder.Builder6.setFallbackToSettings]).
+     * `true` when a local push-permission in-app should open the notification settings if the permission was already
+     * denied (see [CTLocalInApp.Builder.Builder6.setFallbackToSettings]).
      */
     public var fallBackToNotificationSettings: Boolean = false
         private set
@@ -121,8 +118,8 @@ public class CTInAppNotification : Parcelable {
         private set
 
     /**
-     * Per-campaign dismiss-gesture flag. Default to `true` when the JSON key is absent or an
-     * explicit null (parsed null-safely via [org.json.JSONObject.optBoolean]).
+     * Per-campaign dismiss-gesture flag. Default to `true` when the JSON key is absent or an explicit null (parsed
+     * null-safely via [org.json.JSONObject.optBoolean]).
      */
     public var swipeToDismiss: Boolean = true
         private set
@@ -154,8 +151,8 @@ public class CTInAppNotification : Parcelable {
     internal var error: String? = null
 
     /**
-     * True when this In-App was shown again from storage after the app process was killed.
-     * It was already counted when first shown, so it must not be counted again.
+     * True when this In-App was shown again from storage after the app process was killed. It was already counted when
+     * first shown, so it must not be counted again.
      */
     internal var isRestored: Boolean = false
 
@@ -167,6 +164,7 @@ public class CTInAppNotification : Parcelable {
 
     internal var aspectRatio: Double = HTML_DEFAULT_ASPECT_RATIO
         private set
+
     internal var showCloseButton: Boolean = false
         private set
 
@@ -241,16 +239,18 @@ public class CTInAppNotification : Parcelable {
         widthPercentage = parcel.readInt()
         _jsonDescription = JSONObject(parcel.readString() ?: EMPTY_JSON)
         error = parcel.readString()
-        customExtras = if (parcel.readByte().toInt() == 0x00) {
-            null
-        } else {
-            JSONObject(parcel.readString() ?: EMPTY_JSON)
-        }
-        _actionExtras = if (parcel.readByte().toInt() == 0x00) {
-            null
-        } else {
-            JSONObject(parcel.readString() ?: EMPTY_JSON)
-        }
+        customExtras =
+            if (parcel.readByte().toInt() == 0x00) {
+                null
+            } else {
+                JSONObject(parcel.readString() ?: EMPTY_JSON)
+            }
+        _actionExtras =
+            if (parcel.readByte().toInt() == 0x00) {
+                null
+            } else {
+                JSONObject(parcel.readString() ?: EMPTY_JSON)
+            }
         type = parcel.readString()
         title = parcel.readString()
         titleColor = (parcel.readString() ?: titleColor).toValidColorOrFallback(Constants.BLACK)
@@ -258,14 +258,16 @@ public class CTInAppNotification : Parcelable {
         message = parcel.readString()
         messageColor = (parcel.readString() ?: messageColor).toValidColorOrFallback(Constants.BLACK)
         try {
-            parcel.createTypedArrayList<CTInAppNotificationButton>(CTInAppNotificationButton.CREATOR)
-                ?.let { _buttons.addAll(it) }
+            parcel.createTypedArrayList<CTInAppNotificationButton>(CTInAppNotificationButton.CREATOR)?.let {
+                _buttons.addAll(it)
+            }
         } catch (_: Throwable) {
             // no-op
         }
         try {
-            parcel.createTypedArrayList<CTInAppNotificationMedia>(CTInAppNotificationMedia.CREATOR)
-                ?.let { _mediaList.addAll(it) }
+            parcel.createTypedArrayList<CTInAppNotificationMedia>(CTInAppNotificationMedia.CREATOR)?.let {
+                _mediaList.addAll(it)
+            }
         } catch (_: Throwable) {
             // no-op
         }
@@ -297,9 +299,30 @@ public class CTInAppNotification : Parcelable {
         dest.writeString(campaignId)
         dest.writeValue(inAppType)
         dest.writeString(html)
-        dest.writeByte((if (this.isExcludeFromCaps) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (this.isShowClose) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (this.isDarkenScreen) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (this.isExcludeFromCaps) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (this.isShowClose) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (this.isDarkenScreen) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
         dest.writeInt(maxPerSession)
         dest.writeInt(totalLifetimeCount)
         dest.writeInt(totalDailyCount)
@@ -330,45 +353,108 @@ public class CTInAppNotification : Parcelable {
         dest.writeString(messageColor)
         dest.writeTypedList<CTInAppNotificationButton?>(_buttons)
         dest.writeTypedList<CTInAppNotificationMedia?>(_mediaList)
-        dest.writeByte((if (this.showCloseButton) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (this.showCloseButton) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
         dest.writeInt(buttonCount)
-        dest.writeByte((if (isTablet) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (isTablet) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
         dest.writeString(customInAppUrl)
-        dest.writeByte((if (this.isJsEnabled) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (isPortrait) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (isLandscape) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (isLocalInApp) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (fallBackToNotificationSettings) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (this.isJsEnabled) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (isPortrait) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (isLandscape) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (isLocalInApp) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (fallBackToNotificationSettings) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
         dest.writeString(landscapeImageUrl)
         dest.writeLong(timeToLive)
         dest.writeParcelable(customTemplateData, flags)
         dest.writeDouble(aspectRatio)
-        dest.writeByte((if (isRequestForPushPermission) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (swipeToDismiss) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (isRequestForPushPermission) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (swipeToDismiss) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
     }
 
     /**
-     * True for the image-only native templates whose whole image is tappable. Used to tag the
-     * whole-image tap as [Constants.INAPP_ELEMENT_ID_IMAGE] instead of a CTA button.
+     * True for the image-only native templates whose whole image is tappable. Used to tag the whole-image tap as
+     * [Constants.INAPP_ELEMENT_ID_IMAGE] instead of a CTA button.
      */
     internal fun isImageOnlyInApp(): Boolean =
         inAppType == CTInAppType.CTInAppTypeCoverImageOnly ||
-                inAppType == CTInAppType.CTInAppTypeHalfInterstitialImageOnly ||
-                inAppType == CTInAppType.CTInAppTypeInterstitialImageOnly
+            inAppType == CTInAppType.CTInAppTypeHalfInterstitialImageOnly ||
+            inAppType == CTInAppType.CTInAppTypeInterstitialImageOnly
 
     /**
-     * True for HTML in-apps (including the advanced-builder media template, which is delivered as the
-     * in-app's HTML content). Media-error reporting is scoped to HTML in-apps: aspect ratio only affects
-     * window sizing and isn't guaranteed to be set, so gating on the in-app type is the reliable signal
-     * and still excludes native templates (so a native CTA's wzrk_c2a is never misread).
+     * True for HTML in-apps (including the advanced-builder media template, which is delivered as the in-app's HTML
+     * content). Media-error reporting is scoped to HTML in-apps: aspect ratio only affects window sizing and isn't
+     * guaranteed to be set, so gating on the in-app type is the reliable signal and still excludes native templates (so
+     * a native CTA's wzrk_c2a is never misread).
      */
     internal fun isHtml(): Boolean =
         inAppType == CTInAppType.CTInAppTypeHTML ||
-                inAppType == CTInAppType.CTInAppTypeCoverHTML ||
-                inAppType == CTInAppType.CTInAppTypeInterstitialHTML ||
-                inAppType == CTInAppType.CTInAppTypeHeaderHTML ||
-                inAppType == CTInAppType.CTInAppTypeFooterHTML ||
-                inAppType == CTInAppType.CTInAppTypeHalfInterstitialHTML
+            inAppType == CTInAppType.CTInAppTypeCoverHTML ||
+            inAppType == CTInAppType.CTInAppTypeInterstitialHTML ||
+            inAppType == CTInAppType.CTInAppTypeHeaderHTML ||
+            inAppType == CTInAppType.CTInAppTypeFooterHTML ||
+            inAppType == CTInAppType.CTInAppTypeHalfInterstitialHTML
 
     internal fun getInAppMediaForOrientation(orientation: Int): CTInAppNotificationMedia? {
         var returningMedia: CTInAppNotificationMedia? = null
@@ -393,17 +479,19 @@ public class CTInAppNotification : Parcelable {
 
             if (_jsonDescription.has(Constants.INAPP_WZRK_PIVOT)) {
                 notificationJson.put(
-                    Constants.INAPP_WZRK_PIVOT, _jsonDescription.optString(
-                        Constants.INAPP_WZRK_PIVOT
-                    )
+                    Constants.INAPP_WZRK_PIVOT,
+                    _jsonDescription.optString(
+                        Constants.INAPP_WZRK_PIVOT,
+                    ),
                 )
             }
 
             if (_jsonDescription.has(Constants.INAPP_WZRK_CGID)) {
                 notificationJson.put(
-                    Constants.INAPP_WZRK_CGID, _jsonDescription.optString(
-                        Constants.INAPP_WZRK_CGID
-                    )
+                    Constants.INAPP_WZRK_CGID,
+                    _jsonDescription.optString(
+                        Constants.INAPP_WZRK_CGID,
+                    ),
                 )
             }
 
@@ -426,42 +514,56 @@ public class CTInAppNotification : Parcelable {
             campaignId = jsonObject.optString(Constants.NOTIFICATION_ID_TAG, "")
             type = jsonObject.getString(Constants.KEY_TYPE) // won't be null based on constructor
             isLocalInApp = jsonObject.optBoolean(CTLocalInApp.Companion.IS_LOCAL_INAPP, false)
-            fallBackToNotificationSettings = jsonObject.optBoolean(
-                CTLocalInApp.Companion.FALLBACK_TO_NOTIFICATION_SETTINGS, false
-            )
-            isExcludeFromCaps = jsonObject.optInt(Constants.KEY_EFC, -1) == 1
-                    || jsonObject.optInt(Constants.KEY_EXCLUDE_GLOBAL_CAPS, -1) == 1
+            fallBackToNotificationSettings =
+                jsonObject.optBoolean(
+                    CTLocalInApp.Companion.FALLBACK_TO_NOTIFICATION_SETTINGS,
+                    false,
+                )
+            isExcludeFromCaps =
+                jsonObject.optInt(Constants.KEY_EFC, -1) == 1 ||
+                    jsonObject.optInt(Constants.KEY_EXCLUDE_GLOBAL_CAPS, -1) == 1
             totalLifetimeCount = jsonObject.optInt(Constants.KEY_TLC, -1)
             totalDailyCount = jsonObject.optInt(Constants.KEY_TDC, -1)
             maxPerSession = jsonObject.optInt(Constants.INAPP_MAX_DISPLAY_COUNT, -1)
             inAppType = CTInAppType.fromString(type)
             isTablet = jsonObject.optBoolean(Constants.KEY_IS_TABLET, false)
-            backgroundColor = jsonObject.optString(
-                Constants.KEY_BG,
-                backgroundColor
-            ).toValidColorOrFallback(Constants.WHITE)
-            isPortrait = !jsonObject.has(Constants.KEY_PORTRAIT) || jsonObject.getBoolean(
-                Constants.KEY_PORTRAIT
-            )
+            backgroundColor =
+                jsonObject
+                    .optString(
+                        Constants.KEY_BG,
+                        backgroundColor,
+                    )
+                    .toValidColorOrFallback(Constants.WHITE)
+            isPortrait =
+                !jsonObject.has(Constants.KEY_PORTRAIT) ||
+                    jsonObject.getBoolean(
+                        Constants.KEY_PORTRAIT,
+                    )
             isLandscape = jsonObject.optBoolean(Constants.KEY_LANDSCAPE, false)
             timeToLive = jsonObject.optLong(Constants.WZRK_TIME_TO_LIVE, defaultTtl())
 
             val titleObject = jsonObject.optJSONObject(Constants.KEY_TITLE)
             if (titleObject != null) {
                 title = titleObject.optString(Constants.KEY_TEXT, "")
-                titleColor = titleObject.optString(
-                    Constants.KEY_COLOR,
-                    titleColor
-                ).toValidColorOrFallback(Constants.BLACK)
+                titleColor =
+                    titleObject
+                        .optString(
+                            Constants.KEY_COLOR,
+                            titleColor,
+                        )
+                        .toValidColorOrFallback(Constants.BLACK)
             }
 
             val msgObject = jsonObject.optJSONObject(Constants.KEY_MESSAGE)
             if (msgObject != null) {
                 message = msgObject.optString(Constants.KEY_TEXT, "")
-                messageColor = msgObject.optString(
-                    Constants.KEY_COLOR,
-                    messageColor
-                ).toValidColorOrFallback(Constants.BLACK)
+                messageColor =
+                    msgObject
+                        .optString(
+                            Constants.KEY_COLOR,
+                            messageColor,
+                        )
+                        .toValidColorOrFallback(Constants.BLACK)
             }
 
             showCloseButton = jsonObject.optBoolean(Constants.KEY_HIDE_CLOSE, false)
@@ -492,8 +594,7 @@ public class CTInAppNotification : Parcelable {
                     }
                 }
             }
-            isRequestForPushPermission =
-                jsonObject.optBoolean(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION, false)
+            isRequestForPushPermission = jsonObject.optBoolean(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION, false)
             customTemplateData = createFromJson(jsonObject)
             pipConfigJson = jsonObject.optJSONObject("pip")
 
@@ -525,7 +626,7 @@ public class CTInAppNotification : Parcelable {
                 }
 
                 else -> {
-                    //do nothing
+                    // do nothing
                 }
             }
         } catch (e: JSONException) {
@@ -543,15 +644,16 @@ public class CTInAppNotification : Parcelable {
             id = jsonObject.optString(Constants.INAPP_ID_IN_PAYLOAD, "")
             campaignId = jsonObject.optString(Constants.NOTIFICATION_ID_TAG, "")
             isExcludeFromCaps =
-                jsonObject.optInt(Constants.KEY_EFC, -1) == 1 || jsonObject.optInt(
-                    Constants.KEY_EXCLUDE_GLOBAL_CAPS, -1
-                ) == 1
+                jsonObject.optInt(Constants.KEY_EFC, -1) == 1 ||
+                    jsonObject.optInt(
+                        Constants.KEY_EXCLUDE_GLOBAL_CAPS,
+                        -1,
+                    ) == 1
             totalLifetimeCount = jsonObject.optInt(Constants.KEY_TLC, -1)
             totalDailyCount = jsonObject.optInt(Constants.KEY_TDC, -1)
             isJsEnabled = jsonObject.optBoolean(Constants.INAPP_JS_ENABLED, false)
             timeToLive = jsonObject.optLong(Constants.WZRK_TIME_TO_LIVE, defaultTtl())
-            isRequestForPushPermission =
-                jsonObject.optBoolean(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION, false)
+            isRequestForPushPermission = jsonObject.optBoolean(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION, false)
 
             val data = jsonObject.optJSONObject(Constants.INAPP_DATA_TAG)
             if (data != null) {
@@ -566,8 +668,7 @@ public class CTInAppNotification : Parcelable {
 
                 val displayParams = jsonObject.optJSONObject(Constants.INAPP_WINDOW)
                 if (displayParams != null) {
-                    isDarkenScreen =
-                        displayParams.getBoolean(Constants.INAPP_NOTIF_DARKEN_SCREEN)
+                    isDarkenScreen = displayParams.getBoolean(Constants.INAPP_NOTIF_DARKEN_SCREEN)
                     isShowClose = displayParams.getBoolean(Constants.INAPP_NOTIF_SHOW_CLOSE)
                     position = displayParams.getString(Constants.INAPP_POSITION)[0]
                     width = displayParams.optInt(Constants.INAPP_X_DP, 0)
@@ -575,9 +676,11 @@ public class CTInAppNotification : Parcelable {
                     height = displayParams.optInt(Constants.INAPP_Y_DP, 0)
                     heightPercentage = displayParams.optInt(Constants.INAPP_Y_PERCENT, 0)
                     maxPerSession = displayParams.optInt(Constants.INAPP_MAX_DISPLAY_COUNT, -1)
-                    aspectRatio = displayParams.optDouble(
-                        Constants.INAPP_ASPECT_RATIO, HTML_DEFAULT_ASPECT_RATIO
-                    )
+                    aspectRatio =
+                        displayParams.optDouble(
+                            Constants.INAPP_ASPECT_RATIO,
+                            HTML_DEFAULT_ASPECT_RATIO,
+                        )
                     if (aspectRatio <= 0.0f) {
                         aspectRatio = HTML_DEFAULT_ASPECT_RATIO
                     }
@@ -586,16 +689,20 @@ public class CTInAppNotification : Parcelable {
                 if (html != null) {
                     when (position) {
                         't' -> {
-                            if (aspectRatio != -1.0 ||
-                                (widthPercentage == FULL_SIZE_PERCENT && heightPercentage <= BANNER_MAX_HEIGHT_PERCENT)
+                            if (
+                                aspectRatio != -1.0 ||
+                                    (widthPercentage == FULL_SIZE_PERCENT &&
+                                        heightPercentage <= BANNER_MAX_HEIGHT_PERCENT)
                             ) {
                                 inAppType = CTInAppType.CTInAppTypeHeaderHTML
                             }
                         }
 
                         'b' -> {
-                            if (aspectRatio != -1.0 ||
-                                (widthPercentage == FULL_SIZE_PERCENT && heightPercentage <= BANNER_MAX_HEIGHT_PERCENT)
+                            if (
+                                aspectRatio != -1.0 ||
+                                    (widthPercentage == FULL_SIZE_PERCENT &&
+                                        heightPercentage <= BANNER_MAX_HEIGHT_PERCENT)
                             ) {
                                 inAppType = CTInAppType.CTInAppTypeFooterHTML
                             }
@@ -604,14 +711,14 @@ public class CTInAppNotification : Parcelable {
                         'c' -> {
                             if (
                                 widthPercentage == HTML_INTERSTITIAL_WIDTH_PERCENT &&
-                                heightPercentage == HTML_INTERSTITIAL_HEIGHT_PERCENT
+                                    heightPercentage == HTML_INTERSTITIAL_HEIGHT_PERCENT
                             ) {
                                 inAppType = CTInAppType.CTInAppTypeInterstitialHTML
                             } else if (widthPercentage == FULL_SIZE_PERCENT && heightPercentage == FULL_SIZE_PERCENT) {
                                 inAppType = CTInAppType.CTInAppTypeCoverHTML
                             } else if (
                                 widthPercentage == HTML_INTERSTITIAL_WIDTH_PERCENT &&
-                                heightPercentage == HTML_HALF_INTERSTITIAL_HEIGHT_PERCENT
+                                    heightPercentage == HTML_HALF_INTERSTITIAL_HEIGHT_PERCENT
                             ) {
                                 inAppType = CTInAppType.CTInAppTypeHalfInterstitialHTML
                             }
@@ -673,8 +780,7 @@ public class CTInAppNotification : Parcelable {
                     Constants.INAPP_POSITION_RIGHT,
                     Constants.INAPP_POSITION_BOTTOM,
                     Constants.INAPP_POSITION_LEFT,
-                    Constants.INAPP_POSITION_CENTER -> {
-                    }
+                    Constants.INAPP_POSITION_CENTER -> {}
 
                     else -> return false
                 }
@@ -726,9 +832,9 @@ public class CTInAppNotification : Parcelable {
         }
 
         /**
-         * Parses a per-campaign dismiss-gesture flag. Uses the server value when present as a real
-         * boolean or as 0/1 (1 -> true, 0 -> false). A missing key, an explicit JSON null, or any
-         * other/unparseable value falls back to true.
+         * Parses a per-campaign dismiss-gesture flag. Uses the server value when present as a real boolean or as 0/1 (1
+         * -> true, 0 -> false). A missing key, an explicit JSON null, or any other/unparseable value falls back to
+         * true.
          */
         private fun parseDismissFlag(json: JSONObject, key: String): Boolean {
             return when (val value = json.opt(key)) {

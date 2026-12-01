@@ -1,16 +1,16 @@
 package com.clevertap.android.sdk.network.api
 
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -25,11 +25,12 @@ class CtApiTest {
 
     @Test
     fun test_sendRequests_alwaysAttachDefaultHeaders() {
-        val expectedHeaders = mapOf(
-            "Content-Type" to "application/json; charset=utf-8",
-            "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
-            "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN
-        )
+        val expectedHeaders =
+            mapOf(
+                "Content-Type" to "application/json; charset=utf-8",
+                "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
+                "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN,
+            )
 
         val sendQueueResponse = ctApi.sendQueue(getEmptyQueueBody().toString())
         assertEquals(expectedHeaders, sendQueueResponse.request.headers)
@@ -47,14 +48,12 @@ class CtApiTest {
         assertEquals(expectedHeaders, sendContentFetch.request.headers)
     }
 
-
     @Test
     fun test_fetchFromUrl_attachEmptyHeaders() {
         val expectedHeaders = emptyMap<String, String>()
         val fetchFromUrl = ctApi.fetchFromUrl("test_s3_url")
         assertEquals(expectedHeaders, fetchFromUrl.request.headers)
     }
-
 
     @Test
     fun test_fetchFromUrl_hasNullBody() {
@@ -64,30 +63,34 @@ class CtApiTest {
 
     @Test
     fun test_encryption_headers_are_set_for_sendQueue_with_encryption_opt_in() {
-        val expectedHeaders = mapOf(
-            "Content-Type" to "application/json; charset=utf-8",
-            CtApi.HEADER_ACCOUNT_ID to CtApiTestProvider.ACCOUNT_ID,
-            CtApi.HEADER_ACCOUNT_TOKEN to CtApiTestProvider.ACCOUNT_TOKEN,
-            CtApi.HEADER_ENCRYPTION_ENABLED to "true"
-        )
-        val sendQueueResponse = ctApi.sendQueue(
-            body = getEmptyQueueBody().toString(),
-            isEncrypted = true
-        )
+        val expectedHeaders =
+            mapOf(
+                "Content-Type" to "application/json; charset=utf-8",
+                CtApi.HEADER_ACCOUNT_ID to CtApiTestProvider.ACCOUNT_ID,
+                CtApi.HEADER_ACCOUNT_TOKEN to CtApiTestProvider.ACCOUNT_TOKEN,
+                CtApi.HEADER_ENCRYPTION_ENABLED to "true",
+            )
+        val sendQueueResponse =
+            ctApi.sendQueue(
+                body = getEmptyQueueBody().toString(),
+                isEncrypted = true,
+            )
         assertEquals(expectedHeaders, sendQueueResponse.request.headers)
     }
 
     @Test
     fun test_encryption_headers_are_not_set_for_sendQueue_with_encryption_opt_out() {
-        val expectedHeaders = mapOf(
-            "Content-Type" to "application/json; charset=utf-8",
-            CtApi.HEADER_ACCOUNT_ID to CtApiTestProvider.ACCOUNT_ID,
-            CtApi.HEADER_ACCOUNT_TOKEN to CtApiTestProvider.ACCOUNT_TOKEN
-        )
-        val sendQueueResponse = ctApi.sendQueue(
-            body = getEmptyQueueBody().toString(),
-            isEncrypted = false // opt-out
-        )
+        val expectedHeaders =
+            mapOf(
+                "Content-Type" to "application/json; charset=utf-8",
+                CtApi.HEADER_ACCOUNT_ID to CtApiTestProvider.ACCOUNT_ID,
+                CtApi.HEADER_ACCOUNT_TOKEN to CtApiTestProvider.ACCOUNT_TOKEN,
+            )
+        val sendQueueResponse =
+            ctApi.sendQueue(
+                body = getEmptyQueueBody().toString(),
+                isEncrypted = false, // opt-out
+            )
         assertEquals(expectedHeaders, sendQueueResponse.request.headers)
     }
 
@@ -95,7 +98,7 @@ class CtApiTest {
     fun `test hello request attaches extra header in case custom domain is mentioned in manifest`() {
 
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = null
@@ -103,12 +106,13 @@ class CtApiTest {
         }
 
         // expect
-        val expectedHeaders = mapOf(
-            "Content-Type" to "application/json; charset=utf-8",
-            "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
-            "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN,
-            CtApi.HEADER_CUSTOM_HANDSHAKE to CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN
-        )
+        val expectedHeaders =
+            mapOf(
+                "Content-Type" to "application/json; charset=utf-8",
+                "X-CleverTap-Account-ID" to CtApiTestProvider.ACCOUNT_ID,
+                "X-CleverTap-Token" to CtApiTestProvider.ACCOUNT_TOKEN,
+                CtApi.HEADER_CUSTOM_HANDSHAKE to CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN,
+            )
 
         // Perform
         val handshakeResponse = ctApi.performHandshakeForDomain(false)
@@ -117,8 +121,9 @@ class CtApiTest {
         assertEquals(expectedHeaders, handshakeResponse.request.headers)
         assertNull(handshakeResponse.request.body)
         assertEquals(
-            expected = "https://${CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN}/hello?os=Android&t=${CtApiTestProvider.SDK_VERSION}&z=${CtApiTestProvider.ACCOUNT_ID}",
-            actual = handshakeResponse.request.url.toString()
+            expected =
+                "https://${CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN}/hello?os=Android&t=${CtApiTestProvider.SDK_VERSION}&z=${CtApiTestProvider.ACCOUNT_ID}",
+            actual = handshakeResponse.request.url.toString(),
         )
 
         // Perform
@@ -128,8 +133,9 @@ class CtApiTest {
         assertEquals(expectedHeaders, handshakeResponseSpiky.request.headers)
         assertNull(handshakeResponseSpiky.request.body)
         assertEquals(
-            expected = "https://${CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN}/hello?os=Android&t=${CtApiTestProvider.SDK_VERSION}&z=${CtApiTestProvider.ACCOUNT_ID}",
-            actual = handshakeResponseSpiky.request.url.toString()
+            expected =
+                "https://${CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN}/hello?os=Android&t=${CtApiTestProvider.SDK_VERSION}&z=${CtApiTestProvider.ACCOUNT_ID}",
+            actual = handshakeResponseSpiky.request.url.toString(),
         )
     }
 
@@ -162,7 +168,6 @@ class CtApiTest {
         assertContains(urlString, "ts=${ctApi.currentRequestTimestampSeconds}")
     }
 
-
     @Test
     fun test_sendContentFetch_attachEndpoint() {
         val request = ctApi.sendContentFetch(getEmptyContentFetchBody()).request
@@ -175,7 +180,7 @@ class CtApiTest {
         assertEquals("${CtApiTestProvider.REGION}.${CtApiTestProvider.DEFAULT_DOMAIN}", ctApi.getActualDomain(false))
         assertEquals(
             "${CtApiTestProvider.REGION}-spiky.${CtApiTestProvider.DEFAULT_DOMAIN}",
-            ctApi.getActualDomain(true)
+            ctApi.getActualDomain(true),
         )
     }
 
@@ -198,7 +203,7 @@ class CtApiTest {
     @Test
     fun `test get handshake domain returns domain mentioned in manifest, case1-CLEVERTAP_HANDSHAKE_DOMAIN mentioned`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = null
@@ -213,7 +218,7 @@ class CtApiTest {
     @Test
     fun `test get handshake domain returns correct domains if custom domains are mentioned, case2-CLEVERTAP_SPIKY_PROXY_DOMAIN,CLEVERTAP_PROXY_DOMAIN`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = CtApiTestProvider.PROXY_DOMAIN
             spikyProxyDomain = null
@@ -224,7 +229,7 @@ class CtApiTest {
         assertEquals(CtApiTestProvider.PROXY_DOMAIN, ctApi.getHandshakeDomain(false))
         assertEquals(CtApiTestProvider.CACHED_SPIKY_DOMAIN, ctApi.getHandshakeDomain(true))
 
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = CtApiTestProvider.SPIKY_PROXY_DOMAIN
@@ -239,7 +244,7 @@ class CtApiTest {
     @Test
     fun `test get handshake domain returns correct domains if custom domains are mentioned, case3-Only account id and token are mentioned`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = null
@@ -250,13 +255,12 @@ class CtApiTest {
 
         // assert
         assertEquals(CtApiTestProvider.DEFAULT_DOMAIN, ctApi.getHandshakeDomain(false))
-
     }
 
     @Test
     fun `test needs handshake returns false if region is mentioned in manifest`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             proxyDomain = null
             spikyProxyDomain = null
             customHandshakeDomain = null
@@ -265,19 +269,19 @@ class CtApiTest {
         // assert
         assertEquals(
             expected = false,
-            actual = ctApi.needsHandshake(false)
+            actual = ctApi.needsHandshake(false),
         )
 
         assertEquals(
             expected = false,
-            actual = ctApi.needsHandshake(true)
+            actual = ctApi.needsHandshake(true),
         )
     }
 
     @Test
     fun `test needs handshake returns false if proxy and spiky proxy domains are mentioned in manifest`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             customHandshakeDomain = null
         }
@@ -285,19 +289,19 @@ class CtApiTest {
         // assert
         assertEquals(
             expected = false,
-            actual = ctApi.needsHandshake(false)
+            actual = ctApi.needsHandshake(false),
         )
 
         assertEquals(
             expected = false,
-            actual = ctApi.needsHandshake(true)
+            actual = ctApi.needsHandshake(true),
         )
     }
 
     @Test
     fun `test needs handshake returns true if handshake domain if first time in manifest and not yet cached`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = null
@@ -309,19 +313,19 @@ class CtApiTest {
         // assert
         assertEquals(
             expected = true,
-            actual = ctApi.needsHandshake(false)
+            actual = ctApi.needsHandshake(false),
         )
 
         assertEquals(
             expected = true,
-            actual = ctApi.needsHandshake(true)
+            actual = ctApi.needsHandshake(true),
         )
     }
 
     @Test
     fun `test needs handshake returns false if handshake domain is mentioned first time in manifest after app upgrade`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = null
@@ -338,7 +342,7 @@ class CtApiTest {
     @Test
     fun `test needs handshake returns false if handshake domain is cached previously`() {
         // setup
-        with (ctApi) {
+        with(ctApi) {
             region = null
             proxyDomain = null
             spikyProxyDomain = null
@@ -350,32 +354,32 @@ class CtApiTest {
         // assert
         assertEquals(
             expected = false,
-            actual = ctApi.needsHandshake(false)
+            actual = ctApi.needsHandshake(false),
         )
 
         assertEquals(
             expected = false,
-            actual = ctApi.needsHandshake(true)
+            actual = ctApi.needsHandshake(true),
         )
 
         assertEquals(
             expected = "some-cached-domain.com",
-            actual = ctApi.getActualDomain(false)
+            actual = ctApi.getActualDomain(false),
         )
 
         assertEquals(
             expected = "some-cached-spiky-domain.com",
-            actual = ctApi.getActualDomain(true)
+            actual = ctApi.getActualDomain(true),
         )
 
         assertEquals(
             expected = CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN,
-            actual = ctApi.getHandshakeDomain(false)
+            actual = ctApi.getHandshakeDomain(false),
         )
 
         assertEquals(
             expected = CtApiTestProvider.CUSTOM_HANDSHAKE_DOMAIN,
-            actual = ctApi.getHandshakeDomain(true)
+            actual = ctApi.getHandshakeDomain(true),
         )
     }
 

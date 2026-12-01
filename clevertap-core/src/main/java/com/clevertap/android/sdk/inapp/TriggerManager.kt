@@ -2,23 +2,22 @@ package com.clevertap.android.sdk.inapp
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.StorageHelper
 import java.lang.ref.WeakReference
-import androidx.annotation.RestrictTo
 
 /**
- * Responsible for storing triggers count for a given campaign ID.
- * It stores triggers in the shared preferences named "WizRocket_triggers_per_inapp:<<account_id>>:<<device_id>>"
- * with keys in the format "__triggers_<<campaign_id>>".
+ * Responsible for storing triggers count for a given campaign ID. It stores triggers in the shared preferences named
+ * "WizRocket_triggers_per_inapp:<<account_id>>:<<device_id>>" with keys in the format "__triggers_<<campaign_id>>".
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class TriggerManager(
     context: Context,
     private val accountId: String,
     private val deviceInfo: DeviceInfo,
-    private val namespace: String = Constants.KEY_TRIGGERS_PER_INAPP
+    private val namespace: String = Constants.KEY_TRIGGERS_PER_INAPP,
 ) : TriggerCounting {
     companion object {
         const val PREF_PREFIX = "__triggers"
@@ -62,7 +61,7 @@ internal class TriggerManager(
     /**
      * Reads an integer value from SharedPreferences for the specified storage key.
      *
-     * @param prefs      The SharedPreferences instance to read from.
+     * @param prefs The SharedPreferences instance to read from.
      * @param storageKey The key to retrieve the integer value.
      * @return The integer value associated with the storage key, or 0 if not found.
      */
@@ -73,8 +72,8 @@ internal class TriggerManager(
     /**
      * Writes an integer value to SharedPreferences for the specified storage key.
      *
-     * @param prefs        The SharedPreferences instance to write to.
-     * @param storageKey   The key to store the integer value.
+     * @param prefs The SharedPreferences instance to write to.
+     * @param storageKey The key to store the integer value.
      * @param triggerCount The integer value to store.
      */
     private fun write(prefs: SharedPreferences, storageKey: String, triggerCount: Int) {

@@ -10,14 +10,14 @@ import com.clevertap.android.sdk.pushnotification.CTPushProvider
 import com.clevertap.android.sdk.pushnotification.CTPushProviderListener
 import com.clevertap.android.sdk.pushnotification.PushType
 
-/**
- * Clevertap's Huawei Plugin Ref: [CTPushProvider]
- */
+/** Clevertap's Huawei Plugin Ref: [CTPushProvider] */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class HmsPushProvider @SuppressLint("unused") constructor(
+internal open class HmsPushProvider
+@SuppressLint("unused")
+constructor(
     private val ctPushListener: CTPushProviderListener,
     context: Context,
-    config: CleverTapInstanceConfig?
+    config: CleverTapInstanceConfig?,
 ) : CTPushProvider {
 
     private var hmsSdkHandler: IHmsSdkHandler = HmsSdkHandler(context, config)

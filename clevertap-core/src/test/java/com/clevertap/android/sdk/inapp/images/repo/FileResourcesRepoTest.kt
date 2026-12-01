@@ -9,9 +9,9 @@ import com.clevertap.android.sdk.inapp.store.preference.LegacyInAppStore
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Test
-import kotlin.time.Duration.Companion.days
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.days
+import org.junit.Test
 
 class FileResourcesRepoTest {
 
@@ -21,34 +21,29 @@ class FileResourcesRepoTest {
     private val legacyInAppStore = mockk<LegacyInAppStore>(relaxed = true)
     private val fileStore = mockk<FileStore>(relaxed = true)
 
-    private val mFileResourcesRepoImpl = FileResourcesRepoImpl(
-        cleanupStrategy = fileCleanupStrategy,
-        preloaderStrategy = preloaderStrategy,
-        inAppAssetsStore = inAppAssetStore,
-        fileStore = fileStore,
-        legacyInAppsStore = legacyInAppStore
-    )
+    private val mFileResourcesRepoImpl =
+        FileResourcesRepoImpl(
+            cleanupStrategy = fileCleanupStrategy,
+            preloaderStrategy = preloaderStrategy,
+            inAppAssetsStore = inAppAssetStore,
+            fileStore = fileStore,
+            legacyInAppsStore = legacyInAppStore,
+        )
 
     @Test
     fun `fetch all images use case`() {
-        val urls = listOf("url1", "url2", "url3")
-            .map { Pair(it, CtCacheType.IMAGE) }
+        val urls = listOf("url1", "url2", "url3").map { Pair(it, CtCacheType.IMAGE) }
         mFileResourcesRepoImpl.preloadFilesAndCache(urls)
 
-        verify {
-            preloaderStrategy.preloadFilesAndCache(urls, any(),any(),any(),any())
-        }
+        verify { preloaderStrategy.preloadFilesAndCache(urls, any(), any(), any(), any()) }
     }
 
     @Test
     fun `fetch all gifs use case`() {
-        val urls = listOf("url1", "url2", "url3")
-            .map { Pair(it, CtCacheType.GIF) }
+        val urls = listOf("url1", "url2", "url3").map { Pair(it, CtCacheType.GIF) }
         mFileResourcesRepoImpl.preloadFilesAndCache(urls)
 
-        verify {
-            preloaderStrategy.preloadFilesAndCache(urls, any(),any(),any(),any())
-        }
+        verify { preloaderStrategy.preloadFilesAndCache(urls, any(), any(), any(), any()) }
     }
 
     @Test
@@ -68,31 +63,35 @@ class FileResourcesRepoTest {
         // Mock preloaderStrategy to simulate success for url1 and url3, failure for url2
         every {
             preloaderStrategy.preloadFilesAndCache(
-                urls,captureLambda(),
+                urls,
+                captureLambda(),
                 captureLambda(),
                 any(),
-                captureLambda()
+                captureLambda(),
             )
-        } answers {
-            val successCaptor = secondArg<(Pair<String, CtCacheType>) -> Unit>()
-            val failureCaptor = arg<(Pair<String, CtCacheType>) -> Unit>(2)
-            val finishedCaptor = lastArg<(Map<String, Boolean>) -> Unit>()
+        } answers
+            {
+                val successCaptor = secondArg<(Pair<String, CtCacheType>) -> Unit>()
+                val failureCaptor = arg<(Pair<String, CtCacheType>) -> Unit>(2)
+                val finishedCaptor = lastArg<(Map<String, Boolean>) -> Unit>()
 
-            val map = mutableMapOf<String, Boolean>()
-            urls.filterIndexed { index, _ -> index != 1 }.forEach {
-                successCaptor.invoke(it)
-                map[it.first] = true
+                val map = mutableMapOf<String, Boolean>()
+                urls
+                    .filterIndexed { index, _ -> index != 1 }
+                    .forEach {
+                        successCaptor.invoke(it)
+                        map[it.first] = true
+                    }
+                failureCaptor.invoke(urls[1])
+                map[urls[1].first] = false
+                finishedCaptor.invoke(map)
             }
-            failureCaptor.invoke(urls[1])
-            map[urls[1].first] = false
-            finishedCaptor.invoke(map)
-        }
 
         mFileResourcesRepoImpl.preloadFilesAndCache(
             urls,
             completionCallback = { status -> finishedStatus.putAll(status) },
             successBlock = { url -> successUrls.add(url) },
-            failureBlock = { url -> failureUrls.add(url) }
+            failureBlock = { url -> failureUrls.add(url) },
         )
 
         // Verify callbacks and download state
@@ -102,18 +101,16 @@ class FileResourcesRepoTest {
 
         // Verify saving of expiry to store
         successUrls.forEach {
-            when(it.second)
-            {
+            when (it.second) {
                 CtCacheType.IMAGE,
-                CtCacheType.GIF -> verify {
-                    inAppAssetStore.saveAssetUrl(it.first, any<Long>())
-                    fileStore.saveFileUrl(it.first, any<Long>())
-                }
-                CtCacheType.FILES -> verify { fileStore.saveFileUrl(it.first,any<Long>()) }
+                CtCacheType.GIF ->
+                    verify {
+                        inAppAssetStore.saveAssetUrl(it.first, any<Long>())
+                        fileStore.saveFileUrl(it.first, any<Long>())
+                    }
+                CtCacheType.FILES -> verify { fileStore.saveFileUrl(it.first, any<Long>()) }
             }
-
         }
-
     }
 
     @Test
@@ -127,15 +124,13 @@ class FileResourcesRepoTest {
         val validUrls = setOf("url1", "url2", "url3", "url_valid_not_in_response")
         val allUrls = expiredUrls + validUrls
 
-        val fourteenDaysFromNow =  System.currentTimeMillis() + 14.days.inWholeMilliseconds
+        val fourteenDaysFromNow = System.currentTimeMillis() + 14.days.inWholeMilliseconds
         val oneDayAgo = System.currentTimeMillis() - 1.days.inWholeMilliseconds
 
         // setup asset store
         every { inAppAssetStore.getAllAssetUrls() } returns allUrls
         every { inAppAssetStore.expiryForUrl(any()) } returns fourteenDaysFromNow
-        expiredUrls.forEach { url ->
-            every { inAppAssetStore.expiryForUrl(url) } returns oneDayAgo
-        }
+        expiredUrls.forEach { url -> every { inAppAssetStore.expiryForUrl(url) } returns oneDayAgo }
 
         // invoke method to test
         mFileResourcesRepoImpl.cleanupStaleFiles(responseUrls)
@@ -148,7 +143,8 @@ class FileResourcesRepoTest {
     @Test
     fun `cleanupStaleFiles skips cleanup if not enough time has passed`() {
         val currentTime = System.currentTimeMillis()
-        every { legacyInAppStore.lastCleanupTs() } returns currentTime - 13.days.inWholeMilliseconds // Cleanup not needed yet
+        every { legacyInAppStore.lastCleanupTs() } returns
+            currentTime - 13.days.inWholeMilliseconds // Cleanup not needed yet
 
         mFileResourcesRepoImpl.cleanupStaleFiles(emptyList())
 
@@ -158,7 +154,7 @@ class FileResourcesRepoTest {
 
     @Test
     fun `cleanupExpiredResources clears expired resources for each type`() {
-        val expiredAssetsUrls = setOf("img_expired1", "img_expired2","gif_expired1")
+        val expiredAssetsUrls = setOf("img_expired1", "img_expired2", "gif_expired1")
         val expiredFileUrls = setOf("file_expired1", "file_expired2")
 
         every { inAppAssetStore.getAllAssetUrls() } returns expiredAssetsUrls

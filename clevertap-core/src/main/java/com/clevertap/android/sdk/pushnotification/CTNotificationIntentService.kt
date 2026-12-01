@@ -9,23 +9,23 @@ import android.net.Uri
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.interfaces.ActionButtonClickHandler
-import androidx.annotation.RestrictTo
 
 /**
- * Android 12 prevents components that start other activities inside services or broadcast receivers when notification is opened.
- * If this requirement is not met, the system will prevent the activity from starting.
- * As a part of these Android OS changes, CleverTap will be deprecating the CTNotificationIntentService class from v4.3.0
- * CTNotificationIntentService was used to handle Push notifications with action buttons. The service used to open the deeplink
- * and close the notification tray.
- * From Android 12, closing of the notification tray is now handled by the OS when it opens an Activity.
- * If the action buttons are redirecting the user to an existing activity inside the app, then
- * the Notification Clicked event will be triggered with the event properties mentioning which action button was clicked.
- * If the deep link is to a third-party application or a URL, then the Notification Clicked event will not be tracked.
+ * Android 12 prevents components that start other activities inside services or broadcast receivers when notification
+ * is opened. If this requirement is not met, the system will prevent the activity from starting. As a part of these
+ * Android OS changes, CleverTap will be deprecating the CTNotificationIntentService class from v4.3.0
+ * CTNotificationIntentService was used to handle Push notifications with action buttons. The service used to open the
+ * deeplink and close the notification tray. From Android 12, closing of the notification tray is now handled by the OS
+ * when it opens an Activity. If the action buttons are redirecting the user to an existing activity inside the app,
+ * then the Notification Clicked event will be triggered with the event properties mentioning which action button was
+ * clicked. If the deep link is to a third-party application or a URL, then the Notification Clicked event will not be
+ * tracked.
  */
 @Deprecated("Deprecated since 4.3.0: Android 12 notification trampoline restrictions.")
 @Suppress("DEPRECATION")
@@ -45,7 +45,7 @@ public open class CTNotificationIntentService : IntentService("CTNotificationInt
                 PushNotificationHandler.getPushNotificationHandler() as ActionButtonClickHandler
             }
 
-        val type = extras.getString(Constants.KEY_CT_TYPE) //actionButtonClickHandler.getType(extras);
+        val type = extras.getString(Constants.KEY_CT_TYPE) // actionButtonClickHandler.getType(extras);
         if (TYPE_BUTTON_CLICK == type) {
             Logger.v("CTNotificationIntentService handling $TYPE_BUTTON_CLICK")
             handleActionButtonClick(extras, actionButtonClickHandler)
@@ -74,13 +74,14 @@ public open class CTNotificationIntentService : IntentService("CTNotificationInt
                 return
             }
 
-            val launchIntent = if (dl != null) {
-                Intent(Intent.ACTION_VIEW, Uri.parse(dl)).also {
-                    Utils.setPackageNameFromResolveInfoList(context, it)
+            val launchIntent =
+                if (dl != null) {
+                    Intent(Intent.ACTION_VIEW, Uri.parse(dl)).also {
+                        Utils.setPackageNameFromResolveInfoList(context, it)
+                    }
+                } else {
+                    context.packageManager.getLaunchIntentForPackage(context.packageName)
                 }
-            } else {
-                context.packageManager.getLaunchIntentForPackage(context.packageName)
-            }
 
             if (launchIntent == null) {
                 Logger.v("CTNotificationService: create launch intent.")

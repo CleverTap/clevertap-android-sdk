@@ -6,6 +6,10 @@ import android.net.NetworkCapabilities
 import com.clevertap.android.sdk.network.NetworkMonitor.NetworkState
 import com.clevertap.android.sdk.network.NetworkMonitor.NetworkType
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
@@ -13,11 +17,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowConnectivityManager
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-
 
 class NetworkMonitorTest : BaseTestCase() {
 
@@ -27,12 +26,12 @@ class NetworkMonitorTest : BaseTestCase() {
     @Before
     override fun setUp() {
         super.setUp()
-        connectivityManager =
-            application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        connectivityManager = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         shadowCM = shadowOf(connectivityManager)
     }
 
-    private fun createNetworkMonitor() = NetworkMonitor(application, cleverTapInstanceConfig.accountId, cleverTapInstanceConfig.logger)
+    private fun createNetworkMonitor() =
+        NetworkMonitor(application, cleverTapInstanceConfig.accountId, cleverTapInstanceConfig.logger)
 
     // ─── NetworkState data class tests ────────────────────────────────────────
 
@@ -132,22 +131,31 @@ class NetworkMonitorTest : BaseTestCase() {
 
     @Test
     fun test_networkTypeEnum_containsAllExpectedValues() {
-        val expectedTypes = setOf(
-            NetworkType.WIFI, NetworkType.CELLULAR, NetworkType.ETHERNET,
-            NetworkType.VPN, NetworkType.UNKNOWN, NetworkType.DISCONNECTED,
-            NetworkType.UNDETECTED
-        )
+        val expectedTypes =
+            setOf(
+                NetworkType.WIFI,
+                NetworkType.CELLULAR,
+                NetworkType.ETHERNET,
+                NetworkType.VPN,
+                NetworkType.UNKNOWN,
+                NetworkType.DISCONNECTED,
+                NetworkType.UNDETECTED,
+            )
         assertEquals(expectedTypes, NetworkType.entries.toSet())
     }
-
 
     @Test
     @Config(sdk = [23])
     @Suppress("DEPRECATION")
     fun test_isNetworkOnline_whenNetworkConnected_returnsTrue() {
-        val netInfo = ShadowNetworkInfo.newInstance(
-            android.net.NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true
-        )
+        val netInfo =
+            ShadowNetworkInfo.newInstance(
+                android.net.NetworkInfo.DetailedState.CONNECTED,
+                ConnectivityManager.TYPE_WIFI,
+                0,
+                true,
+                true,
+            )
         shadowCM.setActiveNetworkInfo(netInfo)
 
         val activeNetwork = connectivityManager.activeNetwork!!
@@ -161,7 +169,6 @@ class NetworkMonitorTest : BaseTestCase() {
         monitor.cleanup()
     }
 
-
     @Test
     @Config(sdk = [23])
     fun test_isNetworkOnline_whenNetworkUnavailable_returnsFalse() {
@@ -174,9 +181,14 @@ class NetworkMonitorTest : BaseTestCase() {
     @Config(sdk = [23])
     @Suppress("DEPRECATION")
     fun test_isNetworkOnline_whenNetworkUnvalidated_captivePortal_returnsFalse() {
-        val netInfo = ShadowNetworkInfo.newInstance(
-            android.net.NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true
-        )
+        val netInfo =
+            ShadowNetworkInfo.newInstance(
+                android.net.NetworkInfo.DetailedState.CONNECTED,
+                ConnectivityManager.TYPE_WIFI,
+                0,
+                true,
+                true,
+            )
         shadowCM.setActiveNetworkInfo(netInfo)
 
         val activeNetwork = connectivityManager.activeNetwork!!
@@ -189,6 +201,4 @@ class NetworkMonitorTest : BaseTestCase() {
         assertFalse(monitor.isNetworkOnline()) // offline treat hona chahiye
         monitor.cleanup()
     }
-
-
 }

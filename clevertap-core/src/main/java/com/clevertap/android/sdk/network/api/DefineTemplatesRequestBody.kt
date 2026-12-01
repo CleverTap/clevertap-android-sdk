@@ -1,18 +1,19 @@
 package com.clevertap.android.sdk.network.api
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplate
 import com.clevertap.android.sdk.utils.putObject
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class DefineTemplatesRequestBody(header: JSONObject, templates: Collection<CustomTemplate>) {
 
-    val jsonArray = JSONArray().apply {
-        put(header)
-        put(templates.toJSON())
-    }
+    val jsonArray =
+        JSONArray().apply {
+            put(header)
+            put(templates.toJSON())
+        }
 
     override fun toString(): String = jsonArray.toString()
 }
@@ -26,17 +27,15 @@ private fun Collection<CustomTemplate>.toJSON(): JSONObject {
             for (template in templates) {
                 putObject(template.name) {
                     put("type", template.type.toString())
-                        putObject("vars") {
-                            template.args.forEachIndexed { index, arg ->
-                                putObject(arg.name) {
-                                    arg.defaultValue?.let {
-                                        put("defaultValue", it)
-                                    }
-                                    put("type", arg.type.toString())
-                                    put("order", index)
-                                }
+                    putObject("vars") {
+                        template.args.forEachIndexed { index, arg ->
+                            putObject(arg.name) {
+                                arg.defaultValue?.let { put("defaultValue", it) }
+                                put("type", arg.type.toString())
+                                put("order", index)
                             }
                         }
+                    }
                 }
             }
         }

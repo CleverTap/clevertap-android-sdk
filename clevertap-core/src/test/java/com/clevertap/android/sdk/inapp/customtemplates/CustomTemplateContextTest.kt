@@ -1,44 +1,46 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
 import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.inapp.CTInAppNotification
 import com.clevertap.android.sdk.inapp.InAppActionType.CLOSE
 import com.clevertap.android.sdk.inapp.InAppActionType.CUSTOM_CODE
 import com.clevertap.android.sdk.inapp.InAppActionType.OPEN_URL
 import com.clevertap.android.sdk.inapp.InAppListener
-import com.clevertap.android.sdk.inapp.CTInAppNotification
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.ContextDismissListener
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.FunctionContext
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.TemplateContext
 import io.mockk.*
-import org.json.JSONObject
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.*
 
 class CustomTemplateContextTest {
 
     @Test
     fun `createContext factory method should create contexts of correct types`() {
-        val templateContext = CustomTemplateContext.createContext(
-            template = templateDefinition,
-            notification = CTInAppNotification(templateNotificationJson, false),
-            inAppListener = mockk(),
-            resourceProvider = mockk(),
-            dismissListener = mockk(),
-            logger = mockk()
-        )
+        val templateContext =
+            CustomTemplateContext.createContext(
+                template = templateDefinition,
+                notification = CTInAppNotification(templateNotificationJson, false),
+                inAppListener = mockk(),
+                resourceProvider = mockk(),
+                dismissListener = mockk(),
+                logger = mockk(),
+            )
 
         assertTrue(templateContext is TemplateContext)
 
-        val functionContext = CustomTemplateContext.createContext(
-            template = functionDefinition,
-            notification = CTInAppNotification(functionNotificationJson, false),
-            inAppListener = mockk(),
-            resourceProvider = mockk(),
-            dismissListener = mockk(),
-            logger = mockk()
-        )
+        val functionContext =
+            CustomTemplateContext.createContext(
+                template = functionDefinition,
+                notification = CTInAppNotification(functionNotificationJson, false),
+                inAppListener = mockk(),
+                resourceProvider = mockk(),
+                dismissListener = mockk(),
+                logger = mockk(),
+            )
 
         assertTrue(functionContext is FunctionContext)
     }
@@ -82,14 +84,15 @@ class CustomTemplateContextTest {
         val innermostMap = templateContext.getMap("map.innerMap.innermostMap")!!
         verifyInnermostMap(notificationVars, innermostMap)
 
-        val functionContext = CustomTemplateContext.createContext(
-            template = functionDefinition,
-            notification = CTInAppNotification(functionNotificationJson, false),
-            inAppListener = mockk(),
-            resourceProvider = mockk(),
-            dismissListener = mockk(),
-            logger = mockk()
-        )
+        val functionContext =
+            CustomTemplateContext.createContext(
+                template = functionDefinition,
+                notification = CTInAppNotification(functionNotificationJson, false),
+                inAppListener = mockk(),
+                resourceProvider = mockk(),
+                dismissListener = mockk(),
+                logger = mockk(),
+            )
 
         assertEquals(VARS_OVERRIDE_STRING, functionContext.getMap("map")?.get("string"))
     }
@@ -131,12 +134,10 @@ class CustomTemplateContextTest {
         verify {
             mockInAppListener.inAppNotificationActionTriggered(
                 inAppNotification = any(),
-                action = match {
-                    it.type == CLOSE
-                },
+                action = match { it.type == CLOSE },
                 callToAction = closeActionArg,
                 additionalData = any(),
-                activityContext = any()
+                activityContext = any(),
             )
         }
 
@@ -144,12 +145,13 @@ class CustomTemplateContextTest {
         verify {
             mockInAppListener.inAppNotificationActionTriggered(
                 inAppNotification = any(),
-                action = match {
-                    it.type == CUSTOM_CODE && it.customTemplateInAppData?.templateName == VARS_ACTION_FUNCTION_NAME
-                },
+                action =
+                    match {
+                        it.type == CUSTOM_CODE && it.customTemplateInAppData?.templateName == VARS_ACTION_FUNCTION_NAME
+                    },
                 callToAction = VARS_ACTION_FUNCTION_NAME,
                 additionalData = any(),
-                activityContext = any()
+                activityContext = any(),
             )
         }
 
@@ -158,12 +160,10 @@ class CustomTemplateContextTest {
         verify {
             mockInAppListener.inAppNotificationActionTriggered(
                 inAppNotification = any(),
-                action = match {
-                    it.type == OPEN_URL && it.actionUrl == VARS_ACTION_OPEN_URL_ADDRESS
-                },
+                action = match { it.type == OPEN_URL && it.actionUrl == VARS_ACTION_OPEN_URL_ADDRESS },
                 callToAction = openUrlActionArg,
                 additionalData = any(),
-                activityContext = any()
+                activityContext = any(),
             )
         }
     }
@@ -228,14 +228,15 @@ class CustomTemplateContextTest {
         val mockInAppListener = mockk<InAppListener>(relaxed = true)
         val notification = CTInAppNotification(functionNotificationJson, false)
         notification.customTemplateData?.isAction = true
-        val functionContext = CustomTemplateContext.createContext(
-            template = functionDefinition,
-            notification = notification,
-            inAppListener = mockInAppListener,
-            resourceProvider = mockk(),
-            dismissListener = mockk(relaxed = true),
-            logger = mockk(relaxed = true)
-        )
+        val functionContext =
+            CustomTemplateContext.createContext(
+                template = functionDefinition,
+                notification = notification,
+                inAppListener = mockInAppListener,
+                resourceProvider = mockk(),
+                dismissListener = mockk(relaxed = true),
+                logger = mockk(relaxed = true),
+            )
 
         functionContext.setPresented()
         functionContext.setDismissed()
@@ -263,15 +264,16 @@ class CustomTemplateContextTest {
 
     private fun createTestTemplateContext(
         inAppListener: InAppListener = mockk(),
-        dismissListener: ContextDismissListener? = null
-    ) = TemplateContext(
-        templateDefinition,
-        CTInAppNotification(templateNotificationJson, false),
-        inAppListener,
-        mockk(),
-        dismissListener,
-        mockk<Logger>(relaxed = true)
-    )
+        dismissListener: ContextDismissListener? = null,
+    ) =
+        TemplateContext(
+            templateDefinition,
+            CTInAppNotification(templateNotificationJson, false),
+            inAppListener,
+            mockk(),
+            dismissListener,
+            mockk<Logger>(relaxed = true),
+        )
 
     private val templateDefinition = template {
         name(TEMPLATE_NAME_NESTED)
@@ -285,27 +287,31 @@ class CustomTemplateContextTest {
         intArgument("noOverrideInt", 35)
         intArgument("map.noOverrideInt", 25)
         mapArgument(
-            "map", mapOf(
+            "map",
+            mapOf(
                 "float" to 15.6.toFloat(),
                 "innerMap.boolean" to false,
-                "innerMap" to mapOf(
-                    "string" to "Default",
-                    "noOverrideInt" to 15
-                )
-            )
+                "innerMap" to
+                    mapOf(
+                        "string" to "Default",
+                        "noOverrideInt" to 15,
+                    ),
+            ),
         )
         mapArgument(
-            "map.innerMap", mapOf(
+            "map.innerMap",
+            mapOf(
                 "byte" to 0.toByte(),
                 "int" to 0,
                 "long" to 0.toLong(),
-                "innermostMap" to mapOf(
-                    "int" to 0,
-                    "string" to "Default",
-                    "boolean" to false,
-                    "noOverrideBoolean" to true
-                )
-            )
+                "innermostMap" to
+                    mapOf(
+                        "int" to 0,
+                        "string" to "Default",
+                        "boolean" to false,
+                        "noOverrideBoolean" to true,
+                    ),
+            ),
         )
         doubleArgument("map.innerMap.double", 0.0)
         actionArgument("map.actions.function")
@@ -313,8 +319,9 @@ class CustomTemplateContextTest {
         actionArgument("map.actions.openUrl")
     }
 
-    private val templateNotificationJson = JSONObject(
-        """
+    private val templateNotificationJson =
+        JSONObject(
+            """
         {
             "templateName": "$TEMPLATE_NAME_NESTED",
             "type": "$CUSTOM_CODE",
@@ -361,11 +368,13 @@ class CustomTemplateContextTest {
                 }
             }
         }
-    """.trimIndent()
-    )
+    """
+                .trimIndent(),
+        )
 
-    private val functionNotificationJson = JSONObject(
-        """
+    private val functionNotificationJson =
+        JSONObject(
+            """
             {
                 "templateName": "$FUNCTION_NAME_TOP_LEVEL",
                 "type": "$CUSTOM_CODE",
@@ -379,24 +388,27 @@ class CustomTemplateContextTest {
                     "overrideWithoutDefinitionBoolean": false
                 }
             }
-        """.trimIndent()
-    )
-
-    private val functionDefinition = function(isVisual = false) {
-        name(FUNCTION_NAME_TOP_LEVEL)
-        presenter(mockk())
-        booleanArgument("boolean", false)
-        stringArgument("string", "Default")
-        byteArgument("byte", 0)
-        longArgument("long", 5435050)
-        doubleArgument("double", 12.5)
-        intArgument("noOverrideInt", 35)
-        mapArgument(
-            "map", mapOf(
-                "string" to "Default"
-            )
+        """
+                .trimIndent(),
         )
-    }
+
+    private val functionDefinition =
+        function(isVisual = false) {
+            name(FUNCTION_NAME_TOP_LEVEL)
+            presenter(mockk())
+            booleanArgument("boolean", false)
+            stringArgument("string", "Default")
+            byteArgument("byte", 0)
+            longArgument("long", 5435050)
+            doubleArgument("double", 12.5)
+            intArgument("noOverrideInt", 35)
+            mapArgument(
+                "map",
+                mapOf(
+                    "string" to "Default",
+                ),
+            )
+        }
 
     companion object {
 

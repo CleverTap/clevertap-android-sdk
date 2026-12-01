@@ -1,6 +1,5 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
-import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.INAPP_OPERATOR
 import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.INAPP_PROPERTYNAME
 import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.KEY_EVENT_NAME
@@ -10,14 +9,15 @@ import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.KEY_G
 import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.KEY_ITEM_PROPERTIES
 import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.KEY_PROFILE_ATTR_NAME
 import com.clevertap.android.sdk.inapp.evaluation.TriggerAdapter.Companion.KEY_PROPERTY_VALUE
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.*
+
 class TriggerAdapterTest {
 
     @Test
@@ -592,7 +592,6 @@ class TriggerAdapterTest {
         assertEquals(geoRadiusArray, triggerJSON.optJSONArray(KEY_GEO_RADIUS_PROPERTIES))
     }
 
-
     @Test
     fun `test firstTimeOnly with firstTimeOnly value as true`() {
         // Arrange
@@ -608,7 +607,7 @@ class TriggerAdapterTest {
     }
 
     @Test
-    fun `test firstTimeOnly with firstTimeOnly value as false`(){
+    fun `test firstTimeOnly with firstTimeOnly value as false`() {
         // Arrange
         val triggerJSON = JSONObject()
         triggerJSON.put(KEY_FIRST_TIME_ONLY, false)
@@ -633,5 +632,4 @@ class TriggerAdapterTest {
         // Assert
         assertFalse(actualFirstTimeOnly)
     }
-
 }

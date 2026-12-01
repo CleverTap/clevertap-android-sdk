@@ -19,8 +19,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequest
 import com.clevertap.android.sdk.AnalyticsManager
 import com.clevertap.android.sdk.BuildConfig
-import com.clevertap.android.sdk.getOrCreateChannel
-import com.clevertap.android.sdk.isNotificationChannelEnabled
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapAPI.DevicePushTokenRefreshListener
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -32,19 +30,18 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.ManifestInfo
 import com.clevertap.android.sdk.StorageHelper
 import com.clevertap.android.sdk.db.BaseDatabaseManager
+import com.clevertap.android.sdk.getOrCreateChannel
 import com.clevertap.android.sdk.interfaces.AudibleNotification
+import com.clevertap.android.sdk.isNotificationChannelEnabled
 import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpWorker
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManagerAccessor
 import com.clevertap.android.sdk.task.CTExecutorFactory
-import com.clevertap.android.sdk.task.Task
 import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.sdk.validation.ValidationError
 import com.clevertap.android.sdk.validation.ValidationResultFactory
 import com.clevertap.android.sdk.validation.ValidationResultStack
-import org.json.JSONException
-import org.json.JSONObject
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -52,9 +49,12 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import org.json.JSONException
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class PushProviders internal constructor(
+internal class PushProviders
+internal constructor(
     private val context: Context,
     private val config: CleverTapInstanceConfig,
     private val baseDatabaseManager: BaseDatabaseManager,
@@ -84,14 +84,14 @@ internal class PushProviders internal constructor(
     }
 
     /**
-     * Launches an asynchronous task to download the notification icon from CleverTap,
-     * and create the Android notification.
+     * Launches an asynchronous task to download the notification icon from CleverTap, and create the Android
+     * notification.
      *
-     * If your app is using CleverTap SDK's built in FCM message handling,
-     * this method does not need to be called explicitly.
+     * If your app is using CleverTap SDK's built in FCM message handling, this method does not need to be called
+     * explicitly.
      *
-     * Use this method when implementing your own FCM handling mechanism. Refer to the
-     * SDK documentation for usage scenarios and examples.
+     * Use this method when implementing your own FCM handling mechanism. Refer to the SDK documentation for usage
+     * scenarios and examples.
      */
     fun _createNotification(context: Context, extras: Bundle?, notificationId: Int) {
         if (extras == null || extras.get(Constants.NOTIFICATION_TAG) == null) {
@@ -101,7 +101,7 @@ internal class PushProviders internal constructor(
         if (config.isAnalyticsOnly) {
             config.logger.debug(
                 config.accountId,
-                "Instance is set for Analytics only, cannot create notification"
+                "Instance is set for Analytics only, cannot create notification",
             )
             return
         }
@@ -152,7 +152,7 @@ internal class PushProviders internal constructor(
                     config.logger.debug(
                         config.accountId,
                         "Live Update has no pt_id and no ICleverTapLiveUpdateNotificationFactory is set; " +
-                            "call setLiveUpdateNotificationFactory in Application.onCreate"
+                            "call setLiveUpdateNotificationFactory in Application.onCreate",
                     )
                 }
 
@@ -178,10 +178,9 @@ internal class PushProviders internal constructor(
             // Mode A payload delivered to a build with no factory registered (SDK_RENDER fall-through),
             // or a Mode B pt_progress on the createNotification entry that never reached the template
             // renderer. Keep treating an empty message there as a silent push (pre-Live-Update behavior).
-            val liveUpdateTemplateRender =
-                isLiveUpdate && iNotificationRenderer !is CoreNotificationRenderer
+            val liveUpdateTemplateRender = isLiveUpdate && iNotificationRenderer !is CoreNotificationRenderer
             if (notifMessage.isEmpty() && !liveUpdateTemplateRender) {
-                //silent notification
+                // silent notification
                 config.logger.verbose(config.accountId, "Push notification message is empty, not rendering")
                 baseDatabaseManager.loadDBAdapter(context).storeUninstallTimestamp()
                 val pingFreq = extras.getString("pf", "")
@@ -203,9 +202,7 @@ internal class PushProviders internal constructor(
         }
     }
 
-    /**
-     * Saves token for a push type into shared pref
-     */
+    /** Saves token for a push type into shared pref */
     fun cacheToken(token: String?, pushType: PushType?) {
         if (TextUtils.isEmpty(token) || pushType == null) {
             return
@@ -234,9 +231,7 @@ internal class PushProviders internal constructor(
         handleToken(token, pushType, true)
     }
 
-    /**
-     * push the device token outside of the normal course
-     */
+    /** push the device token outside of the normal course */
     @RestrictTo(RestrictTo.Scope.LIBRARY)
     fun forcePushDeviceToken(register: Boolean) {
         for (pushType in allEnabledPushTypes) {
@@ -244,9 +239,7 @@ internal class PushProviders internal constructor(
         }
     }
 
-    /**
-     * @return list of all available push types, contains ( Clevertap's plugin + Custom supported Push Types)
-     */
+    /** @return list of all available push types, contains ( Clevertap's plugin + Custom supported Push Types) */
     fun getAvailablePushTypes(): ArrayList<PushType> {
         val pushTypes = ArrayList<PushType>()
         for (pushProvider in availableCTPushProviders) {
@@ -283,8 +276,8 @@ internal class PushProviders internal constructor(
     }
 
     /**
-     * Direct Method to send tokens to Clevertap's server
-     * Call this method when Clients are handling the Messaging services on their own
+     * Direct Method to send tokens to Clevertap's server Call this method when Clients are handling the Messaging
+     * services on their own
      */
     fun handleToken(token: String?, pushType: PushType?, register: Boolean) {
         if (register) {
@@ -294,9 +287,7 @@ internal class PushProviders internal constructor(
         }
     }
 
-    /**
-     * true if we are able to reach the device via any of the messaging service
-     */
+    /** true if we are able to reach the device via any of the messaging service */
     val isNotificationSupported: Boolean
         get() {
             for (pushType in getAvailablePushTypes()) {
@@ -316,15 +307,14 @@ internal class PushProviders internal constructor(
         deviceTokenDidRefresh(freshToken, pushType)
     }
 
-    //Push
+    // Push
     fun onTokenRefresh() {
         refreshAllTokens()
     }
 
     /**
-     * Stores silent push notification in DB for smooth working of Pull Notifications
-     * Background Job Service and also stores wzrk_pid to the DB to avoid duplication of Push
-     * Notifications from Pull Notifications.
+     * Stores silent push notification in DB for smooth working of Pull Notifications Background Job Service and also
+     * stores wzrk_pid to the DB to avoid duplication of Push Notifications from Pull Notifications.
      */
     fun processCustomPushNotification(extras: Bundle) {
         // SDK-6282: trusted sighting for Push Amplification pushes handled by the app.
@@ -335,7 +325,7 @@ internal class PushProviders internal constructor(
         task.execute("customHandlePushAmplification") {
             val notifMessage = extras.getString(Constants.NOTIF_MSG).orEmpty()
             if (notifMessage.isEmpty()) {
-                //silent notification
+                // silent notification
                 config.logger.verbose(config.accountId, "Push notification message is empty, not rendering")
                 baseDatabaseManager.loadDBAdapter(context).storeUninstallTimestamp()
                 val pingFreq = extras.getString("pf", "")
@@ -354,7 +344,7 @@ internal class PushProviders internal constructor(
                     baseDatabaseManager.loadDBAdapter(context).storePushNotificationId(wzrkPid, wzrkTtl)
                 } else {
                     config.logger.verbose(
-                        "Will not save Push Notification in DB due to invalid id, processCustomPushNotification"
+                        "Will not save Push Notification in DB due to invalid id, processCustomPushNotification",
                     )
                 }
             }
@@ -362,16 +352,13 @@ internal class PushProviders internal constructor(
     }
 
     /**
-     * Unregister the token for a push type from Clevertap's server.
-     * Devices with unregistered token wont be reachable.
+     * Unregister the token for a push type from Clevertap's server. Devices with unregistered token wont be reachable.
      */
     fun unregisterToken(token: String?, pushType: PushType?) {
         pushDeviceTokenEvent(token, false, pushType)
     }
 
-    /**
-     * updates the ping frequency if there is a change & reschedules existing ping tasks.
-     */
+    /** updates the ping frequency if there is a change & reschedules existing ping tasks. */
     fun updatePingFrequencyIfNeeded(context: Context, frequency: Int) {
         config.logger.verbose("Ping frequency received - $frequency")
         config.logger.verbose("Stored Ping Frequency - " + getPingFrequency(context))
@@ -379,16 +366,16 @@ internal class PushProviders internal constructor(
             setPingFrequency(context, frequency)
             if (config.isBackgroundSync && !config.isAnalyticsOnly) {
                 val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Unit>(TAG)
-                task.execute("createOrResetWorker") {
-                    createOrResetWorker(true)
-                }
+                task.execute("createOrResetWorker") { createOrResetWorker(true) }
             }
         }
     }
 
     private fun alreadyHaveToken(newToken: String?, pushType: PushType?): Boolean {
-        val alreadyAvailable = !TextUtils.isEmpty(newToken) && pushType != null &&
-            newToken.equals(getCachedToken(pushType), ignoreCase = true)
+        val alreadyAvailable =
+            !TextUtils.isEmpty(newToken) &&
+                pushType != null &&
+                newToken.equals(getCachedToken(pushType), ignoreCase = true)
         if (pushType != null) {
             config.log(PushConstants.LOG_TAG, "$pushType Token Already available value: $alreadyAvailable")
         }
@@ -444,7 +431,7 @@ internal class PushProviders internal constructor(
     }
 
     private fun createOrResetWorker(isPingFrequencyUpdated: Boolean) {
-        //Disable push amp for devices below Api 26
+        // Disable push amp for devices below Api 26
         if (VERSION.SDK_INT < VERSION_CODES.O) {
             config.logger.debug(config.accountId, "Pushamp feature is not supported below Oreo")
             return
@@ -472,27 +459,37 @@ internal class PushProviders internal constructor(
 
             // Create a work request only when it doesn't exist already or the ping frequency is updated
             if (existingWorkName.isEmpty() || isPingFrequencyUpdated) {
-                val constraints = Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .setRequiresCharging(false)
-                    .setRequiresBatteryNotLow(true)
-                    .build()
+                val constraints =
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresCharging(false)
+                        .setRequiresBatteryNotLow(true)
+                        .build()
 
-                val request = PeriodicWorkRequest.Builder(
-                    CTPushAmpWorker::class.java, pingFrequency.toLong(),
-                    TimeUnit.MINUTES, DEFAULT_FLEX_INTERVAL.toLong(), TimeUnit.MINUTES
-                )
-                    .setConstraints(constraints)
-                    .build()
+                val request =
+                    PeriodicWorkRequest.Builder(
+                            CTPushAmpWorker::class.java,
+                            pingFrequency.toLong(),
+                            TimeUnit.MINUTES,
+                            DEFAULT_FLEX_INTERVAL.toLong(),
+                            TimeUnit.MINUTES,
+                        )
+                        .setConstraints(constraints)
+                        .build()
 
-                val workName = if (existingWorkName.isEmpty()) { config.accountId } else { existingWorkName }
+                val workName =
+                    if (existingWorkName.isEmpty()) {
+                        config.accountId
+                    } else {
+                        existingWorkName
+                    }
 
                 workManager.enqueueUniquePeriodicWork(workName, ExistingPeriodicWorkPolicy.UPDATE, request)
                 StorageHelper.putString(context, PF_WORK_ID, workName)
                 config.logger.debug(
                     config.accountId,
                     "Pushamp - Finished scheduling periodic work request - $workName with repeatInterval- " +
-                        "$pingFrequency minutes"
+                        "$pingFrequency minutes",
                 )
             }
         } catch (t: Throwable) {
@@ -500,7 +497,7 @@ internal class PushProviders internal constructor(
             // NoClassDefFoundError, which are Errors. Uncaught they crash the app (SDK-6153).
             config.logger.debug(
                 config.accountId,
-                "Pushamp - Failed scheduling/cancelling periodic work request$t"
+                "Pushamp - Failed scheduling/cancelling periodic work request$t",
             )
         }
     }
@@ -519,9 +516,7 @@ internal class PushProviders internal constructor(
         }
     }
 
-    /**
-     * Creates the list of push providers.
-     */
+    /** Creates the list of push providers. */
     private fun createProviders(): List<CTPushProvider> {
         val providers: MutableList<CTPushProvider> = ArrayList()
 
@@ -534,17 +529,20 @@ internal class PushProviders internal constructor(
     }
 
     /**
-     * This code can be moved to [PushType] but this is creating new instance of CTPushProvider for each
-     * execution, and to prevent multiple instance of same CTPushProvider not moving this to [PushType]
+     * This code can be moved to [PushType] but this is creating new instance of CTPushProvider for each execution, and
+     * to prevent multiple instance of same CTPushProvider not moving this to [PushType]
      */
     private fun getCTPushProviderFromPushType(pushType: PushType): CTPushProvider? {
         val className = pushType.ctProviderClassName
         var pushProvider: CTPushProvider? = null
         try {
             val providerClass = Class.forName(className)
-            val constructor = providerClass.getConstructor(
-                CTPushProviderListener::class.java, Context::class.java, CleverTapInstanceConfig::class.java
-            )
+            val constructor =
+                providerClass.getConstructor(
+                    CTPushProviderListener::class.java,
+                    Context::class.java,
+                    CleverTapInstanceConfig::class.java,
+                )
             pushProvider = constructor.newInstance(this, context, config) as CTPushProvider
 
             config.log(PushConstants.LOG_TAG, "Found provider:$className")
@@ -557,13 +555,13 @@ internal class PushProviders internal constructor(
         } catch (e: Exception) {
             config.log(
                 PushConstants.LOG_TAG,
-                "Unable to create provider $className Exception:" + e.javaClass.name
+                "Unable to create provider $className Exception:" + e.javaClass.name,
             )
         }
         return pushProvider
     }
 
-    //Push
+    // Push
     private fun deviceTokenDidRefresh(token: String, type: PushType) {
         tokenRefreshListener?.let {
             config.logger.debug(config.accountId, "Notifying devicePushTokenDidRefresh: $token")
@@ -577,7 +575,7 @@ internal class PushProviders internal constructor(
         if (providers.isEmpty()) {
             config.log(
                 PushConstants.LOG_TAG,
-                "No push providers found!. Make sure to install at least one push provider"
+                "No push providers found!. Make sure to install at least one push provider",
             )
             return
         }
@@ -609,7 +607,7 @@ internal class PushProviders internal constructor(
         }
     }
 
-    //Session
+    // Session
     private fun configurePushTypes() {
         val allowedPushTypes = config.pushTypes ?: return
         for (pushType in allowedPushTypes) {
@@ -621,15 +619,13 @@ internal class PushProviders internal constructor(
             } catch (e: Exception) {
                 config.log(
                     PushConstants.LOG_TAG,
-                    "SDK class Not available $className Exception:" + e.javaClass.name
+                    "SDK class Not available $className Exception:" + e.javaClass.name,
                 )
             }
         }
     }
 
-    /**
-     * Adds new push provider similar to FCM
-     */
+    /** Adds new push provider similar to FCM */
     fun addPushService(pushType: PushType) {
         allEnabledPushTypes.add(pushType)
     }
@@ -638,9 +634,7 @@ internal class PushProviders internal constructor(
         return StorageHelper.getInt(context, PING_FREQUENCY, PING_FREQUENCY_VALUE)
     }
 
-    /**
-     * Loads all the plugins that are currently supported by the device.
-     */
+    /** Loads all the plugins that are currently supported by the device. */
     private fun init() {
         configurePushTypes()
         val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Unit>(TAG)
@@ -659,7 +653,7 @@ internal class PushProviders internal constructor(
             } else {
                 config.logger.debug(
                     config.accountId,
-                    "Pushamp - Cancelling worker as background sync is disabled or config is analytics only"
+                    "Pushamp - Cancelling worker as background sync is disabled or config is analytics only",
                 )
                 stopWorker()
             }
@@ -668,13 +662,13 @@ internal class PushProviders internal constructor(
 
     @androidx.annotation.VisibleForTesting
     internal fun isTimeBetweenDNDTime(startTime: Date, stopTime: Date, currentTime: Date): Boolean {
-        //Start Time
+        // Start Time
         val startTimeCalendar = Calendar.getInstance()
         startTimeCalendar.time = startTime
-        //Current Time
+        // Current Time
         val currentTimeCalendar = Calendar.getInstance()
         currentTimeCalendar.time = currentTime
-        //Stop Time
+        // Stop Time
         val stopTimeCalendar = Calendar.getInstance()
         stopTimeCalendar.time = stopTime
 
@@ -692,7 +686,7 @@ internal class PushProviders internal constructor(
             config.log(
                 PushConstants.LOG_TAG,
                 "Provider: %s version %s does not match the SDK version %s. Make sure all CleverTap " +
-                    "dependencies are the same version."
+                    "dependencies are the same version.",
             )
             return false
         }
@@ -711,14 +705,24 @@ internal class PushProviders internal constructor(
         if (pushType == null) {
             return
         }
-        val resolvedToken = if (!TextUtils.isEmpty(token)) { token } else { getCachedToken(pushType) }
+        val resolvedToken =
+            if (!TextUtils.isEmpty(token)) {
+                token
+            } else {
+                getCachedToken(pushType)
+            }
         if (TextUtils.isEmpty(resolvedToken)) {
             return
         }
         synchronized(tokenLock) {
             val event = JSONObject()
             val data = JSONObject()
-            val action = if (register) { "register" } else { "unregister" }
+            val action =
+                if (register) {
+                    "register"
+                } else {
+                    "unregister"
+                }
             try {
                 data.put("action", action)
                 data.put("id", resolvedToken)
@@ -733,9 +737,7 @@ internal class PushProviders internal constructor(
         }
     }
 
-    /**
-     * Fetches latest tokens from various providers and send to Clevertap's server
-     */
+    /** Fetches latest tokens from various providers and send to Clevertap's server */
     private fun refreshAllTokens() {
         val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Unit>(TAG)
         task.execute("PushProviders#refreshAllTokens") {
@@ -751,7 +753,7 @@ internal class PushProviders internal constructor(
             try {
                 pushProvider.requestToken()
             } catch (t: Throwable) {
-                //no-op
+                // no-op
                 config.log(PushConstants.LOG_TAG, "Token Refresh error $pushProvider", t)
             }
         }
@@ -837,7 +839,7 @@ internal class PushProviders internal constructor(
             if (!context.isNotificationChannelEnabled(updatedChannelId)) {
                 config.logger.verbose(
                     config.accountId,
-                    "Not rendering push notification as channel = $updatedChannelId is blocked by user"
+                    "Not rendering push notification as channel = $updatedChannelId is blocked by user",
                 )
                 return
             }
@@ -858,11 +860,12 @@ internal class PushProviders internal constructor(
 
         iNotificationRenderer.setSmallIcon(smallIcon, context)
 
-        val priorityInt = when (extras.getString(Constants.NOTIF_PRIORITY)) {
-            Constants.PRIORITY_HIGH -> NotificationCompat.PRIORITY_HIGH
-            Constants.PRIORITY_MAX -> NotificationCompat.PRIORITY_MAX
-            else -> NotificationCompat.PRIORITY_DEFAULT
-        }
+        val priorityInt =
+            when (extras.getString(Constants.NOTIF_PRIORITY)) {
+                Constants.PRIORITY_HIGH -> NotificationCompat.PRIORITY_HIGH
+                Constants.PRIORITY_MAX -> NotificationCompat.PRIORITY_MAX
+                else -> NotificationCompat.PRIORITY_DEFAULT
+            }
 
         // if we have no user set notificationID then try collapse key
         if (notifId == Constants.EMPTY_NOTIFICATION_ID) {
@@ -876,21 +879,21 @@ internal class PushProviders internal constructor(
                                 notifId = collapseKey.toInt()
                                 config.logger.verbose(
                                     config.accountId,
-                                    "Converting collapse_key: $collapseKey to notificationId int: $notifId"
+                                    "Converting collapse_key: $collapseKey to notificationId int: $notifId",
                                 )
                             } catch (e: NumberFormatException) {
                                 notifId = collapseKey.hashCode()
                                 config.logger.verbose(
                                     config.accountId,
-                                    "Converting collapse_key: $collapseKey to notificationId int: $notifId"
+                                    "Converting collapse_key: $collapseKey to notificationId int: $notifId",
                                 )
                             }
                         }
                     }
-                    notifId = abs(notifId) //Notification Id always needs to be positive
+                    notifId = abs(notifId) // Notification Id always needs to be positive
                     config.logger.debug(
                         config.accountId,
-                        "Creating the notification id: $notifId from collapse_key: $collapseKey"
+                        "Creating the notification id: $notifId from collapse_key: $collapseKey",
                     )
                 }
             } catch (e: NumberFormatException) {
@@ -899,7 +902,7 @@ internal class PushProviders internal constructor(
         } else {
             config.logger.debug(
                 config.accountId,
-                "Have user provided notificationId: $notifId won't use collapse_key (if any) as basis for notificationId"
+                "Have user provided notificationId: $notifId won't use collapse_key (if any) as basis for notificationId",
             )
         }
 
@@ -927,7 +930,7 @@ internal class PushProviders internal constructor(
                 }
             }
 
-            val badgeCountParam = extras.getString(Constants.WZRK_BADGE_COUNT, null) //cbi
+            val badgeCountParam = extras.getString(Constants.WZRK_BADGE_COUNT, null) // cbi
             if (badgeCountParam != null) {
                 try {
                     val badgeCount = badgeCountParam.toInt()
@@ -945,7 +948,7 @@ internal class PushProviders internal constructor(
 
         nb.setPriority(priorityInt)
 
-        //remove sound for fallback notif
+        // remove sound for fallback notif
         if (iNotificationRenderer is AudibleNotification) {
             nb = (iNotificationRenderer as AudibleNotification).setSound(context, extras, nb, config)
         }
@@ -962,7 +965,7 @@ internal class PushProviders internal constructor(
         }
 
         notificationManager.notify(notifId, n)
-        config.logger.debug(config.accountId, "Rendered notification: $n") //cb
+        config.logger.debug(config.accountId, "Rendered notification: $n") // cb
 
         postNotificationRendered(context, extras)
     }
@@ -970,12 +973,13 @@ internal class PushProviders internal constructor(
     /**
      * Renders a Live Update push via the client-supplied factory.
      *
-     * Unlike a regular custom-factory render, the SDK owns lifecycle here to stay on par with
-     * the iOS Live Activity contract.
+     * Unlike a regular custom-factory render, the SDK owns lifecycle here to stay on par with the iOS Live Activity
+     * contract.
      */
     private fun triggerLiveUpdateNotification(
-        context: Context, extras: Bundle,
-        customFactory: ICleverTapLiveUpdateNotificationFactory?
+        context: Context,
+        extras: Bundle,
+        customFactory: ICleverTapLiveUpdateNotificationFactory?,
     ) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
@@ -986,13 +990,15 @@ internal class PushProviders internal constructor(
 
         var notification: Notification
         try {
-            notification = customFactory!!.onCreateNotification(context, extras) ?: run {
-                config.logger.debug(
-                    config.accountId,
-                    "ICleverTapLiveUpdateNotificationFactory returned null, not rendering notification"
-                )
-                return
-            }
+            notification =
+                customFactory!!.onCreateNotification(context, extras)
+                    ?: run {
+                        config.logger.debug(
+                            config.accountId,
+                            "ICleverTapLiveUpdateNotificationFactory returned null, not rendering notification",
+                        )
+                        return
+                    }
         } catch (t: Throwable) {
             config.logger.debug(config.accountId, "ICleverTapLiveUpdateNotificationFactory threw an exception", t)
             return
@@ -1010,14 +1016,15 @@ internal class PushProviders internal constructor(
             notificationId = pidNotifId ?: clock.currentTimeSeconds().toInt()
             config.logger.debug(
                 config.accountId,
-                "Live Update push missing wzrk_activityId; in-place updates will not work."
+                "Live Update push missing wzrk_activityId; in-place updates will not work.",
             )
         }
 
-        val event = extras.getString(
-            Constants.WZRK_LIVE_UPDATE_EVENT,
-            Constants.WZRK_LIVE_UPDATE_EVENT_UPDATE
-        )
+        val event =
+            extras.getString(
+                Constants.WZRK_LIVE_UPDATE_EVENT,
+                Constants.WZRK_LIVE_UPDATE_EVENT_UPDATE,
+            )
 
         // Guarantee the notification lands in a real channel (same fallback as core push). This may
         // rebuild the notification, so resolve the channel BEFORE attaching the dismiss intent.
@@ -1030,7 +1037,7 @@ internal class PushProviders internal constructor(
             if (channelId != null && !context.isNotificationChannelEnabled(channelId)) {
                 config.logger.verbose(
                     config.accountId,
-                    "Not rendering Live Update as channel = $channelId is blocked by user"
+                    "Not rendering Live Update as channel = $channelId is blocked by user",
                 )
                 return
             }
@@ -1042,7 +1049,7 @@ internal class PushProviders internal constructor(
         notificationManager.notify(notificationId, notification)
         config.logger.debug(
             config.accountId,
-            "Rendered Live Update notification (id=$notificationId, event=$event)"
+            "Rendered Live Update notification (id=$notificationId, event=$event)",
         )
 
         // Lifecycle events (Started/Updated/Ended) are raised centrally in postNotificationRendered
@@ -1051,13 +1058,13 @@ internal class PushProviders internal constructor(
     }
 
     /**
-     * Guards against Android O+ silently dropping a Live Update (Mode A / factory) notification
-     * posted to a channel that does not exist — reusing the same channel resolution + fallback
-     * as ordinary CleverTap push notifications.
+     * Guards against Android O+ silently dropping a Live Update (Mode A / factory) notification posted to a channel
+     * that does not exist — reusing the same channel resolution + fallback as ordinary CleverTap push notifications.
      */
     private fun ensureLiveUpdateChannel(
-        context: Context, notification: Notification,
-        notificationManager: NotificationManager
+        context: Context,
+        notification: Notification,
+        notificationManager: NotificationManager,
     ): Notification {
         if (VERSION.SDK_INT < VERSION_CODES.O) {
             return notification // channels are not required before Android O
@@ -1069,24 +1076,23 @@ internal class PushProviders internal constructor(
         if (resolved == null) {
             config.logger.debug(
                 config.accountId,
-                "Live Update: could not resolve a notification channel; posting as-is."
+                "Live Update: could not resolve a notification channel; posting as-is.",
             )
             return result
         }
         if (resolved != desired) {
             // Notification was built against a missing/empty channel; move it to the shared fallback.
             try {
-                result = Notification.Builder.recoverBuilder(context, result)
-                    .setChannelId(resolved)
-                    .build()
+                result = Notification.Builder.recoverBuilder(context, result).setChannelId(resolved).build()
                 config.logger.debug(
                     config.accountId,
-                    "Live Update: retargeted notification to fallback channel '$resolved'."
+                    "Live Update: retargeted notification to fallback channel '$resolved'.",
                 )
             } catch (t: Throwable) {
                 config.logger.debug(
                     config.accountId,
-                    "Live Update: failed to retarget notification to channel '$resolved'.", t
+                    "Live Update: failed to retarget notification to channel '$resolved'.",
+                    t,
                 )
             }
         }
@@ -1094,13 +1100,15 @@ internal class PushProviders internal constructor(
     }
 
     /**
-     * Attaches the CleverTap dismissal delete intent to a Live Update notification so a swipe-away
-     * raises the "Dismissed" event — but only if the notification does not already carry a delete
-     * intent set by the client (Mode A factory) or a Push Template.
+     * Attaches the CleverTap dismissal delete intent to a Live Update notification so a swipe-away raises the
+     * "Dismissed" event — but only if the notification does not already carry a delete intent set by the client (Mode A
+     * factory) or a Push Template.
      */
     private fun applyLiveUpdateDismissIntent(
-        context: Context, notification: Notification,
-        extras: Bundle, notificationId: Int
+        context: Context,
+        notification: Notification,
+        extras: Bundle,
+        notificationId: Int,
     ) {
         if (notification.deleteIntent == null) {
             notification.deleteIntent = liveUpdateDismissIntent(context, extras, notificationId)
@@ -1108,7 +1116,7 @@ internal class PushProviders internal constructor(
             config.logger.debug(
                 config.accountId,
                 "Live Update: notification already has a delete intent set by the client/template; " +
-                    "CleverTap will not override it and will not track the Dismissed event for this push."
+                    "CleverTap will not override it and will not track the Dismissed event for this push.",
             )
         }
     }
@@ -1150,8 +1158,8 @@ internal class PushProviders internal constructor(
 
         val notificationViewedEnabled = "true" == extras.getString(Constants.WZRK_RNV, "")
         if (!notificationViewedEnabled) {
-            val notificationViewedError = ValidationResultFactory
-                .create(ValidationError.NOTIFICATION_VIEWED_DISABLED, extras.toString())
+            val notificationViewedError =
+                ValidationResultFactory.create(ValidationError.NOTIFICATION_VIEWED_DISABLED, extras.toString())
             config.logger.debug(notificationViewedError.errorDesc)
             validationResultStack.pushValidationResult(notificationViewedError)
             return
@@ -1195,10 +1203,17 @@ internal class PushProviders internal constructor(
             clock: Clock,
             pushPreviewStore: PushPreviewStore,
         ): PushProviders {
-            val providers = PushProviders(
-                context, config, baseDatabaseManager, validationResultStack,
-                analyticsManager, ctWorkManager, clock, pushPreviewStore
-            )
+            val providers =
+                PushProviders(
+                    context,
+                    config,
+                    baseDatabaseManager,
+                    validationResultStack,
+                    analyticsManager,
+                    ctWorkManager,
+                    clock,
+                    pushPreviewStore,
+                )
             providers.init()
             controllerManager.pushProviders = providers
             return providers

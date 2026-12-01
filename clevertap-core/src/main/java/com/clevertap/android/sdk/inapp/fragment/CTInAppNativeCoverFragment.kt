@@ -10,31 +10,32 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.R
-import com.clevertap.android.sdk.inapp.media.InAppMediaConfig
-import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
 import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
 import com.clevertap.android.sdk.customviews.CloseImageView
-import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.inapp.media.InAppMediaConfig
+import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppNativeCoverFragment : CTInAppBaseFullNativeFragment() {
 
-    override fun createMediaHandler() = InAppMediaHandler.create(
-        fragment = this,
-        inAppNotification = inAppNotification,
-        currentOrientation = currentOrientation,
-        isTablet = inAppNotification.isTablet && isTablet(),
-        resourceProvider = resourceProvider(),
-        lockedMediaUrl = activeMediaUrl
-    )
+    override fun createMediaHandler() =
+        InAppMediaHandler.create(
+            fragment = this,
+            inAppNotification = inAppNotification,
+            currentOrientation = currentOrientation,
+            isTablet = inAppNotification.isTablet && isTablet(),
+            resourceProvider = resourceProvider(),
+            lockedMediaUrl = activeMediaUrl,
+        )
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View? {
         val inAppButtons = ArrayList<Button>()
         val inAppView = inflater.inflate(R.layout.inapp_cover, container, false)
@@ -57,7 +58,7 @@ internal class CTInAppNativeCoverFragment : CTInAppBaseFullNativeFragment() {
 
         mediaHandler.setup(
             relativeLayout,
-            InAppMediaConfig(imageViewId = R.id.backgroundImage, clickableMedia = false, gifImageId = R.id.gifImage)
+            InAppMediaConfig(imageViewId = R.id.backgroundImage, clickableMedia = false, gifImageId = R.id.gifImage),
         )
 
         relativeLayout.findViewById<View>(R.id.backgroundImage)?.let { ViewCompat.setScreenReaderFocusable(it, true) }
@@ -84,7 +85,7 @@ internal class CTInAppNativeCoverFragment : CTInAppBaseFullNativeFragment() {
         } else if (!buttons.isEmpty()) {
             for (i in buttons.indices) {
                 if (i >= 2) {
-                    continue  // only show 2 buttons
+                    continue // only show 2 buttons
                 }
                 val inAppNotificationButton = buttons[i]
                 val button = inAppButtons[i]

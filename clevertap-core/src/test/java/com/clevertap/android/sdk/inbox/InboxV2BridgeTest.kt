@@ -7,25 +7,23 @@ import com.clevertap.android.sdk.network.fetch.NetworkScope
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InboxV2BridgeTest {
 
     @Test
     fun `submit launches fetcher and invokes callback with true on Success`() = runTest {
-        val fetcher = mockk<InboxV2Fetcher> {
-            coEvery { fetch(any()) } returns CallResult.Success(Unit)
-        }
+        val fetcher = mockk<InboxV2Fetcher> { coEvery { fetch(any()) } returns CallResult.Success(Unit) }
         val scope = NetworkScope(StandardTestDispatcher(testScheduler))
         val bridge = InboxV2Bridge(fetcher, scope)
 
@@ -38,9 +36,7 @@ class InboxV2BridgeTest {
 
     @Test
     fun `callback is false on non-Success results`() = runTest {
-        val fetcher = mockk<InboxV2Fetcher> {
-            coEvery { fetch(any()) } returns CallResult.Throttled
-        }
+        val fetcher = mockk<InboxV2Fetcher> { coEvery { fetch(any()) } returns CallResult.Throttled }
         val scope = NetworkScope(StandardTestDispatcher(testScheduler))
         val bridge = InboxV2Bridge(fetcher, scope)
 
@@ -53,9 +49,7 @@ class InboxV2BridgeTest {
 
     @Test
     fun `null callback does not crash`() = runTest {
-        val fetcher = mockk<InboxV2Fetcher> {
-            coEvery { fetch(any()) } returns CallResult.Success(Unit)
-        }
+        val fetcher = mockk<InboxV2Fetcher> { coEvery { fetch(any()) } returns CallResult.Success(Unit) }
         val scope = NetworkScope(StandardTestDispatcher(testScheduler))
         val bridge = InboxV2Bridge(fetcher, scope)
 
@@ -65,12 +59,14 @@ class InboxV2BridgeTest {
 
     @Test
     fun `cancelling the scope stops the pending launch`() = runTest {
-        val fetcher = mockk<InboxV2Fetcher> {
-            coEvery { fetch(any()) } coAnswers {
-                delay(1_000)
-                CallResult.Success(Unit)
+        val fetcher =
+            mockk<InboxV2Fetcher> {
+                coEvery { fetch(any()) } coAnswers
+                    {
+                        delay(1_000)
+                        CallResult.Success(Unit)
+                    }
             }
-        }
         val scope = NetworkScope(StandardTestDispatcher(testScheduler))
         val bridge = InboxV2Bridge(fetcher, scope)
 
@@ -111,18 +107,14 @@ class InboxV2BridgeTest {
 
     @Test
     fun `isInboxFetchDisabledForSession delegates to fetcher — false`() {
-        val fetcher = mockk<InboxV2Fetcher> {
-            every { isDisabledForSession } returns false
-        }
+        val fetcher = mockk<InboxV2Fetcher> { every { isDisabledForSession } returns false }
         val bridge = InboxV2Bridge(fetcher, NetworkScope(StandardTestDispatcher()))
         assertFalse(bridge.isInboxFetchDisabledForSession)
     }
 
     @Test
     fun `isInboxFetchDisabledForSession delegates to fetcher — true`() {
-        val fetcher = mockk<InboxV2Fetcher> {
-            every { isDisabledForSession } returns true
-        }
+        val fetcher = mockk<InboxV2Fetcher> { every { isDisabledForSession } returns true }
         val bridge = InboxV2Bridge(fetcher, NetworkScope(StandardTestDispatcher()))
         assertTrue(bridge.isInboxFetchDisabledForSession)
     }

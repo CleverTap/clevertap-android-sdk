@@ -2,8 +2,8 @@ package com.clevertap.android.sdk
 
 import android.location.Location
 import android.os.Bundle
-import com.clevertap.android.sdk.inapp.callbacks.FetchInAppsCallback
 import com.clevertap.android.sdk.events.EventGroup
+import com.clevertap.android.sdk.inapp.callbacks.FetchInAppsCallback
 import com.clevertap.android.sdk.inbox.CTInboxController
 import com.clevertap.android.sdk.interfaces.SCDomainListener
 import com.clevertap.android.sdk.network.fetch.FetchTrigger
@@ -17,17 +17,17 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
-import kotlin.test.assertNull
 
 class CleverTapAPITest : BaseTestCase() {
 
@@ -64,11 +64,12 @@ class CleverTapAPITest : BaseTestCase() {
             coreState.deviceInfo.setSystemEventsAllowedStateFromStorage()
         }
 
-        val actualConfig = StorageHelper.getString(
-            application,
-            "instance:" + cleverTapInstanceConfig.accountId,
-            ""
-        )
+        val actualConfig =
+            StorageHelper.getString(
+                application,
+                "instance:" + cleverTapInstanceConfig.accountId,
+                "",
+            )
         assertEquals(cleverTapInstanceConfig.toJSONString(), actualConfig)
     }
 
@@ -86,7 +87,9 @@ class CleverTapAPITest : BaseTestCase() {
     }
 
     @Test
-    @Ignore("This might be actual bug which happens due to long to int conversion, current ts does not overflow and cause this test to fail in real device")
+    @Ignore(
+        "This might be actual bug which happens due to long to int conversion, current ts does not overflow and cause this test to fail in real device",
+    )
     fun testCleverTapAPI_constructor_when_InitialAppEnteredForegroundTime_greater_than_5_secs_long_int_conversion() {
         testClock.setCurrentTime(Long.MAX_VALUE)
         CoreMetaData.setInitialAppEnteredForegroundTime(0)
@@ -114,10 +117,11 @@ class CleverTapAPITest : BaseTestCase() {
 
     @Test
     fun test_setLocationForGeofences() {
-        val location = Location("").apply {
-            latitude = 17.4444
-            longitude = 4.444
-        }
+        val location =
+            Location("").apply {
+                latitude = 17.4444
+                longitude = 4.444
+            }
 
         initializeCleverTapAPI()
         cleverTapAPI.setLocationForGeofences(location, 45)
@@ -130,13 +134,12 @@ class CleverTapAPITest : BaseTestCase() {
     @Test
     fun test_setGeofenceCallback() {
         // Arrange
-        val geofenceCallback = object : GeofenceCallback {
-            override fun handleGeoFences(jsonObject: JSONObject) {
-            }
+        val geofenceCallback =
+            object : GeofenceCallback {
+                override fun handleGeoFences(jsonObject: JSONObject) {}
 
-            override fun triggerLocation() {
+                override fun triggerLocation() {}
             }
-        }
 
         // Act
         initializeCleverTapAPI()
@@ -173,9 +176,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.pushGeoFenceExitedEvent(expectedJson)
 
         // Assert
-        verify {
-            coreState.analyticsManager.raiseEventForGeofences(any(), capture(jsonSlot))
-        }
+        verify { coreState.analyticsManager.raiseEventForGeofences(any(), capture(jsonSlot)) }
         assertEquals(expectedJson, jsonSlot.captured)
     }
 
@@ -190,9 +191,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.pushGeofenceEnteredEvent(expectedJson)
 
         // Assert
-        verify {
-            coreState.analyticsManager.raiseEventForGeofences(any(), capture(jsonSlot))
-        }
+        verify { coreState.analyticsManager.raiseEventForGeofences(any(), capture(jsonSlot)) }
         assertEquals(expectedJson, jsonSlot.captured)
     }
 
@@ -241,18 +240,14 @@ class CleverTapAPITest : BaseTestCase() {
     @Test
     fun test_createNotification_whenInstancesNull__createNotificationMustBeCalled() {
         initializeCleverTapAPI() // force so instance is created and cached within CleverTapAPI
-        val bundle = Bundle().apply {
-            putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID)
-        }
+        val bundle = Bundle().apply { putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID) }
         CleverTapAPI.createNotification(application, bundle, Constants.EMPTY_NOTIFICATION_ID)
-        verify {
-            coreState.pushProviders.pushNotificationRenderer = any<CoreNotificationRenderer>()
-        }
+        verify { coreState.pushProviders.pushNotificationRenderer = any<CoreNotificationRenderer>() }
         verify {
             coreState.pushProviders._createNotification(
                 application,
                 bundle,
-                Constants.EMPTY_NOTIFICATION_ID
+                Constants.EMPTY_NOTIFICATION_ID,
             )
         }
     }
@@ -260,35 +255,29 @@ class CleverTapAPITest : BaseTestCase() {
     @Test
     fun test_createNotification_whenInstanceNotNullAndAcctIDMatches__createNotificationMustBeCalled() {
         initializeCleverTapAPI() // force so instance is created and cached within CleverTapAPI
-        val bundle = Bundle().apply {
-            putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID)
-        }
+        val bundle = Bundle().apply { putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID) }
         bundle.putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID)
 
         CleverTapAPI.createNotification(application, bundle)
-        verify {
-            coreState.pushProviders.pushNotificationRenderer = any<CoreNotificationRenderer>()
-        }
+        verify { coreState.pushProviders.pushNotificationRenderer = any<CoreNotificationRenderer>() }
         verify {
             coreState.pushProviders._createNotification(
                 application,
                 bundle,
-                Constants.EMPTY_NOTIFICATION_ID
+                Constants.EMPTY_NOTIFICATION_ID,
             )
         }
     }
 
     @Test
     fun test_createNotification_whenInstanceNotNullAndAcctIdDontMatch_createNotificationMustNotBeCalled() {
-        val bundle = Bundle().apply {
-            putString(Constants.WZRK_ACCT_ID_KEY, "acct123")
-        }
+        val bundle = Bundle().apply { putString(Constants.WZRK_ACCT_ID_KEY, "acct123") }
         CleverTapAPI.createNotification(application, bundle)
         verify(exactly = 0) {
             coreState.pushProviders._createNotification(
                 application,
                 bundle,
-                Constants.EMPTY_NOTIFICATION_ID
+                Constants.EMPTY_NOTIFICATION_ID,
             )
         }
     }
@@ -304,7 +293,7 @@ class CleverTapAPITest : BaseTestCase() {
     fun test_getNotificationInfoWhenNotificationTagMissing_fromCleverTapAndShouldRenderMustBeFalse() {
 
         val extras = Bundle()
-        //extras.putString(Constants.NOTIFICATION_TAG,"tag")
+        // extras.putString(Constants.NOTIFICATION_TAG,"tag")
         val notificationInfo = CleverTapAPI.getNotificationInfo(extras)
         assertFalse(notificationInfo.fromCleverTap)
         assertFalse(notificationInfo.shouldRender)
@@ -312,9 +301,7 @@ class CleverTapAPITest : BaseTestCase() {
 
     @Test
     fun test_getNotificationInfoWhenNMTagMissing_fromCleverTapMustBeTrueAndShouldRenderMustBeFalse() {
-        val extras = Bundle().apply {
-            putString(Constants.NOTIFICATION_TAG, "tag")
-        }
+        val extras = Bundle().apply { putString(Constants.NOTIFICATION_TAG, "tag") }
         val notificationInfo = CleverTapAPI.getNotificationInfo(extras)
         assertTrue(notificationInfo.fromCleverTap)
         assertFalse(notificationInfo.shouldRender)
@@ -322,10 +309,11 @@ class CleverTapAPITest : BaseTestCase() {
 
     @Test
     fun test_getNotificationInfoWhenNotificationTagAndNMTagPresent_fromCleverTapAndshouldRenderMustBeTrue() {
-        val extras = Bundle().apply {
-            putString(Constants.NOTIFICATION_TAG, "tag")
-            putString("nm", "nmTag")
-        }
+        val extras =
+            Bundle().apply {
+                putString(Constants.NOTIFICATION_TAG, "tag")
+                putString("nm", "nmTag")
+            }
         val notificationInfo = CleverTapAPI.getNotificationInfo(extras)
         assertTrue(notificationInfo.fromCleverTap)
         assertTrue(notificationInfo.shouldRender)
@@ -334,9 +322,7 @@ class CleverTapAPITest : BaseTestCase() {
     @Test
     fun test_processPushNotification_whenInstancesNull__processCustomPushNotificationMustBeCalled() {
         initializeCleverTapAPI() // force so instance is created and cached within CleverTapAPI
-        val bundle = Bundle().apply {
-            putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID)
-        }
+        val bundle = Bundle().apply { putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID) }
         CleverTapAPI.processPushNotification(application, bundle)
         verify { coreState.pushProviders.processCustomPushNotification(bundle) }
     }
@@ -344,9 +330,7 @@ class CleverTapAPITest : BaseTestCase() {
     @Test
     fun test_processPushNotification_whenInstancesNotNull__processCustomPushNotificationMustBeCalled() {
         initializeCleverTapAPI() // force so instance is created and cached within CleverTapAPI
-        val bundle = Bundle().apply {
-            putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID)
-        }
+        val bundle = Bundle().apply { putString(Constants.WZRK_ACCT_ID_KEY, Constant.ACC_ID) }
         CleverTapAPI.processPushNotification(application, bundle)
         verify { coreState.pushProviders.processCustomPushNotification(bundle) }
     }
@@ -418,7 +402,7 @@ class CleverTapAPITest : BaseTestCase() {
         every { coreState.controllerManager.ctInboxController } returns null
         initializeCleverTapAPI()
 
-        val cb = FetchInboxCallback { }
+        val cb = FetchInboxCallback {}
         cleverTapAPI.fetchInbox(cb)
 
         verify(exactly = 1) { coreState.inboxV2Bridge.submitFailure(cb) }
@@ -531,10 +515,11 @@ class CleverTapAPITest : BaseTestCase() {
         initializeCleverTapAPI()
 
         // generate the data for a profile push to alert the server to the optOut state change
-        val expectedMap = hashMapOf<String, Any>().apply {
-            put(Constants.CLEVERTAP_OPTOUT, true)
-            put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, false)
-        }
+        val expectedMap =
+            hashMapOf<String, Any>().apply {
+                put(Constants.CLEVERTAP_OPTOUT, true)
+                put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, false)
+            }
 
         // Act
         cleverTapAPI.setOptOut(true)
@@ -556,10 +541,11 @@ class CleverTapAPITest : BaseTestCase() {
         initializeCleverTapAPI()
 
         // generate the data for a profile push to alert the server to the optOut state change
-        val expectedMap = hashMapOf<String, Any>().apply {
-            put(Constants.CLEVERTAP_OPTOUT, false)
-            put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
-        }
+        val expectedMap =
+            hashMapOf<String, Any>().apply {
+                put(Constants.CLEVERTAP_OPTOUT, false)
+                put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
+            }
 
         // Act
         cleverTapAPI.setOptOut(false)
@@ -581,10 +567,11 @@ class CleverTapAPITest : BaseTestCase() {
         initializeCleverTapAPI()
 
         // generate the data for a profile push to alert the server to the optOut state change
-        val expectedMap = hashMapOf<String, Any>().apply {
-            put(Constants.CLEVERTAP_OPTOUT, true)
-            put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, false)
-        }
+        val expectedMap =
+            hashMapOf<String, Any>().apply {
+                put(Constants.CLEVERTAP_OPTOUT, true)
+                put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, false)
+            }
 
         // Act
         cleverTapAPI.setOptOut(true, false)
@@ -606,10 +593,11 @@ class CleverTapAPITest : BaseTestCase() {
         initializeCleverTapAPI()
 
         // generate the data for a profile push to alert the server to the optOut state change
-        val expectedMap = hashMapOf<String, Any>().apply {
-            put(Constants.CLEVERTAP_OPTOUT, true)
-            put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
-        }
+        val expectedMap =
+            hashMapOf<String, Any>().apply {
+                put(Constants.CLEVERTAP_OPTOUT, true)
+                put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
+            }
 
         // Act
         cleverTapAPI.setOptOut(true, true)
@@ -631,10 +619,11 @@ class CleverTapAPITest : BaseTestCase() {
         initializeCleverTapAPI()
 
         // generate the data for a profile push to alert the server to the optOut state change
-        val expectedMap = hashMapOf<String, Any>().apply {
-            put(Constants.CLEVERTAP_OPTOUT, false)
-            put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
-        }
+        val expectedMap =
+            hashMapOf<String, Any>().apply {
+                put(Constants.CLEVERTAP_OPTOUT, false)
+                put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
+            }
 
         // Act
         cleverTapAPI.setOptOut(false, false)
@@ -656,10 +645,11 @@ class CleverTapAPITest : BaseTestCase() {
         initializeCleverTapAPI()
 
         // generate the data for a profile push to alert the server to the optOut state change
-        val expectedMap = hashMapOf<String, Any>().apply {
-            put(Constants.CLEVERTAP_OPTOUT, false)
-            put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
-        }
+        val expectedMap =
+            hashMapOf<String, Any>().apply {
+                put(Constants.CLEVERTAP_OPTOUT, false)
+                put(Constants.CLEVERTAP_ALLOW_SYSTEM_EVENTS, true)
+            }
 
         // Act
         cleverTapAPI.setOptOut(false, true)
@@ -689,30 +679,27 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.pushEvent(eventName)
 
         // Assert
-        verify {
-            coreState.analyticsManager.pushEvent(eventName, null)
-        }
+        verify { coreState.analyticsManager.pushEvent(eventName, null) }
     }
 
     @Test
     fun test_pushEvent_withEventNameAndActions() {
         // Arrange
         val eventName = "custom name"
-        val eventData = mapOf<String, Any>(
-            "Product Name" to "iPhone 15",
-            "Price" to 999.99,
-            "Quantity" to 1,
-            "Category" to "Electronics"
-        )
+        val eventData =
+            mapOf<String, Any>(
+                "Product Name" to "iPhone 15",
+                "Price" to 999.99,
+                "Quantity" to 1,
+                "Category" to "Electronics",
+            )
 
         // Act
         initializeCleverTapAPI()
         cleverTapAPI.pushEvent(eventName, eventData)
 
         // Assert
-        verify {
-            coreState.analyticsManager.pushEvent(eventName, eventData)
-        }
+        verify { coreState.analyticsManager.pushEvent(eventName, eventData) }
     }
 
     @Test
@@ -727,43 +714,41 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.pushEvent("  ")
 
         // Assert
-        verify(exactly = 0) {
-            coreState.analyticsManager.pushEvent(any(), null)
-        }
+        verify(exactly = 0) { coreState.analyticsManager.pushEvent(any(), null) }
     }
 
     @Test
     fun test_pushChargedEvent_withValidData() {
         // Arrange
-        val chargeDetails = hashMapOf<String, Any>(
-            "Amount" to 299.99,
-            "Currency" to "USD",
-            "Payment Mode" to "Credit Card",
-            "Charged ID" to "order_12345"
-        )
-        val items = arrayListOf(
+        val chargeDetails =
             hashMapOf<String, Any>(
-                "Product Name" to "Wireless Headphones",
-                "Category" to "Electronics",
-                "Price" to 149.99,
-                "Quantity" to 1
-            ),
-            hashMapOf<String, Any>(
-                "Product Name" to "Phone Case",
-                "Category" to "Accessories",
-                "Price" to 29.99,
-                "Quantity" to 2
+                "Amount" to 299.99,
+                "Currency" to "USD",
+                "Payment Mode" to "Credit Card",
+                "Charged ID" to "order_12345",
             )
-        )
+        val items =
+            arrayListOf(
+                hashMapOf<String, Any>(
+                    "Product Name" to "Wireless Headphones",
+                    "Category" to "Electronics",
+                    "Price" to 149.99,
+                    "Quantity" to 1,
+                ),
+                hashMapOf<String, Any>(
+                    "Product Name" to "Phone Case",
+                    "Category" to "Accessories",
+                    "Price" to 29.99,
+                    "Quantity" to 2,
+                ),
+            )
 
         // Act
         initializeCleverTapAPI()
         cleverTapAPI.pushChargedEvent(chargeDetails, items)
 
         // Assert
-        verify {
-            coreState.analyticsManager.pushChargedEvent(chargeDetails, items)
-        }
+        verify { coreState.analyticsManager.pushChargedEvent(chargeDetails, items) }
     }
 
     @Test
@@ -777,9 +762,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.pushError(errorMessage, errorCode)
 
         // Assert
-        verify {
-            coreState.analyticsManager.pushError(errorMessage, errorCode)
-        }
+        verify { coreState.analyticsManager.pushError(errorMessage, errorCode) }
     }
 
     @Test
@@ -794,9 +777,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.pushInstallReferrer(source, medium, campaign)
 
         // Assert
-        verify {
-            coreState.analyticsManager.pushInstallReferrer(source, medium, campaign)
-        }
+        verify { coreState.analyticsManager.pushInstallReferrer(source, medium, campaign) }
     }
 
     // =========================
@@ -806,29 +787,29 @@ class CleverTapAPITest : BaseTestCase() {
     @Test
     fun test_onUserLogin_withProfileOnly() {
         // Arrange
-        val profile = mapOf<String, Any>(
-            "Name" to "John Doe",
-            "Email" to "john@example.com",
-            "Age" to 30
-        )
+        val profile =
+            mapOf<String, Any>(
+                "Name" to "John Doe",
+                "Email" to "john@example.com",
+                "Age" to 30,
+            )
 
         // Act
         initializeCleverTapAPI()
         cleverTapAPI.onUserLogin(profile)
 
         // Assert
-        verify {
-            coreState.loginController.onUserLogin(profile, null)
-        }
+        verify { coreState.loginController.onUserLogin(profile, null) }
     }
 
     @Test
     fun test_onUserLogin_withProfileAndCleverTapID() {
         // Arrange
-        val profile = mapOf<String, Any>(
-            "Identity" to "user123",
-            "Email" to "user@test.com"
-        )
+        val profile =
+            mapOf<String, Any>(
+                "Identity" to "user123",
+                "Email" to "user@test.com",
+            )
         val cleverTapID = "custom_id_12345"
 
         // Act
@@ -836,9 +817,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.onUserLogin(profile, cleverTapID)
 
         // Assert
-        verify {
-            coreState.loginController.onUserLogin(profile, cleverTapID)
-        }
+        verify { coreState.loginController.onUserLogin(profile, cleverTapID) }
     }
 
     @Test
@@ -851,29 +830,26 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.onUserLogin(profile)
 
         // Assert
-        verify {
-            coreState.loginController.onUserLogin(profile, null)
-        }
+        verify { coreState.loginController.onUserLogin(profile, null) }
     }
 
     @Test
     fun test_pushProfile() {
         // Arrange
-        val profile = mapOf<String, Any>(
-            "Name" to "Jane Smith",
-            "Phone" to "+1234567890",
-            "Gender" to "Female",
-            "DOB" to "1990-05-15"
-        )
+        val profile =
+            mapOf<String, Any>(
+                "Name" to "Jane Smith",
+                "Phone" to "+1234567890",
+                "Gender" to "Female",
+                "DOB" to "1990-05-15",
+            )
 
         // Act
         initializeCleverTapAPI()
         cleverTapAPI.pushProfile(profile)
 
         // Assert
-        verify {
-            coreState.analyticsManager.pushProfile(profile)
-        }
+        verify { coreState.analyticsManager.pushProfile(profile) }
     }
 
     @Test
@@ -887,9 +863,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.addMultiValueForKey(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.addMultiValuesForKey(key, arrayListOf(value))
-        }
+        verify { coreState.analyticsManager.addMultiValuesForKey(key, arrayListOf(value)) }
     }
 
     @Test
@@ -903,9 +877,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.addMultiValueForKey(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.addMultiValuesForKey(key, arrayListOf(value))
-        }
+        verify { coreState.analyticsManager.addMultiValuesForKey(key, arrayListOf(value)) }
     }
 
     @Test
@@ -919,9 +891,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.addMultiValueForKey(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.addMultiValuesForKey(key, arrayListOf(value))
-        }
+        verify { coreState.analyticsManager.addMultiValuesForKey(key, arrayListOf(value)) }
     }
 
     @Test
@@ -935,9 +905,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.addMultiValuesForKey(key, values)
 
         // Assert
-        verify {
-            coreState.analyticsManager.addMultiValuesForKey(key, values)
-        }
+        verify { coreState.analyticsManager.addMultiValuesForKey(key, values) }
     }
 
     @Test
@@ -951,9 +919,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.removeMultiValueForKey(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.removeMultiValuesForKey(key, arrayListOf(value))
-        }
+        verify { coreState.analyticsManager.removeMultiValuesForKey(key, arrayListOf(value)) }
     }
 
     @Test
@@ -967,9 +933,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.removeMultiValueForKey(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.removeMultiValuesForKey(key, arrayListOf(value))
-        }
+        verify { coreState.analyticsManager.removeMultiValuesForKey(key, arrayListOf(value)) }
     }
 
     @Test
@@ -983,9 +947,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.removeMultiValueForKey(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.removeMultiValuesForKey(key, arrayListOf(value))
-        }
+        verify { coreState.analyticsManager.removeMultiValuesForKey(key, arrayListOf(value)) }
     }
 
     @Test
@@ -999,9 +961,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.removeMultiValuesForKey(key, values)
 
         // Assert
-        verify {
-            coreState.analyticsManager.removeMultiValuesForKey(key, values)
-        }
+        verify { coreState.analyticsManager.removeMultiValuesForKey(key, values) }
     }
 
     @Test
@@ -1015,9 +975,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.setMultiValuesForKey(key, values)
 
         // Assert
-        verify {
-            coreState.analyticsManager.setMultiValuesForKey(key, values)
-        }
+        verify { coreState.analyticsManager.setMultiValuesForKey(key, values) }
     }
 
     @Test
@@ -1031,9 +989,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.incrementValue(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.incrementValue(key, value)
-        }
+        verify { coreState.analyticsManager.incrementValue(key, value) }
     }
 
     @Test
@@ -1047,9 +1003,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.incrementValue(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.incrementValue(key, value)
-        }
+        verify { coreState.analyticsManager.incrementValue(key, value) }
     }
 
     @Test
@@ -1063,9 +1017,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.decrementValue(key, value)
 
         // Assert
-        verify {
-            coreState.analyticsManager.decrementValue(key, value)
-        }
+        verify { coreState.analyticsManager.decrementValue(key, value) }
     }
 
     @Test
@@ -1124,7 +1076,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.discardInAppNotifications()
 
         // Assert
-        verify{ coreState.inAppController.discardInApps(any()) }
+        verify { coreState.inAppController.discardInApps(any()) }
     }
 
     @Test
@@ -1206,9 +1158,7 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.variants()
 
         // verify delegation
-        verify {
-            coreState.varCache.variants()
-        }
+        verify { coreState.varCache.variants() }
     }
 
     // SDK-6395: Java returned null / did nothing for a null argument; these must not throw.

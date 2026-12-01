@@ -11,11 +11,11 @@ import com.clevertap.android.sdk.pushnotification.PushConstants.LOG_TAG
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getAccountIdFromNotificationBundle
 
 /**
- * The SDK's [NotificationHandler]: renders CleverTap pushes and forwards new push tokens to CleverTap.
- * Use it from a custom messaging service (see [getPushNotificationHandler]) to hand CleverTap
- * payloads to the SDK. Push Template payloads (with a `pt_id`) are passed to the handler set with
- * [CleverTapAPI.setNotificationHandler], Signed Call payloads to the one set with
- * [CleverTapAPI.setSignedCallNotificationHandler]; core renders the rest on the calling thread.
+ * The SDK's [NotificationHandler]: renders CleverTap pushes and forwards new push tokens to CleverTap. Use it from a
+ * custom messaging service (see [getPushNotificationHandler]) to hand CleverTap payloads to the SDK. Push Template
+ * payloads (with a `pt_id`) are passed to the handler set with [CleverTapAPI.setNotificationHandler], Signed Call
+ * payloads to the one set with [CleverTapAPI.setSignedCallNotificationHandler]; core renders the rest on the calling
+ * thread.
  */
 public open class PushNotificationHandler private constructor() : ActionButtonClickHandler {
 
@@ -32,12 +32,12 @@ public open class PushNotificationHandler private constructor() : ActionButtonCl
     override fun onMessageReceived(
         applicationContext: Context?,
         message: Bundle?,
-        pushType: String?
+        pushType: String?,
     ): Boolean {
         // A null message threw a NullPointerException in Java; `!!` keeps that.
         message!!.putLong(Constants.OMR_INVOKE_TIME_IN_MILLIS, System.currentTimeMillis())
-        val cleverTapAPI = CleverTapAPI
-            .getGlobalInstance(applicationContext, getAccountIdFromNotificationBundle(message))
+        val cleverTapAPI =
+            CleverTapAPI.getGlobalInstance(applicationContext, getAccountIdFromNotificationBundle(message))
         val info = CleverTapAPI.getNotificationInfo(message)
 
         if (!info.fromCleverTap) {
@@ -58,15 +58,24 @@ public open class PushNotificationHandler private constructor() : ActionButtonCl
         }
         // A push template handler renders push templates, a signed call handler handles voip push
         // payloads; everything else is rendered by core.
-        val delegate = (if (isForPushTemplates(message)) { CleverTapAPI.getNotificationHandler() } else { null })
-            ?: (if (isForSignedCall(message)) { CleverTapAPI.getSignedCallNotificationHandler() } else { null })
+        val delegate =
+            (if (isForPushTemplates(message)) {
+                CleverTapAPI.getNotificationHandler()
+            } else {
+                null
+            })
+                ?: (if (isForSignedCall(message)) {
+                    CleverTapAPI.getSignedCallNotificationHandler()
+                } else {
+                    null
+                })
         if (delegate != null) {
             delegate.onMessageReceived(applicationContext, message, pushType)
         } else {
             cleverTapAPI.renderPushNotificationOnCallerThread(
                 CoreNotificationRenderer(),
                 applicationContext,
-                message
+                message,
             )
         }
         return true
@@ -84,20 +93,17 @@ public open class PushNotificationHandler private constructor() : ActionButtonCl
          *
          * @return the singleton handler
          */
-        @JvmStatic
-        public fun getPushNotificationHandler(): NotificationHandler = SingletonNotificationHandler.INSTANCE
+        @JvmStatic public fun getPushNotificationHandler(): NotificationHandler = SingletonNotificationHandler.INSTANCE
 
         /**
-         * Merges the single nested `data` JSON object of a Live Update push into the top-level
-         * bundle so downstream routing (Mode B / Push Template selection via `pt_id`) and rendering
-         * read it like a normal push, and so a Mode A factory can read the fields as flat extras. The
-         * presence of `pt_id` inside `data` distinguishes Mode B (SDK/PT render) from Mode A
-         * (client factory).
+         * Merges the single nested `data` JSON object of a Live Update push into the top-level bundle so downstream
+         * routing (Mode B / Push Template selection via `pt_id`) and rendering read it like a normal push, and so a
+         * Mode A factory can read the fields as flat extras. The presence of `pt_id` inside `data` distinguishes Mode B
+         * (SDK/PT render) from Mode A (client factory).
          *
-         * The flatten semantics (string coercion, compact-JSON for nested arrays/objects, JSON-null
-         * skip, and root-wins so wrapper/identity/analytics keys are never overwritten) live in
-         * [LiveUpdatePayloadSurfacer.flatten] — a pure, unit-tested seam. This method just applies
-         * the result to the bundle.
+         * The flatten semantics (string coercion, compact-JSON for nested arrays/objects, JSON-null skip, and root-wins
+         * so wrapper/identity/analytics keys are never overwritten) live in [LiveUpdatePayloadSurfacer.flatten] — a
+         * pure, unit-tested seam. This method just applies the result to the bundle.
          */
         internal fun surfaceLiveUpdatePayload(message: Bundle) {
             val data = message.getString(Constants.WZRK_LIVE_UPDATE_DATA)

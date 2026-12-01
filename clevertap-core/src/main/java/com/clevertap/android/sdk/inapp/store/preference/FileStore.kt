@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
-import com.clevertap.android.sdk.store.preference.ICTPreference
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.store.preference.ICTPreference
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class FileStore(private val ctPreference: ICTPreference) {

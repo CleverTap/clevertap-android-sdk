@@ -11,7 +11,7 @@ import com.clevertap.android.sdk.task.Task
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public class BitmapDownloadRequestHandlerWithTimeLimit(
-    private val iBitmapDownloadRequestHandler: IBitmapDownloadRequestHandler
+    private val iBitmapDownloadRequestHandler: IBitmapDownloadRequestHandler,
 ) : IBitmapDownloadRequestHandler {
 
     override fun handleRequest(bitmapDownloadRequest: BitmapDownloadRequest): DownloadedBitmap {
@@ -31,11 +31,12 @@ public class BitmapDownloadRequestHandlerWithTimeLimit(
 
         val bitmapDownloadTask: Task<DownloadedBitmap> = CTExecutorFactory.executors(instanceConfig).ioTask()
 
-        var downloadedBitmap: DownloadedBitmap? = bitmapDownloadTask.submitAndGetResult(
-            "getNotificationBitmap",
-            { iBitmapDownloadRequestHandler.handleRequest(bitmapDownloadRequest) },
-            downloadTimeLimitInMillis
-        )
+        var downloadedBitmap: DownloadedBitmap? =
+            bitmapDownloadTask.submitAndGetResult(
+                "getNotificationBitmap",
+                { iBitmapDownloadRequestHandler.handleRequest(bitmapDownloadRequest) },
+                downloadTimeLimitInMillis,
+            )
 
         if (downloadedBitmap == null) { // in case some exception in executor framework we get null result from future.
             val reason = "Task timeout or executor framework error"

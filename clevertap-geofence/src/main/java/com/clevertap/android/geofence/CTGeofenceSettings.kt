@@ -4,17 +4,14 @@ import com.clevertap.android.geofence.Logger.Companion.DEBUG
 import com.clevertap.android.geofence.Logger.LogLevel
 
 /**
- * Provides various configurable settings to give more control to developer. Instance of this class
- * can be created using [CTGeofenceSettings.Builder] class and can be set on
- * [CTGeofenceAPI.init]
+ * Provides various configurable settings to give more control to developer. Instance of this class can be created using
+ * [CTGeofenceSettings.Builder] class and can be set on [CTGeofenceAPI.init]
  *
  * For complete details of these
  */
 public open class CTGeofenceSettings private constructor(builder: Builder) {
 
-    /**
-     * Builder class for creating an instance of [CTGeofenceSettings]
-     */
+    /** Builder class for creating an instance of [CTGeofenceSettings] */
     public class Builder {
 
         internal var backgroundLocationUpdates = true
@@ -31,8 +28,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
 
         internal var locationFetchMode = FETCH_LAST_LOCATION_PERIODIC
 
-        @LogLevel
-        internal var logLevel = DEBUG
+        @LogLevel internal var logLevel = DEBUG
 
         internal var smallestDisplacement = GoogleLocationAdapter.SMALLEST_DISPLACEMENT_IN_METERS
 
@@ -40,8 +36,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
             GoogleGeofenceAdapter.GEOFENCE_NOTIFICATION_RESPONSIVENESS_IN_MILLISECONDS
 
         /**
-         * Builds the settings. Values below the minimums are raised to them: the interval and the
-         * fastest interval to their 30-minute defaults, and the smallest displacement to 200 meters.
+         * Builds the settings. Values below the minimums are raised to them: the interval and the fastest interval to
+         * their 30-minute defaults, and the smallest displacement to 200 meters.
          *
          * @return the settings
          */
@@ -66,12 +62,11 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
 
         /**
          * Set Background Location Updates.
-         *  * When true, this will allow SDK to register background location updates through any of the above
-         * mentioned fetch modes.
-         *  * When false, this will inform SDK to fetch location only in foreground when the app is
-         * launched or through [CTGeofenceAPI.triggerLocation] and not to register background location updates
-         * through
-         * any of the above mentioned fetch modes.
+         * * When true, this will allow SDK to register background location updates through any of the above mentioned
+         *   fetch modes.
+         * * When false, this will inform SDK to fetch location only in foreground when the app is launched or through
+         *   [CTGeofenceAPI.triggerLocation] and not to register background location updates through any of the above
+         *   mentioned fetch modes.
          *
          * @param backgroundLocationUpdates true or false. Default value is true.
          * @return [CTGeofenceSettings.Builder]
@@ -87,15 +82,14 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
          * Explicitly sets the fastest interval for location updates, in milliseconds. Default value is 30 minutes.
          * Values less than 30 minutes will be ignored by SDK.
          *
-         * This controls the fastest rate at which your application will receive location updates,
-         * which might be faster than [setInterval] in some situations
-         * (for example, if other applications are triggering location updates).
+         * This controls the fastest rate at which your application will receive location updates, which might be faster
+         * than [setInterval] in some situations (for example, if other applications are triggering location updates).
          *
-         * This allows your application to passively acquire locations at a rate faster than it
-         * actively acquires locations, saving power.
+         * This allows your application to passively acquire locations at a rate faster than it actively acquires
+         * locations, saving power.
          *
-         * Unlike [setInterval], this parameter is exact. Your application will
-         * never receive updates faster than this value.
+         * Unlike [setInterval], this parameter is exact. Your application will never receive updates faster than this
+         * value.
          *
          * @param fastestInterval in milliseconds. Default value is 30 minutes
          * @return [CTGeofenceSettings.Builder]
@@ -129,19 +123,19 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         /**
          * Applicable for both fetch modes.
          *
-         * Set the desired interval for active location updates, in milliseconds. Default value is 30 minutes.
-         * Values less than 30 minutes will be ignored by SDK.
+         * Set the desired interval for active location updates, in milliseconds. Default value is 30 minutes. Values
+         * less than 30 minutes will be ignored by SDK.
          *
-         *  * For [CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC]:
-         * This interval is inexact. You may not receive updates at all (if no location sources are available),
-         * or you may receive them slower than requested. You may also receive them faster than requested
-         * (if other applications are requesting location at a faster interval).
+         * * For [CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC]: This interval is inexact. You may not receive
+         *   updates at all (if no location sources are available), or you may receive them slower than requested. You
+         *   may also receive them faster than requested (if other applications are requesting location at a faster
+         *   interval).
          *
-         * The fastest rate that you will receive updates can be controlled with [setFastestInterval].
-         * By default this fastest rate is 30 minutes.
+         * The fastest rate that you will receive updates can be controlled with [setFastestInterval]. By default this
+         * fastest rate is 30 minutes.
          *
-         *  * For [CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC]:
-         * This interval is defined using [androidx.work.WorkManager].
+         * * For [CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC]: This interval is defined using
+         *   [androidx.work.WorkManager].
          *
          * @param interval in milliseconds. Default value is 30 minutes
          * @return [CTGeofenceSettings.Builder]
@@ -154,8 +148,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         /**
          * Set location accuracy. Applicable only for [FETCH_CURRENT_LOCATION_PERIODIC]
          *
-         * @param locationAccuracy can be one of [ACCURACY_HIGH], [ACCURACY_LOW] or
-         * [ACCURACY_MEDIUM]. Default value is [ACCURACY_HIGH]
+         * @param locationAccuracy can be one of [ACCURACY_HIGH], [ACCURACY_LOW] or [ACCURACY_MEDIUM]. Default value is
+         *   [ACCURACY_HIGH]
          * @return [CTGeofenceSettings.Builder]
          */
         public fun setLocationAccuracy(locationAccuracy: Byte): Builder {
@@ -166,8 +160,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         /**
          * Set location fetch mode
          *
-         * @param locationFetchMode can be one of [FETCH_CURRENT_LOCATION_PERIODIC] or
-         * [FETCH_LAST_LOCATION_PERIODIC]. Default value is [FETCH_LAST_LOCATION_PERIODIC]
+         * @param locationFetchMode can be one of [FETCH_CURRENT_LOCATION_PERIODIC] or [FETCH_LAST_LOCATION_PERIODIC].
+         *   Default value is [FETCH_LAST_LOCATION_PERIODIC]
          * @return [CTGeofenceSettings.Builder]
          */
         public fun setLocationFetchMode(locationFetchMode: Byte): Builder {
@@ -178,8 +172,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         /**
          * Set log level
          *
-         * @param logLevel can be one of [Logger.DEBUG], [Logger.INFO], [Logger.VERBOSE] or
-         * [Logger.OFF]. Default value is [Logger.DEBUG]
+         * @param logLevel can be one of [Logger.DEBUG], [Logger.INFO], [Logger.VERBOSE] or [Logger.OFF]. Default value
+         *   is [Logger.DEBUG]
          * @return [CTGeofenceSettings.Builder]
          */
         public fun setLogLevel(@LogLevel logLevel: Int): Builder {
@@ -190,8 +184,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         /**
          * Applicable only for [CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC]
          *
-         * Set the minimum displacement between location updates in meters. Default value is 200 meters.
-         * Values less than 200 meters will be ignored by SDK.
+         * Set the minimum displacement between location updates in meters. Default value is 200 meters. Values less
+         * than 200 meters will be ignored by SDK.
          *
          * @param smallestDisplacement in meters. Default value is 200 meters.
          * @return [CTGeofenceSettings.Builder]
@@ -202,24 +196,20 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         }
 
         /**
-         * Sets the best-effort notification responsiveness of the geofence. Defaults to 0.
-         * Setting a big responsiveness value, for example 5 minutes, can save power significantly.
-         * For example, if you set a responsiveness value of five minutes your app only checks for an entrance or
-         * exit
-         * alert once every five minutes.Setting lower values doesn't necessarily mean that users are notified within
-         * that time period (for example, if you set a value of 5 seconds it may take a bit longer than that to
-         * receive the alert).
+         * Sets the best-effort notification responsiveness of the geofence. Defaults to 0. Setting a big responsiveness
+         * value, for example 5 minutes, can save power significantly. For example, if you set a responsiveness value of
+         * five minutes your app only checks for an entrance or exit alert once every five minutes.Setting lower values
+         * doesn't necessarily mean that users are notified within that time period (for example, if you set a value of
+         * 5 seconds it may take a bit longer than that to receive the alert).
          *
-         * @param geofenceNotificationResponsiveness in (milliseconds) defines the best-effort description of how
-         * soon should the callback be called when the transition associated
-         * with the Geofence is triggered.
-         * For instance, if set to 300000 milliseconds the callback will be
-         * called 5 minutes within entering or
-         * exiting the geofence.
+         * @param geofenceNotificationResponsiveness in (milliseconds) defines the best-effort description of how soon
+         *   should the callback be called when the transition associated with the Geofence is triggered. For instance,
+         *   if set to 300000 milliseconds the callback will be called 5 minutes within entering or exiting the
+         *   geofence.
          * @return [CTGeofenceSettings.Builder]
          */
         public fun setGeofenceNotificationResponsiveness(
-            geofenceNotificationResponsiveness: Int
+            geofenceNotificationResponsiveness: Int,
         ): Builder {
             this.geofenceNotificationResponsiveness = geofenceNotificationResponsiveness
             return this
@@ -242,8 +232,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
 
     private val geofenceNotificationResponsivenessValue: Int = builder.geofenceNotificationResponsiveness
 
-    @LogLevel
-    private val logLevelValue: Int = builder.logLevel
+    @LogLevel private val logLevelValue: Int = builder.logLevel
 
     private val smallestDisplacementValue: Float = builder.smallestDisplacement
 
@@ -353,8 +342,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         @JvmSynthetic @JvmName("ktGetSmallestDisplacement") inline get() = getSmallestDisplacement()
 
     /**
-     * Returns whether background location updates are enabled; see
-     * [Builder.enableBackgroundLocationUpdates].
+     * Returns whether background location updates are enabled; see [Builder.enableBackgroundLocationUpdates].
      *
      * @return `true` if background location updates are enabled
      */
@@ -369,8 +357,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         inline get() = isBackgroundLocationUpdatesEnabled()
 
     /**
-     * Returns the geofence notification responsiveness; see
-     * [Builder.setGeofenceNotificationResponsiveness].
+     * Returns the geofence notification responsiveness; see [Builder.setGeofenceNotificationResponsiveness].
      *
      * @return the responsiveness in milliseconds
      */
@@ -393,13 +380,15 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
         }
         val that = other as CTGeofenceSettings
         return backgroundLocationUpdatesValue == that.backgroundLocationUpdatesValue &&
-                locationAccuracyValue == that.locationAccuracyValue &&
-                locationFetchModeValue == that.locationFetchModeValue &&
-                logLevelValue == that.logLevelValue && geofenceMonitoringCountValue == that.geofenceMonitoringCountValue
-                && idValue!! == that.idValue && intervalValue == that.intervalValue
-                && fastestIntervalValue == that.fastestIntervalValue
-                && smallestDisplacementValue == that.smallestDisplacementValue
-                && geofenceNotificationResponsivenessValue == that.geofenceNotificationResponsivenessValue
+            locationAccuracyValue == that.locationAccuracyValue &&
+            locationFetchModeValue == that.locationFetchModeValue &&
+            logLevelValue == that.logLevelValue &&
+            geofenceMonitoringCountValue == that.geofenceMonitoringCountValue &&
+            idValue!! == that.idValue &&
+            intervalValue == that.intervalValue &&
+            fastestIntervalValue == that.fastestIntervalValue &&
+            smallestDisplacementValue == that.smallestDisplacementValue &&
+            geofenceNotificationResponsivenessValue == that.geofenceNotificationResponsivenessValue
     }
 
     override fun hashCode(): Int {
@@ -408,39 +397,36 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
 
     public companion object {
         /**
-         * Provides the most accurate location possible, which is computed using as many inputs as necessary
-         * (it enables GPS, Wi-Fi, and cell, and uses a variety of Sensors), and may cause significant battery drain.
+         * Provides the most accurate location possible, which is computed using as many inputs as necessary (it enables
+         * GPS, Wi-Fi, and cell, and uses a variety of Sensors), and may cause significant battery drain.
          */
         public const val ACCURACY_HIGH: Byte = 1
 
         /**
-         * Provides accurate location while optimising for power. Very rarely uses GPS.
-         * Typically uses a combination of Wi-Fi and cell information to compute device location.
+         * Provides accurate location while optimising for power. Very rarely uses GPS. Typically uses a combination of
+         * Wi-Fi and cell information to compute device location.
          */
-        @Suppress("unused")
-        public const val ACCURACY_MEDIUM: Byte = 2
+        @Suppress("unused") public const val ACCURACY_MEDIUM: Byte = 2
 
         /**
-         * Largely relies on cell towers and avoids GPS and Wi-Fi inputs, providing coarse (city-level)
-         * accuracy with minimal battery drain.
+         * Largely relies on cell towers and avoids GPS and Wi-Fi inputs, providing coarse (city-level) accuracy with
+         * minimal battery drain.
          */
-        @Suppress("unused")
-        public const val ACCURACY_LOW: Byte = 3
+        @Suppress("unused") public const val ACCURACY_LOW: Byte = 3
 
         /**
-         * This value will use Periodic Receiver which will fetch current device location from OS.
-         * Accuracy and battery optimisation can vary from high to low based on interval, displacement
-         * and accuracy values provided in CTGeofenceSettings.
+         * This value will use Periodic Receiver which will fetch current device location from OS. Accuracy and battery
+         * optimisation can vary from high to low based on interval, displacement and accuracy values provided in
+         * CTGeofenceSettings.
          */
         public const val FETCH_CURRENT_LOCATION_PERIODIC: Byte = 1 // BroadcastReceiver // current
 
         /**
-         * This value will use Periodic work manager which will fetch last known location from OS
-         * periodically(use setInterval() to set the interval).
-         * Location fetched using this may be less accurate and might be null in case Location is
-         * turned off in the device settings, the device never recorded its location or Google Play services
-         * on the device have restarted.
-         * This will give better battery optimisation with less location accuracy.
+         * This value will use Periodic work manager which will fetch last known location from OS periodically(use
+         * setInterval() to set the interval). Location fetched using this may be less accurate and might be null in
+         * case Location is turned off in the device settings, the device never recorded its location or Google Play
+         * services on the device have restarted. This will give better battery optimisation with less location
+         * accuracy.
          */
         public const val FETCH_LAST_LOCATION_PERIODIC: Byte = 2 // Work Manager // call getLastLocation()
 

@@ -3,19 +3,21 @@ package com.clevertap.android.sdk
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.RestrictTo
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.clevertap.android.sdk.Constants.NOTIFICATION_PERMISSION_REQUEST_CODE
 import java.lang.ref.WeakReference
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class PushPermissionHandler @JvmOverloads constructor(
+internal class PushPermissionHandler
+@JvmOverloads
+constructor(
     private val config: CleverTapInstanceConfig,
     private val ctListeners: List<PushPermissionResponseListener?>?,
     callback: PushPermissionResultCallback? = null,
     private val cacheProvider: (Context) -> CTPreferenceCache = defaultCacheProvider(config),
-    private val systemPermissionInterface: SystemPushPermissionInterface = defaultSystemInterface()
+    private val systemPermissionInterface: SystemPushPermissionInterface = defaultSystemInterface(),
 ) {
 
     interface PushPermissionResultCallback {
@@ -29,23 +31,22 @@ internal class PushPermissionHandler @JvmOverloads constructor(
     companion object {
         internal const val ANDROID_PERMISSION_STRING = "android.permission.POST_NOTIFICATIONS"
 
-        private fun defaultCacheProvider(config: CleverTapInstanceConfig) =
-            { context: Context ->
-                CTPreferenceCache.getInstance(context, config)
-            }
+        private fun defaultCacheProvider(config: CleverTapInstanceConfig) = { context: Context ->
+            CTPreferenceCache.getInstance(context, config)
+        }
 
         private fun defaultSystemInterface(): SystemPushPermissionInterface =
             object : SystemPushPermissionInterface {
                 override fun isPushPermissionGranted(context: Context): Boolean {
                     return ContextCompat.checkSelfPermission(context, ANDROID_PERMISSION_STRING) ==
-                            PackageManager.PERMISSION_GRANTED
+                        PackageManager.PERMISSION_GRANTED
                 }
 
                 override fun requestPushPermission(activity: Activity) {
                     ActivityCompat.requestPermissions(
                         activity,
                         arrayOf(ANDROID_PERMISSION_STRING),
-                        NOTIFICATION_PERMISSION_REQUEST_CODE
+                        NOTIFICATION_PERMISSION_REQUEST_CODE,
                     )
                 }
 
@@ -56,7 +57,7 @@ internal class PushPermissionHandler @JvmOverloads constructor(
                 override fun shouldShowRequestPermissionRationale(activity: Activity): Boolean {
                     return ActivityCompat.shouldShowRequestPermissionRationale(
                         activity,
-                        ANDROID_PERMISSION_STRING
+                        ANDROID_PERMISSION_STRING,
                     )
                 }
             }
@@ -78,27 +79,23 @@ internal class PushPermissionHandler @JvmOverloads constructor(
     }
 
     /**
-     * Attempt to request a push permission. Checks if the permission is already given and does not
-     * initiate the flow in this case. When the result of the permission check is known without
-     * initiation of the permission flow - notifies the attached [ctListeners] and the
-     * [PushPermissionResultCallback]. By default the request is only triggered if the system
-     * prompt can be shown.
+     * Attempt to request a push permission. Checks if the permission is already given and does not initiate the flow in
+     * this case. When the result of the permission check is known without initiation of the permission flow - notifies
+     * the attached [ctListeners] and the [PushPermissionResultCallback]. By default the request is only triggered if
+     * the system prompt can be shown.
      *
-     * @param activity An activity for context of the request. It is also used to navigate to
-     * settings if needed.
-     * @param fallbackToSettings Whether to navigate to the system settings screen to allow the
-     * push notification permission manually in case the system prompt cannot be shown.
+     * @param activity An activity for context of the request. It is also used to navigate to settings if needed.
+     * @param fallbackToSettings Whether to navigate to the system settings screen to allow the push notification
+     *   permission manually in case the system prompt cannot be shown.
      * @param requestCallback Callback for when the push permission request should be triggered
-     * @param alwaysRequestIfNotGranted Always trigger the request regardless of whether the system prompt
-     * can be shown
-     *
+     * @param alwaysRequestIfNotGranted Always trigger the request regardless of whether the system prompt can be shown
      * @return Whether the permission flow was initiated.
      */
     fun requestPermission(
         activity: Activity,
         fallbackToSettings: Boolean,
         requestCallback: PushPermissionRequestCallback,
-        alwaysRequestIfNotGranted: Boolean = false
+        alwaysRequestIfNotGranted: Boolean = false,
     ): Boolean {
         if (isPushPermissionGranted(activity)) {
             notifyListeners(isPermissionGranted = true)
@@ -124,10 +121,10 @@ internal class PushPermissionHandler @JvmOverloads constructor(
     }
 
     /**
-     * Request a permission from an [Activity]. Starts the permission flow and notifies the [ctListeners]
-     * and the [PushPermissionResultCallback] when the flow completes. This method should only be
-     * called from an [Activity].[onActivityResume] and [onRequestPermissionsResult] must also
-     * be called within the corresponding [Activity] methods.
+     * Request a permission from an [Activity]. Starts the permission flow and notifies the [ctListeners] and the
+     * [PushPermissionResultCallback] when the flow completes. This method should only be called from an
+     * [Activity].[onActivityResume] and [onRequestPermissionsResult] must also be called within the corresponding
+     * [Activity] methods.
      */
     fun requestPermission(activity: Activity, fallbackToSettings: Boolean) {
         requestPermission(
@@ -137,7 +134,8 @@ internal class PushPermissionHandler @JvmOverloads constructor(
                 override fun onRequestPermission() {
                     systemPermissionInterface.requestPushPermission(activity)
                 }
-            })
+            },
+        )
     }
 
     fun onActivityResume(activity: Activity) {
@@ -152,7 +150,7 @@ internal class PushPermissionHandler @JvmOverloads constructor(
     fun onRequestPermissionsResult(
         activity: Activity,
         requestCode: Int,
-        grantResults: IntArray
+        grantResults: IntArray,
     ) {
         val ctCache = cacheProvider(activity)
         ctCache.setFirstTimeRequest(false)
@@ -179,8 +177,11 @@ internal class PushPermissionHandler @JvmOverloads constructor(
 
     interface SystemPushPermissionInterface {
         fun isPushPermissionGranted(context: Context): Boolean
+
         fun requestPushPermission(activity: Activity)
+
         fun navigateToNotificationSettings(activity: Activity)
+
         fun shouldShowRequestPermissionRationale(activity: Activity): Boolean
     }
 }

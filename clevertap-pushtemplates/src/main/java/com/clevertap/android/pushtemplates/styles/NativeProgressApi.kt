@@ -1,27 +1,27 @@
 package com.clevertap.android.pushtemplates.styles
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.clevertap.android.pushtemplates.PTLog
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
-import androidx.annotation.RestrictTo
 
 /**
- * The androidx.core 1.17.0 APIs behind the native Android 16 ProgressStyle, looked up by reflection
- * ONCE per process and reused for every render.
+ * The androidx.core 1.17.0 APIs behind the native Android 16 ProgressStyle, looked up by reflection ONCE per process
+ * and reused for every render.
  *
- * The SDK does not depend on androidx.core 1.17.0 at build time (the host app brings its own core),
- * so these APIs may be missing at runtime. Whether they exist cannot change while the app runs, so
- * the lookup result — found or not — is cached:
+ * The SDK does not depend on androidx.core 1.17.0 at build time (the host app brings its own core), so these APIs may
+ * be missing at runtime. Whether they exist cannot change while the app runs, so the lookup result — found or not — is
+ * cached:
  * - all found -> [methods] holds them, and each render only calls `invoke`;
- * - any missing (core < 1.17.0, or stripped by R8) -> [methods] is null and the caller uses the
- *   RemoteViews fallback without looking them up again.
+ * - any missing (core < 1.17.0, or stripped by R8) -> [methods] is null and the caller uses the RemoteViews fallback
+ *   without looking them up again.
  *
- * All-or-nothing on purpose: one missing API makes the whole set unavailable, so a notification is
- * never built half native. Only the reflective handles are cached; each notification still creates
- * its own ProgressStyle / Segment / Point instances.
+ * All-or-nothing on purpose: one missing API makes the whole set unavailable, so a notification is never built half
+ * native. Only the reflective handles are cached; each notification still creates its own ProgressStyle / Segment /
+ * Point instances.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object NativeProgressApi {
@@ -41,20 +41,25 @@ internal object NativeProgressApi {
         val pointCtor: Constructor<*>,
         val pointSetColor: Method,
         val setRequestPromotedOngoing: Method,
-        val setShortCriticalText: Method
+        val setShortCriticalText: Method,
     )
 
     val methods: Methods? by cachedLookup(::lookup)
 
     /**
-     * Runs [lookup] at most once and keeps the result, found or not. A failure is caught INSIDE the
-     * initializer: lazy() retries an initializer that throws, so without this an app on an older
-     * core would repeat the failed lookup on every render. Split out so tests drive the same code.
+     * Runs [lookup] at most once and keeps the result, found or not. A failure is caught INSIDE the initializer: lazy()
+     * retries an initializer that throws, so without this an app on an older core would repeat the failed lookup on
+     * every render. Split out so tests drive the same code.
      */
     @VisibleForTesting
     internal fun cachedLookup(lookup: () -> Methods): Lazy<Methods?> = lazy {
         runCatching(lookup)
-            .onFailure { PTLog.verbose("pt_progress: native ProgressStyle unavailable (androidx.core < 1.17.0?), using fallback", it) }
+            .onFailure {
+                PTLog.verbose(
+                    "pt_progress: native ProgressStyle unavailable (androidx.core < 1.17.0?), using fallback",
+                    it,
+                )
+            }
             .getOrNull()
     }
 
@@ -82,7 +87,7 @@ internal object NativeProgressApi {
             pointCtor = point.getConstructor(int),
             pointSetColor = point.getMethod("setColor", int),
             setRequestPromotedOngoing = builder.getMethod("setRequestPromotedOngoing", bool),
-            setShortCriticalText = builder.getMethod("setShortCriticalText", String::class.java)
+            setShortCriticalText = builder.getMethod("setShortCriticalText", String::class.java),
         )
     }
 }

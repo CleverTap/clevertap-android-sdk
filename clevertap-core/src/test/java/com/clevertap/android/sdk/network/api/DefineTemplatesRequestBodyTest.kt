@@ -6,10 +6,10 @@ import com.clevertap.android.sdk.inapp.customtemplates.function
 import com.clevertap.android.sdk.inapp.customtemplates.template
 import com.clevertap.android.sdk.inapp.customtemplates.templatesSet
 import io.mockk.*
+import kotlin.test.assertEquals
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.*
-import kotlin.test.assertEquals
 
 class DefineTemplatesRequestBodyTest {
 
@@ -17,34 +17,35 @@ class DefineTemplatesRequestBodyTest {
     fun `template body should construct proper json`() {
         val expectedJson = JSONArray(expectedJsonString)
 
-        val header = JSONObject().apply {
-            put("type", "meta")
-        }
-        val templates = templatesSet(
-            template {
-                name("templateName1")
-                presenter(mockk<TemplatePresenter>())
-                booleanArgument("var1", true)
-                mapArgument(
-                    "var2", mapOf(
-                        "option2" to "X",
-                        "option1" to 137
+        val header = JSONObject().apply { put("type", "meta") }
+        val templates =
+            templatesSet(
+                template {
+                    name("templateName1")
+                    presenter(mockk<TemplatePresenter>())
+                    booleanArgument("var1", true)
+                    mapArgument(
+                        "var2",
+                        mapOf(
+                            "option2" to "X",
+                            "option1" to 137,
+                        ),
                     )
-                )
-                fileArgument("var3")
-                actionArgument("var4")
-            },
-            function(true) {
-                name("templateName2")
-                presenter(mockk<FunctionPresenter>())
-                floatArgument("var1", 12.5f)
-            }
-        )
+                    fileArgument("var3")
+                    actionArgument("var4")
+                },
+                function(true) {
+                    name("templateName2")
+                    presenter(mockk<FunctionPresenter>())
+                    floatArgument("var1", 12.5f)
+                },
+            )
 
         assertEquals(expectedJson.toString(), DefineTemplatesRequestBody(header, templates).toString())
     }
 
-    private val expectedJsonString = """
+    private val expectedJsonString =
+        """
         [
           {
             "type": "meta"

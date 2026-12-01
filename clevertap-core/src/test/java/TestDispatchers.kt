@@ -4,7 +4,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 
 class TestDispatchers(
-    private val testCoroutineScheduler: TestCoroutineScheduler? = null
+    private val testCoroutineScheduler: TestCoroutineScheduler? = null,
 ) : DispatcherProvider {
 
     override fun io(): CoroutineDispatcher = StandardTestDispatcher(scheduler = testCoroutineScheduler)

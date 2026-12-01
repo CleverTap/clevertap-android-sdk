@@ -69,13 +69,13 @@ internal open class FetchInAppListener(private val callbackManager: BaseCallback
             val batchItem = batch.optJSONObject(i) ?: JSONObject()
             val batchItemEvtData = batchItem.optJSONObject(Constants.KEY_EVT_DATA) ?: JSONObject()
 
-            if (batchItem.optString(Constants.KEY_EVT_NAME) == Constants.WZRK_FETCH
-                && batchItemEvtData.optInt(Constants.KEY_T) == Constants.FETCH_TYPE_IN_APPS
+            if (
+                batchItem.optString(Constants.KEY_EVT_NAME) == Constants.WZRK_FETCH &&
+                    batchItemEvtData.optInt(Constants.KEY_T) == Constants.FETCH_TYPE_IN_APPS
             ) {
                 callbackManager.fetchInAppsCallback?.onInAppsFetched(success)
                 return
             }
         }
     }
-
 }

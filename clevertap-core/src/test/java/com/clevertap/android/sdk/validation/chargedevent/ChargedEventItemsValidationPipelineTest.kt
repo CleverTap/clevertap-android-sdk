@@ -7,11 +7,11 @@ import com.clevertap.android.sdk.validation.ValidationResult
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class ChargedEventItemsValidationPipelineTest {
 
@@ -60,11 +60,12 @@ class ChargedEventItemsValidationPipelineTest {
     @Test
     fun `execute counts multiple items`() {
         val config = ValidationConfig.Builder().build()
-        val items = listOf(
-            mapOf("name" to "Item1"),
-            mapOf("name" to "Item2"),
-            mapOf("name" to "Item3")
-        )
+        val items =
+            listOf(
+                mapOf("name" to "Item1"),
+                mapOf("name" to "Item2"),
+                mapOf("name" to "Item3"),
+            )
 
         val result = pipeline.execute(items, config)
 
@@ -74,9 +75,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute returns Success when below limit`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..30).map { mapOf("id" to it) }
 
         val result = pipeline.execute(items, config)
@@ -87,9 +86,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute returns Success when at limit`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..50).map { mapOf("id" to it) }
 
         val result = pipeline.execute(items, config)
@@ -100,9 +97,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute returns Warning when exceeding limit`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..60).map { mapOf("id" to it) }
 
         val result = pipeline.execute(items, config)
@@ -114,9 +109,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute pushes validation errors to error reporter`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..60).map { mapOf("id" to it) }
 
         pipeline.execute(items, config)
@@ -126,9 +119,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute pushes empty errors for success`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..30).map { mapOf("id" to it) }
 
         pipeline.execute(items, config)
@@ -138,9 +129,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute pushes one error when exceeding limit`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..60).map { mapOf("id" to it) }
 
         pipeline.execute(items, config)
@@ -150,9 +139,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute never drops events`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
 
         // Test with way over limit
         val items1 = (1..1000).map { mapOf("id" to it) }
@@ -171,13 +158,14 @@ class ChargedEventItemsValidationPipelineTest {
     @Test
     fun `execute handles list with different types`() {
         val config = ValidationConfig.Builder().build()
-        val items = listOf(
-            mapOf("name" to "Item1"),
-            "StringItem",
-            123,
-            true,
-            null
-        )
+        val items =
+            listOf(
+                mapOf("name" to "Item1"),
+                "StringItem",
+                123,
+                true,
+                null,
+            )
 
         val result = pipeline.execute(items, config)
 
@@ -213,9 +201,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute boundary test exactly 51 items`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..51).map { mapOf("id" to it) }
 
         val result = pipeline.execute(items, config)
@@ -226,9 +212,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute boundary test exactly 49 items`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..49).map { mapOf("id" to it) }
 
         val result = pipeline.execute(items, config)
@@ -239,9 +223,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute with zero max count`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(0).build()
 
         // Zero items should succeed
         val result1 = pipeline.execute(emptyList<Any>(), config)
@@ -254,9 +236,7 @@ class ChargedEventItemsValidationPipelineTest {
 
     @Test
     fun `execute with very large items list`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(50).build()
         val items = (1..10000).map { mapOf("id" to it) }
 
         val result = pipeline.execute(items, config)
@@ -268,10 +248,11 @@ class ChargedEventItemsValidationPipelineTest {
     @Test
     fun `execute handles list with nested structures`() {
         val config = ValidationConfig.Builder().build()
-        val items = listOf(
-            mapOf("name" to "Item1", "details" to mapOf("color" to "red", "size" to "large")),
-            mapOf("name" to "Item2", "tags" to listOf("new", "sale"))
-        )
+        val items =
+            listOf(
+                mapOf("name" to "Item1", "details" to mapOf("color" to "red", "size" to "large")),
+                mapOf("name" to "Item2", "tags" to listOf("new", "sale")),
+            )
 
         val result = pipeline.execute(items, config)
 

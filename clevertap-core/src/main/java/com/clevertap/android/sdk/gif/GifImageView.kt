@@ -5,8 +5,8 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
-import androidx.appcompat.widget.AppCompatImageView
 import androidx.annotation.RestrictTo
+import androidx.appcompat.widget.AppCompatImageView
 
 @Suppress("unused")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -32,8 +32,8 @@ internal open class GifImageView : AppCompatImageView, Runnable {
     private var animationThread: Thread? = null
 
     /**
-     * Custom display duration in milliseconds for the all frames. Should be set before [startAnimation].
-     * Default value = -1, this property will be ignored and default delay from gif file will be used.
+     * Custom display duration in milliseconds for the all frames. Should be set before [startAnimation]. Default value
+     * = -1, this property will be ignored and default delay from gif file will be used.
      */
     open var framesDisplayDuration = -1L
 
@@ -126,7 +126,7 @@ internal open class GifImageView : AppCompatImageView, Runnable {
             }
             val advance = decoder.advance()
 
-            //milliseconds spent on frame decode
+            // milliseconds spent on frame decode
             var frameDecodeTime: Long = 0
             try {
                 val before = System.nanoTime()
@@ -135,9 +135,9 @@ internal open class GifImageView : AppCompatImageView, Runnable {
                 frameDecodeTime = (System.nanoTime() - before) / 1000000
                 handler.post(updateResults)
             } catch (e: ArrayIndexOutOfBoundsException) {
-                //Log.w(TAG, e);
+                // Log.w(TAG, e);
             } catch (e: IllegalArgumentException) {
-                //Log.w(TAG, e);
+                // Log.w(TAG, e);
             }
 
             renderFrame = false
@@ -153,7 +153,13 @@ internal open class GifImageView : AppCompatImageView, Runnable {
                 if (delay > 0) {
                     // Paces GIF frames on the view's own animation thread, never the SDK or main thread.
                     @Suppress("ForbiddenMethodCall")
-                    Thread.sleep(if (framesDisplayDuration > 0) { framesDisplayDuration } else { delay.toLong() })
+                    Thread.sleep(
+                        if (framesDisplayDuration > 0) {
+                            framesDisplayDuration
+                        } else {
+                            delay.toLong()
+                        },
+                    )
                 }
             } catch (e: InterruptedException) {
                 // suppress exception
@@ -175,7 +181,7 @@ internal open class GifImageView : AppCompatImageView, Runnable {
             decoder.read(bytes)
         } catch (e: Exception) {
             gifDecoder = null
-            //Log.e(TAG, e.getMessage(), e);
+            // Log.e(TAG, e.getMessage(), e);
             return
         }
 

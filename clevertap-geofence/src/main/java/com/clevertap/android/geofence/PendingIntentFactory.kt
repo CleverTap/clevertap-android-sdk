@@ -8,20 +8,16 @@ import android.os.Build.VERSION_CODES
 import androidx.annotation.RestrictTo
 
 /**
- * A Factory to create [PendingIntent] which will be sent to OS to receive geofence updates
- * through [CTGeofenceReceiver] and location updates through [CTLocationUpdateReceiver]
+ * A Factory to create [PendingIntent] which will be sent to OS to receive geofence updates through [CTGeofenceReceiver]
+ * and location updates through [CTLocationUpdateReceiver]
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object PendingIntentFactory {
 
-    /**
-     * Type constant to create Location Update PendingIntent
-     */
+    /** Type constant to create Location Update PendingIntent */
     const val PENDING_INTENT_LOCATION: Int = 1
 
-    /**
-     * Type constant to create Geofence Update PendingIntent
-     */
+    /** Type constant to create Geofence Update PendingIntent */
     const val PENDING_INTENT_GEOFENCE: Int = 2
 
     /** Request code of the location update [PendingIntent]. */
@@ -33,9 +29,9 @@ internal object PendingIntentFactory {
     /**
      * Creates [PendingIntent] based on type and flags provided by caller
      *
-     * @param context           Application [Context]
+     * @param context Application [Context]
      * @param pendingIntentType [PENDING_INTENT_LOCATION] or [PENDING_INTENT_GEOFENCE]
-     * @param flags             [PendingIntent.FLAG_NO_CREATE] or [PendingIntent.FLAG_UPDATE_CURRENT]
+     * @param flags [PendingIntent.FLAG_NO_CREATE] or [PendingIntent.FLAG_UPDATE_CURRENT]
      */
     @JvmStatic
     fun getPendingIntent(context: Context?, pendingIntentType: Int, flags: Int): PendingIntent? {
@@ -69,8 +65,10 @@ internal object PendingIntentFactory {
         }
 
         return PendingIntent.getBroadcast(
-            context.applicationContext, broadcastSenderRequestCode, intent,
-            pendingIntentFlags
+            context.applicationContext,
+            broadcastSenderRequestCode,
+            intent,
+            pendingIntentFlags,
         )
     }
 }

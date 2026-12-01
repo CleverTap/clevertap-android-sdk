@@ -35,11 +35,12 @@ class FetchVariablesResponseTest : BaseTestCase() {
         every { mockControllerManager.ctVariables } returns mockCtVariables
         every { mockCallbackManager.fetchVariablesCallback } returns mockFetchVariablesCallback
 
-        fetchVariablesResponse = FetchVariablesResponse(
-            cleverTapInstanceConfig,
-            mockControllerManager,
-            mockCallbackManager
-        )
+        fetchVariablesResponse =
+            FetchVariablesResponse(
+                cleverTapInstanceConfig,
+                mockControllerManager,
+                mockCallbackManager,
+            )
     }
 
     // ==================== Early Return Tests ====================

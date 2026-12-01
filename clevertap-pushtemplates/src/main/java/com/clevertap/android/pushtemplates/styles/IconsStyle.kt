@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Bundle
 import android.text.Html
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat
 import com.clevertap.android.pushtemplates.IconsTemplateData
 import com.clevertap.android.pushtemplates.TemplateRenderer
@@ -14,36 +15,39 @@ import com.clevertap.android.pushtemplates.content.IconsContentView
 import com.clevertap.android.pushtemplates.content.IconsSmallContentView
 import com.clevertap.android.pushtemplates.content.PendingIntentFactory
 import com.clevertap.android.sdk.Constants
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class IconsStyle(
     private val data: IconsTemplateData,
     renderer: TemplateRenderer,
-    private val extras: Bundle
+    private val extras: Bundle,
 ) : Style(data.baseContent, renderer) {
 
     lateinit var iconsSmallContentView: IconsContentView
         private set
+
     lateinit var iconsBigContentView: IconsContentView
         private set
 
-    /**
-     * Stacked group summaries show this title. Use pt_title, else pt_msg, never nt.
-     */
+    /** Stacked group summaries show this title. Use pt_title, else pt_msg, never nt. */
     override fun setNotificationBuilderBasics(
         notificationBuilder: NotificationCompat.Builder,
         contentViewSmall: RemoteViews?,
         contentViewBig: RemoteViews?,
         notificationTitle: String?,
         pIntent: PendingIntent?,
-        dIntent: PendingIntent?
+        dIntent: PendingIntent?,
     ): NotificationCompat.Builder {
         val title = data.iconTextData.title ?: data.iconTextData.message
         return super.setNotificationBuilderBasics(
-            notificationBuilder, contentViewSmall,
-            contentViewBig, title.orEmpty(), pIntent, dIntent
-        ).setContentTitle(title?.let { Html.fromHtml(it) })
+                notificationBuilder,
+                contentViewSmall,
+                contentViewBig,
+                title.orEmpty(),
+                pIntent,
+                dIntent,
+            )
+            .setContentTitle(title?.let { Html.fromHtml(it) })
     }
 
     override fun makeSmallContentRemoteView(context: Context, renderer: TemplateRenderer): RemoteViews {
@@ -59,18 +63,22 @@ internal class IconsStyle(
     override fun makePendingIntent(
         context: Context,
         extras: Bundle,
-        notificationId: Int
+        notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context, notificationId, extras, true,
-            FIVE_ICON_CONTENT_PENDING_INTENT, extras.getString(Constants.DEEP_LINK_KEY)
+            context,
+            notificationId,
+            extras,
+            true,
+            FIVE_ICON_CONTENT_PENDING_INTENT,
+            extras.getString(Constants.DEEP_LINK_KEY),
         )
     }
 
     override fun makeDismissIntent(
         context: Context,
         extras: Bundle,
-        notificationId: Int
+        notificationId: Int,
     ): PendingIntent? {
         return null
     }

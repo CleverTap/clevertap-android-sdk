@@ -3,10 +3,8 @@ package com.clevertap.android.sdk
 import android.content.Context
 import android.os.Parcel
 import android.os.Parcelable
-
 import androidx.annotation.RestrictTo
 import androidx.annotation.RestrictTo.Scope
-
 import com.clevertap.android.sdk.Constants.IdentityType
 import com.clevertap.android.sdk.cryption.EncryptionLevel
 import com.clevertap.android.sdk.login.LoginConstants
@@ -14,19 +12,17 @@ import com.clevertap.android.sdk.pushnotification.PushConstants
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getDefaultPushTypes
 import com.clevertap.android.sdk.pushnotification.PushType
 import com.clevertap.android.sdk.utils.CTJsonConverter.toArray
-
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Configuration of one CleverTap SDK instance: account credentials, region and domains, logging and
- * the feature switches below.
+ * Configuration of one CleverTap SDK instance: account credentials, region and domains, logging and the feature
+ * switches below.
  *
- * The default instance's config is read from the `AndroidManifest.xml` meta-data
- * ([getDefaultInstance]); an additional instance's config is created with `createInstance(...)` and
- * passed to [CleverTapAPI.instanceWithConfig]. Make all changes before that call: later changes have
- * no effect on the created instance.
+ * The default instance's config is read from the `AndroidManifest.xml` meta-data ([getDefaultInstance]); an additional
+ * instance's config is created with `createInstance(...)` and passed to [CleverTapAPI.instanceWithConfig]. Make all
+ * changes before that call: later changes have no effect on the created instance.
  */
 public open class CleverTapInstanceConfig : Parcelable {
 
@@ -87,7 +83,7 @@ public open class CleverTapInstanceConfig : Parcelable {
         accountId: String?,
         accountToken: String?,
         accountRegion: String?,
-        isDefault: Boolean
+        isDefault: Boolean,
     ) {
         accountIdValue = accountId
         accountTokenValue = accountToken
@@ -115,7 +111,7 @@ public open class CleverTapInstanceConfig : Parcelable {
             identityKeysValue = manifest.profileKeys
             log(
                 LoginConstants.LOG_TAG_ON_USER_LOGIN,
-                "Setting Profile Keys from Manifest: ${identityKeysValue.contentToString()}"
+                "Setting Profile Keys from Manifest: ${identityKeysValue.contentToString()}",
             )
         } else {
             encryptionLevelValue = 0
@@ -261,8 +257,8 @@ public open class CleverTapInstanceConfig : Parcelable {
     override fun describeContents(): Int = 0
 
     /**
-     * Enables or disables personalization: the local store of profile properties and event details
-     * behind APIs such as `getProperty` and `getUserEventLog`. Enabled by default.
+     * Enables or disables personalization: the local store of profile properties and event details behind APIs such as
+     * `getProperty` and `getUserEventLog`. Enabled by default.
      *
      * @param enablePersonalization `false` to disable personalization
      */
@@ -271,8 +267,8 @@ public open class CleverTapInstanceConfig : Parcelable {
     }
 
     /**
-     * The CleverTap account ID. Every public factory rejects a null account ID, so this is non-null
-     * for any config created through the public API.
+     * The CleverTap account ID. Every public factory rejects a null account ID, so this is non-null for any config
+     * created through the public API.
      */
     public open fun getAccountId(): String =
         accountIdValue ?: throw NullPointerException("CleverTapInstanceConfig has no account ID")
@@ -282,8 +278,8 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktGetAccountId") inline get() = getAccountId()
 
     /**
-     * The CleverTap account region (manifest `CLEVERTAP_REGION` for the default instance). When set,
-     * the SDK sends data to the region's domain instead of a proxy or handshake domain.
+     * The CleverTap account region (manifest `CLEVERTAP_REGION` for the default instance). When set, the SDK sends data
+     * to the region's domain instead of a proxy or handshake domain.
      *
      * @return the region, or `null` if none was configured
      */
@@ -294,8 +290,8 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktGetAccountRegion") inline get() = getAccountRegion()
 
     /**
-     * The CleverTap account token. Every public factory rejects a null token, so this is non-null
-     * for any config created through the public API.
+     * The CleverTap account token. Every public factory rejects a null token, so this is non-null for any config
+     * created through the public API.
      */
     public open fun getAccountToken(): String =
         accountTokenValue ?: throw NullPointerException("CleverTapInstanceConfig has no account token")
@@ -305,8 +301,8 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktGetAccountToken") inline get() = getAccountToken()
 
     /**
-     * The push channels this instance registers tokens for: FCM by default, plus any added with
-     * [addPushType] or declared in the manifest. The live list is returned.
+     * The push channels this instance registers tokens for: FCM by default, plus any added with [addPushType] or
+     * declared in the manifest. The live list is returned.
      *
      * @return the push types
      */
@@ -327,9 +323,7 @@ public open class CleverTapInstanceConfig : Parcelable {
         }
     }
 
-    /**
-     * Debug level of this instance. Setting it also updates this instance's [logger].
-     */
+    /** Debug level of this instance. Setting it also updates this instance's [logger]. */
     public open fun getDebugLevel(): Int = debugLevelValue
 
     /**
@@ -348,8 +342,7 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktSetDebugLevel") inline set(value) = setDebugLevel(value)
 
     /**
-     * The custom proxy domain all events are sent through, if any. Ignored when an account region is
-     * set.
+     * The custom proxy domain all events are sent through, if any. Ignored when an account region is set.
      *
      * @return the proxy domain, or `null` if none was set
      */
@@ -391,8 +384,7 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktSetSpikyProxyDomain") inline set(value) = setSpikyProxyDomain(value)
 
     /**
-     * The custom domain used for the initial handshake when neither a region nor a proxy domain is
-     * set.
+     * The custom domain used for the initial handshake when neither a region nor a proxy domain is set.
      *
      * @return the handshake domain, or `null` if none was set
      */
@@ -422,8 +414,7 @@ public open class CleverTapInstanceConfig : Parcelable {
     }
 
     /**
-     * The FCM sender ID read from the manifest's `FCM_SENDER_ID` meta-data (with any `id:` prefix
-     * removed).
+     * The FCM sender ID read from the manifest's `FCM_SENDER_ID` meta-data (with any `id:` prefix removed).
      *
      * @return the sender ID, or `null` if none is declared
      */
@@ -455,9 +446,7 @@ public open class CleverTapInstanceConfig : Parcelable {
     public val packageName: String?
         @JvmSynthetic @JvmName("ktGetPackageName") inline get() = getPackageName()
 
-    /**
-     * Identity keys used for user login. Set them with [setIdentityKeys].
-     */
+    /** Identity keys used for user login. Set them with [setIdentityKeys]. */
     public open fun getIdentityKeys(): Array<String>? = identityKeysValue
 
     /** Kotlin property syntax, equivalent to [getIdentityKeys]. */
@@ -465,9 +454,8 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktGetIdentityKeys") inline get() = getIdentityKeys()
 
     /**
-     * Whether this instance only sends analytics: user engagement features (for example App Inbox,
-     * in-app controls, push token processing, background sync and variable fetching) are disabled.
-     * `false` by default.
+     * Whether this instance only sends analytics: user engagement features (for example App Inbox, in-app controls,
+     * push token processing, background sync and variable fetching) are disabled. `false` by default.
      *
      * @return `true` for an analytics-only instance
      */
@@ -520,8 +508,8 @@ public open class CleverTapInstanceConfig : Parcelable {
     }
 
     /**
-     * Sets the profile keys used to identify a user on login, for an additional instance. Ignored for
-     * the default instance, which reads them from the manifest's `CLEVERTAP_IDENTIFIER` meta-data.
+     * Sets the profile keys used to identify a user on login, for an additional instance. Ignored for the default
+     * instance, which reads them from the manifest's `CLEVERTAP_IDENTIFIER` meta-data.
      *
      * @param identityKeys the identity keys, for example `Identity`, `Email` or `Phone`
      */
@@ -531,14 +519,14 @@ public open class CleverTapInstanceConfig : Parcelable {
             identityKeysValue = identityKeys as Array<String>
             log(
                 LoginConstants.LOG_TAG_ON_USER_LOGIN,
-                "Setting Profile Keys via setter: ${identityKeysValue.contentToString()}"
+                "Setting Profile Keys via setter: ${identityKeysValue.contentToString()}",
             )
         }
     }
 
     /**
-     * Enables or disables collection of the Google Advertising ID by this instance. The initial value
-     * comes from the manifest's `CLEVERTAP_USE_GOOGLE_AD_ID` meta-data (`false` if absent).
+     * Enables or disables collection of the Google Advertising ID by this instance. The initial value comes from the
+     * manifest's `CLEVERTAP_USE_GOOGLE_AD_ID` meta-data (`false` if absent).
      *
      * @param value `true` to collect the Google Advertising ID
      */
@@ -594,15 +582,12 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktGetEnableCustomCleverTapId") inline get() = getEnableCustomCleverTapId()
         @JvmSynthetic @JvmName("ktSetEnableCustomCleverTapId") inline set(value) = setEnableCustomCleverTapId(value)
 
-    /**
-     * Background sync flag. The getter is SDK-internal (`@RestrictTo(LIBRARY)`), the setter is public API.
-     */
-    @RestrictTo(Scope.LIBRARY)
-    public open fun isBackgroundSync(): Boolean = backgroundSyncValue
+    /** Background sync flag. The getter is SDK-internal (`@RestrictTo(LIBRARY)`), the setter is public API. */
+    @RestrictTo(Scope.LIBRARY) public open fun isBackgroundSync(): Boolean = backgroundSyncValue
 
     /**
-     * Enables or disables the background sync job, which periodically pulls pending push
-     * notifications (Push Amplification) while the app isn't running.
+     * Enables or disables the background sync job, which periodically pulls pending push notifications (Push
+     * Amplification) while the app isn't running.
      *
      * @param backgroundSync `true` to enable background sync
      */
@@ -627,11 +612,10 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktIsCreatedPostAppLaunch") inline get() = isCreatedPostAppLaunch()
 
     /**
-     * Whether the App Launched event is disabled. The getter was package-private in Java and is
-     * SDK-internal (`@RestrictTo(LIBRARY)`); the setter is public API.
+     * Whether the App Launched event is disabled. The getter was package-private in Java and is SDK-internal
+     * (`@RestrictTo(LIBRARY)`); the setter is public API.
      */
-    @RestrictTo(Scope.LIBRARY)
-    public open fun isDisableAppLaunchedEvent(): Boolean = disableAppLaunchedEventValue
+    @RestrictTo(Scope.LIBRARY) public open fun isDisableAppLaunchedEvent(): Boolean = disableAppLaunchedEventValue
 
     /**
      * Disables or enables the automatic App Launched event for this instance.
@@ -672,8 +656,8 @@ public open class CleverTapInstanceConfig : Parcelable {
     }
 
     /**
-     * Sets the encryption level of data the SDK stores on the device, for an additional instance (the
-     * default instance reads the manifest's `CLEVERTAP_ENCRYPTION_LEVEL`).
+     * Sets the encryption level of data the SDK stores on the device, for an additional instance (the default instance
+     * reads the manifest's `CLEVERTAP_ENCRYPTION_LEVEL`).
      *
      * @param encryptionLevel the level
      */
@@ -694,68 +678,77 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktGetEncryptionLevel") inline get() = getEncryptionLevel()
 
     /**
-     * Enables or disables encryption of event data sent over the network for this instance (the default
-     * instance reads the manifest's `CLEVERTAP_ENCRYPTION_IN_TRANSIT`).
+     * Enables or disables encryption of event data sent over the network for this instance (the default instance reads
+     * the manifest's `CLEVERTAP_ENCRYPTION_IN_TRANSIT`).
      *
      * @param encryptionInTransit `true` to encrypt data in transit
      */
     public open fun setEncryptionInTransit(encryptionInTransit: Boolean) {
-        encryptionInTransitValue = if (encryptionInTransit) { "1" } else { "0" }
+        encryptionInTransitValue =
+            if (encryptionInTransit) {
+                "1"
+            } else {
+                "0"
+            }
     }
 
     /**
      * Whether event data is encrypted over the network.
      *
-     * @return `true` if encryption in transit is enabled; `false` also when the configured value is
-     * not a number
+     * @return `true` if encryption in transit is enabled; `false` also when the configured value is not a number
      */
-    public open fun isEncryptionInTransitEnabled(): Boolean = try {
-        // a null value fails to parse, as it did in Java
-        encryptionInTransitValue.orEmpty().toInt() > 0
-    } catch (e: NumberFormatException) {
-        Logger.v("Invalid value passed in manifest for encryption in transit")
-        false
-    }
+    public open fun isEncryptionInTransitEnabled(): Boolean =
+        try {
+            // a null value fails to parse, as it did in Java
+            encryptionInTransitValue.orEmpty().toInt() > 0
+        } catch (e: NumberFormatException) {
+            Logger.v("Invalid value passed in manifest for encryption in transit")
+            false
+        }
 
     /** Kotlin property syntax, equivalent to [isEncryptionInTransitEnabled]. */
     public val isEncryptionInTransitEnabled: Boolean
         @JvmSynthetic @JvmName("ktIsEncryptionInTransitEnabled") inline get() = isEncryptionInTransitEnabled()
 
     @JvmName("toJSONString")
-    internal fun toJSONString(): String? = try {
-        JSONObject().apply {
-            put(KEY_ACCOUNT_ID, accountIdValue)
-            put(KEY_ACCOUNT_TOKEN, accountTokenValue)
-            put(KEY_ACCOUNT_REGION, accountRegion)
-            put(KEY_PROXY_DOMAIN, proxyDomain)
-            put(KEY_SPIKY_PROXY_DOMAIN, spikyProxyDomain)
-            put(KEY_CUSTOM_HANDSHAKE_DOMAIN, customHandshakeDomain)
-            put(KEY_FCM_SENDER_ID, fcmSenderId)
-            put(KEY_ANALYTICS_ONLY, isAnalyticsOnly)
-            put(KEY_DEFAULT_INSTANCE, isDefaultInstance)
-            put(KEY_USE_GOOGLE_AD_ID, isUseGoogleAdId)
-            put(KEY_DISABLE_APP_LAUNCHED, isDisableAppLaunchedEvent)
-            put(KEY_PERSONALIZATION, isPersonalizationEnabled)
-            put(KEY_DEBUG_LEVEL, debugLevel)
-            put(KEY_CREATED_POST_APP_LAUNCH, isCreatedPostAppLaunch)
-            put(KEY_SSL_PINNING, isSslPinningEnabled)
-            put(KEY_BACKGROUND_SYNC, isBackgroundSync)
-            put(KEY_ENABLE_CUSTOM_CT_ID, enableCustomCleverTapId)
-            put(KEY_PACKAGE_NAME, packageName)
-            put(KEY_BETA, isBeta)
-            put(KEY_ENCRYPTION_LEVEL, encryptionLevel)
-            put(KEY_ENCRYPTION_IN_TRANSIT, encryptionInTransitValue)
-            put(KEY_PUSH_TYPES, pushTypesJson())
-        }.toString()
-    } catch (e: Throwable) {
-        Logger.v("Unable to convert config to JSON : ", e.cause)
-        null
-    }
+    internal fun toJSONString(): String? =
+        try {
+            JSONObject()
+                .apply {
+                    put(KEY_ACCOUNT_ID, accountIdValue)
+                    put(KEY_ACCOUNT_TOKEN, accountTokenValue)
+                    put(KEY_ACCOUNT_REGION, accountRegion)
+                    put(KEY_PROXY_DOMAIN, proxyDomain)
+                    put(KEY_SPIKY_PROXY_DOMAIN, spikyProxyDomain)
+                    put(KEY_CUSTOM_HANDSHAKE_DOMAIN, customHandshakeDomain)
+                    put(KEY_FCM_SENDER_ID, fcmSenderId)
+                    put(KEY_ANALYTICS_ONLY, isAnalyticsOnly)
+                    put(KEY_DEFAULT_INSTANCE, isDefaultInstance)
+                    put(KEY_USE_GOOGLE_AD_ID, isUseGoogleAdId)
+                    put(KEY_DISABLE_APP_LAUNCHED, isDisableAppLaunchedEvent)
+                    put(KEY_PERSONALIZATION, isPersonalizationEnabled)
+                    put(KEY_DEBUG_LEVEL, debugLevel)
+                    put(KEY_CREATED_POST_APP_LAUNCH, isCreatedPostAppLaunch)
+                    put(KEY_SSL_PINNING, isSslPinningEnabled)
+                    put(KEY_BACKGROUND_SYNC, isBackgroundSync)
+                    put(KEY_ENABLE_CUSTOM_CT_ID, enableCustomCleverTapId)
+                    put(KEY_PACKAGE_NAME, packageName)
+                    put(KEY_BETA, isBeta)
+                    put(KEY_ENCRYPTION_LEVEL, encryptionLevel)
+                    put(KEY_ENCRYPTION_IN_TRANSIT, encryptionInTransitValue)
+                    put(KEY_PUSH_TYPES, pushTypesJson())
+                }
+                .toString()
+        } catch (e: Throwable) {
+            Logger.v("Unable to convert config to JSON : ", e.cause)
+            null
+        }
 
-    private fun pushTypesJson(): JSONArray = JSONArray().apply {
-        // fcm is always loaded by default.
-        pushTypes.filter { it !== PushConstants.FCM }.forEach { put(it.toJSONObject()) }
-    }
+    private fun pushTypesJson(): JSONArray =
+        JSONArray().apply {
+            // fcm is always loaded by default.
+            pushTypes.filter { it !== PushConstants.FCM }.forEach { put(it.toJSONObject()) }
+        }
 
     private fun defaultSuffix(tag: String): String =
         "[${if (tag.isNotEmpty()) { ":$tag" } else { "" }}:$accountIdValue]"
@@ -774,7 +767,7 @@ public open class CleverTapInstanceConfig : Parcelable {
                 override fun newArray(size: Int): Array<CleverTapInstanceConfig?> = arrayOfNulls(size)
             }
 
-        //Keys used by the SDK
+        // Keys used by the SDK
         private const val KEY_ACCOUNT_ID = "accountId"
         private const val KEY_ACCOUNT_TOKEN = "accountToken"
         private const val KEY_ACCOUNT_REGION = "accountRegion"
@@ -802,6 +795,7 @@ public open class CleverTapInstanceConfig : Parcelable {
 
         /**
          * Creates a CleverTapInstanceConfig with meta data from manifest file
+         *
          * @param context Application context
          * @return CleverTapInstanceConfig, or `null` if the account ID or token is missing from the manifest
          */
@@ -811,7 +805,9 @@ public open class CleverTapInstanceConfig : Parcelable {
             val accountId = info.accountId
             val accountToken = info.accountToken
             if (accountId == null || accountToken == null) {
-                Logger.i("Account ID or Account token is missing from AndroidManifest.xml, unable to create default CleverTapInstanceConfig")
+                Logger.i(
+                    "Account ID or Account token is missing from AndroidManifest.xml, unable to create default CleverTapInstanceConfig",
+                )
                 return null
             }
             return createInstanceWithManifest(
@@ -819,7 +815,7 @@ public open class CleverTapInstanceConfig : Parcelable {
                 accountId,
                 accountToken,
                 info.accountRegion,
-                true
+                true,
             )
         }
 
@@ -832,7 +828,7 @@ public open class CleverTapInstanceConfig : Parcelable {
         public fun createInstance(
             context: Context?,
             accountId: String?,
-            accountToken: String?
+            accountToken: String?,
         ): CleverTapInstanceConfig? = createInstance(context, accountId, accountToken, null)
 
         /**
@@ -845,7 +841,7 @@ public open class CleverTapInstanceConfig : Parcelable {
             context: Context?,
             accountId: String?,
             accountToken: String?,
-            accountRegion: String?
+            accountRegion: String?,
         ): CleverTapInstanceConfig? {
             if (accountId == null || accountToken == null) {
                 Logger.i("CleverTap accountId and accountToken cannot be null")
@@ -861,7 +857,7 @@ public open class CleverTapInstanceConfig : Parcelable {
             context: Context,
             accountId: String,
             accountToken: String,
-            accountRegion: String?
+            accountRegion: String?,
         ): CleverTapInstanceConfig =
             createInstanceWithManifest(ManifestInfo.getInstance(context), accountId, accountToken, accountRegion, true)
 
@@ -874,7 +870,7 @@ public open class CleverTapInstanceConfig : Parcelable {
             accountId: String?,
             accountToken: String?,
             accountRegion: String?,
-            isDefaultInstance: Boolean
+            isDefaultInstance: Boolean,
         ): CleverTapInstanceConfig =
             CleverTapInstanceConfig(manifest, accountId, accountToken, accountRegion, isDefaultInstance)
 
@@ -883,17 +879,25 @@ public open class CleverTapInstanceConfig : Parcelable {
         protected fun createInstance(jsonString: String?): CleverTapInstanceConfig? = createInstanceFromJson(jsonString)
 
         /**
-         * SDK-internal access to [createInstance] (String): Kotlin `protected` companion members are
-         * not visible to other classes in the package, unlike Java `protected static`.
+         * SDK-internal access to [createInstance] (String): Kotlin `protected` companion members are not visible to
+         * other classes in the package, unlike Java `protected static`.
          */
-        internal fun createInstanceFromJson(jsonString: String?): CleverTapInstanceConfig? = try {
-            CleverTapInstanceConfig(jsonString)
-        } catch (t: Throwable) {
-            null
-        }
+        internal fun createInstanceFromJson(jsonString: String?): CleverTapInstanceConfig? =
+            try {
+                CleverTapInstanceConfig(jsonString)
+            } catch (t: Throwable) {
+                null
+            }
 
         private fun Parcel.readFlag(): Boolean = readByte().toInt() != 0x00
 
-        private fun Parcel.writeFlag(value: Boolean) = writeByte(if (value) { 0x01 } else { 0x00 })
+        private fun Parcel.writeFlag(value: Boolean) =
+            writeByte(
+                if (value) {
+                    0x01
+                } else {
+                    0x00
+                },
+            )
     }
 }

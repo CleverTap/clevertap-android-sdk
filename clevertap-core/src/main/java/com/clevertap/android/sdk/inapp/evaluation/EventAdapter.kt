@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
 import android.location.Location
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Constants.CLTAP_APP_VERSION
@@ -18,7 +19,6 @@ import com.clevertap.android.sdk.Constants.CLTAP_SDK_VERSION
 import com.clevertap.android.sdk.Constants.INAPP_WZRK_PIVOT
 import com.clevertap.android.sdk.Constants.NOTIFICATION_ID_TAG
 import com.clevertap.android.sdk.Utils
-import androidx.annotation.RestrictTo
 
 /**
  * Represents an event and its associated properties.
@@ -33,36 +33,37 @@ internal class EventAdapter(
     val eventProperties: Map<String, Any?>,
     val items: List<Map<String, Any>?> = listOf(), // for chargedEvent only
     val userLocation: Location? = null,
-    val profileAttrName: String? = null // for profile events only
+    val profileAttrName: String? = null, // for profile events only
 ) {
 
-    internal val systemPropToKey = mapOf(
-        "CT App Version" to CLTAP_APP_VERSION,
-        "ct_app_version" to CLTAP_APP_VERSION,
-        "CT Latitude" to CLTAP_LATITUDE,
-        "ct_latitude" to CLTAP_LATITUDE,
-        "CT Longitude" to CLTAP_LONGITUDE,
-        "ct_longitude" to CLTAP_LONGITUDE,
-        "CT OS Version" to CLTAP_OS_VERSION,
-        "ct_os_version" to CLTAP_OS_VERSION,
-        "CT SDK Version" to CLTAP_SDK_VERSION,
-        "ct_sdk_version" to CLTAP_SDK_VERSION,
-        "CT Network Carrier" to CLTAP_CARRIER,
-        "ct_network_carrier" to CLTAP_CARRIER,
-        "CT Network Type" to CLTAP_NETWORK_TYPE,
-        "ct_network_type" to CLTAP_NETWORK_TYPE,
-        "CT Connected To WiFi" to CLTAP_CONNECTED_TO_WIFI,
-        "ct_connected_to_wifi" to CLTAP_CONNECTED_TO_WIFI,
-        "CT Bluetooth Version" to CLTAP_BLUETOOTH_VERSION,
-        "ct_bluetooth_version" to CLTAP_BLUETOOTH_VERSION,
-        "CT Bluetooth Enabled" to CLTAP_BLUETOOTH_ENABLED,
-        "ct_bluetooth_enabled" to CLTAP_BLUETOOTH_ENABLED,
-        "CT App Name" to "appnId"
-    )
+    internal val systemPropToKey =
+        mapOf(
+            "CT App Version" to CLTAP_APP_VERSION,
+            "ct_app_version" to CLTAP_APP_VERSION,
+            "CT Latitude" to CLTAP_LATITUDE,
+            "ct_latitude" to CLTAP_LATITUDE,
+            "CT Longitude" to CLTAP_LONGITUDE,
+            "ct_longitude" to CLTAP_LONGITUDE,
+            "CT OS Version" to CLTAP_OS_VERSION,
+            "ct_os_version" to CLTAP_OS_VERSION,
+            "CT SDK Version" to CLTAP_SDK_VERSION,
+            "ct_sdk_version" to CLTAP_SDK_VERSION,
+            "CT Network Carrier" to CLTAP_CARRIER,
+            "ct_network_carrier" to CLTAP_CARRIER,
+            "CT Network Type" to CLTAP_NETWORK_TYPE,
+            "ct_network_type" to CLTAP_NETWORK_TYPE,
+            "CT Connected To WiFi" to CLTAP_CONNECTED_TO_WIFI,
+            "ct_connected_to_wifi" to CLTAP_CONNECTED_TO_WIFI,
+            "CT Bluetooth Version" to CLTAP_BLUETOOTH_VERSION,
+            "ct_bluetooth_version" to CLTAP_BLUETOOTH_VERSION,
+            "CT Bluetooth Enabled" to CLTAP_BLUETOOTH_ENABLED,
+            "ct_bluetooth_enabled" to CLTAP_BLUETOOTH_ENABLED,
+            "CT App Name" to "appnId",
+        )
 
     /**
-     * Gets the property value for the specified property name.
-     * Note: Compares after normalising (removing all whitespaces)
+     * Gets the property value for the specified property name. Note: Compares after normalising (removing all
+     * whitespaces)
      *
      * @param propertyName The name of the property to retrieve.
      * @return A [TriggerValue] representing the property value.
@@ -73,8 +74,8 @@ internal class EventAdapter(
     }
 
     /**
-     * Gets the item value for the specified property name from the list of items.
-     * Note: Compares after normalising (removing all whitespaces)
+     * Gets the item value for the specified property name from the list of items. Note: Compares after normalising
+     * (removing all whitespaces)
      *
      * @param propertyName The name of the property to retrieve from the items.
      * @return A [TriggerValue] representing the item value.
@@ -83,7 +84,6 @@ internal class EventAdapter(
         return items
             .filterNotNull()
             .map { productMap: Map<String, Any> ->
-
                 var op = productMap[propertyName]
 
                 if (op == null) {
@@ -91,13 +91,12 @@ internal class EventAdapter(
                 }
 
                 if (op == null) {
-                    val normalisedMap = productMap.map {
-                        Utils.getNormalizedName(it.key) to it.value
-                    }.toMap()
+                    val normalisedMap = productMap.map { Utils.getNormalizedName(it.key) to it.value }.toMap()
                     op = normalisedMap[Utils.getNormalizedName(propertyName)]
                 }
                 TriggerValue(op)
-            }.filter { it.value != null }
+            }
+            .filter { it.value != null }
     }
 
     /**
@@ -108,7 +107,6 @@ internal class EventAdapter(
     fun isChargedEvent(): Boolean {
         return eventName == Constants.CHARGED_EVENT
     }
-
 
     /**
      * Checks if the event is a user-attribute-change-event.
@@ -150,9 +148,7 @@ internal class EventAdapter(
         }
 
         if (value == null) {
-            val normalisedMap = eventProperties.map { item ->
-                Utils.getNormalizedName(item.key) to item.value
-            }.toMap()
+            val normalisedMap = eventProperties.map { item -> Utils.getNormalizedName(item.key) to item.value }.toMap()
             value = normalisedMap[Utils.getNormalizedName(propertyName)]
         }
         return value

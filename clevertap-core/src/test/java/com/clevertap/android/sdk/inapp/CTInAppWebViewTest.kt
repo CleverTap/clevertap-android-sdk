@@ -3,16 +3,16 @@ package com.clevertap.android.sdk.inapp
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.mockk
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
- * The in-app WebView must never read the phone's files or content providers. These
- * settings are locked on construction, so they hold for JavaScript-off campaigns too,
- * and they stay locked when JavaScript is switched on for a campaign that needs it.
+ * The in-app WebView must never read the phone's files or content providers. These settings are locked on construction,
+ * so they hold for JavaScript-off campaigns too, and they stay locked when JavaScript is switched on for a campaign
+ * that needs it.
  */
 @RunWith(RobolectricTestRunner::class)
 class CTInAppWebViewTest : BaseTestCase() {
@@ -26,8 +26,7 @@ class CTInAppWebViewTest : BaseTestCase() {
         assertFalse(settings.javaScriptEnabled)
         assertFalse(settings.allowContentAccess)
         assertFalse(settings.allowFileAccess)
-        @Suppress("DEPRECATION")
-        assertFalse(settings.allowFileAccessFromFileURLs)
+        @Suppress("DEPRECATION") assertFalse(settings.allowFileAccessFromFileURLs)
         assertFalse(settings.javaScriptCanOpenWindowsAutomatically)
     }
 
@@ -41,8 +40,7 @@ class CTInAppWebViewTest : BaseTestCase() {
         assertTrue(settings.javaScriptEnabled)
         assertFalse(settings.allowContentAccess)
         assertFalse(settings.allowFileAccess)
-        @Suppress("DEPRECATION")
-        assertFalse(settings.allowFileAccessFromFileURLs)
+        @Suppress("DEPRECATION") assertFalse(settings.allowFileAccessFromFileURLs)
         assertFalse(settings.javaScriptCanOpenWindowsAutomatically)
     }
 }

@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import com.clevertap.android.pushtemplates.InputBoxTemplateData
@@ -17,12 +18,11 @@ import com.clevertap.android.pushtemplates.content.INPUT_BOX_CONTENT_PENDING_INT
 import com.clevertap.android.pushtemplates.content.INPUT_BOX_REPLY_PENDING_INTENT
 import com.clevertap.android.pushtemplates.content.PendingIntentFactory
 import com.clevertap.android.pushtemplates.isNotNullAndEmpty
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InputBoxStyle(
     private val data: InputBoxTemplateData,
-    private val renderer: TemplateRenderer
+    private val renderer: TemplateRenderer,
 ) : Style(data.toBaseContent(), renderer) {
 
     private val actionButtonsHandler = ActionButtonsHandler(renderer)
@@ -33,12 +33,17 @@ internal class InputBoxStyle(
         contentViewBig: RemoteViews?,
         notificationTitle: String?,
         pIntent: PendingIntent?,
-        dIntent: PendingIntent?
+        dIntent: PendingIntent?,
     ): NotificationCompat.Builder {
         return super.setNotificationBuilderBasics(
-            notificationBuilder, contentViewSmall,
-            contentViewBig, notificationTitle, pIntent, dIntent
-        ).setContentText(data.textData.message)
+                notificationBuilder,
+                contentViewSmall,
+                contentViewBig,
+                notificationTitle,
+                pIntent,
+                dIntent,
+            )
+            .setContentText(data.textData.message)
     }
 
     override fun makeSmallContentRemoteView(context: Context, renderer: TemplateRenderer): RemoteViews? {
@@ -53,39 +58,55 @@ internal class InputBoxStyle(
         context: Context,
         extras: Bundle,
         notificationId: Int,
-        nb: NotificationCompat.Builder
+        nb: NotificationCompat.Builder,
     ): NotificationCompat.Builder {
         var inputBoxNotificationBuilder = super.builderFromStyle(context, extras, notificationId, nb)
-        
-        // Apply action buttons with special flag for InputBoxStyle
-        inputBoxNotificationBuilder = actionButtonsHandler.addActionButtons(
-            context, extras, notificationId, inputBoxNotificationBuilder, true
-        )
 
-        inputBoxNotificationBuilder = setStandardViewBigImageStyle(
-            context, inputBoxNotificationBuilder
-        ).setSubText(data.textData.subtitle)
+        // Apply action buttons with special flag for InputBoxStyle
+        inputBoxNotificationBuilder =
+            actionButtonsHandler.addActionButtons(
+                context,
+                extras,
+                notificationId,
+                inputBoxNotificationBuilder,
+                true,
+            )
+
+        inputBoxNotificationBuilder =
+            setStandardViewBigImageStyle(
+                    context,
+                    inputBoxNotificationBuilder,
+                )
+                .setSubText(data.textData.subtitle)
 
         if (data.inputLabel.isNotNullAndEmpty()) {
-            //Initialise RemoteInput
-            val remoteInput = RemoteInput.Builder(PTConstants.PT_INPUT_KEY)
-                .setLabel(data.inputLabel)
-                .build()
+            // Initialise RemoteInput
+            val remoteInput = RemoteInput.Builder(PTConstants.PT_INPUT_KEY).setLabel(data.inputLabel).build()
 
-            val replyIntent: PendingIntent = PendingIntentFactory.getPendingIntent(
-                context, notificationId, extras, false,
-                INPUT_BOX_REPLY_PENDING_INTENT, data.deepLinkList.getOrNull(0), data.inputFeedback, data.inputAutoOpen,
-                renderer.config
-            )!!
-            //Notification Action with RemoteInput instance added.
-            val replyAction = NotificationCompat.Action.Builder(
-                android.R.drawable.sym_action_chat, data.inputLabel, replyIntent
-            )
-                .addRemoteInput(remoteInput)
-                .setAllowGeneratedReplies(true)
-                .build()
+            val replyIntent: PendingIntent =
+                PendingIntentFactory.getPendingIntent(
+                    context,
+                    notificationId,
+                    extras,
+                    false,
+                    INPUT_BOX_REPLY_PENDING_INTENT,
+                    data.deepLinkList.getOrNull(0),
+                    data.inputFeedback,
+                    data.inputAutoOpen,
+                    renderer.config,
+                )!!
+            // Notification Action with RemoteInput instance added.
+            val replyAction =
+                NotificationCompat.Action.Builder(
+                        android.R.drawable.sym_action_chat,
+                        data.inputLabel,
+                        replyIntent,
+                    )
+                    .addRemoteInput(remoteInput)
+                    .setAllowGeneratedReplies(true)
+                    .build()
 
-            //Notification.Action instance added to Notification Builder.
+            // Notification.Action instance added to Notification Builder.
             inputBoxNotificationBuilder.addAction(replyAction)
         }
         if (data.dismissOnClick.isNotNullAndEmpty()) {
@@ -96,43 +117,39 @@ internal class InputBoxStyle(
 
     private fun setStandardViewBigImageStyle(
         context: Context,
-        notificationBuilder: NotificationCompat.Builder
+        notificationBuilder: NotificationCompat.Builder,
     ): NotificationCompat.Builder {
         val bigPictureStyle: NotificationCompat.Style
         if (data.imageData.url.isNotNullAndEmpty() && data.imageData.url.startsWith("http")) {
             bigPictureStyle = bigPictureStyleOrBigText(context, data.imageData.url)
         } else {
-            bigPictureStyle = NotificationCompat.BigTextStyle()
-                .bigText(data.textData.message)
+            bigPictureStyle = NotificationCompat.BigTextStyle().bigText(data.textData.message)
         }
         notificationBuilder.setStyle(bigPictureStyle)
         return notificationBuilder
     }
 
     /**
-     * A big picture style showing [imageUrl], or a big text style with the message when the image
-     * cannot be fetched.
+     * A big picture style showing [imageUrl], or a big text style with the message when the image cannot be fetched.
      */
     private fun bigPictureStyleOrBigText(context: Context, imageUrl: String): NotificationCompat.Style {
         var bigPictureStyle: NotificationCompat.Style
         try {
-            val bpMap = renderer.templateMediaManager.getNotificationBitmap(imageUrl, false, context)
-                ?: throw Exception("Failed to fetch big picture!")
+            val bpMap =
+                renderer.templateMediaManager.getNotificationBitmap(imageUrl, false, context)
+                    ?: throw Exception("Failed to fetch big picture!")
 
             val summaryText = data.textData.messageSummary ?: data.textData.message
-            bigPictureStyle = NotificationCompat.BigPictureStyle()
-                .setSummaryText(summaryText)
-                .bigPicture(bpMap)
+            bigPictureStyle = NotificationCompat.BigPictureStyle().setSummaryText(summaryText).bigPicture(bpMap)
 
             if (Build.VERSION.SDK_INT >= VERSION_CODES.S) {
                 bigPictureStyle.setContentDescription(data.imageData.altText)
             }
         } catch (t: Throwable) {
-            bigPictureStyle = NotificationCompat.BigTextStyle()
-                .bigText(data.textData.message)
+            bigPictureStyle = NotificationCompat.BigTextStyle().bigText(data.textData.message)
             PTLog.verbose(
                 "Falling back to big text notification, couldn't fetch big picture",
-                t
+                t,
             )
         }
         return bigPictureStyle
@@ -141,18 +158,22 @@ internal class InputBoxStyle(
     override fun makePendingIntent(
         context: Context,
         extras: Bundle,
-        notificationId: Int
+        notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context, notificationId, extras, true,
-            INPUT_BOX_CONTENT_PENDING_INTENT, data.deepLinkList.getOrNull(0)
+            context,
+            notificationId,
+            extras,
+            true,
+            INPUT_BOX_CONTENT_PENDING_INTENT,
+            data.deepLinkList.getOrNull(0),
         )
     }
 
     override fun makeDismissIntent(
         context: Context,
         extras: Bundle,
-        notificationId: Int
+        notificationId: Int,
     ): PendingIntent? {
         return null
     }

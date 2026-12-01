@@ -12,7 +12,7 @@ internal class Response(
     val code: Int,
     val headers: Map<String, List<String>>,
     bodyStream: InputStream?,
-    private val closeDelegate: () -> Unit
+    private val closeDelegate: () -> Unit,
 ) : Closeable {
 
     private val bodyReader: Reader? = bodyStream?.bufferedReader(Charsets.UTF_8)

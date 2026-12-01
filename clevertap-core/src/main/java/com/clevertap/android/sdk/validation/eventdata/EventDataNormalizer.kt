@@ -11,16 +11,16 @@ import com.clevertap.android.sdk.validation.pipeline.Normalizer
 import com.clevertap.android.sdk.validation.pipeline.RemovalReason
 import com.clevertap.android.sdk.validation.pipeline.RemovedItem
 import com.clevertap.android.sdk.validation.pipeline.ValueModification
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
 import java.util.Date
 import kotlin.collections.iterator
 import kotlin.math.max
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
- * Normalizes event data (property key-value pairs) according to ValidationConfig.
- * Only performs normalization - does not validate.
+ * Normalizes event data (property key-value pairs) according to ValidationConfig. Only performs normalization - does
+ * not validate.
  *
  * Normalization includes:
  * - Cleaning all keys and values
@@ -48,35 +48,34 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
     override fun normalize(input: Map<*, *>?, config: ValidationConfig): EventDataNormalizationResult {
         resetTracking()
 
-        val cleanedData = when {
-            input == null -> JSONObject()
-            else -> {
-                try {
-                    cleanMapInternal(
-                        map = input,
-                        restrictedMultiValueFields = config.restrictedMultiValueFields,
-                        deviceCountryCode = config.deviceCountryCodeProvider(),
-                        keyCharsNotAllowed = config.keyCharsNotAllowed,
-                        maxKeyLength = config.maxKeyLength,
-                        valueCharsNotAllowed = config.valueCharsNotAllowed,
-                        maxValueLength = config.maxValueLength,
-                        depth = 0
-                    )
-                } catch (_: JSONException) {
-                    JSONObject()
+        val cleanedData =
+            when {
+                input == null -> JSONObject()
+                else -> {
+                    try {
+                        cleanMapInternal(
+                            map = input,
+                            restrictedMultiValueFields = config.restrictedMultiValueFields,
+                            deviceCountryCode = config.deviceCountryCodeProvider(),
+                            keyCharsNotAllowed = config.keyCharsNotAllowed,
+                            maxKeyLength = config.maxKeyLength,
+                            valueCharsNotAllowed = config.valueCharsNotAllowed,
+                            maxValueLength = config.maxValueLength,
+                            depth = 0,
+                        )
+                    } catch (_: JSONException) {
+                        JSONObject()
+                    }
                 }
             }
-        }
 
         return EventDataNormalizationResult(
             cleanedData = cleanedData,
-            metrics = buildMetrics()
+            metrics = buildMetrics(),
         )
     }
 
-    /**
-     * Builds the metrics object from current tracking state.
-     */
+    /** Builds the metrics object from current tracking state. */
     private fun buildMetrics(): EventDataMetrics {
         return EventDataMetrics(
             maxDepth = maxDepth,
@@ -86,7 +85,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
             maxKVPairCount = maxKVPairCount,
             keysModified = keysModified.toList(),
             valuesModified = valuesModified.toList(),
-            itemsRemoved = itemsRemoved.toList()
+            itemsRemoved = itemsRemoved.toList(),
         )
     }
 
@@ -110,7 +109,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         maxKeyLength: Int?,
         valueCharsNotAllowed: Set<Char>?,
         maxValueLength: Int?,
-        depth: Int
+        depth: Int,
     ): JSONObject {
         maxDepth = max(maxDepth, depth)
 
@@ -139,11 +138,12 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
             }
 
             // Drop restricted multi-value fields at 0th level if value is object or array
-            if (isRestrictedNestedValue(
+            if (
+                isRestrictedNestedValue(
                     depth = depth,
                     restrictedMultiValueFields = restrictedMultiValueFields,
                     cleanedKey = cleanedKey,
-                    value = value
+                    value = value,
                 )
             ) {
                 recordRemoval(cleanedKey, RemovalReason.RESTRICTED_KEY_NESTED_VALUE, value)
@@ -157,19 +157,23 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
             }
 
             when (value) {
-                is Map<*, *>, is JSONObject -> objectKeyCount++
-                is List<*>, is Array<*>, is JSONArray -> arrayKeyCount++
+                is Map<*, *>,
+                is JSONObject -> objectKeyCount++
+                is List<*>,
+                is Array<*>,
+                is JSONArray -> arrayKeyCount++
             }
 
-            val cleanedValue = cleanAnyValue(
-                value = value,
-                parentKey = cleanedKey,
-                keyCharsNotAllowed = keyCharsNotAllowed,
-                maxKeyLength = maxKeyLength,
-                valueCharsNotAllowed = valueCharsNotAllowed,
-                maxValueLength = maxValueLength,
-                depth = depth
-            )
+            val cleanedValue =
+                cleanAnyValue(
+                    value = value,
+                    parentKey = cleanedKey,
+                    keyCharsNotAllowed = keyCharsNotAllowed,
+                    maxKeyLength = maxKeyLength,
+                    valueCharsNotAllowed = valueCharsNotAllowed,
+                    maxValueLength = maxValueLength,
+                    depth = depth,
+                )
 
             if (cleanedValue != null) {
                 cleaned.put(cleanedKey, cleanedValue)
@@ -188,11 +192,15 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         depth: Int,
         restrictedMultiValueFields: Set<String>?,
         cleanedKey: String,
-        value: Any
+        value: Any,
     ): Boolean {
         if (depth == 0 && restrictedMultiValueFields?.contains(cleanedKey.lowercase()) == true) {
             return when (value) {
-                is Map<*, *>, is JSONObject, is List<*>, is Array<*>, is JSONArray -> true
+                is Map<*, *>,
+                is JSONObject,
+                is List<*>,
+                is Array<*>,
+                is JSONArray -> true
                 else -> false
             }
         }
@@ -223,60 +231,66 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         maxKeyLength: Int?,
         valueCharsNotAllowed: Set<Char>?,
         maxValueLength: Int?,
-        depth: Int
+        depth: Int,
     ): Any? {
         if (isJsonNull(value)) {
             return null
         }
 
-        val cleaned = when (value) {
-            is Map<*, *> -> cleanMapInternal(
-                map = value,
-                restrictedMultiValueFields = null, // Not needed at nested levels
-                deviceCountryCode = null, // Not needed at nested levels
-                keyCharsNotAllowed = keyCharsNotAllowed,
-                maxKeyLength = maxKeyLength,
-                valueCharsNotAllowed = valueCharsNotAllowed,
-                maxValueLength = maxValueLength,
-                depth = depth + 1
-            )
-            is JSONObject -> cleanJSONObject(
-                value,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth + 1
-            )
-            is List<*> -> cleanList(
-                value,
-                parentKey,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth
-            )
-            is Array<*> -> cleanList(
-                value.toList(),
-                parentKey,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth
-            )
-            is JSONArray -> cleanJSONArray(
-                value,
-                parentKey,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth
-            )
-            else -> return cleanPrimitiveValue(value, parentKey, valueCharsNotAllowed, maxValueLength)
-        }
+        val cleaned =
+            when (value) {
+                is Map<*, *> ->
+                    cleanMapInternal(
+                        map = value,
+                        restrictedMultiValueFields = null, // Not needed at nested levels
+                        deviceCountryCode = null, // Not needed at nested levels
+                        keyCharsNotAllowed = keyCharsNotAllowed,
+                        maxKeyLength = maxKeyLength,
+                        valueCharsNotAllowed = valueCharsNotAllowed,
+                        maxValueLength = maxValueLength,
+                        depth = depth + 1,
+                    )
+                is JSONObject ->
+                    cleanJSONObject(
+                        value,
+                        keyCharsNotAllowed,
+                        maxKeyLength,
+                        valueCharsNotAllowed,
+                        maxValueLength,
+                        depth + 1,
+                    )
+                is List<*> ->
+                    cleanList(
+                        value,
+                        parentKey,
+                        keyCharsNotAllowed,
+                        maxKeyLength,
+                        valueCharsNotAllowed,
+                        maxValueLength,
+                        depth,
+                    )
+                is Array<*> ->
+                    cleanList(
+                        value.toList(),
+                        parentKey,
+                        keyCharsNotAllowed,
+                        maxKeyLength,
+                        valueCharsNotAllowed,
+                        maxValueLength,
+                        depth,
+                    )
+                is JSONArray ->
+                    cleanJSONArray(
+                        value,
+                        parentKey,
+                        keyCharsNotAllowed,
+                        maxKeyLength,
+                        valueCharsNotAllowed,
+                        maxValueLength,
+                        depth,
+                    )
+                else -> return cleanPrimitiveValue(value, parentKey, valueCharsNotAllowed, maxValueLength)
+            }
 
         return if (isEmpty(cleaned)) {
             recordRemoval(parentKey, RemovalReason.EMPTY_VALUE, "")
@@ -304,7 +318,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         maxKeyLength: Int?,
         valueCharsNotAllowed: Set<Char>?,
         maxValueLength: Int?,
-        depth: Int
+        depth: Int,
     ): JSONArray {
         maxDepth = max(maxDepth, depth)
         maxArrayLength = max(maxArrayLength, list.size)
@@ -317,15 +331,16 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                 continue
             }
 
-            val cleanedValue = cleanAnyValue(
-                value,
-                parentKey,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth
-            )
+            val cleanedValue =
+                cleanAnyValue(
+                    value,
+                    parentKey,
+                    keyCharsNotAllowed,
+                    maxKeyLength,
+                    valueCharsNotAllowed,
+                    maxValueLength,
+                    depth,
+                )
             if (cleanedValue != null) {
                 cleaned.put(cleanedValue)
             }
@@ -341,7 +356,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         maxKeyLength: Int?,
         valueCharsNotAllowed: Set<Char>?,
         maxValueLength: Int?,
-        depth: Int
+        depth: Int,
     ): JSONObject {
         maxDepth = max(maxDepth, depth)
 
@@ -372,15 +387,16 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                 is JSONArray -> arrayKeyCount++
             }
 
-            val cleanedValue = cleanAnyValue(
-                value,
-                cleanedKey,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth
-            )
+            val cleanedValue =
+                cleanAnyValue(
+                    value,
+                    cleanedKey,
+                    keyCharsNotAllowed,
+                    maxKeyLength,
+                    valueCharsNotAllowed,
+                    maxValueLength,
+                    depth,
+                )
 
             if (cleanedValue != null) {
                 cleaned.put(cleanedKey, cleanedValue)
@@ -403,7 +419,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         maxKeyLength: Int?,
         valueCharsNotAllowed: Set<Char>?,
         maxValueLength: Int?,
-        depth: Int
+        depth: Int,
     ): JSONArray {
         maxDepth = max(maxDepth, depth)
         maxArrayLength = max(maxArrayLength, array.length())
@@ -418,15 +434,16 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                 continue
             }
 
-            val cleanedValue = cleanAnyValue(
-                value,
-                parentKey,
-                keyCharsNotAllowed,
-                maxKeyLength,
-                valueCharsNotAllowed,
-                maxValueLength,
-                depth
-            )
+            val cleanedValue =
+                cleanAnyValue(
+                    value,
+                    parentKey,
+                    keyCharsNotAllowed,
+                    maxKeyLength,
+                    valueCharsNotAllowed,
+                    maxValueLength,
+                    depth,
+                )
             if (cleanedValue != null) {
                 cleaned.put(cleanedValue)
             }
@@ -470,8 +487,8 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                 KeyModification(
                     originalKey = original,
                     cleanedKey = result,
-                    reasons = reasons
-                )
+                    reasons = reasons,
+                ),
             )
         }
 
@@ -482,10 +499,14 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         value: Any?,
         key: String,
         valueCharsNotAllowed: Set<Char>?,
-        maxValueLength: Int?
+        maxValueLength: Int?,
     ): Any? {
         return when (value) {
-            is Int, is Long, is Float, is Double, is Boolean -> value
+            is Int,
+            is Long,
+            is Float,
+            is Double,
+            is Boolean -> value
             is String -> cleanStringValue(value, key, valueCharsNotAllowed, maxValueLength)
             is Char -> cleanPrimitiveValue(value.toString(), key, valueCharsNotAllowed, maxValueLength)
             is Date -> "${Constants.DATE_PREFIX}${value.time / 1000}"
@@ -500,7 +521,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
         value: String,
         key: String,
         valueCharsNotAllowed: Set<Char>?,
-        maxValueLength: Int?
+        maxValueLength: Int?,
     ): String? {
         val original = value
         var cleaned = value.trim()
@@ -538,8 +559,8 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                     key = key,
                     originalValue = original,
                     cleanedValue = result,
-                    reasons = reasons
-                )
+                    reasons = reasons,
+                ),
             )
         }
 

@@ -1,9 +1,6 @@
 package com.clevertap.demo
 
 import android.content.Context
-import android.content.SharedPreferences
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -40,7 +37,7 @@ class EmailDialogFragment : DialogFragment() {
         textViewOK?.setOnClickListener {
             newProfile["Email"] = editTextTextEmailAddress?.text.toString()
             defaultInstance?.onUserLogin(newProfile)
-            with (sharedPref!!.edit()) {
+            with(sharedPref!!.edit()) {
                 putString("email", editTextTextEmailAddress?.text.toString())
                 apply()
             }

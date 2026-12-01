@@ -35,13 +35,13 @@ internal object CtApiTestProvider {
             accountToken = ACCOUNT_TOKEN,
             sdkVersion = SDK_VERSION,
             logger = mockk(relaxed = true),
-            logTag = "testCtApi"
+            logTag = "testCtApi",
         )
     }
 
     fun provideTestCtApiForConfig(
         config: CleverTapInstanceConfig,
-        httpClient: CtHttpClient = MockHttpClient()
+        httpClient: CtHttpClient = MockHttpClient(),
     ): CtApi {
         return CtApi(
             httpClient = httpClient,
@@ -56,7 +56,7 @@ internal object CtApiTestProvider {
             accountToken = config.accountToken,
             sdkVersion = SDK_VERSION,
             logger = config.logger,
-            logTag = "testCtApi"
+            logTag = "testCtApi",
         )
     }
 }

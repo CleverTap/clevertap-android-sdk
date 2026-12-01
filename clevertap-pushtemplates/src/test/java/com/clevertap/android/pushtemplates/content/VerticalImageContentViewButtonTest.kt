@@ -27,6 +27,9 @@ import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -34,13 +37,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
- * The vertical image button shows its label and gets a background bitmap only when the colors its
- * style needs are valid.
+ * The vertical image button shows its label and gets a background bitmap only when the colors its style needs are
+ * valid.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
@@ -58,8 +58,7 @@ class VerticalImageContentViewButtonTest {
             PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
     }
 
-    @After
-    fun tearDown() = unmockkAll()
+    @After fun tearDown() = unmockkAll()
 
     @Test
     fun `no button data leaves the button hidden`() {
@@ -92,48 +91,52 @@ class VerticalImageContentViewButtonTest {
 
     @Test
     fun `linear gradient button with both colors gets a background`() {
-        val button = VerticalImageButtonData(
-            name = "Buy",
-            style = ButtonStyle.GRADIENT_LINEAR,
-            gradientColor1 = "#FF0000",
-            gradientColor2 = "#0000FF",
-            borderColor = "#00FF00"
-        )
+        val button =
+            VerticalImageButtonData(
+                name = "Buy",
+                style = ButtonStyle.GRADIENT_LINEAR,
+                gradientColor1 = "#FF0000",
+                gradientColor2 = "#0000FF",
+                borderColor = "#00FF00",
+            )
 
         assertTrue(hasBackground(inflate(button)))
     }
 
     @Test
     fun `linear gradient button missing a color gets no background`() {
-        val button = VerticalImageButtonData(
-            name = "Buy",
-            style = ButtonStyle.GRADIENT_LINEAR,
-            gradientColor1 = "#FF0000"
-        )
+        val button =
+            VerticalImageButtonData(
+                name = "Buy",
+                style = ButtonStyle.GRADIENT_LINEAR,
+                gradientColor1 = "#FF0000",
+            )
 
         assertFalse(hasBackground(inflate(button)))
     }
 
     @Test
     fun `radial gradient button with both colors gets a background`() {
-        val button = VerticalImageButtonData(
-            name = "Buy",
-            style = ButtonStyle.GRADIENT_RADIAL,
-            gradientColor1 = "#FF0000",
-            gradientColor2 = "#0000FF"
-        )
+        val button =
+            VerticalImageButtonData(
+                name = "Buy",
+                style = ButtonStyle.GRADIENT_RADIAL,
+                gradientColor1 = "#FF0000",
+                gradientColor2 = "#0000FF",
+            )
 
         assertTrue(hasBackground(inflate(button)))
     }
 
     @Test
     fun `radial gradient button with an invalid color gets no background`() {
-        val button = VerticalImageButtonData(
-            name = "Buy",
-            style = ButtonStyle.GRADIENT_RADIAL,
-            gradientColor1 = "#FF0000",
-            gradientColor2 = "nope"
-        )
+        val button =
+            VerticalImageButtonData(
+                name = "Buy",
+                style = ButtonStyle.GRADIENT_RADIAL,
+                gradientColor1 = "#FF0000",
+                gradientColor2 = "nope",
+            )
 
         assertFalse(hasBackground(inflate(button)))
     }
@@ -148,16 +151,18 @@ class VerticalImageContentViewButtonTest {
     }
 
     // No image URLs, so nothing is downloaded.
-    private fun data(button: VerticalImageButtonData?) = VerticalImageTemplateData(
-        baseContent = BaseContent(
-            textData = BaseTextData(title = "title", message = "message"),
-            colorData = BaseColorData(),
-            iconData = IconData(),
-            deepLinkList = arrayListOf(),
-            notificationBehavior = NotificationBehavior()
-        ),
-        mediaData = MediaData(bigImage = ImageData(altText = "alt"), gif = GifData()),
-        collapsedMediaData = null,
-        buttonData = button
-    )
+    private fun data(button: VerticalImageButtonData?) =
+        VerticalImageTemplateData(
+            baseContent =
+                BaseContent(
+                    textData = BaseTextData(title = "title", message = "message"),
+                    colorData = BaseColorData(),
+                    iconData = IconData(),
+                    deepLinkList = arrayListOf(),
+                    notificationBehavior = NotificationBehavior(),
+                ),
+            mediaData = MediaData(bigImage = ImageData(altText = "alt"), gif = GifData()),
+            collapsedMediaData = null,
+            buttonData = button,
+        )
 }

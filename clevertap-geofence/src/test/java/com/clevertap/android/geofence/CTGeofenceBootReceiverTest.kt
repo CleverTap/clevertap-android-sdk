@@ -4,9 +4,9 @@ import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Intent
 import com.clevertap.android.geofence.CTGeofenceAPI.Companion.GEOFENCE_LOG_TAG
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.verify
@@ -50,14 +50,10 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
         val isFinished = arrayOf(false)
         val intent = Intent(Intent.ACTION_BOOT_COMPLETED)
 
-        every { pendingResult.finish() } answers {
-            isFinished[0] = true
-        }
+        every { pendingResult.finish() } answers { isFinished[0] = true }
 
         mockkStatic(Utils::class) {
-            every {
-                Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-            } returns true
+            every { Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION) } returns true
             every { Utils.hasBackgroundLocationPermission(application) } returns true
             every { Utils.initCTGeofenceApiIfRequired(application) } returns true
 
@@ -67,9 +63,7 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
                 spy.onReceive(application, intent)
                 await().until { isFinished[0] }
 
-                verify {
-                    logger.debug(GEOFENCE_LOG_TAG, "onReceive called after device reboot")
-                }
+                verify { logger.debug(GEOFENCE_LOG_TAG, "onReceive called after device reboot") }
                 verify { pendingResult.finish() }
             }
         }
@@ -85,14 +79,13 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
         val isFinished = arrayOf(false)
         val intent = Intent(Intent.ACTION_BOOT_COMPLETED)
 
-        every { pendingResult.finish() } answers {
-            isFinished[0] = true
-        }
+        every { pendingResult.finish() } answers { isFinished[0] = true }
 
         mockkStatic(Utils::class) {
             every {
                 Utils.hasPermission(
-                    application, Manifest.permission.ACCESS_FINE_LOCATION
+                    application,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
                 )
             } returns true
             every { Utils.hasBackgroundLocationPermission(application) } returns true
@@ -104,9 +97,7 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
                 spy.onReceive(application, intent)
                 await().until { isFinished[0] }
 
-                verify {
-                    logger.debug(GEOFENCE_LOG_TAG, "onReceive called after device reboot")
-                }
+                verify { logger.debug(GEOFENCE_LOG_TAG, "onReceive called after device reboot") }
 
                 verify { pendingResult.finish() }
             }
@@ -123,7 +114,8 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
         mockkStatic(Utils::class) {
             every {
                 Utils.hasPermission(
-                    application, Manifest.permission.ACCESS_FINE_LOCATION
+                    application,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
                 )
             } returns false
 
@@ -136,7 +128,7 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
                     logger.debug(GEOFENCE_LOG_TAG, "onReceive called after device reboot")
                     logger.debug(
                         GEOFENCE_LOG_TAG,
-                        "We don't have ACCESS_FINE_LOCATION permission! Not registering geofences and location updates after device reboot"
+                        "We don't have ACCESS_FINE_LOCATION permission! Not registering geofences and location updates after device reboot",
                     )
                 }
                 verify(exactly = 0) { spy.goAsync() }
@@ -154,7 +146,8 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
         mockkStatic(Utils::class) {
             every {
                 Utils.hasPermission(
-                    application, Manifest.permission.ACCESS_FINE_LOCATION
+                    application,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
                 )
             } returns true
             every { Utils.hasBackgroundLocationPermission(application) } returns false
@@ -166,11 +159,12 @@ class CTGeofenceBootReceiverTest : BaseTestCase() {
 
                 verifyOrder {
                     logger.debug(
-                        GEOFENCE_LOG_TAG, "onReceive called after device reboot"
+                        GEOFENCE_LOG_TAG,
+                        "onReceive called after device reboot",
                     )
                     logger.debug(
                         GEOFENCE_LOG_TAG,
-                        "We don't have ACCESS_BACKGROUND_LOCATION permission! not registering geofences and location updates after device reboot"
+                        "We don't have ACCESS_BACKGROUND_LOCATION permission! not registering geofences and location updates after device reboot",
                     )
                 }
 

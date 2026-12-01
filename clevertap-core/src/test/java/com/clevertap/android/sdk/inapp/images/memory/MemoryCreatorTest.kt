@@ -2,10 +2,10 @@ package com.clevertap.android.sdk.inapp.images.memory
 
 import com.clevertap.android.sdk.ILogger
 import io.mockk.mockk
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class MemoryCreatorTest {
 
@@ -19,7 +19,6 @@ class MemoryCreatorTest {
 
         val gifMemory = MemoryCreator.createInAppGifMemoryV1(mockDiskDirectory, mockLogger)
         assertTrue(gifMemory is InAppGifMemoryV1)
-
 
         gifMemory as InAppGifMemoryV1
         // Verify that the created memory object have correct config values

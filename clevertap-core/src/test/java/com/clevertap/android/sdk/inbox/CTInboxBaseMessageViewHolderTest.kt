@@ -13,18 +13,18 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
@@ -44,10 +44,11 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     @Throws(Exception::class)
     override fun setUp() {
         super.setUp()
-        readDotView = ImageView(appCtx).apply {
-            id = R.id.read_circle
-            visibility = View.VISIBLE
-        }
+        readDotView =
+            ImageView(appCtx).apply {
+                id = R.id.read_circle
+                visibility = View.VISIBLE
+            }
         val itemView = LinearLayout(appCtx).apply { addView(readDotView) }
         holder = TestViewHolder(itemView)
 
@@ -156,7 +157,16 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val container = bind(unreadMessage("msg_text"))
         val started = mutableListOf<Started>()
 
-        val added = holder.addMediaPlayer(0f, { 0f }, { url, audio, video -> started += Started(url, audio, video); null }, View(appCtx))
+        val added =
+            holder.addMediaPlayer(
+                0f,
+                { 0f },
+                { url, audio, video ->
+                    started += Started(url, audio, video)
+                    null
+                },
+                View(appCtx),
+            )
 
         assertFalse(added)
         assertEquals(0, container.childCount)
@@ -169,7 +179,16 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val surface = View(appCtx)
         val started = mutableListOf<Started>()
 
-        val added = holder.addMediaPlayer(0f, { 0f }, { url, audio, video -> started += Started(url, audio, video); null }, surface)
+        val added =
+            holder.addMediaPlayer(
+                0f,
+                { 0f },
+                { url, audio, video ->
+                    started += Started(url, audio, video)
+                    null
+                },
+                surface,
+            )
 
         assertTrue(added)
         assertEquals(2, container.childCount) // the player view and the mute control
@@ -192,7 +211,16 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val container = bind(videoMessage("msg_A", contentType = "audio/mpeg"))
         val started = mutableListOf<Started>()
 
-        val added = holder.addMediaPlayer(0f, { 0f }, { url, audio, video -> started += Started(url, audio, video); null }, View(appCtx))
+        val added =
+            holder.addMediaPlayer(
+                0f,
+                { 0f },
+                { url, audio, video ->
+                    started += Started(url, audio, video)
+                    null
+                },
+                View(appCtx),
+            )
 
         assertTrue(added)
         assertEquals(1, container.childCount)
@@ -217,7 +245,15 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val container = bind(videoMessage("msg_V"))
         var volumeAfterTap = 1f
         var taps = 0
-        holder.addMediaPlayer(0f, { taps++; volumeAfterTap }, { _, _, _ -> null }, View(appCtx))
+        holder.addMediaPlayer(
+            0f,
+            {
+                taps++
+                volumeAfterTap
+            },
+            { _, _, _ -> null },
+            View(appCtx),
+        )
         val muteControl = container.getChildAt(1) as ImageView
         val unmuteLabel = appCtx.getString(R.string.ct_unmute_button_content_description)
         val muteLabel = appCtx.getString(R.string.ct_mute_button_content_description)
@@ -251,14 +287,17 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
         private const val CLIP_URL = "https://example.com/clip.mp4"
 
-
-        private val MESSAGE_JSON = """{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"l",
+        private val MESSAGE_JSON =
+            """
+            |{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"l",
             |"content":[{"key":5385896764,
             |"message":{"replacements":"SampleMessage","text":"SampleMessage","color":"#434761"},
             |"title":{"replacements":"SampleTitle","text":"SampleTitle","color":"#434761"},
             |"action":{"hasUrl":false,"hasLinks":false,"url":{},"links":[]},"media":{},"icon":{}}],
             |"type":"simple","tags":[],"enableTags":false},"isRead":false,"date":1674457409,
             |"wzrk_ttl":1675062209,"tags":[""],"wzrk_id":"1674122920_20230123",
-            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}""".trimMargin()
+            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}
+            """
+                .trimMargin()
     }
 }

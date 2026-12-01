@@ -7,14 +7,14 @@ import com.clevertap.android.sdk.TestClock
 import com.clevertap.android.sdk.network.NetworkRepo
 import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class NetworkRepoTest : BaseTestCase() {
@@ -30,7 +30,7 @@ class NetworkRepoTest : BaseTestCase() {
         // Create a real config instance - this will use actual SharedPreferences via Robolectric
         config = CleverTapInstanceConfig.createInstance(appCtx, accountId, "test-token", accountRegion)!!
     }
-    
+
     private fun createNetworkRepo(clock: Clock = Clock.SYSTEM): NetworkRepo {
         return NetworkRepo(appCtx, config, clock = clock)
     }
@@ -162,7 +162,7 @@ class NetworkRepoTest : BaseTestCase() {
 
         // When
         networkRepo.setMuted(true)
-        
+
         // Then
         val expectedExpiry = testClock.currentTimeMillis() + 24 * 60 * 60 * 1000L
         assertEquals(expectedExpiry, networkRepo.getMuteExpiry(), "getMuteExpiry should return now + 24h")
@@ -174,7 +174,7 @@ class NetworkRepoTest : BaseTestCase() {
         // Given
         val testClock = TestClock()
         networkRepo = createNetworkRepo(testClock)
-        
+
         // First set muted to true
         networkRepo.setMuted(true)
         assertTrue(networkRepo.isMuted(), "Should be muted initially")
@@ -216,12 +216,12 @@ class NetworkRepoTest : BaseTestCase() {
         // Given
         val testClock = TestClock(1000000L * 1000)
         networkRepo = createNetworkRepo(testClock)
-        
+
         // When - Set muted
         networkRepo.setMuted(true)
         // Advance time by 12 hours (still within 24 hours)
         testClock.advanceTime(12 * 60 * 60 * 1000)
-        
+
         // Then
         assertTrue(networkRepo.isMuted(), "Should be muted when set within last 24 hours")
     }
@@ -231,11 +231,11 @@ class NetworkRepoTest : BaseTestCase() {
         // Given
         val testClock = TestClock(1000000L * 1000)
         networkRepo = createNetworkRepo(testClock)
-        
+
         // When - Set muted and advance time by more than 24 hours
         networkRepo.setMuted(true)
         testClock.advanceTime(25 * 60 * 60 * 1000) // 25 hours
-        
+
         // Then
         assertFalse(networkRepo.isMuted(), "Should not be muted when set more than 24 hours ago")
     }
@@ -245,11 +245,11 @@ class NetworkRepoTest : BaseTestCase() {
         // Given
         val testClock = TestClock(1000000L * 1000)
         networkRepo = createNetworkRepo(testClock)
-        
+
         // When - Set muted and advance time by just under 24 hours
         networkRepo.setMuted(true)
         testClock.advanceTime(23 * 60 * 60 * 1000 + 59 * 60 * 1000) // 23h 59m
-        
+
         // Then
         assertTrue(networkRepo.isMuted(), "Should be muted when set just under 24 hours ago")
     }
@@ -259,11 +259,11 @@ class NetworkRepoTest : BaseTestCase() {
         // Given
         val testClock = TestClock(1000000L * 1000)
         networkRepo = createNetworkRepo(testClock)
-        
+
         // When - Set muted and advance time by just over 24 hours
         networkRepo.setMuted(true)
         testClock.advanceTime(24 * 60 * 60 * 1000 + 60 * 1000) // 24h 1m
-        
+
         // Then
         assertFalse(networkRepo.isMuted(), "Should not be muted when set just over 24 hours ago")
     }
@@ -313,7 +313,7 @@ class NetworkRepoTest : BaseTestCase() {
         StorageHelper.putInt(
             appCtx,
             StorageHelper.storageKeyWithSuffix(config.accountId, Constants.KEY_MUTED),
-            legacyMuteTs
+            legacyMuteTs,
         )
         networkRepo = createNetworkRepo(testClock)
 
@@ -335,7 +335,7 @@ class NetworkRepoTest : BaseTestCase() {
         StorageHelper.putInt(
             appCtx,
             StorageHelper.storageKeyWithSuffix(config.accountId, Constants.KEY_MUTED),
-            legacyMuteTs
+            legacyMuteTs,
         )
         networkRepo = createNetworkRepo(testClock)
 
@@ -356,7 +356,7 @@ class NetworkRepoTest : BaseTestCase() {
         StorageHelper.putInt(
             appCtx,
             StorageHelper.storageKeyWithSuffix(config.accountId, Constants.KEY_MUTED),
-            (nowMs / 1000).toInt()
+            (nowMs / 1000).toInt(),
         )
         // New key cleared (unmuted via new SDK)
         networkRepo = createNetworkRepo(testClock)
@@ -392,21 +392,21 @@ class NetworkRepoTest : BaseTestCase() {
         networkRepo = createNetworkRepo(testClock)
         val domain = "test.domain.com"
         val firstTs = 1234567890
-        
+
         // When - Set other values and mute status
         networkRepo.setDomain(domain)
         networkRepo.setFirstRequestTs(firstTs)
         networkRepo.setMuted(true)
-        
+
         // Then - All should be stored independently
         assertEquals(domain, networkRepo.getDomain(), "Domain should be stored independently")
         assertEquals(firstTs, networkRepo.getFirstRequestTs(), "First request timestamp should be stored independently")
         assertTrue(networkRepo.isMuted(), "Should be muted")
         assertTrue(networkRepo.getMuteExpiry() > 0, "Mute expiry should be non-zero")
-        
+
         // When - Unmute
         networkRepo.unmute()
-        
+
         // Then - Other values should remain, mute should be cleared
         assertEquals(domain, networkRepo.getDomain(), "Domain should still be stored")
         assertEquals(firstTs, networkRepo.getFirstRequestTs(), "First request timestamp should still be stored")

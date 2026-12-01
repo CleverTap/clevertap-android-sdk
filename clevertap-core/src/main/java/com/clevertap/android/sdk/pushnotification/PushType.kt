@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.pushnotification
 
+import java.util.Objects
 import org.json.JSONException
 import org.json.JSONObject
-import java.util.Objects
 
 /**
- * Describes a push delivery channel: its [type], the preference key its token is stored under
- * ([tokenPrefKey]), the CleverTap provider class ([ctProviderClassName]) and the messaging SDK class
- * whose presence enables it ([messagingSDKClassName]).
+ * Describes a push delivery channel: its [type], the preference key its token is stored under ([tokenPrefKey]), the
+ * CleverTap provider class ([ctProviderClassName]) and the messaging SDK class whose presence enables it
+ * ([messagingSDKClassName]).
  *
  * The two class names are nullable: wrapper SDKs build a [PushType] from maps where they may be absent.
  */
@@ -15,7 +15,7 @@ public open class PushType(
     type: String,
     prefKey: String,
     className: String?,
-    messagingSDKClassName: String?
+    messagingSDKClassName: String?,
 ) {
 
     private val _ctProviderClassName: String? = className
@@ -34,8 +34,7 @@ public open class PushType(
     private val _messagingSDKClassName: String? = messagingSDKClassName
 
     /**
-     * Returns the fully qualified name of a messaging SDK class whose presence on the classpath
-     * enables this channel.
+     * Returns the fully qualified name of a messaging SDK class whose presence on the classpath enables this channel.
      *
      * @return the messaging SDK class name, or `null` if it was not supplied
      */
@@ -75,36 +74,36 @@ public open class PushType(
 
     // Method to convert PushType to JSONObject
     /**
-     * Serialises this push type to JSON with the keys `type`, `tokenPrefKey`, `ctProviderClassName`
-     * and `messagingSDKClassName` (a `null` class name leaves its key out).
+     * Serialises this push type to JSON with the keys `type`, `tokenPrefKey`, `ctProviderClassName` and
+     * `messagingSDKClassName` (a `null` class name leaves its key out).
      *
      * @return the JSON form, or `null` if it could not be built
      * @see fromJSONObject
      */
-    public open fun toJSONObject(): JSONObject? = try {
-        JSONObject().apply {
-            put("ctProviderClassName", _ctProviderClassName)
-            put("messagingSDKClassName", _messagingSDKClassName)
-            put("tokenPrefKey", _tokenPrefKey)
-            put("type", _type)
+    public open fun toJSONObject(): JSONObject? =
+        try {
+            JSONObject().apply {
+                put("ctProviderClassName", _ctProviderClassName)
+                put("messagingSDKClassName", _messagingSDKClassName)
+                put("tokenPrefKey", _tokenPrefKey)
+                put("type", _type)
+            }
+        } catch (e: JSONException) {
+            null
         }
-    } catch (e: JSONException) {
-        null
-    }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) {
             return true
         }
         return other is PushType &&
-                _ctProviderClassName == other._ctProviderClassName &&
-                _messagingSDKClassName == other._messagingSDKClassName &&
-                _tokenPrefKey == other._tokenPrefKey &&
-                _type == other._type
+            _ctProviderClassName == other._ctProviderClassName &&
+            _messagingSDKClassName == other._messagingSDKClassName &&
+            _tokenPrefKey == other._tokenPrefKey &&
+            _type == other._type
     }
 
-    override fun hashCode(): Int =
-        Objects.hash(_ctProviderClassName, _messagingSDKClassName, _tokenPrefKey, _type)
+    override fun hashCode(): Int = Objects.hash(_ctProviderClassName, _messagingSDKClassName, _tokenPrefKey, _type)
 
     public companion object {
 
@@ -113,8 +112,7 @@ public open class PushType(
          * Parses a push type from the JSON produced by [toJSONObject].
          *
          * @param jsonObject the JSON to parse
-         * @return the push type, or `null` if [jsonObject] is `null` or any of the four keys is
-         * missing
+         * @return the push type, or `null` if [jsonObject] is `null` or any of the four keys is missing
          */
         @JvmStatic
         public fun fromJSONObject(jsonObject: JSONObject?): PushType? {
@@ -124,7 +122,7 @@ public open class PushType(
                     type = jsonObject.getString("type"),
                     prefKey = jsonObject.getString("tokenPrefKey"),
                     className = jsonObject.getString("ctProviderClassName"),
-                    messagingSDKClassName = jsonObject.getString("messagingSDKClassName")
+                    messagingSDKClassName = jsonObject.getString("messagingSDKClassName"),
                 )
             } catch (e: JSONException) {
                 null
