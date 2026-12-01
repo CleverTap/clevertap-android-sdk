@@ -230,7 +230,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         firstContentItem = message.getInboxMessageContents().get(0);
         requiresMediaPlayer = firstContentItem.mediaIsStreamable();
         // The list knows which row plays; the row only shows what it is told
-        setPlayButtonVisible(!parent.isVideoPlayingIn(this));
+        setPlayButtonVisible(!parent.isVideoPlayingIn(this) && !parent.isVideoStartPending());
     }
 
     int getImageBackgroundColor() {
@@ -260,7 +260,8 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     }
 
     CTInboxListViewFragment getParent() {
-        return parentWeakReference.get();
+        // Null for a row that has not been bound yet
+        return parentWeakReference != null ? parentWeakReference.get() : null;
     }
 
     void hideOneButton(Button mainButton, Button secondaryButton, Button tertiaryButton) {
@@ -300,7 +301,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
      * The list tells the row whether to show the play button: it is shown for a video row that does not have the
      * player, so the user can start it, and hidden when the list gives the player to the row.
      */
-    void setPlayButtonVisible(boolean visible) {
+    public void setPlayButtonVisible(boolean visible) {
         if (!visible || mediaLayout == null || !requiresMediaPlayer
                 || firstContentItem == null || !firstContentItem.mediaIsVideo()
                 || message == null || message.getMessageId() == null || !hasVideoPlayer()) {
@@ -391,7 +392,8 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
             // playerReady() left it VISIBLE; nothing else hides it until the next bind.
             frameLayout.setVisibility(View.GONE);
         }
-        setPlayButtonVisible(true);
+        CTInboxListViewFragment parent = getParent();
+        setPlayButtonVisible(parent == null || !parent.isVideoStartPending());
     }
 
     String getImageContentDescription(Context context, CTInboxMessage inboxMessage, int position) {

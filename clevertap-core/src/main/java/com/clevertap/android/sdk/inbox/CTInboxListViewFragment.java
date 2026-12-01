@@ -254,6 +254,11 @@ public class CTInboxListViewFragment extends Fragment {
         return mediaRecyclerView != null && mediaRecyclerView.isPlaying(holder);
     }
 
+    /** True until the list has found the row to play first, so that no row shows a play button before that. */
+    boolean isVideoStartPending() {
+        return mediaRecyclerView != null && mediaRecyclerView.isStartPending();
+    }
+
     /** The user pressed the play button of a video row. */
     void onPlayButtonClicked(CTInboxBaseMessageViewHolder holder) {
         if (mediaRecyclerView != null) {

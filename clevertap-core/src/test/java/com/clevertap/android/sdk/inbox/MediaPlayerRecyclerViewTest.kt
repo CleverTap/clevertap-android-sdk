@@ -83,6 +83,19 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
             return visible.top <= middle && middle <= visible.bottom
         }
 
+        /** What the list last told the row about its play button; null while it has told nothing. */
+        var playButtonShown: Boolean? = null
+        var onPlayerRemoved: (() -> Unit)? = null
+
+        override fun setPlayButtonVisible(visible: Boolean) {
+            playButtonShown = visible
+        }
+
+        override fun playerRemoved() {
+            onPlayerRemoved?.invoke()
+            super.playerRemoved()
+        }
+
         override fun addMediaPlayer(
             currentVolume: Float,
             muteClick: Function0<Float>,
@@ -589,6 +602,88 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         verify(exactly = 1) { handle.stop() }
         verify(exactly = 0) { handle.release() }
         assertEquals(0, row.container.childCount)
+    }
+
+    @Test
+    fun `a new list has not found a row to play yet and tells no row about its play button`() {
+        showList(rows = 6)
+
+        assertTrue(list.isStartPending)
+        for (position in 0..2) {
+            assertEquals(null, rowAt(position).playButtonShown)
+        }
+    }
+
+    @Test
+    fun `when the list finds the row to play the other rows on screen are told to show their play button`() {
+        showList(rows = 6)
+
+        list.playVideo()
+
+        assertFalse(list.isStartPending)
+        assertFalse("the playing row shows no play button", rowAt(0).playButtonShown == true)
+        assertEquals(true, rowAt(1).playButtonShown)
+        assertEquals(true, rowAt(2).playButtonShown)
+    }
+
+    @Test
+    fun `a list with no video row to play keeps waiting and tells no row about its play button`() {
+        showList(rows = 3, videoPositions = emptySet())
+
+        list.playVideo()
+
+        assertTrue(list.isStartPending)
+        assertEquals(null, rowAt(1).playButtonShown)
+    }
+
+    @Test
+    fun `a list that is released before any row could play has not found one`() {
+        showList(rows = 6)
+        list.releasePlayer()
+
+        list.playVideo()
+
+        assertFalse("a released list still finds the row; only the player is not created", list.isStartPending)
+    }
+
+    @Test
+    fun `the rows are told only once when the list finds the first row to play`() {
+        showList(rows = 6)
+        list.playVideo()
+        rowAt(2).playButtonShown = null
+
+        list.playRow(rowAt(1)) // moves the player to another row
+
+        assertEquals("the row that was not involved is not told again", null, rowAt(2).playButtonShown)
+    }
+
+    @Test
+    fun `a list that is prepared for a rebind waits again until it finds a row to play`() {
+        showList(rows = 6)
+        list.playVideo()
+        assertFalse(list.isStartPending)
+
+        list.prepareForListRebind()
+
+        assertTrue(list.isStartPending)
+        rowAt(2).playButtonShown = null
+
+        list.playVideo()
+
+        assertFalse(list.isStartPending)
+        assertEquals(true, rowAt(2).playButtonShown)
+    }
+
+    @Test
+    fun `the list waits before the playing row is told that its player is gone`() {
+        showList(rows = 6)
+        list.playVideo()
+        var waitingWhenPlayerLeft: Boolean? = null
+        rowAt(0).onPlayerRemoved = { waitingWhenPlayerLeft = list.isStartPending }
+
+        list.prepareForListRebind()
+
+        assertEquals("the row must see that the list waits, so it shows no play button", true, waitingWhenPlayerLeft)
     }
 
     @Test

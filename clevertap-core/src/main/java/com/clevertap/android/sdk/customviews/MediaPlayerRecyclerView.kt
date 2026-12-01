@@ -197,6 +197,23 @@ class MediaPlayerRecyclerView : RecyclerView {
             stopVideo()
             return
         }
+        val wasStartPending = isStartPending
+        isStartPending = false
+        playInRow(target)
+        if (wasStartPending) {
+            showPlayButtons()
+        }
+    }
+
+    /** Tells the rows on screen to show their play button, now that the list knows which row plays. */
+    private fun showPlayButtons() {
+        for (i in 0 until childCount) {
+            val holder = getChildViewHolder(getChildAt(i)) as? CTInboxBaseMessageViewHolder ?: continue
+            holder.setPlayButtonVisible(!isPlaying(holder))
+        }
+    }
+
+    private fun playInRow(target: Target) {
         val targetHolder = target.holder
 
         val messageId = targetHolder.messageId
@@ -257,12 +274,21 @@ class MediaPlayerRecyclerView : RecyclerView {
         }
     }
 
+    /**
+     * True from the creation of the list, and again from [prepareForListRebind], until [playVideo] finds a video row
+     * to play. The rows show no play button meanwhile: the row that is about to play would show it for a moment,
+     * as the first video starts a little after the rows are shown.
+     */
+    var isStartPending = true
+        private set
+
     /** True while the player is in [holder], for the message the holder shows now. */
     fun isPlaying(holder: CTInboxBaseMessageViewHolder): Boolean =
         holder === playingHolder && playingVideo?.messageId == holder.messageId
 
     /** Call before changing the adapter data, so the player view is not left in a rebound row. */
     fun prepareForListRebind() {
+        isStartPending = true // before the player leaves its row, so that the row shows no play button
         Logger.v(
             if (playingHolder != null) {
                 "prepareForListRebind: detaching video surface from playing holder"

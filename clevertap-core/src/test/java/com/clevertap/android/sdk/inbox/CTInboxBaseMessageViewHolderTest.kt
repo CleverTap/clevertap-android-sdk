@@ -370,6 +370,51 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     }
 
     @Test
+    fun `a row bound while the list has not found its first row to play shows no play button`() {
+        every { fragmentSpy.isVideoStartPending() } returns true
+        val views = bindWithMediaArea(videoMessage("msg_V"))
+
+        assertEquals(View.GONE, playButton(views)!!.visibility)
+    }
+
+    @Test
+    fun `the play button is shown on a row bound after the list has found its first row to play`() {
+        every { fragmentSpy.isVideoStartPending() } returns false
+        val views = bindWithMediaArea(videoMessage("msg_V"))
+
+        assertEquals(View.VISIBLE, playButton(views)!!.visibility)
+    }
+
+    @Test
+    fun `a row that loses its player while the list waits shows no play button`() {
+        val views = bindWithMediaArea(videoMessage("msg_V"))
+        addPlayer()
+        every { fragmentSpy.isVideoStartPending() } returns true
+
+        holder.playerRemoved()
+
+        assertEquals(View.GONE, playButton(views)!!.visibility)
+    }
+
+    @Test
+    fun `a row that is bound again while the list waits hides its play button`() {
+        val views = bindWithMediaArea(videoMessage("msg_V"))
+        assertEquals(View.VISIBLE, playButton(views)!!.visibility)
+        every { fragmentSpy.isVideoStartPending() } returns true
+
+        holder.configureWithMessage(videoMessage("msg_V"), fragmentSpy, 0)
+
+        assertEquals(View.GONE, playButton(views)!!.visibility)
+    }
+
+    @Test
+    fun `a row that was never bound loses its player without a problem`() {
+        val fresh = TestViewHolder(View(appCtx))
+
+        fresh.playerRemoved()
+    }
+
+    @Test
     fun `a row bound to a message that the list does not play gets a play button even if the player was never reported removed`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
         val button = playButton(views)!!
