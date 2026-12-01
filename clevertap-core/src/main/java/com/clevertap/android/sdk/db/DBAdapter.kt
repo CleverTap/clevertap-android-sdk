@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.db
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -28,20 +29,20 @@ import com.clevertap.android.sdk.usereventlogs.UserEventLogDAO
 import com.clevertap.android.sdk.usereventlogs.UserEventLogDAOImpl
 import com.clevertap.android.sdk.utils.Clock
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
- * Refactored DBAdapter following Single Responsibility Principle
- * Each table now has its own dedicated DAO for better maintainability
+ * Refactored DBAdapter following Single Responsibility Principle Each table now has its own dedicated DAO for better
+ * maintainability
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class DBAdapter constructor(
+internal class DBAdapter
+constructor(
     context: Context,
     databaseName: String,
     private val accountId: String,
     private val logger: ILogger,
     private val dbEncryptionHandler: DBEncryptionHandler,
-    private val clock: Clock = Clock.SYSTEM
+    private val clock: Clock = Clock.SYSTEM,
 ) {
 
     companion object {
@@ -52,16 +53,21 @@ internal class DBAdapter constructor(
         private const val DATABASE_NAME = "clevertap"
 
         fun getDatabaseName(config: CleverTapInstanceConfig): String {
-            return if (config.isDefaultInstance) { DATABASE_NAME } else { DATABASE_NAME + "_" + config.accountId }
+            return if (config.isDefaultInstance) {
+                DATABASE_NAME
+            } else {
+                DATABASE_NAME + "_" + config.accountId
+            }
         }
     }
 
-    private val dbHelper: DatabaseHelper = DatabaseHelper(
-        context = context,
-        accountId = accountId,
-        dbName = databaseName,
-        logger = logger
-    )
+    private val dbHelper: DatabaseHelper =
+        DatabaseHelper(
+            context = context,
+            accountId = accountId,
+            dbName = databaseName,
+            logger = logger,
+        )
 
     // DAO instances - lazy initialization for better performance
     private val eventDAO: EventDAO by lazy { EventDAOImpl(dbHelper, logger, dbEncryptionHandler, clock) }
@@ -76,20 +82,15 @@ internal class DBAdapter constructor(
         PushPreviewDAOImpl(dbHelper, logger, dbEncryptionHandler, clock)
     }
 
-    @Volatile
-    private var userEventLogDao: UserEventLogDAO? = null
-    @Volatile
-    private var delayedLegacyInAppDao: DelayedLegacyInAppDAO? = null
-    @Volatile
-    private var displayedInAppDao: DisplayedInAppDAO? = null
+    @Volatile private var userEventLogDao: UserEventLogDAO? = null
+    @Volatile private var delayedLegacyInAppDao: DelayedLegacyInAppDAO? = null
+    @Volatile private var displayedInAppDao: DisplayedInAppDAO? = null
 
     // =====================================================
     // EVENT-RELATED OPERATIONS
     // =====================================================
 
-    @WorkerThread
-    @Synchronized
-    fun storeObject(obj: JSONObject, table: Table): Long = eventDAO.storeEvent(obj, table)
+    @WorkerThread @Synchronized fun storeObject(obj: JSONObject, table: Table): Long = eventDAO.storeEvent(obj, table)
 
     @WorkerThread
     @Synchronized
@@ -103,11 +104,9 @@ internal class DBAdapter constructor(
     @Synchronized
     fun cleanupEventsFromLastId(lastId: String, table: Table) = eventDAO.cleanupEventsFromLastId(lastId, table)
 
-    @Synchronized
-    fun cleanupStaleEvents(table: Table) = eventDAO.cleanupStaleEvents(table)
+    @Synchronized fun cleanupStaleEvents(table: Table) = eventDAO.cleanupStaleEvents(table)
 
-    @Synchronized
-    fun removeEvents(table: Table) = eventDAO.removeAllEvents(table)
+    @Synchronized fun removeEvents(table: Table) = eventDAO.removeAllEvents(table)
 
     fun migrateEventsData(table: Table) = eventDAO.updateAllEvents(table)
 
@@ -175,8 +174,7 @@ internal class DBAdapter constructor(
 
     @WorkerThread
     @Synchronized
-    fun markIndexed(messageIds: List<String>, userId: String): Boolean =
-        inboxMessageDAO.markIndexed(messageIds, userId)
+    fun markIndexed(messageIds: List<String>, userId: String): Boolean = inboxMessageDAO.markIndexed(messageIds, userId)
 
     @WorkerThread
     @Synchronized
@@ -220,7 +218,7 @@ internal class DBAdapter constructor(
         messageId: String?,
         userId: String?,
         wzrkParams: JSONObject?,
-        expiresAt: Long
+        expiresAt: Long,
     ): Boolean =
         if (messageId != null && userId != null) {
             inboxPendingActionsDAO.addPendingDelete(messageId, userId, wzrkParams, expiresAt)
@@ -359,8 +357,7 @@ internal class DBAdapter constructor(
         pushNotificationDAO.storePushNotificationId(id, ttlInSeconds)
     }
 
-    @Synchronized
-    fun fetchPushNotificationIds(): Array<String> = pushNotificationDAO.fetchPushNotificationIds()
+    @Synchronized fun fetchPushNotificationIds(): Array<String> = pushNotificationDAO.fetchPushNotificationIds()
 
     @Synchronized
     fun doesPushNotificationIdExist(id: String): Boolean = pushNotificationDAO.doesPushNotificationIdExist(id)
@@ -369,8 +366,7 @@ internal class DBAdapter constructor(
     @Synchronized
     fun updatePushNotificationIds(ids: Array<String>) = pushNotificationDAO.updatePushNotificationIds(ids)
 
-    @Synchronized
-    fun cleanUpPushNotifications() = pushNotificationDAO.cleanUpPushNotifications()
+    @Synchronized fun cleanUpPushNotifications() = pushNotificationDAO.cleanUpPushNotifications()
 
     // =====================================================
     // PUSH PREVIEW OPERATIONS (trusted copies of Send Test previews, SDK-6282)
@@ -381,19 +377,15 @@ internal class DBAdapter constructor(
     fun savePushPreview(previewKey: String, data: String, expiresAtSeconds: Long, collapseKey: String?): Boolean =
         pushPreviewDAO.save(previewKey, data, expiresAtSeconds, collapseKey)
 
-    @WorkerThread
-    @Synchronized
-    fun findPushPreview(previewKey: String): String? = pushPreviewDAO.find(previewKey)
+    @WorkerThread @Synchronized fun findPushPreview(previewKey: String): String? = pushPreviewDAO.find(previewKey)
 
     // =====================================================
     // UNINSTALL TIMESTAMP OPERATIONS
     // =====================================================
 
-    @Synchronized
-    fun storeUninstallTimestamp() = uninstallTimestampDAO.storeUninstallTimestamp()
+    @Synchronized fun storeUninstallTimestamp() = uninstallTimestampDAO.storeUninstallTimestamp()
 
-    @Synchronized
-    fun getLastUninstallTimestamp(): Long = uninstallTimestampDAO.getLastUninstallTimestamp()
+    @Synchronized fun getLastUninstallTimestamp(): Long = uninstallTimestampDAO.getLastUninstallTimestamp()
 
     // =====================================================
     // USER EVENT LOG OPERATIONS
@@ -401,26 +393,38 @@ internal class DBAdapter constructor(
 
     @WorkerThread
     fun userEventLogDAO(): UserEventLogDAO {
-        return userEventLogDao ?: synchronized(this) {
-            userEventLogDao ?: UserEventLogDAOImpl(
-                dbHelper, logger, Table.USER_EVENT_LOGS_TABLE
-            ).also { userEventLogDao = it }
-        }
+        return userEventLogDao
+            ?: synchronized(this) {
+                userEventLogDao
+                    ?: UserEventLogDAOImpl(
+                            dbHelper,
+                            logger,
+                            Table.USER_EVENT_LOGS_TABLE,
+                        )
+                        .also { userEventLogDao = it }
+            }
     }
+
     @WorkerThread
     fun delayedLegacyInAppDAO(): DelayedLegacyInAppDAO {
-        return delayedLegacyInAppDao ?: synchronized(this) {
-            delayedLegacyInAppDao ?: DelayedLegacyInAppDAOImpl(
-                dbHelper, logger, Table.DELAYED_LEGACY_INAPPS
-            ).also { delayedLegacyInAppDao = it }
-        }
+        return delayedLegacyInAppDao
+            ?: synchronized(this) {
+                delayedLegacyInAppDao
+                    ?: DelayedLegacyInAppDAOImpl(
+                            dbHelper,
+                            logger,
+                            Table.DELAYED_LEGACY_INAPPS,
+                        )
+                        .also { delayedLegacyInAppDao = it }
+            }
     }
 
     @WorkerThread
     fun displayedInAppDAO(): DisplayedInAppDAO {
-        return displayedInAppDao ?: synchronized(this) {
-            displayedInAppDao ?: DisplayedInAppDAOImpl(dbHelper, logger).also { displayedInAppDao = it }
-        }
+        return displayedInAppDao
+            ?: synchronized(this) {
+                displayedInAppDao ?: DisplayedInAppDAOImpl(dbHelper, logger).also { displayedInAppDao = it }
+            }
     }
 
     // =====================================================

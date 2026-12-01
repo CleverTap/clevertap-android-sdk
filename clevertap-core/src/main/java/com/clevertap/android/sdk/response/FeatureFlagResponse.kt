@@ -1,17 +1,17 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ControllerManager
 import com.clevertap.android.sdk.Logger
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class FeatureFlagResponse(
     private val config: CleverTapInstanceConfig,
-    private val controllerManager: ControllerManager
+    private val controllerManager: ControllerManager,
 ) : CleverTapResponseDecorator() {
 
     private val logger: Logger = config.logger
@@ -22,7 +22,7 @@ internal open class FeatureFlagResponse(
         if (config.isAnalyticsOnly) {
             logger.verbose(
                 config.accountId,
-                "CleverTap instance is configured to analytics only, not processing Feature Flags response"
+                "CleverTap instance is configured to analytics only, not processing Feature Flags response",
             )
             // process product config response
             return
@@ -31,7 +31,7 @@ internal open class FeatureFlagResponse(
         if (jsonBody == null) {
             logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_FLAG_UNIT}Can't parse Feature Flags Response, JSON response object is null"
+                "${Constants.FEATURE_FLAG_UNIT}Can't parse Feature Flags Response, JSON response object is null",
             )
             return
         }
@@ -39,7 +39,7 @@ internal open class FeatureFlagResponse(
         if (!jsonBody.has(Constants.FEATURE_FLAG_JSON_RESPONSE_KEY)) {
             logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_FLAG_UNIT}JSON object doesn't contain the Feature Flags key"
+                "${Constants.FEATURE_FLAG_UNIT}JSON object doesn't contain the Feature Flags key",
             )
             // process product config response
             return
@@ -62,7 +62,7 @@ internal open class FeatureFlagResponse(
         } else {
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_FLAG_UNIT}Can't parse feature flags, CTFeatureFlagsController is null"
+                "${Constants.FEATURE_FLAG_UNIT}Can't parse feature flags, CTFeatureFlagsController is null",
             )
         }
     }

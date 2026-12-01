@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Constants.INAPP_KEY
 import com.clevertap.android.sdk.Constants.PREFS_EVALUATED_INAPP_KEY_SS
@@ -15,16 +16,15 @@ import com.clevertap.android.sdk.toList
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
+
 /**
- * The `InAppStore` class manages the storage and retrieval of In-App messages.
- * In-App messages can be stored in either Client-side mode (CS) or Server-side mode (SS).
+ * The `InAppStore` class manages the storage and retrieval of In-App messages. In-App messages can be stored in either
+ * Client-side mode (CS) or Server-side mode (SS).
  *
  * <p>
- * It stores in-apps in the shared preferences named "WizRocket_inapp:<<account_id>>:<<device_id>>"
- * with keys "inapp_notifs_cs" for client-side inApps whereas "inapp_notifs_ss" for server-side inApps meta data.
- * It also stores legacy ss in-apps using key "inApp", evaluated ss inapp ids and suppressed cs inapp ids
- * </p>
+ * It stores in-apps in the shared preferences named "WizRocket_inapp:<<account_id>>:<<device_id>>" with keys
+ * "inapp_notifs_cs" for client-side inApps whereas "inapp_notifs_ss" for server-side inApps meta data. It also stores
+ * legacy ss in-apps using key "inApp", evaluated ss inapp ids and suppressed cs inapp ids </p>
  *
  * @property ctPreference The shared preference handler for storing and retrieving data.
  * @property cryptHandler The handler used for encryption and decryption of In-App messages.
@@ -32,7 +32,7 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppStore(
     private val ctPreference: ICTPreference,
-    private val cryptHandler: ICryptHandler
+    private val cryptHandler: ICryptHandler,
 ) : ChangeUserCallback {
 
     private var clientSideInAppsCache: List<JSONObject>? = null
@@ -47,18 +47,16 @@ internal class InAppStore(
         const val SERVER_SIDE_MODE = "SS"
         const val NO_MODE = "NO_MODE"
         const val PREFS_DELAYED_INAPP_KEY_CS = "delayed_inapp_notifs_cs"
-        const val PREFS_INACTION_INAPP_META_KEY_SS = "inaction_inapp_notifs_ss"  // In-Action SS metadata
+        const val PREFS_INACTION_INAPP_META_KEY_SS = "inaction_inapp_notifs_ss" // In-Action SS metadata
     }
 
     /**
      * The mode in which In-App messages are stored. Set to either [CLIENT_SIDE_MODE] or [SERVER_SIDE_MODE].
      *
      * <p>
-     * If the mode changes from Server-side (SS) to Client-side (CS), all Server-side In-App messages
-     * are cleaned. If the mode changes from Client-side (CS) to Server-side (SS), all Client-side In-App
-     * messages are cleaned. If no flag(null) is returned (i.e. NO_MODE case), all Client-side and Server-side In-App messages
-     * are cleaned.
-     * </p>
+     * If the mode changes from Server-side (SS) to Client-side (CS), all Server-side In-App messages are cleaned. If
+     * the mode changes from Client-side (CS) to Server-side (SS), all Client-side In-App messages are cleaned. If no
+     * flag(null) is returned (i.e. NO_MODE case), all Client-side and Server-side In-App messages are cleaned. </p>
      */
     var mode: String? = null
         set(value) {
@@ -85,21 +83,18 @@ internal class InAppStore(
             }
         }
 
-    /**
-     * Removes Client-side In-App messages.
-     */
+    /** Removes Client-side In-App messages. */
     private fun removeClientSideInApps() {
         ctPreference.remove(PREFS_INAPP_KEY_CS)
         clientSideInAppsCache = null
     }
 
-    /**
-     * Removes Server-side In-App meta data.
-     */
+    /** Removes Server-side In-App meta data. */
     private fun removeServerSideInAppsMetaData() {
         ctPreference.remove(PREFS_INAPP_KEY_SS)
         serverSideMetaCache = null
     }
+
     private fun removeServerSideInActionInAppsMetaData() {
         ctPreference.remove(PREFS_INACTION_INAPP_META_KEY_SS)
         serverSideInActionCache = null
@@ -114,9 +109,7 @@ internal class InAppStore(
         clientSideInAppsCache = clientSideInApps
         val jsonArray = JSONArray(clientSideInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply {
-            ctPreference.writeString(PREFS_INAPP_KEY_CS, this)
-        }
+        encryptedString?.let { ctPreference.writeString(PREFS_INAPP_KEY_CS, it) }
     }
 
     /**
@@ -129,6 +122,7 @@ internal class InAppStore(
         val jsonArray = JSONArray(serverSideInAppsMetaData)
         ctPreference.writeString(PREFS_INAPP_KEY_SS, jsonArray.toString())
     }
+
     fun storeServerSideInActionMetaData(serverSideInActionMetaData: List<JSONObject>) {
         serverSideInActionCache = serverSideInActionMetaData
         val jsonArray = JSONArray(serverSideInActionMetaData)
@@ -144,20 +138,16 @@ internal class InAppStore(
         serverSideInAppsCache = serverSideInApps
         val jsonArray = JSONArray(serverSideInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply { ctPreference.writeString(INAPP_KEY, this) }
+        encryptedString?.let { ctPreference.writeString(INAPP_KEY, it) }
     }
 
-    /**
-     * Removes Server-side legacy In-App messages.
-     */
+    /** Removes Server-side legacy In-App messages. */
     fun removeServerSideInApps() {
         ctPreference.remove(INAPP_KEY)
         serverSideInAppsCache = emptyList()
     }
 
-    /**
-     * Length of the stored (encrypted) Server-side legacy In-App messages, read without decrypting them.
-     */
+    /** Length of the stored (encrypted) Server-side legacy In-App messages, read without decrypting them. */
     fun serverSideInAppsStoredLength(): Int = ctPreference.readString(INAPP_KEY, "")?.length ?: 0
 
     /**
@@ -184,19 +174,22 @@ internal class InAppStore(
      * @return A list of Client-side In-App messages.
      */
     fun readClientSideInApps(): List<JSONObject> {
-        clientSideInAppsCache?.let { return it }
+        clientSideInAppsCache?.let {
+            return it
+        }
 
         val csInAppsEncrypted = ctPreference.readString(PREFS_INAPP_KEY_CS, "")
-        val result = if (csInAppsEncrypted.isNullOrBlank()) {
-            emptyList()
-        } else {
-            try {
-                val decrypted = cryptHandler.decrypt(csInAppsEncrypted)
-                JSONArray(decrypted).toList<JSONObject>()
-            } catch (e: Exception) {
+        val result =
+            if (csInAppsEncrypted.isNullOrBlank()) {
                 emptyList()
+            } else {
+                try {
+                    val decrypted = cryptHandler.decrypt(csInAppsEncrypted)
+                    JSONArray(decrypted).toList<JSONObject>()
+                } catch (e: Exception) {
+                    emptyList()
+                }
             }
-        }
         clientSideInAppsCache = result
         return result
     }
@@ -207,34 +200,41 @@ internal class InAppStore(
      * @return A list of Server-side In-App metadata.
      */
     fun readServerSideInAppsMetaData(): List<JSONObject> {
-        serverSideMetaCache?.let { return it }
+        serverSideMetaCache?.let {
+            return it
+        }
 
         val ssInAppsMetaData = ctPreference.readString(PREFS_INAPP_KEY_SS, "")
-        val result = if (ssInAppsMetaData.isNullOrBlank()) {
-            emptyList()
-        } else {
-            try {
-                JSONArray(ssInAppsMetaData).toList<JSONObject>()
-            } catch (e: JSONException) {
+        val result =
+            if (ssInAppsMetaData.isNullOrBlank()) {
                 emptyList()
+            } else {
+                try {
+                    JSONArray(ssInAppsMetaData).toList<JSONObject>()
+                } catch (e: JSONException) {
+                    emptyList()
+                }
             }
-        }
         serverSideMetaCache = result
         return result
     }
+
     fun readServerSideInActionMetaData(): List<JSONObject> {
-        serverSideInActionCache?.let { return it }
+        serverSideInActionCache?.let {
+            return it
+        }
 
         val ssInAppsMetaData = ctPreference.readString(PREFS_INACTION_INAPP_META_KEY_SS, "")
-        val result = if (ssInAppsMetaData.isNullOrBlank()) {
-            emptyList()
-        } else {
-            try {
-                JSONArray(ssInAppsMetaData).toList<JSONObject>()
-            } catch (e: JSONException) {
+        val result =
+            if (ssInAppsMetaData.isNullOrBlank()) {
                 emptyList()
+            } else {
+                try {
+                    JSONArray(ssInAppsMetaData).toList<JSONObject>()
+                } catch (e: JSONException) {
+                    emptyList()
+                }
             }
-        }
         serverSideInActionCache = result
         return result
     }
@@ -263,19 +263,7 @@ internal class InAppStore(
             val raisedArray = oldFormatted.optJSONArray(Constants.RAISED)
             val profileArray = oldFormatted.optJSONArray(Constants.PROFILE)
 
-            return JSONArray().apply {
-                if (raisedArray != null) {
-                    for (count in 0 until raisedArray.length())  {
-                        put(raisedArray.get(count))
-                    }
-                }
-                if (profileArray != null) {
-                    for (count in 0 until profileArray.length())  {
-                        put(profileArray.get(count))
-                    }
-                }
-            }
-
+            return concatLegacyArrays(raisedArray, profileArray)
         } catch (e: JSONException) {
             // Not legacy-object or invalid JSON: return empty
             return JSONArray()
@@ -317,22 +305,22 @@ internal class InAppStore(
             val raisedArray = oldJsonObject.optJSONArray(Constants.RAISED)
             val profileArray = oldJsonObject.optJSONArray(Constants.PROFILE)
 
-            return JSONArray().apply {
-                if (raisedArray != null) {
-                    for (count in 0 until raisedArray.length())  {
-                        put(raisedArray.get(count))
-                    }
-                }
-                if (profileArray != null) {
-                    for (count in 0 until profileArray.length())  {
-                        put(profileArray.get(count))
-                    }
-                }
-            }
+            return concatLegacyArrays(raisedArray, profileArray)
         } catch (_: JSONException) {
             // Not a legacy-object: return empty to avoid errors.
             return JSONArray()
         }
+    }
+
+    /** The elements of the legacy `raised` array followed by those of the `profile` array (either may be absent). */
+    private fun concatLegacyArrays(raisedArray: JSONArray?, profileArray: JSONArray?): JSONArray {
+        val result = JSONArray()
+        for (array in listOfNotNull(raisedArray, profileArray)) {
+            for (count in 0 until array.length()) {
+                result.put(array.get(count))
+            }
+        }
+        return result
     }
 
     /**
@@ -341,19 +329,22 @@ internal class InAppStore(
      * @return A list of Server-side legacy In-App messages.
      */
     fun readServerSideInApps(): List<JSONObject> {
-        serverSideInAppsCache?.let { return it }
+        serverSideInAppsCache?.let {
+            return it
+        }
 
         val ssInAppsEncrypted = ctPreference.readString(INAPP_KEY, "")
-        val result = if (ssInAppsEncrypted.isNullOrBlank()) {
-            emptyList()
-        } else {
-            try {
-                val decrypted = cryptHandler.decrypt(ssInAppsEncrypted)
-                JSONArray(decrypted).toList<JSONObject>()
-            } catch (e: Exception) {
+        val result =
+            if (ssInAppsEncrypted.isNullOrBlank()) {
                 emptyList()
+            } else {
+                try {
+                    val decrypted = cryptHandler.decrypt(ssInAppsEncrypted)
+                    JSONArray(decrypted).toList<JSONObject>()
+                } catch (e: Exception) {
+                    emptyList()
+                }
             }
-        }
         serverSideInAppsCache = result
         return result
     }
@@ -367,9 +358,7 @@ internal class InAppStore(
         clientSideDelayedInAppsCache = delayedInApps
         val jsonArray = JSONArray(delayedInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply {
-            ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, this)
-        }
+        encryptedString?.let { ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, it) }
     }
 
     /**
@@ -378,23 +367,25 @@ internal class InAppStore(
      * @return A list of delayed Client-side In-App messages.
      */
     fun readClientSideDelayedInApps(): List<JSONObject> {
-        clientSideDelayedInAppsCache?.let { return it }
+        clientSideDelayedInAppsCache?.let {
+            return it
+        }
 
         val encryptedData = ctPreference.readString(PREFS_DELAYED_INAPP_KEY_CS, "")
-        val result = if (encryptedData.isNullOrBlank()) {
-            emptyList()
-        } else {
-            try {
-                val decrypted = cryptHandler.decrypt(encryptedData)
-                JSONArray(decrypted).toList<JSONObject>()
-            } catch (e: Exception) {
+        val result =
+            if (encryptedData.isNullOrBlank()) {
                 emptyList()
+            } else {
+                try {
+                    val decrypted = cryptHandler.decrypt(encryptedData)
+                    JSONArray(decrypted).toList<JSONObject>()
+                } catch (e: Exception) {
+                    emptyList()
+                }
             }
-        }
         clientSideDelayedInAppsCache = result
         return result
     }
-
 
     fun removeClientSideDelayedInApps() {
         ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
@@ -404,8 +395,8 @@ internal class InAppStore(
     /**
      * Callback method triggered when the user changes, updating the preferences associated with the new user.
      *
-     * When called, it constructs a new
-     * preference name using the `StoreProvider` and updates the `ctPreference` instance to use the new preference name.
+     * When called, it constructs a new preference name using the `StoreProvider` and updates the `ctPreference`
+     * instance to use the new preference name.
      *
      * @param deviceId The new unique device identifier for the changed user.
      * @param accountId The new unique account identifier for the changed user.

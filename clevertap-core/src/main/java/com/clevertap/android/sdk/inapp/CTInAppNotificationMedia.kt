@@ -2,10 +2,10 @@ package com.clevertap.android.sdk.inapp
 
 import android.os.Parcel
 import android.os.Parcelable
-import com.clevertap.android.sdk.Constants
-import org.json.JSONObject
-import java.util.UUID
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.Constants
+import java.util.UUID
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppNotificationMedia : Parcelable {
@@ -21,7 +21,7 @@ internal class CTInAppNotificationMedia : Parcelable {
         contentType: String,
         contentDescription: String,
         cacheKey: String?,
-        orientation: Int
+        orientation: Int,
     ) {
         this.mediaUrl = mediaUrl
         this.contentType = contentType
@@ -31,9 +31,9 @@ internal class CTInAppNotificationMedia : Parcelable {
     }
 
     private constructor(parcel: Parcel) {
-        mediaUrl = parcel.readString() ?: ""
-        contentType = parcel.readString() ?: ""
-        contentDescription = parcel.readString() ?: ""
+        mediaUrl = parcel.readString().orEmpty()
+        contentType = parcel.readString().orEmpty()
+        contentDescription = parcel.readString().orEmpty()
         cacheKey = parcel.readString()
         orientation = parcel.readInt()
     }
@@ -111,15 +111,16 @@ internal class CTInAppNotificationMedia : Parcelable {
     companion object {
 
         @JvmField
-        val CREATOR = object : Parcelable.Creator<CTInAppNotificationMedia> {
-            override fun createFromParcel(parcel: Parcel): CTInAppNotificationMedia {
-                return CTInAppNotificationMedia(parcel)
-            }
+        val CREATOR =
+            object : Parcelable.Creator<CTInAppNotificationMedia> {
+                override fun createFromParcel(parcel: Parcel): CTInAppNotificationMedia {
+                    return CTInAppNotificationMedia(parcel)
+                }
 
-            override fun newArray(size: Int): Array<CTInAppNotificationMedia?> {
-                return arrayOfNulls(size)
+                override fun newArray(size: Int): Array<CTInAppNotificationMedia?> {
+                    return arrayOfNulls(size)
+                }
             }
-        }
 
         @JvmStatic
         fun create(json: JSONObject, orientation: Int): CTInAppNotificationMedia? {
@@ -141,7 +142,7 @@ internal class CTInAppNotificationMedia : Parcelable {
                 contentType,
                 contentDescription,
                 cacheKey,
-                orientation
+                orientation,
             )
         }
     }

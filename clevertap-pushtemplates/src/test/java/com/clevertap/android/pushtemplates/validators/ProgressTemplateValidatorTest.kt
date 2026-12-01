@@ -2,16 +2,16 @@ package com.clevertap.android.pushtemplates.validators
 
 import com.clevertap.android.pushtemplates.ProgressTemplateData
 import com.clevertap.android.pushtemplates.styles.ProgressPayloadParser
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /**
- * Validation for the progress template: title is mandatory, plus at least one progress indicator
- * (segments, points, indeterminate flag, or a pt_progress value). Everything else is optional.
+ * Validation for the progress template: title is mandatory, plus at least one progress indicator (segments, points,
+ * indeterminate flag, or a pt_progress value). Everything else is optional.
  */
 @RunWith(RobolectricTestRunner::class)
 class ProgressTemplateValidatorTest {
@@ -22,10 +22,15 @@ class ProgressTemplateValidatorTest {
         indeterminate: Boolean = false,
         segments: List<ProgressPayloadParser.SegmentData> = emptyList(),
         points: List<ProgressPayloadParser.PointData> = emptyList(),
-    ) = ProgressTemplateData(
-        title = title, progress = progress, progressMax = null,
-        indeterminate = indeterminate, segments = segments, points = points
-    )
+    ) =
+        ProgressTemplateData(
+            title = title,
+            progress = progress,
+            progressMax = null,
+            indeterminate = indeterminate,
+            segments = segments,
+            points = points,
+        )
 
     private fun validate(d: ProgressTemplateData): Boolean {
         val v = ValidatorFactory.getValidator(d)

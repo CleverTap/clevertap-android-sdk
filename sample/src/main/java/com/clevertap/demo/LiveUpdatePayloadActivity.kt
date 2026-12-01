@@ -40,33 +40,32 @@ import androidx.compose.ui.unit.sp
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.pushnotification.fcm.CTFcmMessageHandler
 import com.google.firebase.messaging.RemoteMessage
-import org.json.JSONObject
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import org.json.JSONObject
 
 /**
  * QA tool: paste a full Live Update push payload (wrapper + `data`; keys in
  * `sample/live-updates-test/PT_PROGRESS_PAYLOAD.md`) and send it to the SDK.
  *
- * The payload goes through the same path as a real FCM push: it is turned into a [RemoteMessage]
- * (every value a string, `data` as a JSON string, like FCM delivers it) and handed to
- * [CTFcmMessageHandler.createNotification] on a background thread, as FCM delivers a push off the
- * main thread. That matters: the SDK downloads icons synchronously while it renders, which fails on
- * the main thread. So the Live Update routing (`wzrk_la`), the `data` surfacing, icon downloads,
- * in-place updates by `wzrk_activityId` and the start/update/end lifecycle all run as in production.
+ * The payload goes through the same path as a real FCM push: it is turned into a [RemoteMessage] (every value a string,
+ * `data` as a JSON string, like FCM delivers it) and handed to [CTFcmMessageHandler.createNotification] on a background
+ * thread, as FCM delivers a push off the main thread. That matters: the SDK downloads icons synchronously while it
+ * renders, which fails on the main thread. So the Live Update routing (`wzrk_la`), the `data` surfacing, icon
+ * downloads, in-place updates by `wzrk_activityId` and the start/update/end lifecycle all run as in production.
  *
- * Timer/countdown payloads need a real time in `pt_when`, so `{{now}}`, `{{now+600}}` or `{{now-300}}`
- * (seconds from now) are replaced with the current epoch milliseconds before sending. This is a QA
- * convenience of this screen only; a real backend sends the number.
+ * Timer/countdown payloads need a real time in `pt_when`, so `{{now}}`, `{{now+600}}` or `{{now-300}}` (seconds from
+ * now) are replaced with the current epoch milliseconds before sending. This is a QA convenience of this screen only; a
+ * real backend sends the number.
  *
- * A real push carries `wzrk_acct_id`; when the pasted payload has none (or a `<placeholder>`), this
- * app's own account id is filled in so QA does not have to edit every payload.
+ * A real push carries `wzrk_acct_id`; when the pasted payload has none (or a `<placeholder>`), this app's own account
+ * id is filled in so QA does not have to edit every payload.
  *
- * Can also be started from a computer, for example:
- * `adb shell "am start -n com.clevertap.demo/.LiveUpdatePayloadActivity --es payload '$(cat payload.json)' --ez send true"`
- * (keep the double quotes: `adb shell` does not escape its arguments, so without them the JSON breaks).
- * The activity is exported for that, so `send` from an intent works only in debuggable builds; other
- * apps cannot make a release build post notifications. The payload is still filled in either way.
+ * Can also be started from a computer, for example: `adb shell "am start -n
+ * com.clevertap.demo/.LiveUpdatePayloadActivity --es payload '$(cat payload.json)' --ez send true"` (keep the double
+ * quotes: `adb shell` does not escape its arguments, so without them the JSON breaks). The activity is exported for
+ * that, so `send` from an intent works only in debuggable builds; other apps cannot make a release build post
+ * notifications. The payload is still filled in either way.
  */
 class LiveUpdatePayloadActivity : ComponentActivity() {
 
@@ -85,16 +84,15 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
             NOW_TOKEN.replace(json) { m -> (nowMs + (m.groupValues[1].ifEmpty { "0" }.toLong() * 1000)).toString() }
 
         /**
-         * One background thread for every send, shared by all instances: pushes run off the main
-         * thread like FCM's, and in the order QA sends them (for example start, then update, then end),
-         * even across a rotation.
+         * One background thread for every send, shared by all instances: pushes run off the main thread like FCM's, and
+         * in the order QA sends them (for example start, then update, then end), even across a rotation.
          */
         private val sender: ExecutorService by lazy { Executors.newSingleThreadExecutor() }
 
         /**
-         * Turns a pasted payload into FCM data: FCM delivers a flat map of strings, so nested
-         * objects/arrays (the Live Update `data` object, `wzrk_acts`, …) become JSON strings and
-         * numbers/booleans become their text. JSON null is left out.
+         * Turns a pasted payload into FCM data: FCM delivers a flat map of strings, so nested objects/arrays (the Live
+         * Update `data` object, `wzrk_acts`, …) become JSON strings and numbers/booleans become their text. JSON null
+         * is left out.
          */
         private fun toFcmData(json: String): MutableMap<String, String> {
             val obj = JSONObject(json.trim())
@@ -129,11 +127,12 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
                         topBar = {
                             TopAppBar(
                                 title = { Text("Live Update payload (QA)") },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                                )
+                                colors =
+                                    TopAppBarDefaults.topAppBarColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    ),
                             )
-                        }
+                        },
                     ) { paddingValues ->
                         PayloadScreen(Modifier.padding(paddingValues))
                     }
@@ -166,17 +165,14 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
         val clipboard = LocalClipboardManager.current
 
         Column(
-            modifier = modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 "Paste a full Live Update payload (wrapper + data) and tap Send. It runs " +
                     "like a real FCM push. Same wzrk_activityId = the same card updates. Do not " +
                     "add a wzrk_pid you already sent: the SDK drops it as a duplicate.",
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
             )
             OutlinedTextField(
                 value = payload,
@@ -184,11 +180,18 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 12,
                 textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
-                label = { Text("Payload JSON") }
+                label = { Text("Payload JSON") },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { clipboard.getText()?.let { payload = it.text } }) { Text("Paste") }
-                OutlinedButton(onClick = { payload = ""; status = "" }) { Text("Clear") }
+                OutlinedButton(
+                    onClick = {
+                        payload = ""
+                        status = ""
+                    },
+                ) {
+                    Text("Clear")
+                }
                 Button(onClick = { status = send(payload) }) { Text("Send") }
             }
             if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodyMedium)
@@ -196,15 +199,16 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
     }
 
     /**
-     * Checks the JSON right away, then hands the push to the SDK on [sender]. Returns the status to
-     * show now; the final result replaces it when the SDK is done.
+     * Checks the JSON right away, then hands the push to the SDK on [sender]. Returns the status to show now; the final
+     * result replaces it when the SDK is done.
      */
     private fun send(payload: String): String {
-        val data = try {
-            toFcmData(fillTimes(payload))
-        } catch (t: Throwable) {
-            return "Not sent: the JSON is not valid (${t.message})"
-        }
+        val data =
+            try {
+                toFcmData(fillTimes(payload))
+            } catch (t: Throwable) {
+                return "Not sent: the JSON is not valid (${t.message})"
+            }
         val appContext = applicationContext
         sender.execute {
             // Without an account id the SDK finds no CleverTap instance and drops the push.
@@ -215,11 +219,12 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
             data[KEY_CHANNEL_ID]?.let { ensureChannel(appContext, it) }
 
             val message = RemoteMessage.Builder("qa@fcm.googleapis.com").setData(data).build()
-            val result = if (fcmHandler.createNotification(appContext, message)) {
-                "Sent to the SDK (${data.size} keys). Check the notification shade."
-            } else {
-                "Not sent: the SDK did not treat it as a CleverTap push (is \"wzrk_pn\": \"true\" there?)"
-            }
+            val result =
+                if (fcmHandler.createNotification(appContext, message)) {
+                    "Sent to the SDK (${data.size} keys). Check the notification shade."
+                } else {
+                    "Not sent: the SDK did not treat it as a CleverTap push (is \"wzrk_pn\": \"true\" there?)"
+                }
             runOnUiThread { if (!isDestroyed) status = result }
         }
         return SENDING
@@ -230,7 +235,9 @@ class LiveUpdatePayloadActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (nm.getNotificationChannel(channelId) == null) {
-            nm.createNotificationChannel(NotificationChannel(channelId, "Live Updates", NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(
+                NotificationChannel(channelId, "Live Updates", NotificationManager.IMPORTANCE_HIGH),
+            )
         }
     }
 }

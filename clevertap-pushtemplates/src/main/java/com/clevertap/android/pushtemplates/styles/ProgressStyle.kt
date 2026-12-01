@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Html
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.clevertap.android.pushtemplates.PTConstants
@@ -18,38 +19,37 @@ import com.clevertap.android.pushtemplates.content.PROGRESS_CONTENT_PENDING_INTE
 import com.clevertap.android.pushtemplates.content.PendingIntentFactory
 import com.clevertap.android.sdk.Constants
 import org.json.JSONArray
-import androidx.annotation.RestrictTo
 
 // Parsed segment/point models live in the (unit-tested) ProgressPayloadParser.
 private typealias SegmentData = ProgressPayloadParser.SegmentData
+
 private typealias PointData = ProgressPayloadParser.PointData
 
 /**
  * Progress-centric template (`pt_progress`).
  *
  * Two rendering tiers, gated on the OS:
- * - **Android 16+ (API 36):** native `NotificationCompat.ProgressStyle` — segments, points,
- *   tracker icon, status chip, and promotion (`setRequestPromotedOngoing`). Invoked via reflection
- *   (see [buildNative]) so the SDK needs no build-time dependency on androidx.core 1.17.0.
- *   This is a base style with NO custom RemoteViews, which is what makes promotion possible.
- * - **Below API 36:** a custom-RemoteViews fallback for the EXPANDED view that mimics the same look —
- *   title/message and a progress row: a bitmap-drawn milestone track (segment widths follow their
- *   length, points sit at their position, the tracker rides it at the progress) or a plain bar with
- *   the tracker beside the title. The COLLAPSED view is left to the system's standard template
- *   (small icon, title, time, message), matching what Android 16 shows for a collapsed
- *   ProgressStyle. Not promotable (promotion is a 16+ OS feature), but kept ongoing so it behaves
- *   like a live update.
+ * - **Android 16+ (API 36):** native `NotificationCompat.ProgressStyle` — segments, points, tracker icon, status chip,
+ *   and promotion (`setRequestPromotedOngoing`). Invoked via reflection (see [buildNative]) so the SDK needs no
+ *   build-time dependency on androidx.core 1.17.0. This is a base style with NO custom RemoteViews, which is what makes
+ *   promotion possible.
+ * - **Below API 36:** a custom-RemoteViews fallback for the EXPANDED view that mimics the same look — title/message and
+ *   a progress row: a bitmap-drawn milestone track (segment widths follow their length, points sit at their position,
+ *   the tracker rides it at the progress) or a plain bar with the tracker beside the title. The COLLAPSED view is left
+ *   to the system's standard template (small icon, title, time, message), matching what Android 16 shows for a
+ *   collapsed ProgressStyle. Not promotable (promotion is a 16+ OS feature), but kept ongoing so it behaves like a live
+ *   update.
  *
- * Both tiers read the same `pt_progress_*` contract and draw the same milestone track: the total is
- * the sum of the segment lengths (100 when there are none; there is no separate max), so
- * `pt_progress` and point positions must be on that scale, and native's limits (10 segments,
- * 4 points, none at the ends) apply on both. `pt_progress_max` applies only to the plain bar below
+ * Both tiers read the same `pt_progress_*` contract and draw the same milestone track: the total is the sum of the
+ * segment lengths (100 when there are none; there is no separate max), so `pt_progress` and point positions must be on
+ * that scale, and native's limits (10 segments, 4 points, none at the ends) apply on both. `pt_progress_max` applies
+ * only to the plain bar below
  * 16. `pt_progress_indeterminate` applies to both tiers, and only when there are no segments/points.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ProgressStyle(
     private val data: ProgressTemplateData,
-    private val renderer: TemplateRenderer
+    private val renderer: TemplateRenderer,
 ) {
 
     companion object {
@@ -69,14 +69,17 @@ internal class ProgressStyle(
         private const val COUNTDOWN_MIN_REMAINING_MS = 10_000L
 
         /**
-         * Native ProgressStyle has no setMax: the track total is the sum of the segment lengths (100
-         * with none). For a plain bar with pt_progress_max this returns that max, so one segment of
-         * that length puts native on the same scale as the plain bar below 16. Null keeps native's
-         * default 100. A milestone track takes its total from its segments on both tiers, so
-         * pt_progress_max is not applied there.
+         * Native ProgressStyle has no setMax: the track total is the sum of the segment lengths (100 with none). For a
+         * plain bar with pt_progress_max this returns that max, so one segment of that length puts native on the same
+         * scale as the plain bar below 16. Null keeps native's default 100. A milestone track takes its total from its
+         * segments on both tiers, so pt_progress_max is not applied there.
          */
         internal fun nativePlainBarMax(data: ProgressTemplateData): Int? =
-            if (data.isSegmented) { null } else { data.progressMax?.takeIf { it > 0 } }
+            if (data.isSegmented) {
+                null
+            } else {
+                data.progressMax?.takeIf { it > 0 }
+            }
 
         /** pt_progress for native, clamped to the plain-bar max like the fallback bar. */
         internal fun nativeProgress(data: ProgressTemplateData): Int {
@@ -89,12 +92,12 @@ internal class ProgressStyle(
         context: Context,
         extras: Bundle,
         notificationId: Int,
-        nb: NotificationCompat.Builder
+        nb: NotificationCompat.Builder,
     ): NotificationCompat.Builder {
 
         val ended = "end".equals(extras.getString(PTConstants.PT_LA_EVENT), ignoreCase = true)
-        val title = renderer.getTitle(extras, context) ?: ""
-        val message = renderer.getMessage(extras) ?: ""
+        val title = renderer.getTitle(extras, context).orEmpty()
+        val message = renderer.getMessage(extras).orEmpty()
         // Segments/points (incl. point titles) are parsed once in TemplateDataFactory.
         val segments = data.segments
         val points = data.points
@@ -103,8 +106,8 @@ internal class ProgressStyle(
         nb.setSmallIcon(renderer.smallIcon)
             .setContentTitle(Html.fromHtml(title))
             .setContentText(message)
-            .setOnlyAlertOnce(true)          // updates should not re-alert
-            .setOngoing(!ended)              // ongoing while the activity is live
+            .setOnlyAlertOnce(true) // updates should not re-alert
+            .setOngoing(!ended) // ongoing while the activity is live
             .setAutoCancel(ended)
             .setColor(parseColor(renderer.smallIconColour))
 
@@ -131,11 +134,17 @@ internal class ProgressStyle(
         // every consumer, we catch the class/method absence and degrade to the RemoteViews fallback.
         // The 1.17.0 APIs are looked up once per process (NativeProgressApi); null means unavailable,
         // which is logged once there, so this check costs nothing on later renders.
-        val api = if (Build.VERSION.SDK_INT >= API_PROGRESS_STYLE) { NativeProgressApi.methods } else { null }
-        val nativeOk = api != null &&
-            runCatching { buildNative(api, context, extras, nb, segments, points, trackerIcon, ended) }
-                .onFailure { PTLog.verbose("pt_progress: native ProgressStyle failed, using fallback", it) }
-                .isSuccess
+        val api =
+            if (Build.VERSION.SDK_INT >= API_PROGRESS_STYLE) {
+                NativeProgressApi.methods
+            } else {
+                null
+            }
+        val nativeOk =
+            api != null &&
+                runCatching { buildNative(api, context, extras, nb, segments, points, trackerIcon, ended) }
+                    .onFailure { PTLog.verbose("pt_progress: native ProgressStyle failed, using fallback", it) }
+                    .isSuccess
         if (!nativeOk) {
             buildFallback(context, extras, nb, title, message, segments, points, trackerIcon, ended)
         }
@@ -152,12 +161,18 @@ internal class ProgressStyle(
         context: Context,
         extras: Bundle,
         notificationId: Int,
-        nb: NotificationCompat.Builder
+        nb: NotificationCompat.Builder,
     ) {
         val deepLink = extras.getString(Constants.DEEP_LINK_KEY)
         PendingIntentFactory.getPendingIntent(
-            context, notificationId, extras, true, PROGRESS_CONTENT_PENDING_INTENT, deepLink
-        )?.let { nb.setContentIntent(it) }
+                context,
+                notificationId,
+                extras,
+                true,
+                PROGRESS_CONTENT_PENDING_INTENT,
+                deepLink,
+            )
+            ?.let { nb.setContentIntent(it) }
     }
 
     /** Adds action buttons from the standard wzrk_acts payload as system actions (all API levels). */
@@ -165,11 +180,13 @@ internal class ProgressStyle(
         context: Context,
         extras: Bundle,
         notificationId: Int,
-        nb: NotificationCompat.Builder
+        nb: NotificationCompat.Builder,
     ) {
-        val actions = extras.getString(Constants.WZRK_ACTIONS)
-            ?.let { runCatching { JSONArray(it) }.getOrNull() } ?: return
-        if (actions.length() == 0) { return }
+        val actions =
+            extras.getString(Constants.WZRK_ACTIONS)?.let { runCatching { JSONArray(it) }.getOrNull() } ?: return
+        if (actions.length() == 0) {
+            return
+        }
         renderer.actionButtons = renderer.getActionButtons(context, extras, notificationId, actions)
         // pt_progress renders via native ProgressStyle (16+) or DecoratedCustomViewStyle (fallback),
         // so standard addAction() buttons show on EVERY API level. That's unlike the RemoteViews
@@ -196,7 +213,7 @@ internal class ProgressStyle(
         segments: List<SegmentData>,
         points: List<PointData>,
         trackerIcon: Bitmap?,
-        ended: Boolean
+        ended: Boolean,
     ): NotificationCompat.Builder {
         // A new ProgressStyle (and Segment/Point) per notification; only the reflective handles are cached.
         val progressStyle = api.styleCtor.newInstance()
@@ -211,8 +228,9 @@ internal class ProgressStyle(
 
         if (segments.isNotEmpty()) {
             val segList = segments.map { seg ->
-                api.segmentCtor.newInstance(seg.length)
-                    .also { s -> seg.color?.let { api.segmentSetColor.invoke(s, it) } }
+                api.segmentCtor.newInstance(seg.length).also { s ->
+                    seg.color?.let { api.segmentSetColor.invoke(s, it) }
+                }
             }
             api.setProgressSegments.invoke(progressStyle, segList)
         } else {
@@ -251,35 +269,42 @@ internal class ProgressStyle(
         api: NativeProgressApi.Methods,
         extras: Bundle,
         nb: NotificationCompat.Builder,
-        ended: Boolean
+        ended: Boolean,
     ) {
         when (extras.getString(PTConstants.PT_CHIP_TYPE)?.lowercase()) {
             // setShortCriticalText is androidx.core 1.17.0-only -> reflected (same tier as ProgressStyle).
-            "text" -> extras.getString(PTConstants.PT_CHIP_TEXT)?.takeIf { it.isNotEmpty() }?.let {
-                api.setShortCriticalText.invoke(nb, it)
-            }
+            "text" ->
+                extras
+                    .getString(PTConstants.PT_CHIP_TEXT)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { api.setShortCriticalText.invoke(nb, it) }
 
-            "timer", "countdown" -> applyChronometer(extras, nb, ended)
+            "timer",
+            "countdown" -> applyChronometer(extras, nb, ended)
         }
     }
 
     /**
-     * Timer / countdown chip: a running chronometer from `pt_when`. Uses only baseline builder APIs,
-     * so both tiers share it — on 16+ it drives the status-bar chip and the header, below 16 the
-     * header of the system-drawn notification.
+     * Timer / countdown chip: a running chronometer from `pt_when`. Uses only baseline builder APIs, so both tiers
+     * share it — on 16+ it drives the status-bar chip and the header, below 16 the header of the system-drawn
+     * notification.
      *
-     * Not started in two cases, so the card never shows a time running into minus (Android has no way
-     * to stop a chronometer at zero):
-     * - on the end event: the live update is over, so like the text chip the running time goes and
-     *   the header shows the post time ("now", "4m") instead;
-     * - for a countdown that is already past `pt_when` or has under 10 s left, e.g. a push delivered
-     *   late. A timer counting up is left alone: its `pt_when` is in the past on purpose.
+     * Not started in two cases, so the card never shows a time running into minus (Android has no way to stop a
+     * chronometer at zero):
+     * - on the end event: the live update is over, so like the text chip the running time goes and the header shows the
+     *   post time ("now", "4m") instead;
+     * - for a countdown that is already past `pt_when` or has under 10 s left, e.g. a push delivered late. A timer
+     *   counting up is left alone: its `pt_when` is in the past on purpose.
      */
     private fun applyChronometer(extras: Bundle, nb: NotificationCompat.Builder, ended: Boolean) {
-        if (ended) { return }
+        if (ended) {
+            return
+        }
         val whenMs = extras.getString(PTConstants.PT_WHEN)?.toLongOrNull() ?: return
         val countDown = boolean(extras, PTConstants.PT_COUNTDOWN, def = false)
-        if (countDown && whenMs - System.currentTimeMillis() < COUNTDOWN_MIN_REMAINING_MS) { return }
+        if (countDown && whenMs - System.currentTimeMillis() < COUNTDOWN_MIN_REMAINING_MS) {
+            return
+        }
         nb.setWhen(whenMs).setUsesChronometer(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             nb.setChronometerCountDown(countDown)
@@ -297,13 +322,18 @@ internal class ProgressStyle(
         segments: List<SegmentData>,
         points: List<PointData>,
         trackerIcon: Bitmap?,
-        ended: Boolean
+        ended: Boolean,
     ): NotificationCompat.Builder {
         // On Android 16 the chip lives in the status bar and goes away once the live update ends
         // (no longer ongoing/promoted), so drop it from the fallback card on the end event too.
         // Like the native tier, pt_chip_text is only used for pt_chip_type=text.
         val textChip = "text".equals(extras.getString(PTConstants.PT_CHIP_TYPE), ignoreCase = true)
-        val chipText = if (ended || !textChip) { null } else { extras.getString(PTConstants.PT_CHIP_TEXT) }
+        val chipText =
+            if (ended || !textChip) {
+                null
+            } else {
+                extras.getString(PTConstants.PT_CHIP_TEXT)
+            }
         val startIcon = bitmap(context, extras.getString(PTConstants.PT_PROGRESS_START_ICON))
         val endIcon = bitmap(context, extras.getString(PTConstants.PT_PROGRESS_END_ICON))
 
@@ -319,8 +349,23 @@ internal class ProgressStyle(
 
         val styledByProgress = boolean(extras, PTConstants.PT_STYLED_BY_PROGRESS, def = false)
 
-        val big = fallbackView(context, segmented, indeterminate, title, message, chipText, trackerIcon,
-            startIcon, endIcon, segments, points, progress, progressMax, styledByProgress)
+        val big =
+            fallbackView(
+                context,
+                segmented,
+                indeterminate,
+                title,
+                message,
+                chipText,
+                trackerIcon,
+                startIcon,
+                endIcon,
+                segments,
+                points,
+                progress,
+                progressMax,
+                styledByProgress,
+            )
 
         // Only the expanded view is custom. No custom content view is set, so the collapsed view is
         // the system's standard template (small icon, title, time, message) on every API level —
@@ -328,7 +373,8 @@ internal class ProgressStyle(
         // Timer / countdown chip: there is no status-bar chip below 16, so show the running time in
         // the notification header (Android 16 shows it there too, besides the chip).
         when (extras.getString(PTConstants.PT_CHIP_TYPE)?.lowercase()) {
-            "timer", "countdown" -> applyChronometer(extras, nb, ended)
+            "timer",
+            "countdown" -> applyChronometer(extras, nb, ended)
         }
 
         nb.setCustomBigContentView(big)
@@ -351,7 +397,7 @@ internal class ProgressStyle(
         points: List<PointData>,
         progress: Int,
         progressMax: Int,
-        styledByProgress: Boolean
+        styledByProgress: Boolean,
     ): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.pt_progress_fallback)
         rv.setTextViewText(R.id.pt_title, Html.fromHtml(title))
@@ -387,10 +433,16 @@ internal class ProgressStyle(
             // tracker at the progress, and (pt_styled_by_progress) everything ahead of it faded.
             rv.setViewVisibility(R.id.pt_bar, android.view.View.GONE)
             val (trackSegments, trackPoints, total) = ProgressTrackRenderer.nativeTrack(segments, points)
-            val track = ProgressTrackRenderer.render(
-                trackSpec(context, hasStartIcon = startIcon != null, hasEndIcon = endIcon != null),
-                trackSegments, trackPoints, total, progress, styledByProgress, trackerIcon
-            )
+            val track =
+                ProgressTrackRenderer.render(
+                    trackSpec(context, hasStartIcon = startIcon != null, hasEndIcon = endIcon != null),
+                    trackSegments,
+                    trackPoints,
+                    total,
+                    progress,
+                    styledByProgress,
+                    trackerIcon,
+                )
             rv.setImageViewBitmap(R.id.pt_progress_track, track)
             rv.setViewVisibility(R.id.pt_progress_track, android.view.View.VISIBLE)
             // TalkBack: the track is a picture, so describe it as a percent like the plain bar.
@@ -418,43 +470,62 @@ internal class ProgressStyle(
     }
 
     /**
-     * Bitmap width for the milestone track: roughly the width the track gets inside the expanded card
-     * (screen width minus the shade/card margins and any start/end icons), capped to keep the bitmap
-     * small. The ImageView scales it with fitCenter, so a small estimate error never distorts the dots.
+     * Bitmap width for the milestone track: roughly the width the track gets inside the expanded card (screen width
+     * minus the shade/card margins and any start/end icons), capped to keep the bitmap small. The ImageView scales it
+     * with fitCenter, so a small estimate error never distorts the dots.
      *
-     * Colors follow the system light/dark theme like the native palette (Notification.Colors): on
-     * API 31+ the Material You system colors (primary accent, surface, on-surface-variant); below
-     * that, the notification color as the accent on a plain light/dark card. The bitmap is drawn
-     * once per post, so a theme switch shows on the next update.
+     * Colors follow the system light/dark theme like the native palette (Notification.Colors): on API 31+ the Material
+     * You system colors (primary accent, surface, on-surface-variant); below that, the notification color as the accent
+     * on a plain light/dark card. The bitmap is drawn once per post, so a theme switch shows on the next update.
      */
     private fun trackSpec(context: Context, hasStartIcon: Boolean, hasEndIcon: Boolean): ProgressTrackRenderer.Spec {
         val dm = context.resources.displayMetrics
-        val iconsDp = (if (hasStartIcon) { TRACK_ICON_DP } else { 0f }) +
-            (if (hasEndIcon) { TRACK_ICON_DP } else { 0f })
+        val iconsDp =
+            (if (hasStartIcon) {
+                TRACK_ICON_DP
+            } else {
+                0f
+            }) +
+                (if (hasEndIcon) {
+                    TRACK_ICON_DP
+                } else {
+                    0f
+                })
         val estimated = dm.widthPixels - ((TRACK_SIDE_MARGINS_DP + iconsDp) * dm.density).toInt()
         val dark = Utils.isDarkMode(context)
-        val (accent, background, titleColor) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Material 3 roles: primary = accent1 tone 40/80, surface container high ≈ neutral1
-            // tone 90/20, on-surface-variant = neutral2 tone 30/80.
-            fun c(id: Int) = context.getColor(id)
-            if (dark) {
-                Triple(
-                    c(android.R.color.system_accent1_200),
-                    c(android.R.color.system_neutral1_800),
-                    c(android.R.color.system_neutral2_200)
-                )
+        val (accent, background, titleColor) =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Material 3 roles: primary = accent1 tone 40/80, surface container high ≈ neutral1
+                // tone 90/20, on-surface-variant = neutral2 tone 30/80.
+                fun c(id: Int) = context.getColor(id)
+                if (dark) {
+                    Triple(
+                        c(android.R.color.system_accent1_200),
+                        c(android.R.color.system_neutral1_800),
+                        c(android.R.color.system_neutral2_200),
+                    )
+                } else {
+                    Triple(
+                        c(android.R.color.system_accent1_600),
+                        c(android.R.color.system_neutral1_100),
+                        c(android.R.color.system_neutral2_700),
+                    )
+                }
             } else {
                 Triple(
-                    c(android.R.color.system_accent1_600),
-                    c(android.R.color.system_neutral1_100),
-                    c(android.R.color.system_neutral2_700)
+                    parseColor(renderer.smallIconColour),
+                    if (dark) {
+                        COLOR_BG_DARK
+                    } else {
+                        COLOR_BG_LIGHT
+                    },
+                    if (dark) {
+                        COLOR_TITLE_DARK
+                    } else {
+                        COLOR_TITLE_LIGHT
+                    },
                 )
             }
-        } else {
-            Triple(parseColor(renderer.smallIconColour),
-                if (dark) { COLOR_BG_DARK } else { COLOR_BG_LIGHT },
-                if (dark) { COLOR_TITLE_DARK } else { COLOR_TITLE_LIGHT })
-        }
         @Suppress("DEPRECATION") // scaledDensity keeps the titles in step with the user's font size
         return ProgressTrackRenderer.Spec(
             widthPx = estimated.coerceIn(1, MAX_TRACK_WIDTH_PX),
@@ -462,7 +533,7 @@ internal class ProgressStyle(
             scaledDensity = dm.scaledDensity,
             defaultColor = accent,
             titleColor = titleColor,
-            backgroundColor = background
+            backgroundColor = background,
         )
     }
 
@@ -473,7 +544,9 @@ internal class ProgressStyle(
 
     /** Downloads [url] as is; null when missing or when the download fails. */
     private fun loadBitmap(context: Context, url: String?): Bitmap? {
-        if (url.isNullOrEmpty()) { return null }
+        if (url.isNullOrEmpty()) {
+            return null
+        }
         return try {
             renderer.templateMediaManager.getNotificationBitmap(url, false, context)
         } catch (t: Throwable) {
@@ -483,12 +556,14 @@ internal class ProgressStyle(
     }
 
     /**
-     * Center-crops to a square so a rectangular source photo isn't stretched — the tracker/start/end
-     * icons are rendered in a square slot both on the native bar and in the fallback ImageView.
+     * Center-crops to a square so a rectangular source photo isn't stretched — the tracker/start/end icons are rendered
+     * in a square slot both on the native bar and in the fallback ImageView.
      */
     private fun squareCrop(src: Bitmap): Bitmap {
         val size = minOf(src.width, src.height)
-        if (src.width == size && src.height == size) { return src }
+        if (src.width == size && src.height == size) {
+            return src
+        }
         val x = (src.width - size) / 2
         val y = (src.height - size) / 2
         return try {
@@ -501,6 +576,5 @@ internal class ProgressStyle(
     private fun boolean(extras: Bundle, key: String, def: Boolean): Boolean =
         extras.getString(key)?.let { "true".equals(it, ignoreCase = true) } ?: def
 
-    private fun parseColor(hex: String?): Int =
-        Utils.getColour(hex, PTConstants.PT_COLOUR_GREY)
+    private fun parseColor(hex: String?): Int = Utils.getColour(hex, PTConstants.PT_COLOUR_GREY)
 }

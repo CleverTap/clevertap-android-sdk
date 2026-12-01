@@ -10,36 +10,34 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 class CryptHandlerTest {
 
-    @MockK(relaxed = true)
-    private lateinit var repository: CryptRepository
+    @MockK(relaxed = true) private lateinit var repository: CryptRepository
 
-    @MockK
-    private lateinit var cryptFactory: CryptFactory
+    @MockK private lateinit var cryptFactory: CryptFactory
 
-    @MockK
-    private lateinit var crypt: Crypt
+    @MockK private lateinit var crypt: Crypt
 
     private lateinit var cryptHandler: CryptHandler
 
     @Before
     fun setUp() {
         MockKAnnotations.init(this)
-        cryptHandler = CryptHandler(
-            repository = repository,
-            cryptFactory = cryptFactory
-        )
+        cryptHandler =
+            CryptHandler(
+                repository = repository,
+                cryptFactory = cryptFactory,
+            )
         every { cryptFactory.getCryptInstance(any()) } returns crypt
     }
 
@@ -267,6 +265,4 @@ class CryptHandlerTest {
 
         unmockkObject(CryptHandler.Companion)
     }
-
 }
-

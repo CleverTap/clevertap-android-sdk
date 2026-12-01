@@ -15,7 +15,6 @@ internal class DefaultXmlParserTest : BaseTestCase() {
     private lateinit var resources: Resources
     private lateinit var xmlResourceParser: XmlResourceParser
 
-
     override fun setUp() {
         super.setUp()
         defaultXmlParser = DefaultXmlParser()

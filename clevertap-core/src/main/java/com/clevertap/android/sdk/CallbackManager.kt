@@ -20,7 +20,7 @@ import java.util.Collections
 @RestrictTo(Scope.LIBRARY)
 internal open class CallbackManager(
     private val config: CleverTapInstanceConfig,
-    private val deviceInfo: DeviceInfo
+    private val deviceInfo: DeviceInfo,
 ) : BaseCallbackManager() {
 
     private var displayUnitListenerWeakReference: WeakReference<DisplayUnitListener?>? = null
@@ -62,18 +62,15 @@ internal open class CallbackManager(
 
     override var fetchInAppsCallback: FetchInAppsCallback? = null
 
-    override val changeUserCallbackList: MutableList<ChangeUserCallback?> =
-        Collections.synchronizedList(ArrayList())
+    override val changeUserCallbackList: MutableList<ChangeUserCallback?> = Collections.synchronizedList(ArrayList())
 
     override var fetchVariablesCallback: FetchVariablesCallback? = null
 
     override var batchListener: BatchListener? = null
 
-    override fun _notifyInboxMessagesDidUpdate() {
+    override fun notifyInboxMessagesDidUpdate() {
         if (inboxListener != null) {
-            runOnUiThread {
-                inboxListener?.inboxMessagesDidUpdate()
-            }
+            runOnUiThread { inboxListener?.inboxMessagesDidUpdate() }
         }
     }
 
@@ -85,9 +82,7 @@ internal open class CallbackManager(
         changeUserCallbackList.remove(callback)
     }
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     @Suppress("DEPRECATION")
     override var featureFlagListener: CTFeatureFlagsListener?
@@ -97,20 +92,18 @@ internal open class CallbackManager(
         }
 
     override fun registerPushPermissionResponseListener(
-        pushPermissionResponseListener: PushPermissionResponseListener?
+        pushPermissionResponseListener: PushPermissionResponseListener?,
     ) {
         pushPermissionResponseListenerList.add(pushPermissionResponseListener)
     }
 
     override fun unregisterPushPermissionResponseListener(
-        pushPermissionResponseListener: PushPermissionResponseListener?
+        pushPermissionResponseListener: PushPermissionResponseListener?,
     ) {
         pushPermissionResponseListenerList.remove(pushPermissionResponseListener)
     }
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     @Suppress("DEPRECATION")
     override var productConfigListener: CTProductConfigListener?
@@ -129,13 +122,11 @@ internal open class CallbackManager(
         onInitCleverTapIDListeners.remove(listener)
     }
 
-    override fun notifyCleverTapIDChanged(id: String?) {
-        synchronized(onInitCleverTapIDListeners) {
-            onInitCleverTapIDListeners.forEach { it?.onInitCleverTapID(id) }
-        }
+    override fun notifyCleverTapIDChanged(id: String) {
+        synchronized(onInitCleverTapIDListeners) { onInitCleverTapIDListeners.forEach { it?.onInitCleverTapID(id) } }
     }
 
-    //Profile
+    // Profile
     override fun notifyUserProfileInitialized(deviceID: String?) {
         val resolvedDeviceID = deviceID ?: deviceInfo.deviceID ?: return
         try {
@@ -151,12 +142,12 @@ internal open class CallbackManager(
         } else {
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Failed to set - DisplayUnitListener can't be null"
+                "${Constants.FEATURE_DISPLAY_UNIT}Failed to set - DisplayUnitListener can't be null",
             )
         }
     }
 
-    override fun _notifyInboxInitialized() {
+    override fun notifyInboxInitialized() {
         inboxListener?.inboxDidInitialize()
     }
 
@@ -167,20 +158,23 @@ internal open class CallbackManager(
      */
     override fun notifyDisplayUnitsLoaded(displayUnits: ArrayList<CleverTapDisplayUnit>?) {
         when {
-            displayUnits.isNullOrEmpty() -> config.logger.verbose(
-                config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}No Display Units found"
-            )
+            displayUnits.isNullOrEmpty() ->
+                config.logger.verbose(
+                    config.accountId,
+                    "${Constants.FEATURE_DISPLAY_UNIT}No Display Units found",
+                )
 
-            displayUnitListenerWeakReference?.get() != null -> runOnUiThread {
-                //double check to ensure null safety
-                displayUnitListenerWeakReference?.get()?.onDisplayUnitsLoaded(displayUnits)
-            }
+            displayUnitListenerWeakReference?.get() != null ->
+                runOnUiThread {
+                    // double check to ensure null safety
+                    displayUnitListenerWeakReference?.get()?.onDisplayUnitsLoaded(displayUnits)
+                }
 
-            else -> config.logger.verbose(
-                config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}No registered listener, failed to notify"
-            )
+            else ->
+                config.logger.verbose(
+                    config.accountId,
+                    "${Constants.FEATURE_DISPLAY_UNIT}No registered listener, failed to notify",
+                )
         }
     }
 

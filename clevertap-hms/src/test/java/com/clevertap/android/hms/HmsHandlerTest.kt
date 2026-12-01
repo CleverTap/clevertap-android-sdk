@@ -1,7 +1,7 @@
 package com.clevertap.android.hms
 
-import com.clevertap.android.hms.HmsConstants.Companion.APP_ID_KEY
-import com.clevertap.android.hms.HmsConstants.Companion.HCM_SCOPE
+import com.clevertap.android.hms.HmsConstants.APP_ID_KEY
+import com.clevertap.android.hms.HmsConstants.HCM_SCOPE
 import com.clevertap.android.shared.test.BaseTestCase
 import com.clevertap.android.shared.test.TestApplication
 import com.huawei.agconnect.AGConnectInstance
@@ -15,16 +15,16 @@ import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
@@ -33,7 +33,7 @@ class HmsHandlerTest : BaseTestCase() {
     private lateinit var instance: HmsInstanceId
 
     private lateinit var sdkHandler: HmsSdkHandler
-    private lateinit var agConnectOptionsSpy:AGConnectOptions
+    private lateinit var agConnectOptionsSpy: AGConnectOptions
 
     @Before
     override fun setUp() {
@@ -41,8 +41,7 @@ class HmsHandlerTest : BaseTestCase() {
         instance = mockk<HmsInstanceId>(relaxed = true)
         huaweiApi = mockk<HuaweiApiAvailability>(relaxed = true)
         agConnectOptionsSpy = spyk(AGConnectOptionsBuilder().build(appCtx))
-        sdkHandler = HmsSdkHandler(application, cleverTapInstanceConfig,agConnectOptionsSpy)
-
+        sdkHandler = HmsSdkHandler(application, cleverTapInstanceConfig, agConnectOptionsSpy)
     }
 
     @Test
@@ -104,12 +103,12 @@ class HmsHandlerTest : BaseTestCase() {
     fun testNewToken_Exception() {
         every { agConnectOptionsSpy.getString(APP_ID_KEY) } returns HmsTestConstants.HMS_APP_ID
         every { instance.getToken(HmsTestConstants.HMS_APP_ID, HCM_SCOPE) } throws
-                RuntimeException("Something went wrong")
+            RuntimeException("Something went wrong")
         mockkStatic(HmsInstanceId::class) {
             every { HmsInstanceId.getInstance(application) } returns instance
             val token = sdkHandler.onNewToken()
-                assertNull(token)
-            }
+            assertNull(token)
+        }
     }
 
     // Add these test cases to your existing HmsHandlerTest.kt file
@@ -306,13 +305,13 @@ class HmsHandlerTest : BaseTestCase() {
         every {
             instance.getToken(
                 HmsTestConstants.HMS_APP_ID,
-                HCM_SCOPE
+                HCM_SCOPE,
             )
         } returns HmsTestConstants.HMS_TOKEN
         mockkStatic(HmsInstanceId::class) {
             every { HmsInstanceId.getInstance(application) } returns instance
             val token = sdkHandler.onNewToken()
-                assertEquals(HmsTestConstants.HMS_TOKEN, token)
-            }
+            assertEquals(HmsTestConstants.HMS_TOKEN, token)
         }
+    }
 }

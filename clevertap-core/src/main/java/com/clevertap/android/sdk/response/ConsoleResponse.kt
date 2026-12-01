@@ -1,12 +1,12 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Logger
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ConsoleResponse(private val config: CleverTapInstanceConfig) : CleverTapResponseDecorator() {
@@ -40,7 +40,7 @@ internal open class ConsoleResponse(private val config: CleverTapInstanceConfig)
                     CleverTapAPI.setDebugLevel(debugLevel)
                     logger.verbose(
                         config.accountId,
-                        "Set debug level to $debugLevel for this session (set by upstream)"
+                        "Set debug level to $debugLevel for this session (set by upstream)",
                     )
                 }
             }

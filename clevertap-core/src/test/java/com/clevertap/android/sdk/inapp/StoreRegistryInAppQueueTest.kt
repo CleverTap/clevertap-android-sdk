@@ -13,12 +13,12 @@ import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class StoreRegistryInAppQueueTest {
 
@@ -38,13 +38,14 @@ class StoreRegistryInAppQueueTest {
         mockLegacyInAppStore = mockk(relaxed = true)
         mockFileStore = mockk(relaxed = true)
         mockInAppAssetsStore = mockk(relaxed = true)
-        storeRegistry = StoreRegistry(
-            mockInAppStore,
-            mockImpressionStore,
-            mockLegacyInAppStore,
-            mockInAppAssetsStore,
-            mockFileStore
-        )
+        storeRegistry =
+            StoreRegistry(
+                mockInAppStore,
+                mockImpressionStore,
+                mockLegacyInAppStore,
+                mockInAppAssetsStore,
+                mockFileStore,
+            )
         inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
     }
 
@@ -64,13 +65,14 @@ class StoreRegistryInAppQueueTest {
     @Test
     fun `enqueue single Object when inAppStore is null`() {
         val jsonObject = JSONObject().put("key", "value")
-        val storeRegistry = StoreRegistry(
-            null,
-            mockImpressionStore,
-            mockLegacyInAppStore,
-            mockInAppAssetsStore,
-            mockFileStore
-        )
+        val storeRegistry =
+            StoreRegistry(
+                null,
+                mockImpressionStore,
+                mockLegacyInAppStore,
+                mockInAppAssetsStore,
+                mockFileStore,
+            )
         val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
 
         inAppQueue.enqueue(jsonObject)
@@ -80,8 +82,7 @@ class StoreRegistryInAppQueueTest {
 
     @Test
     fun `enqueueAll multiple Objects results in objectsEnqueued`() {
-        val jsonArray = JSONArray().put(JSONObject().put("key1", "value1"))
-            .put(JSONObject().put("key2", "value2"))
+        val jsonArray = JSONArray().put(JSONObject().put("key1", "value1")).put(JSONObject().put("key2", "value2"))
         val fakeQueue = JSONArray().toList<JSONObject>()
         every { mockInAppStore.readServerSideInApps() } returns fakeQueue
 
@@ -94,10 +95,11 @@ class StoreRegistryInAppQueueTest {
 
     @Test
     fun `enqueueAll with mixed data types ignores non-JSONObject elements`() {
-        val jsonArray = JSONArray()
-            .put(JSONObject().put("key1", "value1"))
-            .put("nonJsonObjectData")
-            .put(JSONObject().put("key2", "value2"))
+        val jsonArray =
+            JSONArray()
+                .put(JSONObject().put("key1", "value1"))
+                .put("nonJsonObjectData")
+                .put(JSONObject().put("key2", "value2"))
         val fakeQueue = JSONArray().toList<JSONObject>()
         every { mockInAppStore.readServerSideInApps() } returns fakeQueue
 
@@ -117,7 +119,6 @@ class StoreRegistryInAppQueueTest {
 
         verify(exactly = 0) { mockInAppStore.storeServerSideInApps(fakeQueue) }
         verify(exactly = 0) { mockInAppStore.readServerSideInApps() }
-
     }
 
     @Test

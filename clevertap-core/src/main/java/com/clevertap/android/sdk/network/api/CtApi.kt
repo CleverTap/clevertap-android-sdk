@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.network.api
 
 import android.net.Uri
+import androidx.annotation.RestrictTo
+import androidx.core.net.toUri
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.isNotNullAndBlank
 import com.clevertap.android.sdk.network.http.CtHttpClient
 import com.clevertap.android.sdk.network.http.Request
 import com.clevertap.android.sdk.network.http.Response
-import androidx.core.net.toUri
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CtApi(
@@ -23,7 +23,7 @@ internal class CtApi(
     accountToken: String,
     sdkVersion: String,
     private val logger: Logger,
-    private val logTag: String
+    private val logTag: String,
 ) {
 
     companion object {
@@ -50,16 +50,18 @@ internal class CtApi(
         const val QUERY_PARAM_Z_KEY = "z"
     }
 
-    private val defaultHeaders: Map<String, String> = mapOf(
-        HEADER_CONTENT_TYPE to DEFAULT_CONTENT_TYPE,
-        HEADER_ACCOUNT_ID to accountId,
-        HEADER_ACCOUNT_TOKEN to accountToken
-    )
-    private val defaultQueryParams: Map<String, String> = mapOf(
-        QUERY_PARAM_OS_KEY to DEFAULT_QUERY_PARAM_OS,
-        QUERY_PARAM_T_KEY to sdkVersion,
-        QUERY_PARAM_Z_KEY to accountId
-    )
+    private val defaultHeaders: Map<String, String> =
+        mapOf(
+            HEADER_CONTENT_TYPE to DEFAULT_CONTENT_TYPE,
+            HEADER_ACCOUNT_ID to accountId,
+            HEADER_ACCOUNT_TOKEN to accountToken,
+        )
+    private val defaultQueryParams: Map<String, String> =
+        mapOf(
+            QUERY_PARAM_OS_KEY to DEFAULT_QUERY_PARAM_OS,
+            QUERY_PARAM_T_KEY to sdkVersion,
+            QUERY_PARAM_Z_KEY to accountId,
+        )
     private val encryptionHeader = HEADER_ENCRYPTION_ENABLED to "true"
 
     private val spikyRegionSuffix = "-spiky"
@@ -68,19 +70,20 @@ internal class CtApi(
 
     fun sendQueue(
         body: String,
-        isEncrypted: Boolean = false
+        isEncrypted: Boolean = false,
     ): Response =
         httpClient.execute(
             createRequest(
                 baseUrl = getActualDomain(isViewedEvent = false) ?: defaultDomain,
                 relativeUrl = "a1",
                 body = body,
-                headers = if (isEncrypted) {
-                    defaultHeaders.plus(encryptionHeader)
-                } else {
-                    defaultHeaders
-                }
-            )
+                headers =
+                    if (isEncrypted) {
+                        defaultHeaders.plus(encryptionHeader)
+                    } else {
+                        defaultHeaders
+                    },
+            ),
         )
 
     fun sendImpressions(body: String): Response =
@@ -89,8 +92,8 @@ internal class CtApi(
                 baseUrl = getActualDomain(isViewedEvent = true) ?: defaultDomain,
                 relativeUrl = "a1",
                 body = body,
-                headers = defaultHeaders
-            )
+                headers = defaultHeaders,
+            ),
         )
 
     /**
@@ -104,8 +107,8 @@ internal class CtApi(
             createRequest(
                 baseUrl = getActualDomain(isViewedEvent = false) ?: defaultDomain,
                 relativeUrl = "content",
-                body = body.toString()
-            )
+                body = body.toString(),
+            ),
         )
 
     fun sendInboxFetch(body: String): Response =
@@ -114,8 +117,8 @@ internal class CtApi(
                 baseUrl = getActualDomain(isViewedEvent = false) ?: defaultDomain,
                 relativeUrl = "inbox/v2/getMessages",
                 body = body,
-                headers = defaultHeaders
-            )
+                headers = defaultHeaders,
+            ),
         )
 
     fun sendInboxDelete(body: String): Response =
@@ -124,24 +127,25 @@ internal class CtApi(
                 baseUrl = getActualDomain(isViewedEvent = false) ?: defaultDomain,
                 relativeUrl = "inbox/v2/deleteMessages",
                 body = body,
-                headers = defaultHeaders
-            )
+                headers = defaultHeaders,
+            ),
         )
 
     /**
-     * Fetches content from an arbitrary URL (e.g., S3 URLs for in-app preview payloads).
-     * This is a simple GET request without CleverTap-specific headers or query parameters.
+     * Fetches content from an arbitrary URL (e.g., S3 URLs for in-app preview payloads). This is a simple GET request
+     * without CleverTap-specific headers or query parameters.
      *
      * @param url The complete URL to fetch from
      * @return Response from the server
      */
     fun fetchFromUrl(url: String): Response {
         val uri = url.toUri()
-        val request = Request(
-            url = uri,
-            headers = emptyMap(),
-            body = null
-        )
+        val request =
+            Request(
+                url = uri,
+                headers = emptyMap(),
+                body = null,
+            )
 
         logger.verbose(logTag, "Fetching content from URL")
         return httpClient.execute(request)
@@ -151,18 +155,20 @@ internal class CtApi(
         val baseUrl = getHandshakeDomain(isViewedEvent)
 
         // append extra info in header in-case we are using custom handshake domain
-        val headers = if (customHandshakeDomain.isNotNullAndBlank() && baseUrl == customHandshakeDomain) {
-            defaultHeaders.plus(HEADER_CUSTOM_HANDSHAKE to customHandshakeDomain!!)
-        } else {
-            defaultHeaders
-        }
-        val request = createRequest(
-            baseUrl = baseUrl,
-            relativeUrl = "hello",
-            body = null,
-            includeTs = false,
-            headers = headers
-        )
+        val headers =
+            if (customHandshakeDomain.isNotNullAndBlank() && baseUrl == customHandshakeDomain) {
+                defaultHeaders.plus(HEADER_CUSTOM_HANDSHAKE to customHandshakeDomain!!)
+            } else {
+                defaultHeaders
+            }
+        val request =
+            createRequest(
+                baseUrl = baseUrl,
+                relativeUrl = "hello",
+                body = null,
+                includeTs = false,
+                headers = headers,
+            )
 
         logger.verbose(logTag, "Performing handshake with ${request.url}")
 
@@ -174,8 +180,8 @@ internal class CtApi(
             createRequest(
                 baseUrl = getActualDomain(isViewedEvent = false) ?: defaultDomain,
                 relativeUrl = "defineVars",
-                body = body.toString()
-            )
+                body = body.toString(),
+            ),
         )
 
     fun defineTemplates(body: DefineTemplatesRequestBody): Response =
@@ -183,8 +189,8 @@ internal class CtApi(
             createRequest(
                 baseUrl = getActualDomain(isViewedEvent = false) ?: defaultDomain,
                 relativeUrl = "defineTemplates",
-                body = body.toString()
-            )
+                body = body.toString(),
+            ),
         )
 
     fun getActualDomain(isViewedEvent: Boolean): String? {
@@ -196,23 +202,33 @@ internal class CtApi(
                         spikyRegionSuffix
                     } else {
                         ""
-                    }
+                    },
                 )
                 append(".")
                 append(defaultDomain)
             }
         }
 
-        val toCheckProxy = if (isViewedEvent) { spikyProxyDomain } else { proxyDomain }
+        val toCheckProxy =
+            if (isViewedEvent) {
+                spikyProxyDomain
+            } else {
+                proxyDomain
+            }
         if (toCheckProxy.isNotNullAndBlank()) {
             return toCheckProxy
         }
 
-        val toCheckCached = if (isViewedEvent) { cachedSpikyDomain } else { cachedDomain }
+        val toCheckCached =
+            if (isViewedEvent) {
+                cachedSpikyDomain
+            } else {
+                cachedDomain
+            }
         return toCheckCached
     }
 
-    fun getHandshakeDomain(isViewedEvent: Boolean) : String {
+    fun getHandshakeDomain(isViewedEvent: Boolean): String {
         if (region.isNotNullAndBlank()) {
             return buildString {
                 append(region)
@@ -221,14 +237,19 @@ internal class CtApi(
                         spikyRegionSuffix
                     } else {
                         ""
-                    }
+                    },
                 )
                 append(".")
                 append(defaultDomain)
             }
         }
 
-        val toCheckProxy = if (isViewedEvent) { spikyProxyDomain } else { proxyDomain }
+        val toCheckProxy =
+            if (isViewedEvent) {
+                spikyProxyDomain
+            } else {
+                proxyDomain
+            }
         if (toCheckProxy.isNotNullAndBlank()) {
             return toCheckProxy
         }
@@ -237,26 +258,41 @@ internal class CtApi(
             return customHandshakeDomain!!
         }
 
-        val toCheckCached = if (isViewedEvent) { cachedSpikyDomain } else { cachedDomain }
-        if (toCheckCached.isNotNullAndBlank()) {
-            return toCheckCached
+        val toCheckCached =
+            if (isViewedEvent) {
+                cachedSpikyDomain
+            } else {
+                cachedDomain
+            }
+        return if (toCheckCached.isNotNullAndBlank()) {
+            toCheckCached
+        } else {
+            defaultDomain
         }
-
-        return defaultDomain
     }
 
-    fun needsHandshake(isViewedEvent: Boolean) : Boolean {
+    fun needsHandshake(isViewedEvent: Boolean): Boolean {
 
         if (region.isNotNullAndBlank()) {
             return false
         }
 
-        val toCheckProxy = if (isViewedEvent) { spikyProxyDomain } else { proxyDomain }
+        val toCheckProxy =
+            if (isViewedEvent) {
+                spikyProxyDomain
+            } else {
+                proxyDomain
+            }
         if (toCheckProxy.isNotNullAndBlank()) {
             return false
         }
 
-        val toCheckCached = if (isViewedEvent) { cachedSpikyDomain } else { cachedDomain }
+        val toCheckCached =
+            if (isViewedEvent) {
+                cachedSpikyDomain
+            } else {
+                cachedDomain
+            }
         return toCheckCached.isNullOrBlank()
     }
 
@@ -265,25 +301,25 @@ internal class CtApi(
         relativeUrl: String,
         body: String?,
         includeTs: Boolean = true,
-        headers: Map<String, String> = defaultHeaders
-    ) = Request(
-        url = getUriForPath(
-            baseUrl = baseUrl,
-            relativeUrl = relativeUrl,
-            includeTs = includeTs
-        ),
-        headers = headers,
-        body = body
-    )
+        headers: Map<String, String> = defaultHeaders,
+    ) =
+        Request(
+            url =
+                getUriForPath(
+                    baseUrl = baseUrl,
+                    relativeUrl = relativeUrl,
+                    includeTs = includeTs,
+                ),
+            headers = headers,
+            body = body,
+        )
 
     private fun getUriForPath(
         baseUrl: String,
         relativeUrl: String,
-        includeTs: Boolean
+        includeTs: Boolean,
     ): Uri {
-        val builder = Uri.Builder()
-            .scheme("https")
-            .authority(baseUrl)
+        val builder = Uri.Builder().scheme("https").authority(baseUrl)
         relativeUrl.split("/").filter { it.isNotEmpty() }.forEach { builder.appendPath(it) }
         builder.appendDefaultQueryParams()
         if (includeTs) {

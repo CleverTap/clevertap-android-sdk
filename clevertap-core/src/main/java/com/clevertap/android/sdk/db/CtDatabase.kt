@@ -1,10 +1,10 @@
 package com.clevertap.android.sdk.db
 
-import androidx.annotation.RestrictTo
 import android.annotation.SuppressLint
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Constants.COMMAND_ADD
 import com.clevertap.android.sdk.Constants.COMMAND_SET
@@ -18,13 +18,14 @@ import com.clevertap.android.sdk.db.Table.PUSH_NOTIFICATIONS
 import com.clevertap.android.sdk.db.Table.PUSH_NOTIFICATION_VIEWED
 import com.clevertap.android.sdk.db.Table.UNINSTALL_TS
 import com.clevertap.android.sdk.db.Table.USER_PROFILES
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.File
 import kotlin.math.max
+import org.json.JSONException
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class DatabaseHelper internal constructor(
+internal class DatabaseHelper
+internal constructor(
     val context: Context,
     val accountId: String,
     dbName: String?,
@@ -34,7 +35,7 @@ internal class DatabaseHelper internal constructor(
     companion object {
 
         private const val DATABASE_VERSION = 8
-        private const val DB_LIMIT = 24 * 1024 * 1024 //24mb
+        private const val DB_LIMIT = 24 * 1024 * 1024 // 24mb
     }
 
     private val databaseFile: File
@@ -70,7 +71,8 @@ internal class DatabaseHelper internal constructor(
         logger.verbose("Upgrading CleverTap DB to version $newVersion")
         when (oldVersion) {
             1 -> {
-                // For DB Version 2, just adding Push Notifications, Uninstall TS and Inbox Messages tables and related indices and migrating userProfiles table
+                // For DB Version 2, just adding Push Notifications, Uninstall TS and Inbox Messages tables and related
+                // indices and migrating userProfiles table
                 executeStatement(db, DROP_TABLE_UNINSTALL_TS)
                 executeStatement(db, DROP_TABLE_INBOX_MESSAGES)
                 executeStatement(db, DROP_TABLE_PUSH_NOTIFICATION_VIEWED)
@@ -86,7 +88,8 @@ internal class DatabaseHelper internal constructor(
             }
 
             2 -> {
-                // For DB Version 3, just adding Push Notification Viewed table and index and migrating userProfiles table
+                // For DB Version 3, just adding Push Notification Viewed table and index and migrating userProfiles
+                // table
                 executeStatement(db, DROP_TABLE_PUSH_NOTIFICATION_VIEWED)
                 executeStatement(db, CREATE_NOTIFICATION_VIEWED_TABLE)
                 executeStatement(db, NOTIFICATION_VIEWED_INDEX)
@@ -100,7 +103,7 @@ internal class DatabaseHelper internal constructor(
         }
 
         if (oldVersion < 5) {
-            executeStatement(db, CREATE_USER_EVENT_LOGS_TABLE)// when app updates [1,2,3,4] to 5
+            executeStatement(db, CREATE_USER_EVENT_LOGS_TABLE) // when app updates [1,2,3,4] to 5
         }
         if (oldVersion < 6) {
             executeStatement(db, CREATE_DELAYED_LEGACY_INAPPS_TABLE)
@@ -124,13 +127,13 @@ internal class DatabaseHelper internal constructor(
         val fallbackKey = Constants.FALLBACK_ID_TAG + ":" + accountId
 
         return StorageHelper.getString(context, baseKey, null)
-            ?: StorageHelper.getString(context, fallbackKey, "") ?: ""
+            ?: StorageHelper.getString(context, fallbackKey, "").orEmpty()
     }
 
     /**
-     * This function migrates the userProfiles table to a new schema with a composite primary key of _id + deviceId
-     * The older schema only had _id as the primary key
-     * While migrating, the deviceId is back-filled and also the data string is corrected in format
+     * This function migrates the userProfiles table to a new schema with a composite primary key of _id + deviceId The
+     * older schema only had _id as the primary key While migrating, the deviceId is back-filled and also the data
+     * string is corrected in format
      *
      * @param db
      */
@@ -162,9 +165,8 @@ internal class DatabaseHelper internal constructor(
     }
 
     /**
-     * This function migrates the data column for the userProfiles table
-     * Removes the "$D_" prefix from date related property values
-     * Removes the "$set" and "$add" key from incorrectly stored multi-valued properties
+     * This function migrates the data column for the userProfiles table Removes the "$D_" prefix from date related
+     * property values Removes the "$set" and "$add" key from incorrectly stored multi-valued properties
      */
     private fun migrateDataString(dataString: String): String {
         return try {
@@ -220,7 +222,12 @@ internal class DatabaseHelper internal constructor(
     }
 }
 
- public enum class Table(public val tableName: String) {
+/**
+ * The SQLite tables of the SDK's local database.
+ *
+ * @property tableName the SQL table name
+ */
+public enum class Table(public val tableName: String) {
     EVENTS("events"),
     PROFILE_EVENTS("profileEvents"),
     USER_PROFILES("userProfiles"),
@@ -233,7 +240,7 @@ internal class DatabaseHelper internal constructor(
     INBOX_PENDING_DELETES("inbox_pending_deletes"),
     INBOX_PENDING_READS("inbox_pending_reads"),
     DISPLAYED_INAPP("displayedInApp"),
-    PUSH_PREVIEWS("pushPreviews")
+    PUSH_PREVIEWS("pushPreviews"),
 }
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -264,7 +271,8 @@ internal object Column {
     const val COLLAPSE_KEY = "collapseKey"
 }
 
-private val CREATE_EVENTS_TABLE = """
+private val CREATE_EVENTS_TABLE =
+    """
     CREATE TABLE ${EVENTS.tableName} (
         ${Column.ID} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${Column.DATA} STRING NOT NULL,
@@ -272,7 +280,8 @@ private val CREATE_EVENTS_TABLE = """
     );
 """
 
-private val CREATE_USER_EVENT_LOGS_TABLE = """
+private val CREATE_USER_EVENT_LOGS_TABLE =
+    """
     CREATE TABLE ${Table.USER_EVENT_LOGS_TABLE.tableName} (
         ${Column.DEVICE_ID} STRING NOT NULL,
         ${Column.EVENT_NAME} STRING NOT NULL,
@@ -284,7 +293,8 @@ private val CREATE_USER_EVENT_LOGS_TABLE = """
     );
 """
 
-private val CREATE_DELAYED_LEGACY_INAPPS_TABLE = """
+private val CREATE_DELAYED_LEGACY_INAPPS_TABLE =
+    """
     CREATE TABLE ${Table.DELAYED_LEGACY_INAPPS.tableName} (
         ${Column.INAPP_ID} STRING PRIMARY KEY,
         ${Column.DELAY} INTEGER NOT NULL,
@@ -293,7 +303,8 @@ private val CREATE_DELAYED_LEGACY_INAPPS_TABLE = """
     );
 """
 
-private val CREATE_DISPLAYED_INAPP_TABLE = """
+private val CREATE_DISPLAYED_INAPP_TABLE =
+    """
     CREATE TABLE ${Table.DISPLAYED_INAPP.tableName} (
         ${Column.INAPP_ID} STRING PRIMARY KEY,
         ${Column.DATA} TEXT NOT NULL,
@@ -302,7 +313,8 @@ private val CREATE_DISPLAYED_INAPP_TABLE = """
     );
 """
 
-private val CREATE_INBOX_PENDING_DELETES_TABLE = """
+private val CREATE_INBOX_PENDING_DELETES_TABLE =
+    """
     CREATE TABLE ${Table.INBOX_PENDING_DELETES.tableName} (
         ${Column.USER_ID} STRING NOT NULL,
         ${Column.ID} STRING NOT NULL,
@@ -314,7 +326,8 @@ private val CREATE_INBOX_PENDING_DELETES_TABLE = """
     );
 """
 
-private val CREATE_INBOX_PENDING_READS_TABLE = """
+private val CREATE_INBOX_PENDING_READS_TABLE =
+    """
     CREATE TABLE ${Table.INBOX_PENDING_READS.tableName} (
         ${Column.USER_ID} STRING NOT NULL,
         ${Column.ID} STRING NOT NULL,
@@ -325,10 +338,11 @@ private val CREATE_INBOX_PENDING_READS_TABLE = """
 """
 
 /**
- * Trusted copies of Send Test previews (SDK-6282). One row per distinct preview,
- * keyed by a content hash, aged out by `expires`. See PushPreviewDAOImpl.
+ * Trusted copies of Send Test previews (SDK-6282). One row per distinct preview, keyed by a content hash, aged out by
+ * `expires`. See PushPreviewDAOImpl.
  */
-private val CREATE_PUSH_PREVIEWS_TABLE = """
+private val CREATE_PUSH_PREVIEWS_TABLE =
+    """
     CREATE TABLE ${Table.PUSH_PREVIEWS.tableName} (
         ${Column.ID} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${Column.PREVIEW_KEY} TEXT NOT NULL UNIQUE,
@@ -339,7 +353,8 @@ private val CREATE_PUSH_PREVIEWS_TABLE = """
     );
 """
 
-private val CREATE_PROFILE_EVENTS_TABLE = """
+private val CREATE_PROFILE_EVENTS_TABLE =
+    """
     CREATE TABLE ${PROFILE_EVENTS.tableName} (
         ${Column.ID} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${Column.DATA} STRING NOT NULL,
@@ -347,7 +362,8 @@ private val CREATE_PROFILE_EVENTS_TABLE = """
     );
 """
 
-private val CREATE_INBOX_MESSAGES_TABLE = """
+private val CREATE_INBOX_MESSAGES_TABLE =
+    """
     CREATE TABLE ${INBOX_MESSAGES.tableName} (
         ${Column.ID} STRING NOT NULL,
         ${Column.DATA} TEXT NOT NULL,
@@ -363,31 +379,37 @@ private val CREATE_INBOX_MESSAGES_TABLE = """
     );
 """
 
-private val ALTER_INBOX_MESSAGES_ADD_SOURCE = """
+private val ALTER_INBOX_MESSAGES_ADD_SOURCE =
+    """
     ALTER TABLE ${INBOX_MESSAGES.tableName}
     ADD COLUMN ${Column.SOURCE} TEXT NOT NULL DEFAULT 'V1';
 """
 
-private val ALTER_INBOX_MESSAGES_ADD_INDEX_STATE = """
+private val ALTER_INBOX_MESSAGES_ADD_INDEX_STATE =
+    """
     ALTER TABLE ${INBOX_MESSAGES.tableName}
     ADD COLUMN ${Column.INDEX_STATE} TEXT NOT NULL DEFAULT 'PENDING_INDEXING';
 """
 
-private val INBOX_MESSAGES_COMP_ID_USERID_INDEX = """
+private val INBOX_MESSAGES_COMP_ID_USERID_INDEX =
+    """
     CREATE UNIQUE INDEX IF NOT EXISTS userid_id_idx ON ${INBOX_MESSAGES.tableName} (
         ${Column.USER_ID},
         ${Column.ID}
     );
 """
-private val EVENTS_TIME_INDEX = """
+private val EVENTS_TIME_INDEX =
+    """
     CREATE INDEX IF NOT EXISTS time_idx ON ${EVENTS.tableName} (${Column.CREATED_AT});
 """
 
-private val PROFILE_EVENTS_TIME_INDEX = """
+private val PROFILE_EVENTS_TIME_INDEX =
+    """
     CREATE INDEX IF NOT EXISTS time_idx ON ${PROFILE_EVENTS.tableName} ( ${Column.CREATED_AT});
 """
 
-private val CREATE_PUSH_NOTIFICATIONS_TABLE = """
+private val CREATE_PUSH_NOTIFICATIONS_TABLE =
+    """
     CREATE TABLE ${PUSH_NOTIFICATIONS.tableName} (
         ${Column.ID} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${Column.DATA} STRING NOT NULL,
@@ -396,22 +418,26 @@ private val CREATE_PUSH_NOTIFICATIONS_TABLE = """
     );
 """
 
-private val PUSH_NOTIFICATIONS_TIME_INDEX = """
+private val PUSH_NOTIFICATIONS_TIME_INDEX =
+    """
     CREATE INDEX IF NOT EXISTS time_idx ON ${PUSH_NOTIFICATIONS.tableName} (${Column.CREATED_AT});
 """
 
-private val CREATE_UNINSTALL_TS_TABLE = """
+private val CREATE_UNINSTALL_TS_TABLE =
+    """
     CREATE TABLE ${UNINSTALL_TS.tableName} (
         ${Column.ID} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${Column.CREATED_AT} INTEGER NOT NULL
     );
 """
 
-private val UNINSTALL_TS_INDEX = """
+private val UNINSTALL_TS_INDEX =
+    """
     CREATE INDEX IF NOT EXISTS time_idx ON ${UNINSTALL_TS.tableName} (${Column.CREATED_AT});
 """
 
-private val CREATE_NOTIFICATION_VIEWED_TABLE = """
+private val CREATE_NOTIFICATION_VIEWED_TABLE =
+    """
     CREATE TABLE ${PUSH_NOTIFICATION_VIEWED.tableName} (
         ${Column.ID} INTEGER PRIMARY KEY AUTOINCREMENT,
         ${Column.DATA} STRING NOT NULL,
@@ -419,7 +445,8 @@ private val CREATE_NOTIFICATION_VIEWED_TABLE = """
     );
 """
 
-private val NOTIFICATION_VIEWED_INDEX = """
+private val NOTIFICATION_VIEWED_INDEX =
+    """
     CREATE INDEX IF NOT EXISTS time_idx ON ${PUSH_NOTIFICATION_VIEWED.tableName} (${Column.CREATED_AT});
 """
 
@@ -429,7 +456,8 @@ private val DROP_TABLE_INBOX_MESSAGES = "DROP TABLE IF EXISTS ${INBOX_MESSAGES.t
 
 private val DROP_TABLE_PUSH_NOTIFICATION_VIEWED = "DROP TABLE IF EXISTS ${PUSH_NOTIFICATION_VIEWED.tableName}"
 
-private val CREATE_USER_PROFILES_TABLE = """
+private val CREATE_USER_PROFILES_TABLE =
+    """
     CREATE TABLE ${USER_PROFILES.tableName} (
         ${Column.DEVICE_ID} STRING NOT NULL,
         ${Column.ID} STRING NOT NULL,
@@ -438,7 +466,8 @@ private val CREATE_USER_PROFILES_TABLE = """
     );
 """
 
-private val CREATE_TEMP_USER_PROFILES_TABLE = """
+private val CREATE_TEMP_USER_PROFILES_TABLE =
+    """
     CREATE TABLE temp_${USER_PROFILES.tableName} (
         ${Column.ID} STRING NOT NULL,
         ${Column.DEVICE_ID} STRING NOT NULL,
@@ -447,10 +476,12 @@ private val CREATE_TEMP_USER_PROFILES_TABLE = """
     );
 """
 
-private val DROP_USER_PROFILES_TABLE = """
+private val DROP_USER_PROFILES_TABLE =
+    """
     DROP TABLE ${USER_PROFILES.tableName};
 """
 
-private val RENAME_USER_PROFILES_TABLE = """
+private val RENAME_USER_PROFILES_TABLE =
+    """
     ALTER TABLE temp_${USER_PROFILES.tableName} RENAME TO ${USER_PROFILES.tableName};
 """

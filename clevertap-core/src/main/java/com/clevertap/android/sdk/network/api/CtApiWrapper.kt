@@ -1,18 +1,17 @@
 package com.clevertap.android.sdk.network.api
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.network.NetworkRepo
 import com.clevertap.android.sdk.network.http.UrlConnectionHttpClient
-import androidx.annotation.RestrictTo
 
 /**
  * Wrapper class for accessing the [CtApi] instance.
  *
- * This class provides lazy initialization of the [CtApi] instance, ensuring that it is only
- * initialized when accessed.
+ * This class provides lazy initialization of the [CtApi] instance, ensuring that it is only initialized when accessed.
  *
  * @param networkRepo The application context.
  * @param config The configuration for the CleverTap instance.
@@ -22,7 +21,7 @@ import androidx.annotation.RestrictTo
 internal class CtApiWrapper(
     private val networkRepo: NetworkRepo,
     private val config: CleverTapInstanceConfig,
-    private val deviceInfo: DeviceInfo
+    private val deviceInfo: DeviceInfo,
 ) {
 
     @get:WorkerThread
@@ -30,15 +29,15 @@ internal class CtApiWrapper(
         CtApiProvider.provideDefaultCtApi(
             networkRepo = networkRepo,
             config = config,
-            deviceInfo = deviceInfo
+            deviceInfo = deviceInfo,
         )
     }
 
     fun needsHandshake(
-        isViewedEvent: Boolean
-    ) : Boolean =
+        isViewedEvent: Boolean,
+    ): Boolean =
         ctApi.needsHandshake(
-            isViewedEvent = isViewedEvent
+            isViewedEvent = isViewedEvent,
         )
 }
 
@@ -49,13 +48,14 @@ internal object CtApiProvider {
     internal fun provideDefaultCtApi(
         networkRepo: NetworkRepo,
         config: CleverTapInstanceConfig,
-        deviceInfo: DeviceInfo
+        deviceInfo: DeviceInfo,
     ): CtApi {
-        val httpClient = UrlConnectionHttpClient(
-            isSslPinningEnabled = config.isSslPinningEnabled,
-            logger = config.logger,
-            logTag = config.accountId
-        )
+        val httpClient =
+            UrlConnectionHttpClient(
+                isSslPinningEnabled = config.isSslPinningEnabled,
+                logger = config.logger,
+                logTag = config.accountId,
+            )
 
         return CtApi(
             httpClient = httpClient,
@@ -70,7 +70,7 @@ internal object CtApiProvider {
             accountToken = config.accountToken,
             sdkVersion = deviceInfo.sdkVersion.toString(),
             logger = config.logger,
-            logTag = config.accountId
+            logTag = config.accountId,
         )
     }
 }

@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.video.inapps
 
 import android.content.Context
-import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import androidx.annotation.RestrictTo
 import androidx.core.content.res.ResourcesCompat
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.video.InAppVideoPlayerHandle
@@ -26,19 +26,18 @@ import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter
 import com.google.android.exoplayer2.upstream.DefaultDataSource
 import com.google.android.exoplayer2.upstream.DefaultHttpDataSource
 import com.google.android.exoplayer2.util.Util
-import androidx.annotation.RestrictTo
 
 /**
- * Handle wrapping exoplayer library used to render video and audio for Inapps feature.
- * All the player and surface related functionality to be limited to this class to we can have multiple
- * handles for video/audio support.
+ * Handle wrapping exoplayer library used to render video and audio for Inapps feature. All the player and surface
+ * related functionality to be limited to this class to we can have multiple handles for video/audio support.
  *
- * @deprecated ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed
- * in v9.0.0. Migrate to Media3 (androidx.media3) and use [com.clevertap.android.sdk.video.inapps.Media3Handle] instead.
+ * @deprecated ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in
+ *   v9.0.0. Migrate to Media3 (androidx.media3) and use [com.clevertap.android.sdk.video.inapps.Media3Handle] instead.
  */
 @Deprecated(
-    message = "ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3) and use Media3Handle instead.",
-    replaceWith = ReplaceWith("Media3Handle()", "com.clevertap.android.sdk.video.inapps.Media3Handle")
+    message =
+        "ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3) and use Media3Handle instead.",
+    replaceWith = ReplaceWith("Media3Handle()", "com.clevertap.android.sdk.video.inapps.Media3Handle"),
 )
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ExoplayerHandle : InAppVideoPlayerHandle {
@@ -47,10 +46,10 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
     private var playerView: StyledPlayerView? = null
 
     private var playerViewLayoutParamsNormal: ViewGroup.LayoutParams? = null
-    private var playerViewLayoutParamsFullScreen =
+    private val playerViewLayoutParamsFullScreen =
         FrameLayout.LayoutParams(
             MATCH_PARENT,
-            MATCH_PARENT
+            MATCH_PARENT,
         )
 
     private var isMuted = true
@@ -58,17 +57,18 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
 
     override fun initExoplayer(
         context: Context,
-        url: String
+        url: String,
     ) {
         if (player != null) {
             return
         }
         val bandwidthMeter: BandwidthMeter = DefaultBandwidthMeter.Builder(context).build()
         val videoTrackSelectionFactory: ExoTrackSelection.Factory = AdaptiveTrackSelection.Factory()
-        val trackSelector: TrackSelector = DefaultTrackSelector(
-            context,
-            videoTrackSelectionFactory
-        )
+        val trackSelector: TrackSelector =
+            DefaultTrackSelector(
+                context,
+                videoTrackSelectionFactory,
+            )
 
         val userAgent = Util.getUserAgent(context, context.packageName)
         val listener = bandwidthMeter.transferListener
@@ -76,40 +76,43 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
         val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context, dsf)
         val mediaItem = MediaItem.fromUri(url)
 
-        player = ExoPlayer.Builder(context)
-            .setTrackSelector(trackSelector)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-            .build().apply {
-            setMediaItem(mediaItem)
-            prepare()
-            repeatMode = Player.REPEAT_MODE_ONE
-            volume = InAppVideoPlayerHandle.VOLUME_MUTED
-            seekTo(mediaPosition)
-        }
+        player =
+            ExoPlayer.Builder(context)
+                .setTrackSelector(trackSelector)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+                .apply {
+                    setMediaItem(mediaItem)
+                    prepare()
+                    repeatMode = Player.REPEAT_MODE_ONE
+                    volume = InAppVideoPlayerHandle.VOLUME_MUTED
+                    seekTo(mediaPosition)
+                }
     }
 
     override fun initPlayerView(
         context: Context,
-        isTablet: Boolean
+        isTablet: Boolean,
     ) {
         if (playerView != null) {
             return
         }
 
-        playerView = (
-            LayoutInflater.from(context).inflate(R.layout.ct_exo_inapp_styled_player_view, null) as StyledPlayerView
-        ).apply {
-            playerViewLayoutParamsNormal = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-            setLayoutParams(playerViewLayoutParamsNormal)
-            setShowBuffering(StyledPlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-            useArtwork = true
-            controllerAutoShow = false
-            defaultArtwork = ResourcesCompat.getDrawable(
-                context.resources,
-                R.drawable.ct_audio,
-                null
-            )
-        }
+        playerView =
+            (LayoutInflater.from(context).inflate(R.layout.ct_exo_inapp_styled_player_view, null) as StyledPlayerView)
+                .apply {
+                    playerViewLayoutParamsNormal = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+                    setLayoutParams(playerViewLayoutParamsNormal)
+                    setShowBuffering(StyledPlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    useArtwork = true
+                    controllerAutoShow = false
+                    defaultArtwork =
+                        ResourcesCompat.getDrawable(
+                            context.resources,
+                            R.drawable.ct_audio,
+                            null,
+                        )
+                }
     }
 
     override fun play() {
@@ -118,9 +121,7 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
             pv.visibility = View.VISIBLE
             pv.player = player
         }
-        player?.let {
-            it.playWhenReady = true
-        }
+        player?.let { it.playWhenReady = true }
     }
 
     override fun softPause() {
@@ -131,7 +132,7 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
         val p = player ?: return
         mediaPosition = p.currentPosition
         playerView?.player = null
-        playerView = null   // null so initPlayerView() creates a fresh view post-rotation
+        playerView = null // null so initPlayerView() creates a fresh view post-rotation
         p.playWhenReady = false
     }
 
@@ -153,17 +154,24 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
         val minimalMuteButton = playerView?.findViewById<ImageButton>(R.id.exo_minimal_mute)
         val clickListener = View.OnClickListener {
             isMuted = !isMuted
-            player?.volume = if (isMuted) {
-                InAppVideoPlayerHandle.VOLUME_MUTED
-            } else {
-                InAppVideoPlayerHandle.VOLUME_UNMUTED
-            }
-            val iconRes = if (isMuted) { R.drawable.ct_ic_volume_off } else { R.drawable.ct_ic_volume_on }
-            val descRes = if (isMuted) {
-                R.string.ct_unmute_button_content_description
-            } else {
-                R.string.ct_mute_button_content_description
-            }
+            player?.volume =
+                if (isMuted) {
+                    InAppVideoPlayerHandle.VOLUME_MUTED
+                } else {
+                    InAppVideoPlayerHandle.VOLUME_UNMUTED
+                }
+            val iconRes =
+                if (isMuted) {
+                    R.drawable.ct_ic_volume_off
+                } else {
+                    R.drawable.ct_ic_volume_on
+                }
+            val descRes =
+                if (isMuted) {
+                    R.string.ct_unmute_button_content_description
+                } else {
+                    R.string.ct_mute_button_content_description
+                }
             muteButton.setImageResource(iconRes)
             muteButton.contentDescription = muteButton.context.getString(descRes)
             minimalMuteButton?.setImageResource(iconRes)
@@ -174,12 +182,18 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
 
         // Sync icon with current mute state — important after rotation where a fresh
         // PlayerView is created but isMuted may already be false from a prior user toggle.
-        val iconRes = if (isMuted) { R.drawable.ct_ic_volume_off } else { R.drawable.ct_ic_volume_on }
-        val descRes = if (isMuted) {
-            R.string.ct_unmute_button_content_description
-        } else {
-            R.string.ct_mute_button_content_description
-        }
+        val iconRes =
+            if (isMuted) {
+                R.drawable.ct_ic_volume_off
+            } else {
+                R.drawable.ct_ic_volume_on
+            }
+        val descRes =
+            if (isMuted) {
+                R.string.ct_unmute_button_content_description
+            } else {
+                R.string.ct_mute_button_content_description
+            }
         muteButton.setImageResource(iconRes)
         muteButton.contentDescription = muteButton.context.getString(descRes)
         minimalMuteButton?.setImageResource(iconRes)
@@ -203,11 +217,12 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
     }
 
     private fun setFullscreenIcon(isFullScreen: Boolean) {
-        val iconRes = if (isFullScreen) {
-            com.google.android.exoplayer2.ui.R.drawable.exo_icon_fullscreen_exit
-        } else {
-            com.google.android.exoplayer2.ui.R.drawable.exo_icon_fullscreen_enter
-        }
+        val iconRes =
+            if (isFullScreen) {
+                com.google.android.exoplayer2.ui.R.drawable.exo_icon_fullscreen_exit
+            } else {
+                com.google.android.exoplayer2.ui.R.drawable.exo_icon_fullscreen_enter
+            }
         playerView?.findViewById<ImageButton>(R.id.exo_fullscreen)?.setImageResource(iconRes)
         playerView?.findViewById<ImageButton>(R.id.exo_minimal_fullscreen)?.setImageResource(iconRes)
     }
@@ -215,5 +230,4 @@ internal class ExoplayerHandle : InAppVideoPlayerHandle {
     override fun videoSurface(): View {
         return playerView!!
     }
-
 }

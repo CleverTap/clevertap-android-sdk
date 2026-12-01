@@ -8,6 +8,7 @@ rules = "1.7.0"
 sonarqube_plugin = "7.3.1.8318"
 binary_compatibility_validator = "0.18.1"
 detekt_gradle_plugin = "1.23.4"
+ktfmt_gradle_plugin = "0.28.0"
 firebase_gradle_crashlytics = "3.0.2"
 vanniktech_maven_pulish_plugin = "0.36.0"
 
@@ -172,6 +173,7 @@ huawei_push = { module = "com.huawei.hms:push", version.ref = "push" }
 
 
 vanniktech_maven_publish = { module = "com.vanniktech.maven.publish:com.vanniktech.maven.publish.gradle.plugin", version.ref = "vanniktech_maven_pulish_plugin" }
+ktfmt_gradle_plugin = { module = "com.ncorti.ktfmt.gradle:plugin", version.ref = "ktfmt_gradle_plugin" }
 
 [bundles]
 exoplayer = ["exoplayer_exoplayer", "exoplayer_hls", "exoplayer_ui"]

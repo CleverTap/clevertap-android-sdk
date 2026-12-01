@@ -18,12 +18,12 @@
  */
 package com.clevertap.android.sdk.gif
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Arrays
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class GifHeaderParser {
@@ -43,8 +43,8 @@ internal class GifHeaderParser {
     }
 
     /**
-     * Determines if the GIF is animated by trying to read in the first 2 frames
-     * This method reparses the data even if the header has already been read.
+     * Determines if the GIF is animated by trying to read in the first 2 frames This method reparses the data even if
+     * the header has already been read.
      */
     @Suppress("unused")
     fun isAnimated(): Boolean {
@@ -75,9 +75,7 @@ internal class GifHeaderParser {
     }
 
     fun parseHeader(): GifHeader? {
-        if (rawData == null) {
-            throw IllegalStateException("You must call setData() before parseHeader()")
-        }
+        checkNotNull(rawData) { "You must call setData() before parseHeader()" }
         if (err()) {
             return header
         }
@@ -97,9 +95,7 @@ internal class GifHeaderParser {
         return header!!.status != GifDecoder.STATUS_OK
     }
 
-    /**
-     * Reads a single byte from the input stream.
-     */
+    /** Reads a single byte from the input stream. */
     private fun read(): Int {
         var curByte = 0
         try {
@@ -110,9 +106,7 @@ internal class GifHeaderParser {
         return curByte
     }
 
-    /**
-     * Reads next frame image.
-     */
+    /** Reads next frame image. */
     private fun readBitmap() {
         val header = header!!
         // (sub)image position & size.
@@ -171,10 +165,11 @@ internal class GifHeaderParser {
                     n += count
                 }
             } catch (e: Exception) {
-//                if (Log.isLoggable(TAG, Log.DEBUG)) {
-//                    Log.d(TAG,
-//                            "Error Reading Block n: " + n + " count: " + count + " blockSize: " + blockSize, e);
-//                }
+                //                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                //                    Log.d(TAG,
+                //                            "Error Reading Block n: " + n + " count: " + count + " blockSize: " +
+                // blockSize, e);
+                //                }
                 header!!.status = GifDecoder.STATUS_FORMAT_ERROR
             }
         }
@@ -206,25 +201,21 @@ internal class GifHeaderParser {
                 tab[i++] = OPAQUE_ALPHA or (r shl 16) or (g shl 8) or b
             }
         } catch (e: BufferUnderflowException) {
-            //if (Log.isLoggable(TAG, Log.DEBUG)) {
+            // if (Log.isLoggable(TAG, Log.DEBUG)) {
             Logger.d(TAG, "Format Error Reading Color Table", e)
-            //}
+            // }
             header!!.status = GifDecoder.STATUS_FORMAT_ERROR
         }
 
         return tab
     }
 
-    /**
-     * Main file parser. Reads GIF content blocks.
-     */
+    /** Main file parser. Reads GIF content blocks. */
     private fun readContents() {
         readContents(Int.MAX_VALUE /* maxFrames */)
     }
 
-    /**
-     * Main file parser. Reads GIF content blocks. Stops after reading maxFrames
-     */
+    /** Main file parser. Reads GIF content blocks. Stops after reading maxFrames */
     private fun readContents(maxFrames: Int) {
         // Read GIF file content blocks.
         var done = false
@@ -284,9 +275,7 @@ internal class GifHeaderParser {
         }
     }
 
-    /**
-     * Reads Graphics Control Extension values.
-     */
+    /** Reads Graphics Control Extension values. */
     private fun readGraphicControlExt() {
         val currentFrame = header!!.currentFrame!!
         // Block size.
@@ -313,9 +302,7 @@ internal class GifHeaderParser {
         read()
     }
 
-    /**
-     * Reads GIF file header information.
-     */
+    /** Reads GIF file header information. */
     private fun readHeader() {
         var id = ""
         for (i in 0 until 6) {
@@ -332,9 +319,7 @@ internal class GifHeaderParser {
         }
     }
 
-    /**
-     * Reads Logical Screen Descriptor.
-     */
+    /** Reads Logical Screen Descriptor. */
     private fun readLSD() {
         val header = header!!
         // Logical screen size.
@@ -354,9 +339,7 @@ internal class GifHeaderParser {
         header.pixelAspect = read()
     }
 
-    /**
-     * Reads Netscape extension to obtain iteration count.
-     */
+    /** Reads Netscape extension to obtain iteration count. */
     private fun readNetscapeExt() {
         do {
             readBlock()
@@ -372,9 +355,7 @@ internal class GifHeaderParser {
         } while ((blockSize > 0) && !err())
     }
 
-    /**
-     * Reads next 16-bit value, LSB first.
-     */
+    /** Reads next 16-bit value, LSB first. */
     private fun readShort(): Int {
         // Read 16-bit value.
         return rawData!!.getShort().toInt()
@@ -387,9 +368,7 @@ internal class GifHeaderParser {
         blockSize = 0
     }
 
-    /**
-     * Skips variable length blocks up to and including next zero length block.
-     */
+    /** Skips variable length blocks up to and including next zero length block. */
     private fun skip() {
         try {
             var blockSize: Int
@@ -402,9 +381,7 @@ internal class GifHeaderParser {
         }
     }
 
-    /**
-     * Skips LZW image data for a single frame to advance buffer.
-     */
+    /** Skips LZW image data for a single frame to advance buffer. */
     private fun skipImageData() {
         // lzwMinCodeSize
         read()

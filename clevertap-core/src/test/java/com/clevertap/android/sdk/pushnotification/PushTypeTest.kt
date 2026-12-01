@@ -1,12 +1,12 @@
 package com.clevertap.android.sdk.pushnotification
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.json.JSONObject
-import org.junit.Test
-import org.junit.runner.RunWith
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.json.JSONObject
+import org.junit.Test
+import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PushTypeTest {
@@ -14,12 +14,13 @@ class PushTypeTest {
     @Test
     fun `fromJSONObject should correctly parse a valid JSONObject`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("ctProviderClassName", "TestProvider")
-            put("messagingSDKClassName", "TestMessagingSDK")
-            put("tokenPrefKey", "TestTokenPrefKey")
-            put("type", "TestType")
-        }
+        val jsonObject =
+            JSONObject().apply {
+                put("ctProviderClassName", "TestProvider")
+                put("messagingSDKClassName", "TestMessagingSDK")
+                put("tokenPrefKey", "TestTokenPrefKey")
+                put("type", "TestType")
+            }
 
         // Act
         val pushType = PushType.fromJSONObject(jsonObject)
@@ -35,12 +36,13 @@ class PushTypeTest {
     @Test
     fun `fromJSONObject should return null if JSONObject is missing a key`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("ctProviderClassName", "TestProvider")
-            // Missing "messagingSDKClassName"
-            put("tokenPrefKey", "TestTokenPrefKey")
-            put("type", "TestType")
-        }
+        val jsonObject =
+            JSONObject().apply {
+                put("ctProviderClassName", "TestProvider")
+                // Missing "messagingSDKClassName"
+                put("tokenPrefKey", "TestTokenPrefKey")
+                put("type", "TestType")
+            }
 
         // Act
         val pushType = PushType.fromJSONObject(jsonObject)

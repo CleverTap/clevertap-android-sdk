@@ -6,9 +6,9 @@ import android.os.Build
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import java.lang.ref.WeakReference
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppWebViewClient(host: InAppWebInteraction) : WebViewClient() {

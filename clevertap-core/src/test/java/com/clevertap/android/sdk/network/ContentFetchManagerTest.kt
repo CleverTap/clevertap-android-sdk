@@ -13,6 +13,10 @@ import com.clevertap.android.sdk.response.CTResponseSource
 import com.clevertap.android.sdk.response.ClevertapResponseHandler
 import com.clevertap.android.sdk.utils.configMock
 import io.mockk.*
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.json.JSONArray
@@ -22,10 +26,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 @ExperimentalCoroutinesApi
 @RunWith(RobolectricTestRunner::class)
@@ -60,15 +60,16 @@ class ContentFetchManagerTest {
         every { mockCoreMetaData.screenName } returns "HomeScreen"
         CoreMetaData.setActivityCount(1)
 
-        contentFetchManager = ContentFetchManager(
-            config = mockConfig,
-            coreMetaData = mockCoreMetaData,
-            queueHeaderBuilder = mockQueueHeaderBuilder,
-            ctApiWrapper = mockCtApiWrapper,
-            parallelRequests = 5,
-            clock = testClock,
-            dispatchers
-        )
+        contentFetchManager =
+            ContentFetchManager(
+                config = mockConfig,
+                coreMetaData = mockCoreMetaData,
+                queueHeaderBuilder = mockQueueHeaderBuilder,
+                ctApiWrapper = mockCtApiWrapper,
+                parallelRequests = 5,
+                clock = testClock,
+                dispatchers,
+            )
     }
 
     @After
@@ -86,10 +87,11 @@ class ContentFetchManagerTest {
         var capturedRequestBody: ContentFetchRequestBody? = null
 
         every { mockQueueHeaderBuilder.buildHeader(null) } returns mockHeader
-        every { mockCtApi.sendContentFetch(capture(slot<ContentFetchRequestBody>())) } answers {
-            capturedRequestBody = firstArg()
-            mockResponse
-        }
+        every { mockCtApi.sendContentFetch(capture(slot<ContentFetchRequestBody>())) } answers
+            {
+                capturedRequestBody = firstArg()
+                mockResponse
+            }
 
         // Act
         contentFetchManager.clevertapResponseHandler = mockClevertapResponseHandler
@@ -152,7 +154,9 @@ class ContentFetchManagerTest {
 
         verify { mockQueueHeaderBuilder.buildHeader(null) }
         verify { mockCtApi.sendContentFetch(any()) }
-        verify { mockClevertapResponseHandler.handleResponse(false, any(), any(), any(), CTResponseSource.CONTENT_FETCH) }
+        verify {
+            mockClevertapResponseHandler.handleResponse(false, any(), any(), any(), CTResponseSource.CONTENT_FETCH)
+        }
     }
 
     @Test
@@ -170,7 +174,6 @@ class ContentFetchManagerTest {
         verify(exactly = 0) { mockQueueHeaderBuilder.buildHeader(any()) }
         verify(exactly = 0) { mockCtApi.sendContentFetch(any()) }
     }
-
 
     @Test
     fun `handleContentFetch should not send request when header building fails`() = testScheduler.run {
@@ -218,10 +221,11 @@ class ContentFetchManagerTest {
         val contentFetchItems = createValidContentFetchItems()
         val packageName = "com.test.app"
         val mockHeader = createMockHeader()
-        val responseJson = JSONObject().apply {
-            put("status", "success")
-            put("data", "content_data")
-        }
+        val responseJson =
+            JSONObject().apply {
+                put("status", "success")
+                put("data", "content_data")
+            }
         val mockResponse = createMockResponseWithBody(200, responseJson.toString())
 
         every { mockQueueHeaderBuilder.buildHeader(null) } returns mockHeader
@@ -240,7 +244,7 @@ class ContentFetchManagerTest {
                 any(),
                 responseJson.toString(),
                 any(),
-                CTResponseSource.CONTENT_FETCH
+                CTResponseSource.CONTENT_FETCH,
             )
         }
     }
@@ -320,7 +324,11 @@ class ContentFetchManagerTest {
         var fired = false
         contentFetchManager.onFetchBatchComplete = { fired = true }
 
-        contentFetchManager.handleContentFetch(createValidContentFetchItems(), "com.test.app", firesArbitrationComplete = true)
+        contentFetchManager.handleContentFetch(
+            createValidContentFetchItems(),
+            "com.test.app",
+            firesArbitrationComplete = true,
+        )
         advanceUntilIdle()
 
         assertTrue(fired)
@@ -334,7 +342,11 @@ class ContentFetchManagerTest {
         contentFetchManager.onFetchBatchComplete = { fired = true }
 
         // An unrelated (non app-launch) batch must not settle the arbitration window.
-        contentFetchManager.handleContentFetch(createValidContentFetchItems(), "com.test.app", firesArbitrationComplete = false)
+        contentFetchManager.handleContentFetch(
+            createValidContentFetchItems(),
+            "com.test.app",
+            firesArbitrationComplete = false,
+        )
         advanceUntilIdle()
 
         assertFalse(fired)
@@ -343,18 +355,23 @@ class ContentFetchManagerTest {
     // Helper methods
     private fun createValidContentFetchItems(): JSONArray {
         return JSONArray().apply {
-            put(JSONObject().apply {
-                put("tgtId", "banner_target_1")
-                put("eventProperties", JSONObject().apply {
-                    put("source", "app_launch")
-                })
-                put("key", "banner_key_1")
-            })
-            put(JSONObject().apply {
-                put("tgtId", "popup_target_1")
-                put("messageKey", "welcome_popup")
-                put("ts", 1234567890)
-            })
+            put(
+                JSONObject().apply {
+                    put("tgtId", "banner_target_1")
+                    put(
+                        "eventProperties",
+                        JSONObject().apply { put("source", "app_launch") },
+                    )
+                    put("key", "banner_key_1")
+                },
+            )
+            put(
+                JSONObject().apply {
+                    put("tgtId", "popup_target_1")
+                    put("messageKey", "welcome_popup")
+                    put("ts", 1234567890)
+                },
+            )
         }
     }
 
@@ -374,7 +391,7 @@ class ContentFetchManagerTest {
             code = 200,
             headers = emptyMap(),
             bodyStream = "{}".byteInputStream(),
-            closeDelegate = {}
+            closeDelegate = {},
         )
     }
 
@@ -385,7 +402,7 @@ class ContentFetchManagerTest {
             code = code,
             headers = emptyMap(),
             bodyStream = body.byteInputStream(),
-            closeDelegate = {}
+            closeDelegate = {},
         )
     }
 }

@@ -1,8 +1,6 @@
 package com.clevertap.android.sdk.inbox
 
 import android.os.Bundle
-import io.mockk.unmockkObject
-import io.mockk.mockkObject
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -20,23 +18,23 @@ import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.spyk
-import io.mockk.unmockkStatic
+import io.mockk.unmockkObject
 import io.mockk.verify
 import io.mockk.verifyOrder
-import org.robolectric.Robolectric
-import org.json.JSONObject
-import org.junit.Before
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class CTInboxListViewFragmentTest : BaseTestCase() {
@@ -51,8 +49,10 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
     @Throws(Exception::class)
     override fun setUp() {
         super.setUp()
-        jsonObj = JSONObject(
-            """{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"l","content":[{"key":5385896764,
+        jsonObj =
+            JSONObject(
+                """
+                |{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"l","content":[{"key":5385896764,
                 |"message":{"replacements":"SampleMessage","text":"SampleMessage","color":"#434761"},
                 |"title":{"replacements":"SampleTitle","text":"SampleTitle","color":"#434761"},"action":{"hasUrl":true,
                 |"hasLinks":true,"url":{"android":{"text":"ctdemo:\/\/com.clevertap.demo\/WebViewActivity",
@@ -64,18 +64,24 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
                 |"ios":{"text":"","replacements":"","og":""}},"kv":{}}]},"media":{},"icon":{}}],
                 |"type":"simple","tags":[],"enableTags":false},"isRead":true,"date":1674457409,"wzrk_ttl":1675062209,
                 |"tags":[""],"wzrk_id":"1674122920_20230123","wzrkParams":{"wzrk_ttl":1675062209,
-                |"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}""".trimMargin()
-        )
+                |"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}
+                """
+                    .trimMargin(),
+            )
         buttonJsonObjUrlType =
             JSONObject(
-                """{"type":"url","text":"ClickHere","color":"#000000","bg":"#ffffff","copyText":{"text":"",
+                """
+                |{"type":"url","text":"ClickHere","color":"#000000","bg":"#ffffff","copyText":{"text":"",
                 |"replacements":"","og":""},"url":{"android":{"text":"ctdemo:\/\/com.clevertap.demo\/WebViewActivity",
                 |"replacements":"ctdemo:\/\/com.clevertap.demo\/WebViewActivity","og":""},
-                |"ios":{"text":"","replacements":"","og":""}},"kv":{}}""".trimMargin()
+                |"ios":{"text":"","replacements":"","og":""}},"kv":{}}
+                """
+                    .trimMargin(),
             )
         buttonJsonObjKVType =
             JSONObject(
-                "{\"type\":\"kv\",\"text\":\"Link\",\"color\":\"#007bff\",\"bg\":\"#ffffff\",\"copyText\":{\"text\":\"\",\"replacements\":\"\",\"og\":\"\"},\"url\":{\"android\":{\"text\":\"\",\"replacements\":\"\",\"og\":\"\"},\"ios\":{\"text\":\"\",\"replacements\":\"\",\"og\":\"\"}},\"kv\":{\"Test\":\"TestValue\"}}".trimMargin()
+                "{\"type\":\"kv\",\"text\":\"Link\",\"color\":\"#007bff\",\"bg\":\"#ffffff\",\"copyText\":{\"text\":\"\",\"replacements\":\"\",\"og\":\"\"},\"url\":{\"android\":{\"text\":\"\",\"replacements\":\"\",\"og\":\"\"},\"ios\":{\"text\":\"\",\"replacements\":\"\",\"og\":\"\"}},\"kv\":{\"Test\":\"TestValue\"}}"
+                    .trimMargin(),
             )
         ctInboxListViewFragment = CTInboxListViewFragment()
         ctInboxListViewFragmentSpy = spyk(ctInboxListViewFragment)
@@ -92,10 +98,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = HashMap<String, String>()
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjUrlType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjUrlType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -112,10 +125,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = HashMap<String, String>()
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjUrlType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjUrlType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -132,10 +152,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = HashMap<String, String>()
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjUrlType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjUrlType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -154,10 +181,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = HashMap<String, String>()
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObj, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObj,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -174,10 +208,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = HashMap<String, String>()
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjUrlType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjUrlType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -194,10 +235,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = HashMap<String, String>()
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjUrlType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjUrlType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -214,10 +262,17 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         val keyValuePayload = null
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjUrlType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjUrlType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(atLeast = 1) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
@@ -264,25 +319,29 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
     private fun message(id: String, text: String = "SampleMessage", read: Boolean = false): CTInboxMessage {
         val json = JSONObject(jsonObj.toString())
         json.put("id", id).put("isRead", read)
-        json.getJSONObject("msg").getJSONArray("content").getJSONObject(0)
-            .getJSONObject("message").put("text", text)
+        json.getJSONObject("msg").getJSONArray("content").getJSONObject(0).getJSONObject("message").put("text", text)
         return CTInboxMessage(json)
     }
 
-    /** Fragment spy whose view hierarchy exists (non-video path) and whose data
-     *  query is stubbed, mirroring an attached fragment without a FragmentManager. */
+    /**
+     * Fragment spy whose view hierarchy exists (non-video path) and whose data query is stubbed, mirroring an attached
+     * fragment without a FragmentManager.
+     */
     private fun viewReadyFragment(initial: List<CTInboxMessage> = emptyList()): CTInboxListViewFragment {
         val fragment = spyk(CTInboxListViewFragment())
         val fragmentActivity = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
         every { fragment.activity } returns fragmentActivity
         fragment.styleConfig = CTInboxStyleConfig()
         fragment.haveVideoPlayerSupport = false
-        fragment.linearLayout = LinearLayout(fragmentActivity).apply {
-            addView(RecyclerView(fragmentActivity).apply {
-                id = R.id.list_view_recycler_view
-                visibility = View.GONE
-            })
-        }
+        fragment.linearLayout =
+            LinearLayout(fragmentActivity).apply {
+                addView(
+                    RecyclerView(fragmentActivity).apply {
+                        id = R.id.list_view_recycler_view
+                        visibility = View.GONE
+                    },
+                )
+            }
         fragment.noMessageView = TextView(fragmentActivity)
         every { fragment.view } returns fragment.linearLayout
         fragment.inboxMessages.addAll(initial)
@@ -468,15 +527,21 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         keyValuePayload["id"] = "123456"
         ctInboxListViewFragmentSpy.inboxMessages.add(CTInboxMessage(jsonObj))
 
-        //Act
-        ctInboxListViewFragmentSpy.handleClick(itemPosition, viewPagerPosition, buttonTxt, buttonJsonObjKVType, keyValuePayload, buttonIndex)
+        // Act
+        ctInboxListViewFragmentSpy.handleClick(
+            itemPosition,
+            viewPagerPosition,
+            buttonTxt,
+            buttonJsonObjKVType,
+            keyValuePayload,
+            buttonIndex,
+        )
 
-        //Assert
+        // Assert
         verify(exactly = 0) {
             ctInboxListViewFragmentSpy.fireUrlThroughIntent("ctdemo://com.clevertap.demo/WebViewActivity")
         }
     }
-
 
     @Test
     fun test_onPageSettled_starts_playback_on_the_media_recycler() {
@@ -493,8 +558,7 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
 
     private fun inboxActivity(): CTInboxActivity = Robolectric.buildActivity(CTInboxActivity::class.java).setup().get()
 
-    private fun states(url: String, positionMs: Long) =
-        InboxVideoStates.VideoState(url, positionMs, 1f)
+    private fun states(url: String, positionMs: Long) = InboxVideoStates.VideoState(url, positionMs, 1f)
 
     @Test
     fun test_videoStates_outside_the_inbox_screen_are_kept_by_the_fragment_for_all_its_views() {

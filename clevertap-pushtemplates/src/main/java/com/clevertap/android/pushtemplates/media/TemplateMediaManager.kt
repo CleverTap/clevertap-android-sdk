@@ -2,18 +2,18 @@ package com.clevertap.android.pushtemplates.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.ImageBorderData
 import com.clevertap.android.pushtemplates.PTLog
 import com.clevertap.android.pushtemplates.Utils
 import com.clevertap.android.pushtemplates.content.NotificationBitmapUtils
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import kotlin.system.measureTimeMillis
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class TemplateMediaManager(
     private val templateRepository: TemplateRepository,
-    private val gifDecoder: GifDecoderImpl = GifDecoderImpl()
+    private val gifDecoder: GifDecoderImpl = GifDecoderImpl(),
 ) {
 
     // Simple in-memory cache to avoid duplicate downloads of successful results
@@ -21,32 +21,34 @@ internal class TemplateMediaManager(
     private val bytesCache = mutableMapOf<String, ByteArray>()
 
     fun getGifFrames(gifUrl: String?, maxFrames: Int): GifResult {
-        if (gifUrl.isNullOrBlank() || !gifUrl.startsWith("https") || !gifUrl.lowercase()
-                .endsWith(".gif")
-        ) {
+        if (gifUrl.isNullOrBlank() || !gifUrl.startsWith("https") || !gifUrl.lowercase().endsWith(".gif")) {
             return GifResult.Error("Invalid GIF URL: $gifUrl")
         }
 
         // Check if already downloaded and successful
         val cachedBytes = bytesCache[gifUrl]
-        val rawBytes = if (cachedBytes != null) {
-            PTLog.verbose("GIF loaded from cache: $gifUrl")
-            cachedBytes
-        } else {
-            // Download (or re-download if previous attempt failed)
-            val downloadedBitmap = templateRepository.getBytes(gifUrl)
-            val bytes = if (downloadedBitmap.status == DownloadedBitmap.Status.SUCCESS) {
-                downloadedBitmap.bytes
+        val rawBytes =
+            if (cachedBytes != null) {
+                PTLog.verbose("GIF loaded from cache: $gifUrl")
+                cachedBytes
             } else {
-                PTLog.verbose("Network call for GIF failed with URL: $gifUrl, HTTP status: ${downloadedBitmap.status}")
-                null
+                // Download (or re-download if previous attempt failed)
+                val downloadedBitmap = templateRepository.getBytes(gifUrl)
+                val bytes =
+                    if (downloadedBitmap.status == DownloadedBitmap.Status.SUCCESS) {
+                        downloadedBitmap.bytes
+                    } else {
+                        PTLog.verbose(
+                            "Network call for GIF failed with URL: $gifUrl, HTTP status: ${downloadedBitmap.status}",
+                        )
+                        null
+                    }
+                // Only cache successful downloads
+                if (bytes != null) {
+                    bytesCache[gifUrl] = bytes
+                }
+                bytes
             }
-            // Only cache successful downloads
-            if (bytes != null) {
-                bytesCache[gifUrl] = bytes
-            }
-            bytes
-        }
 
         return if (rawBytes != null) {
             gifDecoder.decode(bytes = rawBytes, maxFrames = maxFrames)
@@ -57,8 +59,9 @@ internal class TemplateMediaManager(
 
     @Throws(NullPointerException::class)
     fun getNotificationBitmap(
-        icoPath: String?, fallbackToAppIcon: Boolean,
-        context: Context?
+        icoPath: String?,
+        fallbackToAppIcon: Boolean,
+        context: Context?,
     ): Bitmap? {
         if (icoPath.isNullOrEmpty()) {
             return if (fallbackToAppIcon) {
@@ -95,35 +98,33 @@ internal class TemplateMediaManager(
             }
         }
         var downloadedBitmap: DownloadedBitmap
-        val downloadTime = measureTimeMillis {
-            downloadedBitmap = templateRepository.getBitmap(imageUrl)
-        }
+        val downloadTime = measureTimeMillis { downloadedBitmap = templateRepository.getBitmap(imageUrl) }
 
-        val bitmap = when (downloadedBitmap.status) {
-            DownloadedBitmap.Status.SUCCESS -> {
-                PTLog.verbose("Fetched IMAGE $imageUrl in $downloadTime ms")
-                downloadedBitmap.bitmap
-            }
+        val bitmap =
+            when (downloadedBitmap.status) {
+                DownloadedBitmap.Status.SUCCESS -> {
+                    PTLog.verbose("Fetched IMAGE $imageUrl in $downloadTime ms")
+                    downloadedBitmap.bitmap
+                }
 
-            else -> {
-                PTLog.verbose("Bitmap download failed. URL: $imageUrl, Status: ${downloadedBitmap.status}")
-                null
+                else -> {
+                    PTLog.verbose("Bitmap download failed. URL: $imageUrl, Status: ${downloadedBitmap.status}")
+                    null
+                }
             }
-        }
 
         // Only cache successful downloads
         if (bitmap != null) {
             bitmapCache[imageUrl] = bitmap
         }
         return bitmap
-
     }
 
     /** Returns the image for [imageUrl] with [border] applied, or the plain image when there is no styling. */
     fun getStyledImageBitmap(
         imageUrl: String?,
         border: ImageBorderData?,
-        maxHeightPx: Int = 0
+        maxHeightPx: Int = 0,
     ): Bitmap? {
         val url = imageUrl ?: return null
         val rawBitmap = getImageBitmap(url) ?: return null
@@ -134,9 +135,7 @@ internal class TemplateMediaManager(
         return NotificationBitmapUtils.applyRoundedBorderToBitmap(rawBitmap, border, maxHeightPx)
     }
 
-    /**
-     * Clears all caches. Useful for cleanup after template processing.
-     */
+    /** Clears all caches. Useful for cleanup after template processing. */
     fun clearCaches() {
         bitmapCache.clear()
         bytesCache.clear()

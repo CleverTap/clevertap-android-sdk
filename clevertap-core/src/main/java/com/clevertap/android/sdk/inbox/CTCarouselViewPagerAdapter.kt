@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.annotation.RestrictTo
 import androidx.viewpager.widget.PagerAdapter
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.RequestOptions
@@ -14,18 +15,15 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.Utils
 import java.lang.ref.WeakReference
-import androidx.annotation.RestrictTo
 
-/**
- * Custom ViewPager Adapter to add views to the Carousel
- */
+/** Custom ViewPager Adapter to add views to the Carousel */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class CTCarouselViewPagerAdapter(
     private val context: Context,
     parent: CTInboxListViewFragment?,
     private val inboxMessage: CTInboxMessage,
     private val layoutParams: LinearLayout.LayoutParams?,
-    private val row: Int
+    private val row: Int,
 ) : PagerAdapter() {
 
     private val carouselImagesData: List<CTInboxImageData> = inboxMessage.carouselImagesData
@@ -46,13 +44,15 @@ internal open class CTCarouselViewPagerAdapter(
         try {
             // Java dereferenced the orientation unchecked; only a message without a "msg" object has none.
             val orientation = checkNotNull(inboxMessage.orientation)
-            val imageView = when {
-                orientation.equals("l", ignoreCase = true) -> view.findViewById<ImageView>(R.id.imageView)
-                orientation.equals("p", ignoreCase = true) -> view.findViewById(R.id.squareImageView)
-                else -> view.findViewById<ImageView>(R.id.defaultImageView).apply {
-                    scaleType = ImageView.ScaleType.FIT_CENTER
+            val imageView =
+                when {
+                    orientation.equals("l", ignoreCase = true) -> view.findViewById<ImageView>(R.id.imageView)
+                    orientation.equals("p", ignoreCase = true) -> view.findViewById(R.id.squareImageView)
+                    else ->
+                        view.findViewById<ImageView>(R.id.defaultImageView).apply {
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                        }
                 }
-            }
             addImageAndSetClick(imageView, view, position, container)
         } catch (error: NoClassDefFoundError) {
             Logger.d("CleverTap SDK requires Glide dependency. Please refer CleverTap Documentation for more info")
@@ -73,16 +73,14 @@ internal open class CTCarouselViewPagerAdapter(
                 .apply(
                     RequestOptions()
                         .placeholder(Utils.getThumbnailImage(context, Constants.IMAGE_PLACEHOLDER))
-                        .error(Utils.getThumbnailImage(context, Constants.IMAGE_PLACEHOLDER))
+                        .error(Utils.getThumbnailImage(context, Constants.IMAGE_PLACEHOLDER)),
                 )
                 .into(imageView)
         } catch (error: NoSuchMethodError) {
             Logger.d(
-                "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info"
+                "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info",
             )
-            Glide.with(imageView.context)
-                .load(url)
-                .into(imageView)
+            Glide.with(imageView.context).load(url).into(imageView)
         }
 
         container.addView(view, layoutParams)

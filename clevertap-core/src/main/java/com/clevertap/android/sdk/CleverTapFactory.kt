@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.clevertap.android.sdk.CTPreferenceCache.Companion.getInstance
 import com.clevertap.android.sdk.StoreProvider.Companion.getInstance
@@ -14,6 +15,7 @@ import com.clevertap.android.sdk.cryption.EncryptionLevel.Companion.fromInt
 import com.clevertap.android.sdk.db.DBAdapter
 import com.clevertap.android.sdk.db.DBEncryptionHandler
 import com.clevertap.android.sdk.db.DBManager
+import com.clevertap.android.sdk.displayunits.NativeDisplayController
 import com.clevertap.android.sdk.events.EventMediator
 import com.clevertap.android.sdk.events.EventQueueManager
 import com.clevertap.android.sdk.featureFlags.CTFeatureFlagsFactory
@@ -28,21 +30,20 @@ import com.clevertap.android.sdk.inapp.customtemplates.TemplatesManager
 import com.clevertap.android.sdk.inapp.customtemplates.system.SystemTemplates
 import com.clevertap.android.sdk.inapp.delay.DelayedInAppStorageStrategy
 import com.clevertap.android.sdk.inapp.delay.InAppSchedulerFactory
-import com.clevertap.android.sdk.displayunits.NativeDisplayController
 import com.clevertap.android.sdk.inapp.evaluation.EvaluationManager
-import com.clevertap.android.sdk.inapp.evaluation.NdEvaluationManager
 import com.clevertap.android.sdk.inapp.evaluation.LimitsMatcher
+import com.clevertap.android.sdk.inapp.evaluation.NdEvaluationManager
 import com.clevertap.android.sdk.inapp.evaluation.TriggersMatcher
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
+import com.clevertap.android.sdk.inapp.images.repo.FileResourcesRepoFactory.createFileResourcesRepo
 import com.clevertap.android.sdk.inapp.pipsdk.PIPManager
-import com.clevertap.android.sdk.inbox.InboxDeleteCoordinator
-import com.clevertap.android.sdk.inbox.InboxV2Bridge
-import com.clevertap.android.sdk.inbox.InboxV2Fetcher
-import com.clevertap.android.sdk.inapp.images.repo.FileResourcesRepoFactory.Companion.createFileResourcesRepo
 import com.clevertap.android.sdk.inapp.store.db.DelayedLegacyInAppStore
 import com.clevertap.android.sdk.inapp.store.db.DisplayedInAppStore
 import com.clevertap.android.sdk.inapp.store.preference.NdStoreProvider
 import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
+import com.clevertap.android.sdk.inbox.InboxDeleteCoordinator
+import com.clevertap.android.sdk.inbox.InboxV2Bridge
+import com.clevertap.android.sdk.inbox.InboxV2Fetcher
 import com.clevertap.android.sdk.login.LoginController
 import com.clevertap.android.sdk.login.LoginInfoProvider
 import com.clevertap.android.sdk.network.AppLaunchListener
@@ -54,12 +55,12 @@ import com.clevertap.android.sdk.network.IJRepo
 import com.clevertap.android.sdk.network.NetworkEncryptionManager
 import com.clevertap.android.sdk.network.NetworkManager
 import com.clevertap.android.sdk.network.NetworkMonitor
-import com.clevertap.android.sdk.network.fetch.FetchThrottle
-import com.clevertap.android.sdk.network.fetch.InboxFetchCall
-import com.clevertap.android.sdk.network.fetch.NetworkScope
 import com.clevertap.android.sdk.network.NetworkRepo
 import com.clevertap.android.sdk.network.QueueHeaderBuilder
 import com.clevertap.android.sdk.network.api.CtApiWrapper
+import com.clevertap.android.sdk.network.fetch.FetchThrottle
+import com.clevertap.android.sdk.network.fetch.InboxFetchCall
+import com.clevertap.android.sdk.network.fetch.NetworkScope
 import com.clevertap.android.sdk.profile.ProfileStateTraverser
 import com.clevertap.android.sdk.pushnotification.PushProviders
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
@@ -90,7 +91,6 @@ import com.clevertap.android.sdk.variables.CTVariables
 import com.clevertap.android.sdk.variables.Parser
 import com.clevertap.android.sdk.variables.VarCache
 import com.clevertap.android.sdk.variables.repo.VariablesRepo
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object CleverTapFactory {
@@ -98,7 +98,7 @@ internal object CleverTapFactory {
     fun getCoreState(
         context: Context?,
         cleverTapInstanceConfig: CleverTapInstanceConfig?,
-        cleverTapID: String?
+        cleverTapID: String?,
     ): CoreState {
 
         if (context == null || cleverTapInstanceConfig == null) {
@@ -109,19 +109,19 @@ internal object CleverTapFactory {
         // context in its long-lived components — an Activity/Fragment context passed in by a caller
         // would otherwise be leaked. DeviceInfo reports default-display metrics (it resolves
         // DEFAULT_DISPLAY itself), so it does not need an Activity context.
-        @Suppress("NAME_SHADOWING")
-        val context = context.applicationContext
+        @Suppress("NAME_SHADOWING") val context = context.applicationContext
         // create storeRegistry, preferences for features
         val storeProvider = getInstance()
         val accountId = cleverTapInstanceConfig.accountId
 
-        val storeRegistry = StoreRegistry(
-            inAppStore = null,
-            impressionStore = null,
-            legacyInAppStore = storeProvider.provideLegacyInAppStore(context = context, accountId = accountId),
-            inAppAssetsStore = storeProvider.provideInAppAssetsStore(context, accountId),
-            filesStore = storeProvider.provideFileStore(context, accountId)
-        )
+        val storeRegistry =
+            StoreRegistry(
+                inAppStore = null,
+                impressionStore = null,
+                legacyInAppStore = storeProvider.provideLegacyInAppStore(context = context, accountId = accountId),
+                inAppAssetsStore = storeProvider.provideInAppAssetsStore(context, accountId),
+                filesStore = storeProvider.provideFileStore(context, accountId),
+            )
 
         val coreMetaData = CoreMetaData()
         val validationResultStack = ValidationResultStack()
@@ -132,8 +132,8 @@ internal object CleverTapFactory {
         val networkRepo = NetworkRepo(context = context, config = config)
         val ijRepo = IJRepo(config = config)
         val executors = CTExecutorFactory.executors(config)
-        val inAppDelayManager = InAppSchedulerFactory.createDelayedInAppScheduler(accountId,config.logger)
-        val inAppInActionManager = InAppSchedulerFactory.createInActionScheduler(accountId,config.logger)
+        val inAppDelayManager = InAppSchedulerFactory.createDelayedInAppScheduler(accountId, config.logger)
+        val inAppInActionManager = InAppSchedulerFactory.createInActionScheduler(accountId, config.logger)
 
         // SDK-6254: create DeviceInfo and CallbackManager up front so the device-id resolution can
         // be posted as the FIRST job on the per-account serial queue — ahead of the encryption
@@ -157,72 +157,78 @@ internal object CleverTapFactory {
             callbackManager.notifyUserProfileInitialized(deviceId)
             callbackManager.notifyCleverTapIDChanged(deviceId)
         }
-        deviceIdResolve.execute("resolveDeviceId") {
-            deviceInfo.initDeviceID(cleverTapID)
-        }
+        deviceIdResolve.execute("resolveDeviceId") { deviceInfo.initDeviceID(cleverTapID) }
 
         val fileResourceProviderInit = executors.ioTask<Unit>()
         fileResourceProviderInit.execute("initFileResourceProvider") {
             FileResourceProvider.initInstance(context, config.logger, networkMonitor)
         }
 
-        val repository = CryptRepository(
-            context = context,
-            accountId = config.accountId
-        )
+        val repository =
+            CryptRepository(
+                context = context,
+                accountId = config.accountId,
+            )
         val ctKeyGenerator = CTKeyGenerator(cryptRepository = repository)
-        val cryptFactory = CryptFactory(
-            accountId = config.accountId,
-            ctKeyGenerator = ctKeyGenerator
-        )
-        val cryptHandler = CryptHandler(
-            repository = repository,
-            cryptFactory = cryptFactory
-        )
+        val cryptFactory =
+            CryptFactory(
+                accountId = config.accountId,
+                ctKeyGenerator = ctKeyGenerator,
+            )
+        val cryptHandler =
+            CryptHandler(
+                repository = repository,
+                cryptFactory = cryptFactory,
+            )
 
-        val dbEncryptionHandler = DBEncryptionHandler(
-            crypt = cryptHandler,
-            logger = config.logger,
-            encryptionLevel = fromInt(config.encryptionLevel)
-        )
+        val dbEncryptionHandler =
+            DBEncryptionHandler(
+                crypt = cryptHandler,
+                logger = config.logger,
+                encryptionLevel = fromInt(config.encryptionLevel),
+            )
 
-        val variablesRepo = VariablesRepo(
-            context = context,
-            accountId = config.accountId,
-            dbEncryptionHandler = dbEncryptionHandler
-        )
+        val variablesRepo =
+            VariablesRepo(
+                context = context,
+                accountId = config.accountId,
+                dbEncryptionHandler = dbEncryptionHandler,
+            )
 
         val databaseName = DBAdapter.getDatabaseName(config)
 
-        val databaseManager = DBManager(
-            accountId = config.accountId,
-            logger = config.logger,
-            databaseName = databaseName,
-            ctLockManager = ctLockManager,
-            ijRepo = ijRepo,
-            dbEncryptionHandler = dbEncryptionHandler,
-            clearFirstRequestTs = networkRepo::clearFirstRequestTs,
-            clearLastRequestTs = networkRepo::clearLastRequestTs
-        )
+        val databaseManager =
+            DBManager(
+                accountId = config.accountId,
+                logger = config.logger,
+                databaseName = databaseName,
+                ctLockManager = ctLockManager,
+                ijRepo = ijRepo,
+                dbEncryptionHandler = dbEncryptionHandler,
+                clearFirstRequestTs = networkRepo::clearFirstRequestTs,
+                clearLastRequestTs = networkRepo::clearLastRequestTs,
+            )
 
         val task = executors.postAsyncSafelyTask<Unit>()
         task.execute("migratingEncryption") {
             val dbAdapter = databaseManager.loadDBAdapter(context)
-            val dataMigrationRepository = DataMigrationRepository(
-                context = context,
-                config = config,
-                dbAdapter = dbAdapter
-            )
-            val cryptMigrator = CryptMigrator(
-                logPrefix = config.accountId,
-                configEncryptionLevel = config.encryptionLevel,
-                logger = config.logger,
-                cryptHandler = cryptHandler,
-                cryptRepository = repository,
-                dataMigrationRepository = dataMigrationRepository,
-                variablesRepo = variablesRepo,
-                dbAdapter = dbAdapter
-            )
+            val dataMigrationRepository =
+                DataMigrationRepository(
+                    context = context,
+                    config = config,
+                    dbAdapter = dbAdapter,
+                )
+            val cryptMigrator =
+                CryptMigrator(
+                    logPrefix = config.accountId,
+                    configEncryptionLevel = config.encryptionLevel,
+                    logger = config.logger,
+                    cryptHandler = cryptHandler,
+                    cryptRepository = repository,
+                    dataMigrationRepository = dataMigrationRepository,
+                    variablesRepo = variablesRepo,
+                    dbAdapter = dbAdapter,
+                )
             cryptMigrator.migrateEncryption()
         }
         val inAppDaoLoaderTask = executors.postAsyncSafelyTask<Unit>()
@@ -232,7 +238,7 @@ internal object CleverTapFactory {
                     databaseManager.loadDBAdapter(context).delayedLegacyInAppDAO(),
                     cryptHandler,
                     config.logger,
-                    accountId
+                    accountId,
                 )
         }
 
@@ -256,11 +262,10 @@ internal object CleverTapFactory {
                 deviceInfo,
                 databaseManager,
                 profileStateTraverser,
-                nestedJsonBuilder
+                nestedJsonBuilder,
             )
 
-        val eventMediator =
-            EventMediator(config, coreMetaData, networkRepo)
+        val eventMediator = EventMediator(config, coreMetaData, networkRepo)
 
         getInstance(context, config)
 
@@ -269,14 +274,15 @@ internal object CleverTapFactory {
 
         val sessionManager = SessionManager(config, coreMetaData, validationConfig, localDataStore)
 
-        val controllerManager = ControllerManager(
-            context,
-            config,
-            ctLockManager,
-            callbackManager,
-            deviceInfo,
-            databaseManager
-        )
+        val controllerManager =
+            ControllerManager(
+                context,
+                config,
+                ctLockManager,
+                callbackManager,
+                deviceInfo,
+                databaseManager,
+            )
 
         val triggersMatcher = TriggersMatcher(localDataStore)
         val triggersManager = TriggerManager(context = context, accountId = config.accountId, deviceInfo = deviceInfo)
@@ -284,55 +290,62 @@ internal object CleverTapFactory {
         val limitsMatcher = LimitsMatcher(manager = impressionManager, triggerManager = triggersManager)
 
         // Native Display (ND) frequency caps (SDK-6055) — separate per-channel instances.
-        val ndTriggersManager = TriggerManager(
-            context = context,
-            accountId = config.accountId,
-            deviceInfo = deviceInfo,
-            namespace = Constants.KEY_ND_TRIGGERS_PER_TARGET,
-        )
+        val ndTriggersManager =
+            TriggerManager(
+                context = context,
+                accountId = config.accountId,
+                deviceInfo = deviceInfo,
+                namespace = Constants.KEY_ND_TRIGGERS_PER_TARGET,
+            )
         val ndImpressionManager = ImpressionManager(impressionStoreProvider = { storeRegistry.ndImpressionStore })
 
-        val inAppActionHandler = InAppActionHandler(
-            context = context,
-            ctConfig = config,
-            pushPermissionHandler = PushPermissionHandler(
-                config = config,
-                ctListeners = callbackManager.pushPermissionResponseListenerList,
-            ),
-        )
+        val inAppActionHandler =
+            InAppActionHandler(
+                context = context,
+                ctConfig = config,
+                pushPermissionHandler =
+                    PushPermissionHandler(
+                        config = config,
+                        ctListeners = callbackManager.pushPermissionResponseListenerList,
+                    ),
+            )
         val systemTemplates = SystemTemplates.getSystemTemplates(inAppActionHandler)
         val templatesManager = TemplatesManager.createInstance(config, systemTemplates)
 
-        val evaluationManager = EvaluationManager(
-            triggersMatcher = triggersMatcher,
-            triggersManager = triggersManager,
-            limitsMatcher = limitsMatcher,
-            storeRegistry = storeRegistry,
-            templatesManager = templatesManager
-        )
+        val evaluationManager =
+            EvaluationManager(
+                triggersMatcher = triggersMatcher,
+                triggersManager = triggersManager,
+                limitsMatcher = limitsMatcher,
+                storeRegistry = storeRegistry,
+                templatesManager = templatesManager,
+            )
 
         // Native Display (ND) evaluator (SDK-6055) — reuses matchers over ND's own stores.
         val ndLimitsMatcher = LimitsMatcher(manager = ndImpressionManager, triggerManager = ndTriggersManager)
-        val ndEvaluationManager = NdEvaluationManager(
-            config = config,
-            triggersMatcher = triggersMatcher,
-            ndTriggersManager = ndTriggersManager,
-            ndLimitsMatcher = ndLimitsMatcher,
-            storeRegistry = storeRegistry
-        )
+        val ndEvaluationManager =
+            NdEvaluationManager(
+                config = config,
+                triggersMatcher = triggersMatcher,
+                ndTriggersManager = ndTriggersManager,
+                ndLimitsMatcher = ndLimitsMatcher,
+                storeRegistry = storeRegistry,
+            )
 
-        val impl = createFileResourcesRepo(
-            context = context,
-            logger = config.logger,
-            storeRegistry = storeRegistry
-        )
+        val impl =
+            createFileResourcesRepo(
+                context = context,
+                logger = config.logger,
+                storeRegistry = storeRegistry,
+            )
 
-        val varCache = VarCache(
-            config,
-            context,
-            impl,
-            variablesRepo
-        )
+        val varCache =
+            VarCache(
+                config,
+                context,
+                impl,
+                variablesRepo,
+            )
 
         val ctVariables = CTVariables(varCache)
         controllerManager.ctVariables = ctVariables
@@ -340,194 +353,209 @@ internal object CleverTapFactory {
         val parser = Parser(ctVariables)
 
         val taskVariablesInit = executors.ioTask<Unit>()
-        taskVariablesInit.execute("initCTVariables") {
-            ctVariables.init()
-        }
+        taskVariablesInit.execute("initCTVariables") { ctVariables.init() }
 
-        val inAppResponse = InAppResponse(
-            config,
-            controllerManager,
-            false,
-            storeRegistry,
-            triggersManager,
-            templatesManager,
-            coreMetaData
-        )
+        val inAppResponse =
+            InAppResponse(
+                config,
+                controllerManager,
+                false,
+                storeRegistry,
+                triggersManager,
+                templatesManager,
+                coreMetaData,
+            )
 
-        val ctApiWrapper = CtApiWrapper(
-            networkRepo = networkRepo,
-            config = config,
-            deviceInfo = deviceInfo
-        )
-        val encryptionManager = NetworkEncryptionManager(
-            keyGenerator = ctKeyGenerator,
-            aesgcm = cryptFactory.getAesGcmCrypt()
-        )
-        val arpRepo = ArpRepo(
-            accountId = config.accountId,
-            logger = config.logger,
-            deviceInfo = deviceInfo
-        )
-        val queueHeaderBuilder = QueueHeaderBuilder(
-            context = context,
-            config = config,
-            coreMetaData = coreMetaData,
-            controllerManager = controllerManager,
-            deviceInfo = deviceInfo,
-            arpRepo = arpRepo,
-            ijRepo = ijRepo,
-            databaseManager = databaseManager,
-            validationResultStack = validationResultStack,
-            firstRequestTs = networkRepo::getFirstRequestTs,
-            lastRequestTs = networkRepo::getLastRequestTs,
-            logger = config.logger
-        )
+        val ctApiWrapper =
+            CtApiWrapper(
+                networkRepo = networkRepo,
+                config = config,
+                deviceInfo = deviceInfo,
+            )
+        val encryptionManager =
+            NetworkEncryptionManager(
+                keyGenerator = ctKeyGenerator,
+                aesgcm = cryptFactory.getAesGcmCrypt(),
+            )
+        val arpRepo =
+            ArpRepo(
+                accountId = config.accountId,
+                logger = config.logger,
+                deviceInfo = deviceInfo,
+            )
+        val queueHeaderBuilder =
+            QueueHeaderBuilder(
+                context = context,
+                config = config,
+                coreMetaData = coreMetaData,
+                controllerManager = controllerManager,
+                deviceInfo = deviceInfo,
+                arpRepo = arpRepo,
+                ijRepo = ijRepo,
+                databaseManager = databaseManager,
+                validationResultStack = validationResultStack,
+                firstRequestTs = networkRepo::getFirstRequestTs,
+                lastRequestTs = networkRepo::getLastRequestTs,
+                logger = config.logger,
+            )
 
         val arpResponse = ARPResponse(config, validationConfig, controllerManager, arpRepo)
-        val contentFetchManager = ContentFetchManager(
-            config,
-            coreMetaData,
-            queueHeaderBuilder,
-            ctApiWrapper
-        )
-        val contentFetchResponse = ContentFetchResponse(config, contentFetchManager)
-        val inboxV2Response = InboxV2Response(
-            config = config,
-            ctLockManager = ctLockManager,
-            callbackManager = callbackManager,
-            controllerManager = controllerManager
-        )
-        val cleverTapResponses = listOf<CleverTapResponse>(
-            inAppResponse,
-            MetadataResponse(config, deviceInfo, ijRepo),
-            arpResponse,
-            ConsoleResponse(config),
-            InboxResponse(
-                config, ctLockManager,
-                callbackManager,
-                controllerManager
-            ),
-            inboxV2Response,
-            PushAmpResponse(
-                context,
+        val contentFetchManager =
+            ContentFetchManager(
                 config,
-                databaseManager,
-                callbackManager,
-                controllerManager
-            ),
-            FetchVariablesResponse(config, controllerManager, callbackManager),
-            // Single owner of the Display Units / ND channel: fcap meta first, then gated content.
-            DisplayUnitResponse(
+                coreMetaData,
+                queueHeaderBuilder,
+                ctApiWrapper,
+            )
+        val contentFetchResponse = ContentFetchResponse(config, contentFetchManager)
+        val inboxV2Response =
+            InboxV2Response(
                 config = config,
+                ctLockManager = ctLockManager,
                 callbackManager = callbackManager,
                 controllerManager = controllerManager,
-                storeRegistry = storeRegistry,
-                ndTriggerManager = ndTriggersManager,
-                ndEvaluationManager = ndEvaluationManager,
-                deviceInfo = deviceInfo,
-                coreMetaData = coreMetaData,
-            ),
-            FeatureFlagResponse(config, controllerManager),
-            ProductConfigResponse(config, coreMetaData, controllerManager),
-            GeofenceResponse(config, callbackManager),
-            contentFetchResponse
-        )
+            )
+        val cleverTapResponses =
+            listOf<CleverTapResponse>(
+                inAppResponse,
+                MetadataResponse(config, deviceInfo, ijRepo),
+                arpResponse,
+                ConsoleResponse(config),
+                InboxResponse(
+                    config,
+                    ctLockManager,
+                    callbackManager,
+                    controllerManager,
+                ),
+                inboxV2Response,
+                PushAmpResponse(
+                    context,
+                    config,
+                    databaseManager,
+                    callbackManager,
+                    controllerManager,
+                ),
+                FetchVariablesResponse(config, controllerManager, callbackManager),
+                // Single owner of the Display Units / ND channel: fcap meta first, then gated content.
+                DisplayUnitResponse(
+                    config = config,
+                    callbackManager = callbackManager,
+                    controllerManager = controllerManager,
+                    storeRegistry = storeRegistry,
+                    ndTriggerManager = ndTriggersManager,
+                    ndEvaluationManager = ndEvaluationManager,
+                    deviceInfo = deviceInfo,
+                    coreMetaData = coreMetaData,
+                ),
+                FeatureFlagResponse(config, controllerManager),
+                ProductConfigResponse(config, coreMetaData, controllerManager),
+                GeofenceResponse(config, callbackManager),
+                contentFetchResponse,
+            )
 
         val responseHandler = ClevertapResponseHandler(context, cleverTapResponses)
         contentFetchManager.clevertapResponseHandler = responseHandler
 
-        val networkManager = NetworkManager(
-            context = context,
-            config = config,
-            deviceInfo = deviceInfo,
-            coreMetaData = coreMetaData,
-            controllerManager = controllerManager,
-            databaseManager = databaseManager,
-            callbackManager = callbackManager,
-            ctApiWrapper = ctApiWrapper,
-            encryptionManager = encryptionManager,
-            arpResponse = arpResponse,
-            networkRepo = networkRepo,
-            queueHeaderBuilder = queueHeaderBuilder,
-            cleverTapResponseHandler = responseHandler
-        )
+        val networkManager =
+            NetworkManager(
+                context = context,
+                config = config,
+                deviceInfo = deviceInfo,
+                coreMetaData = coreMetaData,
+                controllerManager = controllerManager,
+                databaseManager = databaseManager,
+                callbackManager = callbackManager,
+                ctApiWrapper = ctApiWrapper,
+                encryptionManager = encryptionManager,
+                arpResponse = arpResponse,
+                networkRepo = networkRepo,
+                queueHeaderBuilder = queueHeaderBuilder,
+                cleverTapResponseHandler = responseHandler,
+            )
 
-        val loginInfoProvider = LoginInfoProvider(
-            context,
-            config,
-            cryptHandler
-        )
+        val loginInfoProvider =
+            LoginInfoProvider(
+                context,
+                config,
+                cryptHandler,
+            )
 
-        val baseEventQueueManager = EventQueueManager(
-            baseDatabaseManager = databaseManager,
-            context = context,
-            config = config,
-            eventMediator = eventMediator,
-            sessionManager = sessionManager,
-            callbackManager = callbackManager,
-            mainLooperHandler = mainLooperHandler,
-            deviceInfo = deviceInfo,
-            validationResultStack = validationResultStack,
-            networkManager = networkManager,
-            cleverTapMetaData = coreMetaData,
-            ctLockManager = ctLockManager,
-            localDataStore = localDataStore,
-            controllerManager = controllerManager,
-            loginInfoProvider = loginInfoProvider,
-            networkMonitor = networkMonitor,
-        )
+        val baseEventQueueManager =
+            EventQueueManager(
+                baseDatabaseManager = databaseManager,
+                context = context,
+                config = config,
+                eventMediator = eventMediator,
+                sessionManager = sessionManager,
+                callbackManager = callbackManager,
+                mainLooperHandler = mainLooperHandler,
+                deviceInfo = deviceInfo,
+                validationResultStack = validationResultStack,
+                networkManager = networkManager,
+                cleverTapMetaData = coreMetaData,
+                ctLockManager = ctLockManager,
+                localDataStore = localDataStore,
+                controllerManager = controllerManager,
+                loginInfoProvider = loginInfoProvider,
+                networkMonitor = networkMonitor,
+            )
 
-        val inAppResponseForSendTestInApp = InAppResponse(
-            config,
-            controllerManager,
-            true,
-            storeRegistry,
-            triggersManager,
-            templatesManager,
-            coreMetaData
-        )
+        val inAppResponseForSendTestInApp =
+            InAppResponse(
+                config,
+                controllerManager,
+                true,
+                storeRegistry,
+                triggersManager,
+                templatesManager,
+                coreMetaData,
+            )
 
-        val pushPreviewStore = PushPreviewStore(
-            context = context,
-            databaseManager = databaseManager,
-            executors = executors,
-            clock = SYSTEM,
-            logger = config.logger,
-            accountId = config.accountId,
-        )
+        val pushPreviewStore =
+            PushPreviewStore(
+                context = context,
+                databaseManager = databaseManager,
+                executors = executors,
+                clock = SYSTEM,
+                logger = config.logger,
+                accountId = config.accountId,
+            )
 
-        val inAppPreviewHandler = InAppPreviewHandler(
-            executors,
-            networkManager,
-            inAppResponseForSendTestInApp,
-            context,
-            config.logger
-        )
+        val inAppPreviewHandler =
+            InAppPreviewHandler(
+                executors,
+                networkManager,
+                inAppResponseForSendTestInApp,
+                context,
+                config.logger,
+            )
 
-        val analyticsManager = AnalyticsManager(
-            context,
-            config,
-            baseEventQueueManager,
-            validationPipelineProvider,
-            validationConfig,
-            coreMetaData,
-            deviceInfo,
-            callbackManager,
-            controllerManager,
-            ctLockManager,
-            SYSTEM,
-            executors,
-            localDataStore,
-            inAppPreviewHandler,
-            pushPreviewStore
-        )
+        val analyticsManager =
+            AnalyticsManager(
+                context,
+                config,
+                baseEventQueueManager,
+                validationPipelineProvider,
+                validationConfig,
+                coreMetaData,
+                deviceInfo,
+                callbackManager,
+                controllerManager,
+                ctLockManager,
+                SYSTEM,
+                executors,
+                localDataStore,
+                inAppPreviewHandler,
+                pushPreviewStore,
+            )
 
-        val inAppNotificationInflater = InAppNotificationInflater(
-            storeRegistry = storeRegistry,
-            templatesManager = templatesManager,
-            executors = executors,
-            fileResourceProvider = { FileResourceProvider.initInstance(context, config.logger, networkMonitor) },
-        )
+        val inAppNotificationInflater =
+            InAppNotificationInflater(
+                storeRegistry = storeRegistry,
+                templatesManager = templatesManager,
+                executors = executors,
+                fileResourceProvider = { FileResourceProvider.initInstance(context, config.logger, networkMonitor) },
+            )
 
         networkManager.addNetworkHeadersListener(evaluationManager)
         networkManager.addNetworkHeadersListener(ndEvaluationManager)
@@ -541,46 +569,49 @@ internal object CleverTapFactory {
                 databaseManager.loadDBAdapter(context).displayedInAppDAO(),
                 cryptHandler,
                 config.logger,
-                accountId
+                accountId,
             )
         }
-        val inAppController = InAppController(
-            context = context,
-            config = config,
-            executors = executors,
-            controllerManager = controllerManager,
-            callbackManager = callbackManager,
-            analyticsManager = analyticsManager,
-            coreMetaData = coreMetaData,
-            manifestInfo = ManifestInfo.getInstance(context),
-            deviceInfo = deviceInfo,
-            inAppQueue = StoreRegistryInAppQueue(
-                storeRegistry = storeRegistry,
-                logTag = config.accountId,
-                onQueueDropped = validationResultStack::pushValidationResult
-            ),
-            evaluationManager = evaluationManager,
-            templatesManager = templatesManager,
-            inAppActionHandler = inAppActionHandler,
-            inAppNotificationInflater = inAppNotificationInflater,
-            inAppDelayManager = inAppDelayManager,
-            inAppInActionManager = inAppInActionManager,
-            clock = SYSTEM,
-            networkMonitor = networkMonitor,
-            pipManager = pipManager,
-            validationResultStack = validationResultStack,
-            displayedInAppStoreProvider = { displayedInAppStore },
-        )
+        val inAppController =
+            InAppController(
+                context = context,
+                config = config,
+                executors = executors,
+                controllerManager = controllerManager,
+                callbackManager = callbackManager,
+                analyticsManager = analyticsManager,
+                coreMetaData = coreMetaData,
+                manifestInfo = ManifestInfo.getInstance(context),
+                deviceInfo = deviceInfo,
+                inAppQueue =
+                    StoreRegistryInAppQueue(
+                        storeRegistry = storeRegistry,
+                        logTag = config.accountId,
+                        onQueueDropped = validationResultStack::pushValidationResult,
+                    ),
+                evaluationManager = evaluationManager,
+                templatesManager = templatesManager,
+                inAppActionHandler = inAppActionHandler,
+                inAppNotificationInflater = inAppNotificationInflater,
+                inAppDelayManager = inAppDelayManager,
+                inAppInActionManager = inAppInActionManager,
+                clock = SYSTEM,
+                networkMonitor = networkMonitor,
+                pipManager = pipManager,
+                validationResultStack = validationResultStack,
+                displayedInAppStoreProvider = { displayedInAppStore },
+            )
         controllerManager.inAppController = inAppController
         callbackManager.addChangeUserCallback(inAppController)
 
         // Native Display (ND) gets its own controller for event-stream evaluation, decoupled from the
         // in-app controller (SDK-6055 Phase 10). EventQueueManager fans the queued event out to both.
-        controllerManager.nativeDisplayController = NativeDisplayController(
-            config = config,
-            deviceInfo = deviceInfo,
-            ndEvaluationManager = ndEvaluationManager,
-        )
+        controllerManager.nativeDisplayController =
+            NativeDisplayController(
+                config = config,
+                deviceInfo = deviceInfo,
+                ndEvaluationManager = ndEvaluationManager,
+            )
 
         // Close the app-launch arbitration window when the content-fetch batch settles.
         contentFetchManager.onFetchBatchComplete = {
@@ -602,7 +633,7 @@ internal object CleverTapFactory {
                 config,
                 deviceInfo,
                 callbackManager,
-                analyticsManager
+                analyticsManager,
             )
         }
 
@@ -610,76 +641,101 @@ internal object CleverTapFactory {
 
         val ctWorkManager = CTWorkManager(context, config)
 
-        val pushProviders = PushProviders
-            .load(
-                context, config, databaseManager, validationResultStack,
-                analyticsManager, controllerManager, ctWorkManager, SYSTEM,
-                pushPreviewStore
+        val pushProviders =
+            PushProviders.load(
+                context,
+                config,
+                databaseManager,
+                validationResultStack,
+                analyticsManager,
+                controllerManager,
+                ctWorkManager,
+                SYSTEM,
+                pushPreviewStore,
             )
 
         val networkScope = NetworkScope()
 
-        val inboxFetchCall = InboxFetchCall(
-            ctApiProvider = { ctApiWrapper.ctApi },
-            queueHeaderBuilder = queueHeaderBuilder,
-            coreMetaData = coreMetaData,
-            packageName = context.packageName,
-            logger = config.logger
-        )
-        val inboxFetchThrottle = FetchThrottle(
-            windowMs = Constants.INBOX_V2_THROTTLE_WINDOW_MS
-        )
-        val inboxV2Fetcher = InboxV2Fetcher(
-            endpoint = inboxFetchCall,
-            throttle = inboxFetchThrottle,
-            inboxV2Response = inboxV2Response,
-            logger = config.logger
-        )
-        val inboxV2Bridge = InboxV2Bridge(
-            fetcher = inboxV2Fetcher,
-            networkScope = networkScope
-        )
+        val inboxFetchCall =
+            InboxFetchCall(
+                ctApiProvider = { ctApiWrapper.ctApi },
+                queueHeaderBuilder = queueHeaderBuilder,
+                coreMetaData = coreMetaData,
+                packageName = context.packageName,
+                logger = config.logger,
+            )
+        val inboxFetchThrottle =
+            FetchThrottle(
+                windowMs = Constants.INBOX_V2_THROTTLE_WINDOW_MS,
+            )
+        val inboxV2Fetcher =
+            InboxV2Fetcher(
+                endpoint = inboxFetchCall,
+                throttle = inboxFetchThrottle,
+                inboxV2Response = inboxV2Response,
+                logger = config.logger,
+            )
+        val inboxV2Bridge =
+            InboxV2Bridge(
+                fetcher = inboxV2Fetcher,
+                networkScope = networkScope,
+            )
 
-        val inboxDeleteCoordinator = InboxDeleteCoordinator(
-            networkScope = networkScope,
-            ctApiProvider = { ctApiWrapper.ctApi },
-            queueHeaderBuilder = queueHeaderBuilder,
-            dbAdapterProvider = { databaseManager.loadDBAdapter(context) },
-            coreMetaData = coreMetaData,
-            packageName = context.packageName,
-            logger = config.logger
-        )
+        val inboxDeleteCoordinator =
+            InboxDeleteCoordinator(
+                networkScope = networkScope,
+                ctApiProvider = { ctApiWrapper.ctApi },
+                queueHeaderBuilder = queueHeaderBuilder,
+                dbAdapterProvider = { databaseManager.loadDBAdapter(context) },
+                coreMetaData = coreMetaData,
+                packageName = context.packageName,
+                logger = config.logger,
+            )
         controllerManager.inboxDeleteCoordinator = inboxDeleteCoordinator
 
-        val activityLifeCycleManager = ActivityLifeCycleManager(
-            context,
-            config,
-            analyticsManager,
-            coreMetaData,
-            sessionManager,
-            pushProviders,
-            callbackManager,
-            inAppController,
-            baseEventQueueManager,
-            executors,
-            SYSTEM,
-            inboxV2Bridge
-        )
+        val activityLifeCycleManager =
+            ActivityLifeCycleManager(
+                context,
+                config,
+                analyticsManager,
+                coreMetaData,
+                sessionManager,
+                pushProviders,
+                callbackManager,
+                inAppController,
+                baseEventQueueManager,
+                executors,
+                SYSTEM,
+                inboxV2Bridge,
+            )
 
         AppBackgroundObserver(
-            lifecycleOwner = ProcessLifecycleOwner.get(),
-            accountId = config.accountId,
-            logger = config.logger,
-            onAppBackground = activityLifeCycleManager::appBackgrounded
-        ).register()
+                lifecycleOwner = ProcessLifecycleOwner.get(),
+                accountId = config.accountId,
+                logger = config.logger,
+                onAppBackground = activityLifeCycleManager::appBackgrounded,
+            )
+            .register()
 
-        val loginController = LoginController(
-            context, config, deviceInfo,
-            validationResultStack, baseEventQueueManager, analyticsManager,
-            coreMetaData, controllerManager, sessionManager,
-            localDataStore, callbackManager, databaseManager, ctLockManager, loginInfoProvider, contentFetchManager,
-            inboxV2Bridge
-        )
+        val loginController =
+            LoginController(
+                context,
+                config,
+                deviceInfo,
+                validationResultStack,
+                baseEventQueueManager,
+                analyticsManager,
+                coreMetaData,
+                controllerManager,
+                sessionManager,
+                localDataStore,
+                callbackManager,
+                databaseManager,
+                ctLockManager,
+                loginInfoProvider,
+                contentFetchManager,
+                inboxV2Bridge,
+            )
 
         // SDK-6254: device-id barrier — Job 2 (device-scoped state). The device id is resolved by
         // the "resolveDeviceId" job posted near the top of this method (Job 1), which is the FIRST
@@ -730,66 +786,71 @@ internal object CleverTapFactory {
                 } catch (t: Throwable) {
                     config.logger.info(
                         config.accountId + ":async_deviceID",
-                        "Error building device-scoped component '$component'; continuing with the rest", t,
+                        "Error building device-scoped component '$component'; continuing with the rest",
+                        t,
                     )
                 }
             }
 
             step("inAppStore") {
-                val inAppStore = storeProvider.provideInAppStore(
-                    context = context,
-                    cryptHandler = cryptHandler,
-                    deviceId = deviceId!!,
-                    accountId = config.accountId,
-                )
+                val inAppStore =
+                    storeProvider.provideInAppStore(
+                        context = context,
+                        cryptHandler = cryptHandler,
+                        deviceId = deviceId!!,
+                        accountId = config.accountId,
+                    )
                 storeRegistry.inAppStore = inAppStore
                 evaluationManager.loadSuppressedCSAndEvaluatedSSInAppsIds()
                 callbackManager.addChangeUserCallback(inAppStore)
             }
 
             step("impressionStore") {
-                val impressionStore = storeProvider.provideImpressionStore(
-                    context = context,
-                    deviceId = deviceId!!,
-                    accountId = config.accountId,
-                )
+                val impressionStore =
+                    storeProvider.provideImpressionStore(
+                        context = context,
+                        deviceId = deviceId!!,
+                        accountId = config.accountId,
+                    )
                 storeRegistry.impressionStore = impressionStore
                 callbackManager.addChangeUserCallback(impressionStore)
             }
 
             // ND stores are created lazily via storeRegistry.ndStoreProvider; prime the
             // evaluator's in-memory eval/suppressed lists now that the device id is available.
-            step("ndEvaluatedSuppressedLists") {
-                ndEvaluationManager.loadEvaluatedAndSuppressedNdIds()
-            }
+            step("ndEvaluatedSuppressedLists") { ndEvaluationManager.loadEvaluatedAndSuppressedNdIds() }
 
             step("inAppFCManager") {
-                controllerManager.inAppFCManager = InAppFCManager(
-                    context, config, deviceId, storeRegistry, impressionManager, executors, SYSTEM,
-                )
+                controllerManager.inAppFCManager =
+                    InAppFCManager(
+                        context,
+                        config,
+                        deviceId,
+                        storeRegistry,
+                        impressionManager,
+                        executors,
+                        SYSTEM,
+                    )
             }
 
             step("ndFCManager") {
-                controllerManager.ndFCManager = NdFCManager(
-                    config = config,
-                    storeRegistry = storeRegistry,
-                    impressionManager = ndImpressionManager,
-                    executors = executors,
-                    clock = SYSTEM,
-                )
+                controllerManager.ndFCManager =
+                    NdFCManager(
+                        config = config,
+                        storeRegistry = storeRegistry,
+                        impressionManager = ndImpressionManager,
+                        executors = executors,
+                        clock = SYSTEM,
+                    )
             }
 
             // Inflate the local profile now that the device id is known.
-            step("localProfile") {
-                localDataStore.inflateLocalProfileAsync(context)
-            }
+            step("localProfile") { localDataStore.inflateLocalProfileAsync(context) }
 
             // Feature Flags / Product Config may have been created before the id resolved; set
             // their guid now if so (when created afterwards they already receive the resolved id).
             step("featureFlagsGuid") {
-                controllerManager.ctFeatureFlagsController
-                    ?.takeIf { it.guid.isNullOrEmpty() }
-                    ?.setGuidAndInit(deviceId)
+                controllerManager.ctFeatureFlagsController?.takeIf { it.guid.isNullOrEmpty() }?.setGuidAndInit(deviceId)
             }
             step("productConfigGuid") {
                 controllerManager.ctProductConfigController
@@ -832,7 +893,7 @@ internal object CleverTapFactory {
             templatesManager = templatesManager,
             cTVariables = ctVariables,
             executors = executors,
-            inboxV2Bridge = inboxV2Bridge
+            inboxV2Bridge = inboxV2Bridge,
         )
     }
 
@@ -842,20 +903,23 @@ internal object CleverTapFactory {
         config: CleverTapInstanceConfig,
         deviceInfo: DeviceInfo,
         callbackManager: BaseCallbackManager?,
-        analyticsManager: AnalyticsManager?
+        analyticsManager: AnalyticsManager?,
     ) {
         config.logger.verbose(
             config.accountId + ":async_deviceID",
-            "Initializing Feature Flags with device Id = " + deviceInfo.deviceID
+            "Initializing Feature Flags with device Id = " + deviceInfo.deviceID,
         )
         if (config.isAnalyticsOnly) {
             config.logger.debug(config.accountId, "Feature Flag is not enabled for this instance")
         } else {
-            controllerManager.ctFeatureFlagsController = CTFeatureFlagsFactory.getInstance(
-                context,
-                deviceInfo.deviceID,
-                config, callbackManager, analyticsManager
-            )
+            controllerManager.ctFeatureFlagsController =
+                CTFeatureFlagsFactory.getInstance(
+                    context,
+                    deviceInfo.deviceID,
+                    config,
+                    callbackManager,
+                    analyticsManager,
+                )
             config.logger.verbose(config.accountId + ":async_deviceID", "Feature Flags initialized")
         }
     }

@@ -1,24 +1,24 @@
 package com.clevertap.android.sdk.inapp
 
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
-import androidx.annotation.RestrictTo
 
 /**
- * Adapts [CTInAppHtmlBannerOverlay]'s UI callbacks and its [CTInAppWebView] interactions to the
- * SDK's [InAppListener], mirroring how [PIPInAppCallbacksBridge] adapts the PIP renderer's
- * callbacks. This keeps the overlay renderer free of analytics/action semantics.
+ * Adapts [CTInAppHtmlBannerOverlay]'s UI callbacks and its [CTInAppWebView] interactions to the SDK's [InAppListener],
+ * mirroring how [PIPInAppCallbacksBridge] adapts the PIP renderer's callbacks. This keeps the overlay renderer free of
+ * analytics/action semantics.
  *
- * The action-triggered result (the dismiss data) is remembered in [pendingDismissData] and
- * reported via [InAppListener.inAppNotificationDidDismiss] only once the overlay is actually
- * removed, matching the fragment flow where dismissal follows the action.
+ * The action-triggered result (the dismiss data) is remembered in [pendingDismissData] and reported via
+ * [InAppListener.inAppNotificationDidDismiss] only once the overlay is actually removed, matching the fragment flow
+ * where dismissal follows the action.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTHtmlBannerCallbacksBridge(
     private val notification: CTInAppNotification,
     private val config: CleverTapInstanceConfig,
-    private val inAppListener: InAppListener
+    private val inAppListener: InAppListener,
 ) : CTInAppHtmlBannerOverlay.Callbacks, InAppDisplayListener {
 
     /** Set by the caller immediately after constructing the overlay. */
@@ -54,16 +54,19 @@ internal class CTHtmlBannerCallbacksBridge(
     }
 
     override fun triggerAction(
-        action: CTInAppAction, callToAction: String?, additionalData: Bundle?
+        action: CTInAppAction,
+        callToAction: String?,
+        additionalData: Bundle?,
     ) {
         val parsed = InAppActionParser.parse(action, callToAction, additionalData, config)
-        pendingDismissData = inAppListener.inAppNotificationActionTriggered(
-            notification,
-            parsed.action,
-            parsed.callToAction ?: "",
-            parsed.additionalData,
-            overlay?.activity
-        )
+        pendingDismissData =
+            inAppListener.inAppNotificationActionTriggered(
+                notification,
+                parsed.action,
+                parsed.callToAction.orEmpty(),
+                parsed.additionalData,
+                overlay?.activity,
+            )
         overlay?.dismiss()
     }
 

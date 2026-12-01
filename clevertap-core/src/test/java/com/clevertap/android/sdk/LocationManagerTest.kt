@@ -9,14 +9,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
-import org.junit.*
-import org.junit.runner.*
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.Future
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.*
+import org.junit.runner.*
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class LocationManagerTest : BaseTestCase() {
@@ -32,19 +32,21 @@ class LocationManagerTest : BaseTestCase() {
         super.setUp()
         coreMetaData = CoreMetaData()
         eventQueueManager = mockk<EventQueueManager>(relaxed = true)
-        locationManager = spyk(
-            LocationManager(
-                application,
-                cleverTapInstanceConfig,
-                coreMetaData,
-                eventQueueManager
+        locationManager =
+            spyk(
+                LocationManager(
+                    application,
+                    cleverTapInstanceConfig,
+                    coreMetaData,
+                    eventQueueManager,
+                ),
             )
-        )
-        location = Location("").apply {
-            latitude = 17.355
-            longitude = 7.355
-            accuracy = 50f
-        }
+        location =
+            Location("").apply {
+                latitude = 17.355
+                longitude = 7.355
+                accuracy = 50f
+            }
     }
 
     @Test
@@ -164,11 +166,12 @@ class LocationManagerTest : BaseTestCase() {
         shadowOf.setProviderEnabled(android.location.LocationManager.GPS_PROVIDER, true)
         shadowOf.setLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER, location)
 
-        val gpsLocation = Location("").apply {
-            latitude = 17.355
-            longitude = 7.355
-            accuracy = 10f
-        }
+        val gpsLocation =
+            Location("").apply {
+                latitude = 17.355
+                longitude = 7.355
+                accuracy = 10f
+            }
         shadowOf.setLastKnownLocation(android.location.LocationManager.GPS_PROVIDER, gpsLocation)
 
         val actualLocation = locationManager.findBestLocation()

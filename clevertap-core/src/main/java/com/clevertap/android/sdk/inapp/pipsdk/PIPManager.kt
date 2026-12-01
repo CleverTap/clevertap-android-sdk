@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.annotation.RestrictTo
 import androidx.lifecycle.LifecycleOwner
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.pipsdk.internal.lifecycle.PIPLifecycleObserver
@@ -15,16 +16,15 @@ import com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPRootContainer
 import java.lang.ref.WeakReference
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import androidx.annotation.RestrictTo
 
 /**
  * Entry point for the PIP SDK.
  *
- * All public methods are safe to call from any thread — they dispatch to the main thread
- * internally. Only one PIP session can be active at a time; calling [show] while a session
- * is already visible replaces it.
+ * All public methods are safe to call from any thread — they dispatch to the main thread internally. Only one PIP
+ * session can be active at a time; calling [show] while a session is already visible replaces it.
  *
  * **Typical usage:**
+ *
  * ```kotlin
  * pipManager.show(activity, PIPConfig(mediaUrl = url, mediaType = PIPMediaType.IMAGE))
  * ```
@@ -53,35 +53,40 @@ internal class PIPManager(
     /**
      * Shows PIP. Replaces any existing PIP session. Safe to call from any thread.
      *
-     * @param activity The host Activity. Should be an [androidx.appcompat.app.AppCompatActivity]
-     *   for back-press handling to work correctly.
-     * @param config   Immutable session configuration.
-     * @param lifecycleOwner Pass [androidx.fragment.app.Fragment.viewLifecycleOwner] for single-
-     *   activity apps to auto-dismiss when the Fragment's view is destroyed. Pass null to manage
-     *   lifetime via Activity lifecycle (dismiss on Activity stop).
+     * @param activity The host Activity. Should be an [androidx.appcompat.app.AppCompatActivity] for back-press
+     *   handling to work correctly.
+     * @param config Immutable session configuration.
+     * @param lifecycleOwner Pass [androidx.fragment.app.Fragment.viewLifecycleOwner] for single- activity apps to
+     *   auto-dismiss when the Fragment's view is destroyed. Pass null to manage lifetime via Activity lifecycle
+     *   (dismiss on Activity stop).
      */
     fun show(activity: Activity, config: PIPConfig, lifecycleOwner: LifecycleOwner? = null) {
         runOnMain { showInternal(activity, config, lifecycleOwner) }
     }
 
-    /** Dismisses PIP with the configured exit animation. No-op if not visible.
-     *  Silent teardown — no click event. Used by the discard-hide path. */
+    /**
+     * Dismisses PIP with the configured exit animation. No-op if not visible. Silent teardown — no click event. Used by
+     * the discard-hide path.
+     */
     fun dismiss() = runOnMain { dismissInternal() }
 
-    /** Dismisses PIP on behalf of the public dismiss API (CleverTapAPI.dismissPipInApp()).
-     *  Raises the API-dismiss click before the dismiss callback, unlike [dismiss]. */
+    /**
+     * Dismisses PIP on behalf of the public dismiss API (CleverTapAPI.dismissPipInApp()). Raises the API-dismiss click
+     * before the dismiss callback, unlike [dismiss].
+     */
     fun dismissFromApi() = runOnMain { dismissInternal(DismissReason.ApiDismiss) }
 
     /**
      * Returns true if PIP is currently visible (compact or expanded).
      *
-     * Safe to call from any thread. Note: this is a point-in-time snapshot —
-     * the session may be dismissed between the check and a subsequent operation.
+     * Safe to call from any thread. Note: this is a point-in-time snapshot — the session may be dismissed between the
+     * check and a subsequent operation.
      */
     fun isVisible(): Boolean = session != null
 
     /** The last snapped [PIPPosition]. Null when PIP is hidden. Persists across rotation. */
-    val currentPosition: PIPPosition? get() = session?.currentPosition
+    val currentPosition: PIPPosition?
+        get() = session?.currentPosition
 
     // ─── Internal implementation ──────────────────────────────────────────────────
 
@@ -96,11 +101,12 @@ internal class PIPManager(
         pendingRotationReattach = false
         pendingReattachClassName = null
 
-        val newSession = PIPSession(
-            config = config,
-            initialPosition = config.initialPosition,
-            activity = activity,
-        )
+        val newSession =
+            PIPSession(
+                config = config,
+                initialPosition = config.initialPosition,
+                activity = activity,
+            )
         session = newSession
 
         // Register ActivityLifecycleCallbacks once on the Application process
@@ -143,16 +149,25 @@ internal class PIPManager(
     private sealed interface DismissReason {
         /** User tapped the close (X) button. Surfaces as a close-button click AND a dismiss. */
         data object UserClose : DismissReason
-        /** Dismissed without a close-button tap — after a CTA action or a post-show media failure.
-         *  Surfaces as a dismiss only (the CTA already reports its own click via onAction). */
+
+        /**
+         * Dismissed without a close-button tap — after a CTA action or a post-show media failure. Surfaces as a dismiss
+         * only (the CTA already reports its own click via onAction).
+         */
         data object Dismiss : DismissReason
-        /** App-initiated dismiss via the public dismiss API (dismissPipInApp()).
-         *  Surfaces as an API-dismiss click AND a dismiss. */
+
+        /**
+         * App-initiated dismiss via the public dismiss API (dismissPipInApp()). Surfaces as an API-dismiss click AND a
+         * dismiss.
+         */
         data object ApiDismiss : DismissReason
+
         /** All media URLs failed — PIP was never visible. */
         data object ShowFailed : DismissReason
+
         /** Activity destroyed (non-config) or Fragment view stopped (SAA). */
         data object SessionCleanup : DismissReason
+
         /** A new show() call is replacing the current session. */
         data object Replaced : DismissReason
     }
@@ -162,7 +177,7 @@ internal class PIPManager(
         animate: Boolean = true,
     ) {
         val s = session ?: return
-        session = null      // Mark not visible immediately; prevents re-entry
+        session = null // Mark not visible immediately; prevents re-entry
         removeLifecycleObserver(s)
 
         val cleanup: () -> Unit = {
@@ -215,58 +230,70 @@ internal class PIPManager(
 
     // ─── ActivityLifecycleCallbacks ───────────────────────────────────────────────
 
-    private val lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
+    private val lifecycleCallbacks =
+        object : Application.ActivityLifecycleCallbacks {
 
-        override fun onActivityStarted(activity: Activity) {
-            val s = session ?: return
-            if (pendingRotationReattach && activity.javaClass.name == pendingReattachClassName) {
-                pendingRotationReattach = false
-                pendingReattachClassName = null
-                reattachTo(activity, s)
-            }
-            // Resume video if we auto-paused it on background
-            if (s.activityRef.get() == activity && s.pausedByBackground) {
-                s.videoPlayerWrapper?.play()
-                s.pausedByBackground = false
-            }
-        }
-
-        override fun onActivityStopped(activity: Activity) {
-            val s = session ?: return
-            if (s.activityRef.get() != activity) {
-                return
-            }
-            if (activity.isChangingConfigurations) {
-                return
-            }
-            // Pause video playback while backgrounded (saves battery, stops audio).
-            // PIP view stays attached — consistent with how regular in-apps survive background.
-            if (s.isPlaying && s.videoPlayerWrapper != null) {
-                s.videoPlayerWrapper?.softPause()
-                s.pausedByBackground = true
-            }
-        }
-
-        override fun onActivityDestroyed(activity: Activity) {
-            val s = session ?: return
-            if (s.activityRef.get() != activity) {
-                return
-            }
-            if (activity.isChangingConfigurations) {
-                detachForRotation(s, activity)
-            } else {
-                // Activity is being destroyed (finish() or system kill) — clean up PIP
-                if (session != null) {
-                    cleanupSession()
+            override fun onActivityStarted(activity: Activity) {
+                val s = session ?: return
+                if (pendingRotationReattach && activity.javaClass.name == pendingReattachClassName) {
+                    pendingRotationReattach = false
+                    pendingReattachClassName = null
+                    reattachTo(activity, s)
+                }
+                // Resume video if we auto-paused it on background
+                if (s.activityRef.get() == activity && s.pausedByBackground) {
+                    s.videoPlayerWrapper?.play()
+                    s.pausedByBackground = false
                 }
             }
-        }
 
-        override fun onActivityCreated(a: Activity, b: Bundle?) {}
-        override fun onActivityResumed(a: Activity) {}
-        override fun onActivityPaused(a: Activity) {}
-        override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
-    }
+            override fun onActivityStopped(activity: Activity) {
+                val s = session ?: return
+                if (s.activityRef.get() != activity) {
+                    return
+                }
+                if (activity.isChangingConfigurations) {
+                    return
+                }
+                // Pause video playback while backgrounded (saves battery, stops audio).
+                // PIP view stays attached — consistent with how regular in-apps survive background.
+                if (s.isPlaying && s.videoPlayerWrapper != null) {
+                    s.videoPlayerWrapper?.softPause()
+                    s.pausedByBackground = true
+                }
+            }
+
+            override fun onActivityDestroyed(activity: Activity) {
+                val s = session ?: return
+                if (s.activityRef.get() != activity) {
+                    return
+                }
+                if (activity.isChangingConfigurations) {
+                    detachForRotation(s, activity)
+                } else {
+                    // Activity is being destroyed (finish() or system kill) — clean up PIP
+                    if (session != null) {
+                        cleanupSession()
+                    }
+                }
+            }
+
+            override fun onActivityCreated(a: Activity, b: Bundle?) {
+                // No-op: PIP reacts to started/stopped/destroyed only
+            }
+
+            override fun onActivityResumed(a: Activity) {
+                /* No-op: PIP reacts to started/stopped/destroyed only */
+            }
+
+            override fun onActivityPaused(a: Activity) {
+                /* No-op: PIP reacts to started/stopped/destroyed only */
+            }
+
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {
+                // No-op: PIP reacts to started/stopped/destroyed only
+            }
+        }
 
     // ─── Rotation support ─────────────────────────────────────────────────────────
 

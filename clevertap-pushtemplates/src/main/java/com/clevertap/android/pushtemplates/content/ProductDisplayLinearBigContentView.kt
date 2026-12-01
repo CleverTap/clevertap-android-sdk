@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.Html
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTConstants
 import com.clevertap.android.pushtemplates.PTLog
 import com.clevertap.android.pushtemplates.PTScaleType
@@ -13,7 +14,6 @@ import com.clevertap.android.pushtemplates.ProductTemplateData
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import java.util.ArrayList
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ProductDisplayLinearBigContentView(
@@ -21,14 +21,13 @@ internal open class ProductDisplayLinearBigContentView(
     renderer: TemplateRenderer,
     data: ProductTemplateData,
     extras: Bundle,
-    layoutId: Int = R.layout.product_display_linear_expanded
-) :
-    ContentView(context, layoutId, renderer.templateMediaManager) {
+    layoutId: Int = R.layout.product_display_linear_expanded,
+) : ContentView(context, layoutId, renderer.templateMediaManager) {
 
     protected var productName: String = data.bigTextList[0]
-    private var productPrice: String = data.priceList[0]
+    private val productPrice: String = data.priceList[0]
     protected var productMessage: String = data.smallTextList[0]
-    private var productDL: String = data.baseContent.deepLinkList[0]
+    private val productDL: String = data.baseContent.deepLinkList[0]
 
     init {
         setCustomContentViewBasicKeys(data.baseContent.textData.subtitle, data.baseContent.colorData.metaColor)
@@ -36,13 +35,13 @@ internal open class ProductDisplayLinearBigContentView(
         if (data.bigTextList.isNotEmpty()) {
             setCustomContentViewText(
                 R.id.product_name,
-                productName
+                productName,
             )
         }
         if (data.priceList.isNotEmpty()) {
             setCustomContentViewText(
                 R.id.product_price,
-                productPrice
+                productPrice,
             )
         }
 
@@ -58,36 +57,42 @@ internal open class ProductDisplayLinearBigContentView(
         setCustomContentViewSmallIcon(renderer.smallIconBitmap, renderer.smallIcon)
 
         remoteView.setOnClickPendingIntent(
-            R.id.small_image1, PendingIntentFactory.getPendingIntent(
+            R.id.small_image1,
+            PendingIntentFactory.getPendingIntent(
                 context,
-                renderer.notificationId, extras, false, PRODUCT_DISPLAY_DL1_PENDING_INTENT,
-                data.baseContent.deepLinkList.getOrNull(0)
-            )
+                renderer.notificationId,
+                extras,
+                false,
+                PRODUCT_DISPLAY_DL1_PENDING_INTENT,
+                data.baseContent.deepLinkList.getOrNull(0),
+            ),
         )
 
         if (data.baseContent.deepLinkList.size >= 2) {
             remoteView.setOnClickPendingIntent(
-                R.id.small_image2, PendingIntentFactory.getPendingIntent(
+                R.id.small_image2,
+                PendingIntentFactory.getPendingIntent(
                     context,
                     renderer.notificationId,
                     extras,
                     false,
                     PRODUCT_DISPLAY_DL2_PENDING_INTENT,
-                    data.baseContent.deepLinkList.getOrNull(1)
-                )
+                    data.baseContent.deepLinkList.getOrNull(1),
+                ),
             )
         }
 
         if (data.baseContent.deepLinkList.size >= 3) {
             remoteView.setOnClickPendingIntent(
-                R.id.small_image3, PendingIntentFactory.getPendingIntent(
+                R.id.small_image3,
+                PendingIntentFactory.getPendingIntent(
                     context,
                     renderer.notificationId,
                     extras,
                     false,
                     PRODUCT_DISPLAY_DL3_PENDING_INTENT,
-                    data.baseContent.deepLinkList.getOrNull(2)
-                )
+                    data.baseContent.deepLinkList.getOrNull(2),
+                ),
             )
         }
 
@@ -97,10 +102,13 @@ internal open class ProductDisplayLinearBigContentView(
         bundleBuyNow.putString(PTConstants.PT_BUY_NOW_DL, productDL)
         bundleBuyNow.putBoolean(PTConstants.PT_BUY_NOW, true)
         remoteView.setOnClickPendingIntent(
-            R.id.product_action, PendingIntentFactory.getCtaLaunchPendingIntent(
+            R.id.product_action,
+            PendingIntentFactory.getCtaLaunchPendingIntent(
                 context,
-                bundleBuyNow, productDL, renderer.notificationId
-            )
+                bundleBuyNow,
+                productDL,
+                renderer.notificationId,
+            ),
         )
     }
 
@@ -111,30 +119,33 @@ internal open class ProductDisplayLinearBigContentView(
         smallImageLayoutIds.add(R.id.small_image2)
         smallImageLayoutIds.add(R.id.small_image3)
         val tempImageList = ArrayList<String>()
-        val imageViewId = when (scaleType) {
-            PTScaleType.FIT_CENTER -> R.id.big_image_fitCenter
-            PTScaleType.CENTER_CROP -> R.id.big_image
-        }
+        val imageViewId =
+            when (scaleType) {
+                PTScaleType.FIT_CENTER -> R.id.big_image_fitCenter
+                PTScaleType.CENTER_CROP -> R.id.big_image
+            }
 
         data.imageList.forEachIndexed { index, imageData ->
             val imageUrl = imageData.url
             val altText = imageData.altText
 
             loadImageURLIntoRemoteView(
-                smallImageLayoutIds[imageCounter], imageUrl, remoteView, altText
+                smallImageLayoutIds[imageCounter],
+                imageUrl,
+                remoteView,
+                altText,
             )
 
-            val tempRemoteView =
-                RemoteViews(context.packageName, R.layout.image_view_dynamic_relative)
-            val fallback =
-                loadImageURLIntoRemoteView(imageViewId, imageUrl, tempRemoteView, altText)
+            val tempRemoteView = RemoteViews(context.packageName, R.layout.image_view_dynamic_relative)
+            val fallback = loadImageURLIntoRemoteView(imageViewId, imageUrl, tempRemoteView, altText)
 
             if (!fallback) {
                 tempRemoteView.setViewVisibility(imageViewId, View.VISIBLE)
                 remoteView.setViewVisibility(smallImageLayoutIds[imageCounter], View.VISIBLE)
                 remoteView.addView(R.id.carousel_image, tempRemoteView)
                 imageCounter++
-                // Safe to use !! because loadImageURLIntoRemoteView returns false only when imageUrl is valid (non-null, non-blank, starts with https)
+                // Safe to use !! because loadImageURLIntoRemoteView returns false only when imageUrl is valid
+                // (non-null, non-blank, starts with https)
                 tempImageList.add(imageUrl!!)
             } else {
                 data.baseContent.deepLinkList.removeAt(index)
@@ -143,7 +154,6 @@ internal open class ProductDisplayLinearBigContentView(
                 data.priceList.removeAt(index)
             }
         }
-
 
         extras.putStringArrayList(PTConstants.PT_IMAGE_LIST, tempImageList)
         extras.putStringArrayList(PTConstants.PT_DEEPLINK_LIST, data.baseContent.deepLinkList)
@@ -161,7 +171,7 @@ internal open class ProductDisplayLinearBigContentView(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 remoteView.setTextViewText(
                     resourceId,
-                    Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY)
+                    Html.fromHtml(s, Html.FROM_HTML_MODE_LEGACY),
                 )
             } else {
                 remoteView.setTextViewText(resourceId, Html.fromHtml(s))
@@ -171,16 +181,16 @@ internal open class ProductDisplayLinearBigContentView(
 
     private fun setCustomContentViewButtonLabel(
         resourceID: Int,
-        pt_product_display_action: String?
+        productDisplayAction: String?,
     ) {
-        if (pt_product_display_action != null && pt_product_display_action.isNotEmpty()) {
+        if (productDisplayAction != null && productDisplayAction.isNotEmpty()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 remoteView.setTextViewText(
                     resourceID,
-                    Html.fromHtml(pt_product_display_action, Html.FROM_HTML_MODE_LEGACY)
+                    Html.fromHtml(productDisplayAction, Html.FROM_HTML_MODE_LEGACY),
                 )
             } else {
-                remoteView.setTextViewText(resourceID, Html.fromHtml(pt_product_display_action))
+                remoteView.setTextViewText(resourceID, Html.fromHtml(productDisplayAction))
             }
         }
     }
