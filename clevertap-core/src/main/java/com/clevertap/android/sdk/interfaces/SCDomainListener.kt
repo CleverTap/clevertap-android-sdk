@@ -1,7 +1,6 @@
-package com.clevertap.android.sdk.interfaces;
+package com.clevertap.android.sdk.interfaces
 
-import androidx.annotation.NonNull;
-import androidx.annotation.RestrictTo;
+import androidx.annotation.RestrictTo
 
 /**
  * Notifies about the availability of SC domain
@@ -10,13 +9,13 @@ import androidx.annotation.RestrictTo;
 public interface SCDomainListener {
 
     /**
-     *  Callback to hand over the SC-domain once it's available
+     * Callback to hand over the SC-domain once it's available
      * @param domain the domain to be used by SC SDK
      */
-    void onSCDomainAvailable(@NonNull String domain);
+    public fun onSCDomainAvailable(domain: String)
 
     /**
-     *  Callback to notify the unavailability of domain
+     * Callback to notify the unavailability of domain
      */
-    void onSCDomainUnavailable();
+    public fun onSCDomainUnavailable()
 }

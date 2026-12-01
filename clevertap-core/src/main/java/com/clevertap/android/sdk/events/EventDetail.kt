@@ -1,36 +1,42 @@
-package com.clevertap.android.sdk.events;
+package com.clevertap.android.sdk.events
 
-@SuppressWarnings({"unused", "WeakerAccess"})
-public class EventDetail {
+@Suppress("unused", "MemberVisibilityCanBePrivate")
+public open class EventDetail(
+    count: Int,
+    firstTime: Int,
+    lastTime: Int,
+    name: String?
+) {
 
-    private final int count;
+    private val countValue: Int = count
 
-    private final int firstTime;
+    private val firstTimeValue: Int = firstTime
 
-    private final int lastTime;
+    private val lastTimeValue: Int = lastTime
 
-    private final String name;
+    private val nameValue: String? = name
 
-    public EventDetail(int count, int firstTime, int lastTime, String name) {
-        this.count = count;
-        this.firstTime = firstTime;
-        this.lastTime = lastTime;
-        this.name = name;
-    }
+    public open fun getCount(): Int = countValue
 
-    public int getCount() {
-        return count;
-    }
+    public open fun getFirstTime(): Int = firstTimeValue
 
-    public int getFirstTime() {
-        return firstTime;
-    }
+    public open fun getLastTime(): Int = lastTimeValue
 
-    public int getLastTime() {
-        return lastTime;
-    }
+    public open fun getName(): String? = nameValue
 
-    public String getName() {
-        return name;
-    }
+    /** Kotlin property syntax, equivalent to [getCount]. */
+    public val count: Int
+        @JvmSynthetic @JvmName("ktGetCount") inline get() = getCount()
+
+    /** Kotlin property syntax, equivalent to [getFirstTime]. */
+    public val firstTime: Int
+        @JvmSynthetic @JvmName("ktGetFirstTime") inline get() = getFirstTime()
+
+    /** Kotlin property syntax, equivalent to [getLastTime]. */
+    public val lastTime: Int
+        @JvmSynthetic @JvmName("ktGetLastTime") inline get() = getLastTime()
+
+    /** Kotlin property syntax, equivalent to [getName]. */
+    public val name: String?
+        @JvmSynthetic @JvmName("ktGetName") inline get() = getName()
 }

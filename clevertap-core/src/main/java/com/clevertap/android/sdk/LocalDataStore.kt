@@ -1,747 +1,516 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import static com.clevertap.android.sdk.Constants.GET_MARKER;
-import static com.clevertap.android.sdk.Constants.piiDBKeys;
+import android.annotation.SuppressLint
+import android.content.Context
+import androidx.annotation.RestrictTo
+import androidx.annotation.RestrictTo.Scope
+import androidx.annotation.WorkerThread
+import com.clevertap.android.sdk.Constants.GET_MARKER
+import com.clevertap.android.sdk.Constants.piiDBKeys
+import com.clevertap.android.sdk.cryption.EncryptionLevel
+import com.clevertap.android.sdk.cryption.ICryptHandler
+import com.clevertap.android.sdk.db.BaseDatabaseManager
+import com.clevertap.android.sdk.events.EventDetail
+import com.clevertap.android.sdk.profile.ProfileStateTraverser
+import com.clevertap.android.sdk.profile.traversal.ProfileChange
+import com.clevertap.android.sdk.profile.traversal.ProfileOperation
+import com.clevertap.android.sdk.usereventlogs.UserEventLog
+import com.clevertap.android.sdk.utils.NestedJsonBuilder
+import java.util.Collections
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.regex.Pattern
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
-import static java.util.Collections.emptyMap;
+/**
+ * Bucket E: Leanplum-Android-SDK uses this type, so it stays public (restricted) and every
+ * formerly public member keeps its JVM signature.
+ */
+@RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
+public open class LocalDataStore internal constructor(
+    private val context: Context,
+    private val config: CleverTapInstanceConfig,
+    private val cryptHandler: ICryptHandler,
+    private val deviceInfo: DeviceInfo,
+    private val baseDatabaseManager: BaseDatabaseManager,
+    private val profileStateTraverser: ProfileStateTraverser,
+    private val nestedJsonBuilder: NestedJsonBuilder
+) {
 
-import android.annotation.SuppressLint;
-import android.content.Context;
-import android.content.SharedPreferences;
+    private val profileFields = JSONObject()
 
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import androidx.annotation.WorkerThread;
+    private val executor: ExecutorService = Executors.newFixedThreadPool(1)
 
-import com.clevertap.android.sdk.cryption.EncryptionLevel;
-import com.clevertap.android.sdk.cryption.ICryptHandler;
-import com.clevertap.android.sdk.db.BaseDatabaseManager;
-import com.clevertap.android.sdk.db.DBAdapter;
-import com.clevertap.android.sdk.events.EventDetail;
-import com.clevertap.android.sdk.profile.ProfileStateTraverser;
-import com.clevertap.android.sdk.profile.traversal.ProfileOperation;
-import com.clevertap.android.sdk.profile.traversal.ProfileChange;
-import com.clevertap.android.sdk.usereventlogs.UserEventLog;
-import com.clevertap.android.sdk.utils.NestedJsonBuilder;
+    private val eventNamespace = "local_events"
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+    /** Prefs namespace of the deprecated local event store; non-default instances are account scoped. */
+    private val accountEventNamespace: String
+        get() = if (config.isDefaultInstance) eventNamespace else "$eventNamespace:${config.accountId}"
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+    private val logger: Logger
+        get() = config.logger
 
-import kotlin.Pair;
-import kotlin.collections.CollectionsKt;
-import kotlin.collections.MapsKt;
-
-@SuppressWarnings("unused")
-@RestrictTo(Scope.LIBRARY)
-public class LocalDataStore {
-
-    private static long EXECUTOR_THREAD_ID = 0;
-
-    private final JSONObject PROFILE_FIELDS_IN_THIS_SESSION = new JSONObject();
-
-    private final CleverTapInstanceConfig config;
-
-    private final Context context;
-
-    private final ICryptHandler cryptHandler;
-    private final BaseDatabaseManager baseDatabaseManager;
-
-    private final ExecutorService es;
-
-    private final String eventNamespace = "local_events";
-
-    private final DeviceInfo deviceInfo;
-    private final Set<String> userNormalizedEventLogKeys = Collections.synchronizedSet(new HashSet<>());
-    private final Map<String, String> normalizedEventNames = new HashMap<>();
-
-    private final ProfileStateTraverser profileStateTraverser;
-    private final NestedJsonBuilder nestedJsonBuilder;
-
-    LocalDataStore(Context context, CleverTapInstanceConfig config, ICryptHandler cryptHandler, DeviceInfo deviceInfo, BaseDatabaseManager baseDatabaseManager, ProfileStateTraverser profileStateTraverser, NestedJsonBuilder nestedJsonBuilder) {
-        this.context = context;
-        this.config = config;
-        this.es = Executors.newFixedThreadPool(1);
-        this.cryptHandler = cryptHandler;
-        this.deviceInfo = deviceInfo;
-        this.baseDatabaseManager = baseDatabaseManager;
-        this.profileStateTraverser = profileStateTraverser;
-        this.nestedJsonBuilder = nestedJsonBuilder;
-    }
+    private val userNormalizedEventLogKeys: MutableSet<String?> = Collections.synchronizedSet(HashSet())
+    private val normalizedEventNames: MutableMap<String?, String?> = HashMap()
 
     @WorkerThread
-    public void changeUser() {
-        userNormalizedEventLogKeys.clear();
-        resetLocalProfileSync();
+    public fun changeUser() {
+        userNormalizedEventLogKeys.clear()
+        resetLocalProfileSync()
     }
 
     /**
-     * @deprecated since <code>v7.1.0</code>. Use {@link #readUserEventLog(String)}
+     * @deprecated since `v7.1.0`. Use [readUserEventLog]
      */
-    @Deprecated(since = "7.1.0")
-    EventDetail getEventDetail(String eventName) {
-        try {
-            if (!isPersonalisationEnabled()) {
-                return null;
-            }
-            String namespace;
-            if (!this.config.isDefaultInstance()) {
-                namespace = eventNamespace + ":" + this.config.getAccountId();
-            } else {
-                namespace = eventNamespace;
-            }
-            return decodeEventDetails(eventName, getStringFromPrefs(eventName, null, namespace));
-        } catch (Throwable t) {
-            getConfigLogger().verbose(getConfigAccountId(), "Failed to retrieve local event detail", t);
-            return null;
+    @Deprecated("since v7.1.0. Use readUserEventLog(String)")
+    public fun getEventDetail(eventName: String?): EventDetail? = try {
+        if (!config.isPersonalizationEnabled) {
+            null
+        } else {
+            decodeEventDetails(eventName, getStringFromPrefs(eventName, null, accountEventNamespace))
         }
-    }
-    /**
-     * @deprecated since <code>v7.1.0</code>. Use {@link #readUserEventLogs()}
-     */
-    @Deprecated(since = "7.1.0")
-    Map<String, EventDetail> getEventHistory(Context context) {
-        try {
-            String namespace;
-            if (!this.config.isDefaultInstance()) {
-                namespace = eventNamespace + ":" + this.config.getAccountId();
-            } else {
-                namespace = eventNamespace;
-            }
-            SharedPreferences prefs = StorageHelper.getPreferences(context, namespace);
-            Map<String, ?> all = prefs.getAll();
-            Map<String, EventDetail> out = new HashMap<>();
-            for (String eventName : all.keySet()) {
-                //noinspection ConstantConditions
-                out.put(eventName, decodeEventDetails(eventName, all.get(eventName).toString()));
-            }
-            return out;
-        } catch (Throwable t) {
-            getConfigLogger().verbose(getConfigAccountId(), "Failed to retrieve local event history", t);
-            return null;
-        }
+    } catch (t: Throwable) {
+        logger.verbose(config.accountId, "Failed to retrieve local event detail", t)
+        null
     }
 
     /**
-     * @deprecated since <code>v7.1.0</code>. Use {@link #persistUserEventLog(String)}
+     * @deprecated since `v7.1.0`. Use [readUserEventLogs]
      */
-    @Deprecated(since = "7.1.0")
+    @Deprecated("since v7.1.0. Use readUserEventLogs()")
+    public fun getEventHistory(context: Context?): MutableMap<String, EventDetail>? = try {
+        // A null context throws here and is caught below, as in Java.
+        val prefs = StorageHelper.getPreferences(requireNotNull(context), accountEventNamespace)
+        prefs.all.mapValuesTo(HashMap<String, EventDetail>()) { (eventName, value) ->
+            // Java dereferenced the value without a null check; a missing value fails here (caught below).
+            // decodeEventDetails only returns null for a null input.
+            checkNotNull(decodeEventDetails(eventName, checkNotNull(value).toString()))
+        }
+    } catch (t: Throwable) {
+        logger.verbose(config.accountId, "Failed to retrieve local event history", t)
+        null
+    }
+
+    /**
+     * @deprecated since `v7.1.0`. Use [persistUserEventLog]
+     */
+    @Deprecated("since v7.1.0. Use persistUserEventLog(String)")
     @WorkerThread
-    public void persistEvent(Context context, JSONObject event, int type) {
-
+    public fun persistEvent(context: Context, event: JSONObject?, type: Int) {
         if (event == null) {
-            return;
+            return
         }
 
         try {
             if (type == Constants.RAISED_EVENT) {
-                persistEvent(context, event);
+                persistEvent(context, event)
             }
-        } catch (Throwable t) {
-            getConfigLogger().verbose(getConfigAccountId(), "Failed to sync with upstream", t);
+        } catch (t: Throwable) {
+            logger.verbose(config.accountId, "Failed to sync with upstream", t)
         }
     }
+
     @WorkerThread
-    public boolean persistUserEventLogsInBulk(Set<String> eventNames){
-        Set<Pair<String, String>> setOfActualAndNormalizedEventNamePair = new HashSet<>();
-        CollectionsKt.mapTo(eventNames, setOfActualAndNormalizedEventNamePair,
-                (actualEventName) -> new Pair<>(actualEventName, getOrPutNormalizedEventName(actualEventName)));
-        return upsertUserEventLogsInBulk(setOfActualAndNormalizedEventNamePair);
+    public fun persistUserEventLogsInBulk(eventNames: Set<String?>): Boolean {
+        val setOfActualAndNormalizedEventNamePair = eventNames.mapTo(HashSet()) { actualEventName ->
+            Pair(actualEventName, getOrPutNormalizedEventName(actualEventName))
+        }
+        // Nulls flow through unchanged, exactly as with the former Java generics.
+        @Suppress("UNCHECKED_CAST")
+        return upsertUserEventLogsInBulk(setOfActualAndNormalizedEventNamePair as Set<Pair<String, String>>)
     }
 
     @WorkerThread
-    public boolean persistUserEventLog(String eventName) {
-
+    public fun persistUserEventLog(eventName: String?): Boolean {
         if (eventName == null) {
-            return false;
+            return false
         }
 
-        Logger logger = config.getLogger();
-        String accountId = config.getAccountId();
-        try {
-            logger.verbose(accountId,"UserEventLog: Persisting EventLog for event "+eventName);
-            if (isUserEventLogExists(eventName)){
-                logger.verbose(accountId,"UserEventLog: Updating EventLog for event "+eventName);
-                return updateUserEventLog(eventName);
+        val accountId = config.accountId
+        return try {
+            logger.verbose(accountId, "UserEventLog: Persisting EventLog for event $eventName")
+            if (isUserEventLogExists(eventName)) {
+                logger.verbose(accountId, "UserEventLog: Updating EventLog for event $eventName")
+                updateUserEventLog(eventName)
             } else {
-                logger.verbose(accountId,"UserEventLog: Inserting EventLog for event "+eventName);
-                return insertUserEventLog(eventName );
+                logger.verbose(accountId, "UserEventLog: Inserting EventLog for event $eventName")
+                insertUserEventLog(eventName)
             }
-            /*
-             * ==========TESTING BLOCK START ==========
-             */
-            /*cleanUpExtraEvents(50);
-
-            UserEventLog userEventLog = readUserEventLog(eventName);
-            logger.verbose(accountId,"UserEventLog: EventLog for event "+eventName+" = "+userEventLog);
-
-            List<UserEventLog> list = readUserEventLogs();
-            logger.verbose(accountId,"UserEventLog: All EventLog list for User "+list);
-
-            List<UserEventLog> list1 = readEventLogsForAllUsers();
-            logger.verbose(accountId,"UserEventLog: All user EventLog list "+list1);
-
-            int count = readUserEventLogCount(eventName);
-            logger.verbose(accountId,"UserEventLog: EventLog count for event "+eventName+" = "+count);
-
-            long logFirstTs = readUserEventLogFirstTs(eventName);
-            logger.verbose(accountId,"UserEventLog: EventLog firstTs for event "+eventName+" = "+logFirstTs);
-
-            long logLastTs = readUserEventLogLastTs(eventName);
-            logger.verbose(accountId,"UserEventLog: EventLog lastTs for event "+eventName+" = "+logLastTs);
-
-            boolean isUserEventLogFirstTime = isUserEventLogFirstTime(eventName);
-            logger.verbose(accountId,"UserEventLog: EventLog isUserEventLogFirstTime for event "+eventName+" = "+isUserEventLogFirstTime);*/
-            /*
-             * ==========TESTING BLOCK END ==========
-             */
-        } catch (Throwable t) {
-            logger.verbose(accountId, "UserEventLog: Failed to insert user event log: for event" + eventName, t);
-            return false;
+        } catch (t: Throwable) {
+            logger.verbose(accountId, "UserEventLog: Failed to insert user event log: for event$eventName", t)
+            false
         }
     }
 
+    private fun userEventLogDAO() = baseDatabaseManager.loadDBAdapter(context).userEventLogDAO()
+
+    // The DAO takes non-null Strings: a missing device id or event name fails at the DAO call,
+    // as the former Java code did once it reached the DAO.
+
     @WorkerThread
-    private boolean updateEventByDeviceIdAndNormalizedEventName(String deviceID, String normalizedEventName) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        boolean updatedEventByDeviceID = dbAdapter.userEventLogDAO().updateEventByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
-        getConfigLogger().verbose("updatedEventByDeviceID = " + updatedEventByDeviceID);
-        return updatedEventByDeviceID;
+    public fun updateUserEventLog(eventName: String?): Boolean {
+        val deviceID = deviceInfo.deviceID
+        val normalizedEventName = getOrPutNormalizedEventName(eventName)
+        val updatedEventByDeviceID = userEventLogDAO()
+            .updateEventByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
+        logger.verbose("updatedEventByDeviceID = $updatedEventByDeviceID")
+        return updatedEventByDeviceID
     }
 
     @WorkerThread
-    public boolean updateUserEventLog(String eventName) {
-        String deviceID = deviceInfo.getDeviceID();
-        String normalizedEventName = getOrPutNormalizedEventName(eventName);
-        return updateEventByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
+    private fun upsertUserEventLogsInBulk(setOfActualAndNormalizedEventNamePair: Set<Pair<String, String>>): Boolean {
+        val deviceID = deviceInfo.deviceID
+        val upsertEventByDeviceID = userEventLogDAO()
+            .upsertEventsByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), setOfActualAndNormalizedEventNamePair)
+        logger.verbose("upsertEventByDeviceID = $upsertEventByDeviceID")
+        return upsertEventByDeviceID
+    }
+
+    private fun getOrPutNormalizedEventName(actualEventName: String?): String? =
+        normalizedEventNames.getOrPut(actualEventName) { Utils.getNormalizedName(actualEventName) }
+
+    @WorkerThread
+    public fun insertUserEventLog(eventName: String?): Boolean {
+        val deviceID = deviceInfo.deviceID
+        val normalizedEventName = getOrPutNormalizedEventName(eventName)
+        val rowId = userEventLogDAO().insertEvent(
+            checkNotNull(deviceID),
+            checkNotNull(eventName),
+            checkNotNull(normalizedEventName)
+        )
+        logger.verbose("inserted rowId = $rowId")
+        return rowId >= 0
     }
 
     @WorkerThread
-    private boolean upsertUserEventLogsInBulk(Set<Pair<String, String>> setOfActualAndNormalizedEventNamePair) {
-        String deviceID = deviceInfo.getDeviceID();
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        boolean upsertEventByDeviceID = dbAdapter.userEventLogDAO()
-                .upsertEventsByDeviceIdAndNormalizedEventName(deviceID, setOfActualAndNormalizedEventNamePair);
-        getConfigLogger().verbose("upsertEventByDeviceID = " + upsertEventByDeviceID);
-        return upsertEventByDeviceID;
+    public fun isUserEventLogExists(eventName: String?): Boolean {
+        val deviceID = deviceInfo.deviceID
+        val normalizedEventName = getOrPutNormalizedEventName(eventName)
+        val eventExists = userEventLogDAO()
+            .eventExistsByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
+        logger.verbose("eventExists = $eventExists")
+        return eventExists
     }
 
     @WorkerThread
-    private long insertEvent(String deviceID, String actualEventName, String normalizedEventName) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        long rowId = dbAdapter.userEventLogDAO().insertEvent(deviceID, actualEventName, normalizedEventName);
-        getConfigLogger().verbose("inserted rowId = " + rowId);
-        return rowId;
-    }
-
-    private String getOrPutNormalizedEventName(String actualEventName) {
-        return MapsKt.getOrPut(normalizedEventNames, actualEventName,
-                () -> Utils.getNormalizedName(actualEventName));
-    }
-
-    @WorkerThread
-    public boolean insertUserEventLog(String eventName) {
-        String deviceID = deviceInfo.getDeviceID();
-        String normalizedEventName = getOrPutNormalizedEventName(eventName);
-        long rowId = insertEvent(deviceID, eventName, normalizedEventName);
-        return rowId >= 0;
-    }
-
-    @WorkerThread
-    private boolean eventExistsByDeviceIdAndNormalizedEventName(String deviceID, String normalizedEventName) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        boolean eventExists = dbAdapter.userEventLogDAO().eventExistsByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
-        getConfigLogger().verbose("eventExists = "+eventExists);
-        return eventExists;
-    }
-
-    @WorkerThread
-    public boolean isUserEventLogExists(String eventName) {
-        String deviceID = deviceInfo.getDeviceID();
-        String normalizedEventName = getOrPutNormalizedEventName(eventName);
-        return eventExistsByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
-    }
-
-    @WorkerThread
-    private boolean eventExistsByDeviceIdAndNormalizedEventNameAndCount(String deviceID, String normalizedEventName, int count) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        boolean eventExistsByDeviceIDAndCount = dbAdapter.userEventLogDAO()
-                .eventExistsByDeviceIdAndNormalizedEventNameAndCount(deviceID, normalizedEventName, count);
-
-        getConfigLogger().verbose("eventExistsByDeviceIDAndCount = " + eventExistsByDeviceIDAndCount);
-        return eventExistsByDeviceIDAndCount;
-    }
-
-    @WorkerThread
-    public boolean isUserEventLogFirstTime(String eventName) {
-        String normalizedEventName = getOrPutNormalizedEventName(eventName);
-        if (userNormalizedEventLogKeys.contains(normalizedEventName)) {
-            return false;
+    public fun isUserEventLogFirstTime(eventName: String?): Boolean {
+        val normalizedEventName = getOrPutNormalizedEventName(eventName)
+        if (normalizedEventName in userNormalizedEventLogKeys) {
+            return false
         }
 
-        String deviceID = deviceInfo.getDeviceID();
-        int count = readEventCountByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
+        val count = readEventCount(deviceInfo.deviceID, normalizedEventName)
         if (count > 1) {
-            userNormalizedEventLogKeys.add(normalizedEventName);
+            userNormalizedEventLogKeys.add(normalizedEventName)
         }
-        return count == 1;
+        return count == 1
     }
 
     @WorkerThread
-    public boolean cleanUpExtraEvents(int threshold, int numberOfRowsToCleanup){
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        boolean cleanUpExtraEvents = dbAdapter.userEventLogDAO().cleanUpExtraEvents(threshold, numberOfRowsToCleanup);
-        getConfigLogger().verbose("cleanUpExtraEvents boolean= "+cleanUpExtraEvents);
-        return cleanUpExtraEvents;
+    public fun cleanUpExtraEvents(threshold: Int, numberOfRowsToCleanup: Int): Boolean {
+        val cleanUpExtraEvents = userEventLogDAO().cleanUpExtraEvents(threshold, numberOfRowsToCleanup)
+        logger.verbose("cleanUpExtraEvents boolean= $cleanUpExtraEvents")
+        return cleanUpExtraEvents
     }
 
     @WorkerThread
-    private UserEventLog readEventByDeviceIdAndNormalizedEventName(String deviceID, String normalizedEventName) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        return dbAdapter.userEventLogDAO().readEventByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
+    public fun readUserEventLog(eventName: String?): UserEventLog? {
+        val deviceID = deviceInfo.deviceID
+        val normalizedEventName = getOrPutNormalizedEventName(eventName)
+        return userEventLogDAO()
+            .readEventByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
     }
 
     @WorkerThread
-    public UserEventLog readUserEventLog(String eventName) {
-        String deviceID = deviceInfo.getDeviceID();
-        String normalizedEventName = getOrPutNormalizedEventName(eventName);
-        return readEventByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
+    private fun readEventCount(deviceID: String?, normalizedEventName: String?): Int = userEventLogDAO()
+        .readEventCountByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
+
+    @WorkerThread
+    public fun readUserEventLogCount(eventName: String?): Int =
+        readEventCount(deviceInfo.deviceID, getOrPutNormalizedEventName(eventName))
+
+    @WorkerThread
+    public fun readUserEventLogs(): List<UserEventLog> {
+        val deviceID = deviceInfo.deviceID
+        return userEventLogDAO().allEventsByDeviceID(checkNotNull(deviceID))
     }
 
     @WorkerThread
-    private int readEventCountByDeviceIdAndNormalizedEventName(String deviceID, String normalizedEventName) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        return dbAdapter.userEventLogDAO().readEventCountByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
-    }
+    public fun readEventLogsForAllUsers(): List<UserEventLog> = userEventLogDAO().allEvents()
 
     @WorkerThread
-    public int readUserEventLogCount(String eventName) {
-        String deviceID = deviceInfo.getDeviceID();
-        String normalizedEventName = getOrPutNormalizedEventName(eventName);
-        return readEventCountByDeviceIdAndNormalizedEventName(deviceID, normalizedEventName);
-    }
-
-    @WorkerThread
-    private List<UserEventLog> allEventsByDeviceID(String deviceID) {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        return dbAdapter.userEventLogDAO().allEventsByDeviceID(deviceID);
-    }
-
-    @WorkerThread
-    public List<UserEventLog> readUserEventLogs(){
-        String deviceID = deviceInfo.getDeviceID();
-        return allEventsByDeviceID(deviceID);
-    }
-
-    @WorkerThread
-    public List<UserEventLog> readEventLogsForAllUsers() {
-        DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-        return dbAdapter.userEventLogDAO().allEvents();
-    }
-
-    @WorkerThread
-    public void setDataSyncFlag(JSONObject event) {
+    public fun setDataSyncFlag(event: JSONObject) {
         try {
             // Check the personalisation flag
-            boolean enablePersonalisation = this.config.isPersonalizationEnabled();
-            if (!enablePersonalisation) {
-                event.put("dsync", false);
-                return;
+            if (!config.isPersonalizationEnabled) {
+                event.put("dsync", false)
+                return
             }
 
             // Always request a dsync when the App Launched event is recorded
-            final String eventType = event.getString("type");
-            if ("event".equals(eventType)) {
-                final String evtName = event.getString("evtName");
-                if (Constants.APP_LAUNCHED_EVENT.equals(evtName)) {
-                    getConfigLogger().verbose(getConfigAccountId(),
-                            "Local cache needs to be updated (triggered by App Launched)");
-                    event.put("dsync", true);
-                    return;
-                }
+            val eventType = event.getString("type")
+            if ("event" == eventType && Constants.APP_LAUNCHED_EVENT == event.getString("evtName")) {
+                logger.verbose(config.accountId, "Local cache needs to be updated (triggered by App Launched)")
+                event.put("dsync", true)
+                return
             }
 
             // If a profile event, then blindly set it to true
-            if ("profile".equals(eventType)) {
-                event.put("dsync", true);
-                getConfigLogger().verbose(getConfigAccountId(), "Local cache needs to be updated (profile event)");
-                return;
+            if ("profile" == eventType) {
+                event.put("dsync", true)
+                logger.verbose(config.accountId, "Local cache needs to be updated (profile event)")
+                return
             }
 
             // Default to expire in 20 minutes
-            final int now = (int) (System.currentTimeMillis() / 1000);
-
-            int expiresIn = getLocalCacheExpiryInterval(20 * 60);
-
-            int lastUpdate = getIntFromPrefs("local_cache_last_update", now);
+            val now = (System.currentTimeMillis() / 1000).toInt()
+            val expiresIn = getIntFromPrefs("local_cache_expires_in", 20 * 60)
+            val lastUpdate = getIntFromPrefs("local_cache_last_update", now)
 
             if (lastUpdate + expiresIn < now) {
-                event.put("dsync", true);
-                getConfigLogger().verbose(getConfigAccountId(), "Local cache needs to be updated");
+                event.put("dsync", true)
+                logger.verbose(config.accountId, "Local cache needs to be updated")
             } else {
-                event.put("dsync", false);
-                getConfigLogger().verbose(getConfigAccountId(), "Local cache doesn't need to be updated");
+                event.put("dsync", false)
+                logger.verbose(config.accountId, "Local cache doesn't need to be updated")
             }
-        } catch (Throwable t) {
-            getConfigLogger().verbose(getConfigAccountId(), "Failed to sync with upstream", t);
+        } catch (t: Throwable) {
+            logger.verbose(config.accountId, "Failed to sync with upstream", t)
         }
     }
 
-    public JSONObject getProfile() {
-        try {
-            synchronized (PROFILE_FIELDS_IN_THIS_SESSION) {
-                return new JSONObject(PROFILE_FIELDS_IN_THIS_SESSION.toString());
+    public val profile: JSONObject
+        get() = try {
+            synchronized(profileFields) {
+                JSONObject(profileFields.toString())
             }
-        } catch (JSONException e) {
+        } catch (e: JSONException) {
             // Handle exception or return empty object
-            return new JSONObject();
+            JSONObject()
         }
-    }
 
-    public Object getProfileProperty(String key) {
+    public fun getProfileProperty(key: String?): Any? {
         if (key == null) {
-            return null;
+            return null
         }
 
-        synchronized (PROFILE_FIELDS_IN_THIS_SESSION) {
-            ProfileChange profileChange = processProfileTree(key, GET_MARKER, ProfileOperation.GET).get(key);
-            return profileChange == null ? null : profileChange.getOldValue();
+        synchronized(profileFields) {
+            return processProfileTree(key, GET_MARKER, ProfileOperation.GET)[key]?.oldValue
         }
     }
 
     /**
-     * @deprecated since <code>v7.1.0</code> in favor of DB. See {@link UserEventLog}
+     * @deprecated since `v7.1.0` in favor of DB. See [UserEventLog]
      */
-    @Deprecated(since = "7.1.0")
-    private EventDetail decodeEventDetails(String name, String encoded) {
+    @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
+    private fun decodeEventDetails(name: String?, encoded: String?): EventDetail? {
         if (encoded == null) {
-            return null;
+            return null
         }
 
-        String[] parts = encoded.split("\\|");
-        return new EventDetail(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
-                Integer.parseInt(parts[2]), name);
+        // Pattern#split matches the former String#split(regex) semantics.
+        val parts = Pattern.compile("\\|").split(encoded)
+        return EventDetail(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), name)
     }
 
     /**
-     * @deprecated since <code>v7.1.0</code> in favor of DB. See {@link UserEventLog}
+     * @deprecated since `v7.1.0` in favor of DB. See [UserEventLog]
      */
-    @Deprecated(since = "7.1.0")
-    private String encodeEventDetails(int first, int last, int count) {
-        return count + "|" + first + "|" + last;
-    }
+    @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
+    private fun encodeEventDetails(first: Int, last: Int, count: Int): String = "$count|$first|$last"
 
-    private String getConfigAccountId() {
-        return this.config.getAccountId();
-    }
-
-    private Logger getConfigLogger() {
-        return this.config.getLogger();
-    }
-
-    private int getIntFromPrefs(String rawKey, int defaultValue) {
-        if (this.config.isDefaultInstance()) {
-            int dummy = -1000;
-            int _new = StorageHelper.getInt(this.context, storageKeyWithSuffix(rawKey), dummy);
-            return _new != dummy ? _new : StorageHelper.getInt(this.context, rawKey, defaultValue);
-        } else {
-            return StorageHelper.getInt(this.context, storageKeyWithSuffix(rawKey), defaultValue);
+    private fun getIntFromPrefs(rawKey: String, defaultValue: Int): Int {
+        if (!config.isDefaultInstance) {
+            return StorageHelper.getInt(context, storageKeyWithSuffix(rawKey), defaultValue)
         }
-    }
-
-    private int getLocalCacheExpiryInterval(int defaultInterval) {
-        return getIntFromPrefs("local_cache_expires_in", defaultInterval);
+        val dummy = -1000
+        val stored = StorageHelper.getInt(context, storageKeyWithSuffix(rawKey), dummy)
+        return if (stored != dummy) stored else StorageHelper.getInt(context, rawKey, defaultValue)
     }
 
     /**
-     * @deprecated since <code>v7.1.0</code> in favor of DB. See {@link UserEventLog}
+     * @deprecated since `v7.1.0` in favor of DB. See [UserEventLog]
      */
-    @Deprecated(since = "7.1.0")
-    private String getStringFromPrefs(String rawKey, String defaultValue, String nameSpace) {
-        if (this.config.isDefaultInstance()) {
-            String _new = StorageHelper
-                    .getString(this.context, nameSpace, storageKeyWithSuffix(rawKey), defaultValue);
-            return _new != null ? _new : StorageHelper.getString(this.context, nameSpace, rawKey, defaultValue);
-        } else {
-            return StorageHelper.getString(this.context, nameSpace, storageKeyWithSuffix(rawKey), defaultValue);
+    @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
+    private fun getStringFromPrefs(rawKey: String?, defaultValue: String?, nameSpace: String): String? {
+        val suffixed = StorageHelper.getString(context, nameSpace, storageKeyWithSuffix(rawKey), defaultValue)
+        if (!config.isDefaultInstance) {
+            return suffixed
         }
-    }
-
-    private String getUserProfileID() {
-        return this.config.getAccountId();
+        // A null key fails here, as in Java (callers catch it).
+        return suffixed ?: StorageHelper.getString(context, nameSpace, requireNotNull(rawKey), defaultValue)
     }
 
     // local cache/profile key expiry handling
-    void inflateLocalProfileAsync(final Context context) {
+    public fun inflateLocalProfileAsync(context: Context) {
+        val accountID = config.accountId
 
-        final String accountID = this.config.getAccountId();
+        postAsyncSafely("LocalDataStore#inflateLocalProfileAsync") {
+            val dbAdapter = baseDatabaseManager.loadDBAdapter(context)
+            synchronized(profileFields) {
+                try {
+                    val profile = dbAdapter.fetchUserProfileByAccountIdAndDeviceID(accountID, deviceInfo.deviceID)
+                        ?: return@postAsyncSafely
 
-        this.postAsyncSafely("LocalDataStore#inflateLocalProfileAsync", new Runnable() {
-            @Override
-            public void run() {
-                DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-                synchronized (PROFILE_FIELDS_IN_THIS_SESSION) {
-                    try {
-                        JSONObject profile = dbAdapter.fetchUserProfileByAccountIdAndDeviceID(accountID, deviceInfo.getDeviceID());
-
-                        if (profile == null) {
-                            return;
-                        }
-
-                        Iterator<?> keys = profile.keys();
-                        while (keys.hasNext()) {
-                            try {
-                                String key = (String) keys.next();
-                                Object value = profile.get(key);
-                                if (value instanceof JSONObject) {
-                                    JSONObject jsonObject = profile.getJSONObject(key);
-                                    PROFILE_FIELDS_IN_THIS_SESSION.put(key, jsonObject);
-                                } else if (value instanceof JSONArray) {
-                                    JSONArray jsonArray = profile.getJSONArray(key);
-                                    PROFILE_FIELDS_IN_THIS_SESSION.put(key, jsonArray);
-                                } else {
-                                    Object decrypted = value;
-                                    if (value instanceof String) {
-                                        decrypted = cryptHandler.decryptSafe((String) value);
-                                        if (decrypted == null)
-                                            decrypted = value;
-                                    }
-                                    PROFILE_FIELDS_IN_THIS_SESSION.put(key, decrypted);
-                                }
-                            } catch (JSONException e) {
-                                // no-op
+                    for (key in profile.keys()) {
+                        try {
+                            when (val value = profile.get(key)) {
+                                is JSONObject -> profileFields.put(key, profile.getJSONObject(key))
+                                is JSONArray -> profileFields.put(key, profile.getJSONArray(key))
+                                is String -> profileFields.put(key, cryptHandler.decryptSafe(value) ?: value)
+                                else -> profileFields.put(key, value)
                             }
+                        } catch (e: JSONException) {
+                            // no-op
                         }
-
-                        getConfigLogger().verbose(getConfigAccountId(),
-                                "Local Data Store - Inflated local profile " + PROFILE_FIELDS_IN_THIS_SESSION);
-
-                    } catch (Throwable t) {
-                        //no-op
                     }
+
+                    logger.verbose(config.accountId, "Local Data Store - Inflated local profile $profileFields")
+                } catch (t: Throwable) {
+                    //no-op
                 }
             }
-        });
-
-    }
-
-    private boolean isPersonalisationEnabled() {
-        return this.config.isPersonalizationEnabled();
+        }
     }
 
     /**
-     * @deprecated since <code>v7.1.0</code>. Use {@link #persistUserEventLog(String)}
+     * @deprecated since `v7.1.0`. Use [persistUserEventLog]
      */
-    @Deprecated(since = "7.1.0")
-    @SuppressWarnings("ConstantConditions")
+    @Deprecated("since v7.1.0. Use persistUserEventLog(String)")
     @SuppressLint("CommitPrefEdits")
-    private void persistEvent(Context context, JSONObject event) {
+    private fun persistEvent(context: Context, event: JSONObject) {
         try {
-            String evtName = event.getString("evtName");
-            if (evtName == null) {
-                return;
-            }
-            String namespace;
-            if (!this.config.isDefaultInstance()) {
-                namespace = eventNamespace + ":" + this.config.getAccountId();
-            } else {
-                namespace = eventNamespace;
-            }
-            SharedPreferences prefs = StorageHelper.getPreferences(context, namespace);
+            val evtName: String = event.getString("evtName") ?: return
+            val namespace = accountEventNamespace
+            val prefs = StorageHelper.getPreferences(context, namespace)
 
-            int now = (int) (System.currentTimeMillis() / 1000);
+            val now = (System.currentTimeMillis() / 1000).toInt()
 
-            String encoded = getStringFromPrefs(evtName, encodeEventDetails(now, now, 0), namespace);
-            EventDetail ed = decodeEventDetails(evtName, encoded);
+            val encoded = getStringFromPrefs(evtName, encodeEventDetails(now, now, 0), namespace)
+            // Java dereferenced the decoded detail without a null check; that failure is caught below.
+            val ed = checkNotNull(decodeEventDetails(evtName, encoded))
 
-            String updateEncoded = encodeEventDetails(ed.getFirstTime(), now, ed.getCount() + 1);
-            SharedPreferences.Editor editor = prefs.edit();
-            editor.putString(storageKeyWithSuffix(evtName), updateEncoded);
-            StorageHelper.persist(editor);
-        } catch (Throwable t) {
-            getConfigLogger().verbose(getConfigAccountId(), "Failed to persist event locally", t);
+            val editor = prefs.edit()
+            editor.putString(storageKeyWithSuffix(evtName), encodeEventDetails(ed.firstTime, now, ed.count + 1))
+            StorageHelper.persist(editor)
+        } catch (t: Throwable) {
+            logger.verbose(config.accountId, "Failed to persist event locally", t)
         }
     }
 
-    private void persistLocalProfileAsync() {
-        final String profileID = this.config.getAccountId();
+    private fun persistLocalProfileAsync() {
+        val profileID = config.accountId
 
-        this.postAsyncSafely("LocalDataStore#persistLocalProfileAsync", new Runnable() {
-            @Override
-            public void run() {
-                synchronized (PROFILE_FIELDS_IN_THIS_SESSION) {
-                    JSONObject profile = new JSONObject();
-                    boolean encryptionFailed = false;
+        postAsyncSafely("LocalDataStore#persistLocalProfileAsync") {
+            synchronized(profileFields) {
+                val profile = JSONObject()
+                var encryptionFailed = false
 
-                    // Copy all fields from PROFILE_FIELDS_IN_THIS_SESSION to profile
-                    try {
-                        Iterator<String> keys = PROFILE_FIELDS_IN_THIS_SESSION.keys();
-                        while (keys.hasNext()) {
-                            String key = keys.next();
-                            profile.put(key, PROFILE_FIELDS_IN_THIS_SESSION.get(key));
-                        }
-                    } catch (JSONException e) {
-                        getConfigLogger().verbose(getConfigAccountId(), "Failed to copy profile fields", e);
+                // Copy all fields from profileFields to profile
+                try {
+                    for (key in profileFields.keys()) {
+                        profile.put(key, profileFields.get(key))
                     }
-
-                    // Encrypts only the pii keys before storing to DB
-                    boolean isMediumEncryption = EncryptionLevel.fromInt(config.getEncryptionLevel()) == EncryptionLevel.MEDIUM;
-                    for (String piiKey : piiDBKeys) {
-                        try {
-                            if (profile.has(piiKey)) {
-                                Object value = profile.opt(piiKey);
-                                if (value instanceof String) {
-                                    if (isMediumEncryption) {
-                                        value = cryptHandler.encryptSafe((String) value);
-                                        if (value == null) {
-                                            encryptionFailed = true;
-                                            // Don't update profile with null, keep original
-                                            continue;
-                                        }
-                                        profile.put(piiKey, value);
-                                    }
-                                }
-                            }
-                        } catch (JSONException e) {
-                            getConfigLogger().verbose(getConfigAccountId(), "Failed to encrypt pii key: " + piiKey, e);
-                            encryptionFailed = true;
-                        }
-                    }
-
-                    // Update migration failure count ONCE after processing all keys
-                    if (encryptionFailed) {
-                        cryptHandler.updateMigrationFailureCount(false);
-                    }
-
-                    DBAdapter dbAdapter = baseDatabaseManager.loadDBAdapter(context);
-                    long status = dbAdapter.storeUserProfile(profileID, deviceInfo.getDeviceID(), profile);
-                    getConfigLogger().verbose(getConfigAccountId(),
-                            "Persist Local Profile complete with status " + status + " for id " + profileID);
+                } catch (e: JSONException) {
+                    logger.verbose(config.accountId, "Failed to copy profile fields", e)
                 }
-            }
-        });
-    }
 
-    private void postAsyncSafely(final String name, final Runnable runnable) {
-        try {
-            final boolean executeSync = Thread.currentThread().getId() == EXECUTOR_THREAD_ID;
-
-            if (executeSync) {
-                runnable.run();
-            } else {
-                es.submit(new Runnable() {
-                    @Override
-                    public void run() {
-                        EXECUTOR_THREAD_ID = Thread.currentThread().getId();
-                        try {
-                            getConfigLogger().verbose(getConfigAccountId(),
-                                    "Local Data Store Executor service: Starting task - " + name);
-                            runnable.run();
-                        } catch (Throwable t) {
-                            getConfigLogger().verbose(getConfigAccountId(),
-                                    "Executor service: Failed to complete the scheduled task", t);
+                // Encrypts only the pii keys before storing to DB
+                val isMediumEncryption = EncryptionLevel.fromInt(config.encryptionLevel) == EncryptionLevel.MEDIUM
+                for (piiKey in piiDBKeys) {
+                    try {
+                        val value = profile.opt(piiKey)
+                        if (!profile.has(piiKey) || value !is String || !isMediumEncryption) {
+                            continue
                         }
+                        val encrypted = cryptHandler.encryptSafe(value)
+                        if (encrypted == null) {
+                            encryptionFailed = true
+                            // Don't update profile with null, keep original
+                            continue
+                        }
+                        profile.put(piiKey, encrypted)
+                    } catch (e: JSONException) {
+                        logger.verbose(config.accountId, "Failed to encrypt pii key: $piiKey", e)
+                        encryptionFailed = true
                     }
-                });
+                }
+
+                // Update migration failure count ONCE after processing all keys
+                if (encryptionFailed) {
+                    cryptHandler.updateMigrationFailureCount(false)
+                }
+
+                val dbAdapter = baseDatabaseManager.loadDBAdapter(context)
+                val status = dbAdapter.storeUserProfile(profileID, deviceInfo.deviceID, profile)
+                logger.verbose(config.accountId, "Persist Local Profile complete with status $status for id $profileID")
             }
-        } catch (Throwable t) {
-            getConfigLogger().verbose(getConfigAccountId(), "Failed to submit task to the executor service", t);
         }
     }
 
-    private boolean profileValueIsEmpty(Object value) {
-
-        if (value == null) {
-            return true;
+    private fun postAsyncSafely(name: String, runnable: Runnable) {
+        try {
+            if (Thread.currentThread().id == executorThreadId) {
+                runnable.run()
+                return
+            }
+            executor.submit(Runnable {
+                executorThreadId = Thread.currentThread().id
+                try {
+                    logger.verbose(config.accountId, "Local Data Store Executor service: Starting task - $name")
+                    runnable.run()
+                } catch (t: Throwable) {
+                    logger.verbose(config.accountId, "Executor service: Failed to complete the scheduled task", t)
+                }
+            })
+        } catch (t: Throwable) {
+            logger.verbose(config.accountId, "Failed to submit task to the executor service", t)
         }
-
-        boolean isEmpty = false;
-
-        if (value instanceof String) {
-            isEmpty = ((String) value).trim().length() == 0;
-        }
-
-        if (value instanceof JSONArray) {
-            isEmpty = ((JSONArray) value).length() <= 0;
-        }
-
-        return isEmpty;
     }
 
-    private Boolean profileValuesAreEqual(Object value1, Object value2) {
-        // convert to strings and compare
-        // stringify handles null values
-        return stringify(value1).equals(stringify(value2));
-    }
-
-    private void resetLocalProfileSync() {
-        synchronized (PROFILE_FIELDS_IN_THIS_SESSION) {
-            Iterator<String> keys = PROFILE_FIELDS_IN_THIS_SESSION.keys();
-            List<String> keysToRemove = new ArrayList<>();
-            while (keys.hasNext()) {
-                keysToRemove.add(keys.next());
-            }
-            for (String key : keysToRemove) {
-                PROFILE_FIELDS_IN_THIS_SESSION.remove(key);
-            }
+    private fun resetLocalProfileSync() {
+        synchronized(profileFields) {
+            // Snapshot the keys first: removing while iterating keys() is not supported.
+            profileFields.keys().asSequence().toList().forEach { profileFields.remove(it) }
         }
 
         // Load the older profile from cache into the db
-        inflateLocalProfileAsync(context);
+        inflateLocalProfileAsync(context)
     }
 
-    private String storageKeyWithSuffix(String key) {
-        return key + ":" + this.config.getAccountId();
-    }
+    private fun storageKeyWithSuffix(key: String?): String = "$key:${config.accountId}"
 
-    private String stringify(Object value) {
-        return (value == null) ? "" : value.toString();
+    @WorkerThread
+    internal fun processProfileTree(
+        dotNotationKey: String,
+        value: Any?,
+        operation: ProfileOperation
+    ): Map<String, ProfileChange> = try {
+        processProfileTree(nestedJsonBuilder.buildFromPath(dotNotationKey, value), operation)
+    } catch (e: JSONException) {
+        emptyMap()
     }
 
     @WorkerThread
-    public Map<String, ProfileChange> processProfileTree(
-            String dotNotationKey,
-            Object value,
-            ProfileOperation operation
-    ) {
-        try {
-            JSONObject nestedProfile = nestedJsonBuilder.buildFromPath(dotNotationKey, value);
-            return processProfileTree(nestedProfile, operation);
-        } catch (JSONException e) {
-            return emptyMap();
+    internal fun processProfileTree(
+        newJson: JSONObject,
+        operation: ProfileOperation
+    ): Map<String, ProfileChange> = synchronized(profileFields) {
+        val result = profileStateTraverser.traverse(profileFields, newJson, operation)
+
+        if (operation != ProfileOperation.GET) {
+            persistLocalProfileAsync()
         }
+
+        // Return the changes map
+        result.changes
     }
 
-
-    @WorkerThread
-    public Map<String, ProfileChange> processProfileTree(
-            JSONObject newJson,
-            ProfileOperation operation
-    ) {
-        synchronized (PROFILE_FIELDS_IN_THIS_SESSION) {
-            ProfileStateTraverser.ProfileTraversalResult result = profileStateTraverser.traverse(
-                    PROFILE_FIELDS_IN_THIS_SESSION,
-                    newJson,
-                    operation
-            );
-
-            if (operation != ProfileOperation.GET) {
-                persistLocalProfileAsync();
-            }
-
-            // Return the changes map
-            return result.getChanges();
-        }
+    @RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
+    public companion object {
+        // Written by the executor thread, read by callers; not volatile, exactly as in Java.
+        private var executorThreadId: Long = 0
     }
 }

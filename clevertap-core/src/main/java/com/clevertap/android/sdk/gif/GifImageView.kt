@@ -1,87 +1,81 @@
-package com.clevertap.android.sdk.gif;
+package com.clevertap.android.sdk.gif
 
-import android.content.Context;
-import android.graphics.Bitmap;
-import android.os.Handler;
-import android.os.Looper;
-import android.util.AttributeSet;
-import androidx.appcompat.widget.AppCompatImageView;
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.util.AttributeSet
+import androidx.appcompat.widget.AppCompatImageView
+import androidx.annotation.RestrictTo
 
-@SuppressWarnings({"unused"})
-public class GifImageView extends AppCompatImageView implements Runnable {
+@Suppress("unused")
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class GifImageView : AppCompatImageView, Runnable {
 
-    public interface OnFrameAvailable {
+    fun interface OnFrameAvailable {
 
-        Bitmap onFrameAvailable(Bitmap bitmap);
+        fun onFrameAvailable(bitmap: Bitmap?): Bitmap?
     }
 
-    public interface OnAnimationStop {
+    fun interface OnAnimationStop {
 
-        void onAnimationStop();
+        fun onAnimationStop()
     }
 
-    public interface OnAnimationStart {
+    fun interface OnAnimationStart {
 
-        void onAnimationStart();
+        fun onAnimationStart()
     }
 
-    private static final String TAG = "GifDecoderView";
+    private var animating = false
 
-    private boolean animating;
+    private var animationThread: Thread? = null
 
-    private OnAnimationStart animationStartCallback = null;
+    /**
+     * Custom display duration in milliseconds for the all frames. Should be set before [startAnimation].
+     * Default value = -1, this property will be ignored and default delay from gif file will be used.
+     */
+    open var framesDisplayDuration = -1L
 
-    private OnAnimationStop animationStopCallback = null;
+    private var gifDecoder: GifDecoder? = null
 
-    private Thread animationThread;
+    private val handler = Handler(Looper.getMainLooper())
 
-    private OnFrameAvailable frameCallback = null;
+    private var renderFrame = false
 
-    private long framesDisplayDuration = -1L;
+    private var shouldClear = false
 
-    private GifDecoder gifDecoder;
+    private var tmpBitmap: Bitmap? = null
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private val cleanupRunnable = Runnable {
+        tmpBitmap = null
+        gifDecoder = null
+        animationThread = null
+        shouldClear = false
+    }
 
-    private boolean renderFrame;
-
-    private boolean shouldClear;
-
-    private Bitmap tmpBitmap;
-
-    private final Runnable cleanupRunnable = new Runnable() {
-        @Override
-        public void run() {
-            tmpBitmap = null;
-            gifDecoder = null;
-            animationThread = null;
-            shouldClear = false;
+    private val updateResults = Runnable {
+        val bitmap = tmpBitmap
+        if (bitmap != null && !bitmap.isRecycled) {
+            setImageBitmap(bitmap)
         }
-    };
-
-    private final Runnable updateResults = new Runnable() {
-        @Override
-        public void run() {
-            if (tmpBitmap != null && !tmpBitmap.isRecycled()) {
-                setImageBitmap(tmpBitmap);
-            }
-        }
-    };
-
-    public GifImageView(final Context context, final AttributeSet attrs) {
-        super(context, attrs);
     }
 
-    public GifImageView(final Context context) {
-        super(context);
-    }
+    // Inflated from XML layouts: keep the framework constructors.
+    constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
 
-    public void clear() {
-        animating = false;
-        renderFrame = false;
-        shouldClear = true;
-        stopAnimation();
-        handler.post(cleanupRunnable);
+    constructor(context: Context) : super(context)
+
+    /** The decoder of the current GIF; using the view before [setBytes] succeeded fails here, as before. */
+    private val decoder: GifDecoder
+        get() = checkNotNull(gifDecoder) { "No GIF decoded" }
+
+    open fun clear() {
+        animating = false
+        renderFrame = false
+        shouldClear = true
+        stopAnimation()
+        handler.post(cleanupRunnable)
     }
 
     /**
@@ -89,173 +83,134 @@ public class GifImageView extends AppCompatImageView implements Runnable {
      *
      * @return frame count.
      */
-    public int getFrameCount() {
-        return gifDecoder.getFrameCount();
-    }
+    open val frameCount: Int
+        get() = decoder.getFrameCount()
 
-    public long getFramesDisplayDuration() {
-        return framesDisplayDuration;
-    }
+    open val gifHeight: Int
+        get() = decoder.getHeight()
 
-    /**
-     * Sets custom display duration in milliseconds for the all frames. Should be called before {@link
-     * #startAnimation()}
-     *
-     * @param framesDisplayDuration Duration in milliseconds. Default value = -1, this property will
-     *                              be ignored and default delay from gif file will be used.
-     */
-    public void setFramesDisplayDuration(long framesDisplayDuration) {
-        this.framesDisplayDuration = framesDisplayDuration;
-    }
+    open val gifWidth: Int
+        get() = decoder.getWidth()
 
-    public int getGifHeight() {
-        return gifDecoder.getHeight();
-    }
+    open var onAnimationStart: OnAnimationStart? = null
 
-    public int getGifWidth() {
-        return gifDecoder.getWidth();
-    }
+    open var onAnimationStop: OnAnimationStop? = null
 
-    public OnAnimationStop getOnAnimationStop() {
-        return animationStopCallback;
-    }
+    open var onFrameAvailable: OnFrameAvailable? = null
 
-    public void setOnAnimationStop(OnAnimationStop animationStop) {
-        this.animationStopCallback = animationStop;
-    }
-
-    public OnFrameAvailable getOnFrameAvailable() {
-        return frameCallback;
-    }
-
-    public void setOnFrameAvailable(OnFrameAvailable frameProcessor) {
-        this.frameCallback = frameProcessor;
-    }
-
-    public void gotoFrame(int frame) {
-        if (gifDecoder.getCurrentFrameIndex() == frame) {
-            return;
+    open fun gotoFrame(frame: Int) {
+        val decoder = decoder
+        if (decoder.getCurrentFrameIndex() == frame) {
+            return
         }
-        if (gifDecoder.setFrameIndex(frame - 1) && !animating) {
-            renderFrame = true;
-            startAnimationThread();
+        if (decoder.setFrameIndex(frame - 1) && !animating) {
+            renderFrame = true
+            startAnimationThread()
         }
     }
 
-    public boolean isAnimating() {
-        return animating;
+    open val isAnimating: Boolean
+        get() = animating
+
+    open fun resetAnimation() {
+        decoder.resetLoopIndex()
+        gotoFrame(0)
     }
 
-    public void resetAnimation() {
-        gifDecoder.resetLoopIndex();
-        gotoFrame(0);
-    }
-
-    @Override
-    public void run() {
-        if (animationStartCallback != null) {
-            animationStartCallback.onAnimationStart();
-        }
+    override fun run() {
+        onAnimationStart?.onAnimationStart()
 
         do {
             if (!animating && !renderFrame) {
-                break;
+                break
             }
-            boolean advance = gifDecoder.advance();
+            val advance = decoder.advance()
 
             //milliseconds spent on frame decode
-            long frameDecodeTime = 0;
+            var frameDecodeTime: Long = 0
             try {
-                long before = System.nanoTime();
-                tmpBitmap = gifDecoder.getNextFrame();
-                if (frameCallback != null) {
-                    tmpBitmap = frameCallback.onFrameAvailable(tmpBitmap);
-                }
-                frameDecodeTime = (System.nanoTime() - before) / 1000000;
-                handler.post(updateResults);
-            } catch (final ArrayIndexOutOfBoundsException | IllegalArgumentException e) {
+                val before = System.nanoTime()
+                tmpBitmap = decoder.getNextFrame()
+                onFrameAvailable?.let { tmpBitmap = it.onFrameAvailable(tmpBitmap) }
+                frameDecodeTime = (System.nanoTime() - before) / 1000000
+                handler.post(updateResults)
+            } catch (e: ArrayIndexOutOfBoundsException) {
+                //Log.w(TAG, e);
+            } catch (e: IllegalArgumentException) {
                 //Log.w(TAG, e);
             }
 
-            renderFrame = false;
+            renderFrame = false
             if (!animating || !advance) {
-                animating = false;
-                break;
+                animating = false
+                break
             }
             try {
-                int delay = gifDecoder.getNextDelay();
                 // Sleep for frame duration minus time already spent on frame decode
                 // Actually we need next frame decode duration here,
                 // but I use previous frame time to make code more readable
-                delay -= frameDecodeTime;
+                val delay = (decoder.getNextDelay() - frameDecodeTime).toInt()
                 if (delay > 0) {
-                    Thread.sleep(framesDisplayDuration > 0 ? framesDisplayDuration : delay);
+                    Thread.sleep(if (framesDisplayDuration > 0) framesDisplayDuration else delay.toLong())
                 }
-            } catch (final InterruptedException e) {
+            } catch (e: InterruptedException) {
                 // suppress exception
             }
-        } while (animating);
+        } while (animating)
 
         if (shouldClear) {
-            handler.post(cleanupRunnable);
+            handler.post(cleanupRunnable)
         }
-        animationThread = null;
+        animationThread = null
 
-        if (animationStopCallback != null) {
-            animationStopCallback.onAnimationStop();
-        }
+        onAnimationStop?.onAnimationStop()
     }
 
-    public void setBytes(final byte[] bytes) {
-        gifDecoder = new GifDecoder();
+    open fun setBytes(bytes: ByteArray?) {
+        val decoder = GifDecoder()
+        gifDecoder = decoder
         try {
-            gifDecoder.read(bytes);
-        } catch (final Exception e) {
-            gifDecoder = null;
+            decoder.read(bytes)
+        } catch (e: Exception) {
+            gifDecoder = null
             //Log.e(TAG, e.getMessage(), e);
-            return;
+            return
         }
 
         if (animating) {
-            startAnimationThread();
+            startAnimationThread()
         } else {
-            gotoFrame(0);
+            gotoFrame(0)
         }
     }
 
-    public void setOnAnimationStart(OnAnimationStart animationStart) {
-        this.animationStartCallback = animationStart;
+    open fun startAnimation() {
+        animating = true
+        startAnimationThread()
     }
 
-    public void startAnimation() {
-        animating = true;
-        startAnimationThread();
+    open fun stopAnimation() {
+        animating = false
+        animationThread?.interrupt()
+        animationThread = null
     }
 
-    public void stopAnimation() {
-        animating = false;
-
-        if (animationThread != null) {
-            animationThread.interrupt();
-            animationThread = null;
-        }
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        clear()
     }
 
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        clear();
-    }
+    private fun canStart(): Boolean = (animating || renderFrame) && gifDecoder != null && animationThread == null
 
-    private boolean canStart() {
-        return (animating || renderFrame) && gifDecoder != null && animationThread == null;
-    }
-
-    private void startAnimationThread() {
+    private fun startAnimationThread() {
         if (canStart()) {
-            animationThread = new Thread(this);
-            animationThread.start();
+            val thread = Thread(this)
+            animationThread = thread
+            thread.start()
         }
     }
 
+    private companion object {
+        private const val TAG = "GifDecoderView"
+    }
 }

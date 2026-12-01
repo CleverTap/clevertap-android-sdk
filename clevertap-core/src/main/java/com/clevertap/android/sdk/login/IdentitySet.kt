@@ -1,51 +1,33 @@
-package com.clevertap.android.sdk.login;
+package com.clevertap.android.sdk.login
 
-import androidx.annotation.NonNull;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.Utils;
-import java.util.HashSet;
-import java.util.Iterator;
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.Utils
+import androidx.annotation.RestrictTo
 
 /**
  * Wrapper class of identities & related behaviors
  */
-@RestrictTo(Scope.LIBRARY)
-public class IdentitySet {
-
-    private final HashSet<String> identities = new HashSet<>();
-
-    private IdentitySet(String[] keys) {
-        init(keys);
-    }
-
-    private IdentitySet(HashSet<String> hashSet) {
-        identities.addAll(hashSet);
-    }
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class IdentitySet private constructor(private val identities: Set<String>) {
 
     /**
      * Checks if two identity sets contain same identities
      *
-     * @param thatObj - the second object to which we are comparing
+     * @param other - the second object to which we are comparing
      * @return - true if all entries are same else false
      */
-    @Override
-    public boolean equals(final Object thatObj) {
-        if (this == thatObj) {
-            return true;
+    override fun equals(other: Any?): Boolean {
+        if (this === other) {
+            return true
         }
-        if (thatObj == null || getClass() != thatObj.getClass()) {
-            return false;
+        if (other == null || javaClass != other.javaClass) {
+            return false
         }
-        final IdentitySet that = (IdentitySet) thatObj;
-        return identities.equals(that.identities);
+        return identities == (other as IdentitySet).identities
     }
 
-    @Override
-    public int hashCode() {
-        return super.hashCode();
-    }
+    // Identity-based, as in the Java original (inconsistent with equals; kept as is).
+    override fun hashCode(): Int = super.hashCode()
 
     /**
      * Stringifies the identity set in comma separated string value.
@@ -54,20 +36,8 @@ public class IdentitySet {
      *
      * @return String value of the identity set.
      */
-    @NonNull
-    @Override
-    public String toString() {
-        StringBuilder stringBuilder = new StringBuilder();
-        Iterator<String> iterator = identities.iterator();
-        while (iterator.hasNext()) {
-            String type = iterator.next();
-            if (Constants.ALL_IDENTITY_KEYS.contains(type)) {
-                stringBuilder.append(type)
-                        .append(iterator.hasNext() ? Constants.SEPARATOR_COMMA : "");
-            }
-        }
-        return stringBuilder.toString();
-    }
+    override fun toString(): String =
+        identities.filter { it in Constants.ALL_IDENTITY_KEYS }.joinToString(Constants.SEPARATOR_COMMA)
 
     /**
      * checks if a given key is an identity or not
@@ -75,61 +45,48 @@ public class IdentitySet {
      * @param Key - String value of key
      * @return - true , if the given key is an identity key else false.
      */
-    boolean contains(String Key) {
-        return Utils.containsIgnoreCase(identities, Key);
-    }
+    fun contains(Key: String?): Boolean = Utils.containsIgnoreCase(identities, Key)
 
     /**
-     * @return true - if the set contains at least one of the valid identities {@link Constants#ALL_IDENTITY_KEYS}
+     * @return true - if the set contains at least one of the valid identities [Constants.ALL_IDENTITY_KEYS]
      */
-    boolean isValid() {
-        return !identities.isEmpty();
-    }
+    val isValid: Boolean
+        get() = identities.isNotEmpty()
 
-    /**
-     * Initialises the identity set using the string array items.
-     * It also filters out invalid identities during initialisation
-     *
-     * @param keysArrays - String array containing identities.
-     */
-    private void init(final String[] keysArrays) {
-        if (keysArrays != null && keysArrays.length > 0) {
-            for (String key : keysArrays) {
-                if (Utils.containsIgnoreCase(Constants.ALL_IDENTITY_KEYS, key)) {
-                    identities.add(Utils.convertToTitleCase(key));
-                }
-            }
+    companion object {
+
+        /**
+         * Prepares Identity set from comma separated string
+         * String            Set
+         * e.g email,phone => {email, phone}
+         *
+         * @param keysCommaSeparated - comma separated key string
+         * @return IdentitySet containing valid identities.
+         */
+        fun from(keysCommaSeparated: String): IdentitySet {
+            // Kotlin's split keeps trailing empty strings (Java's regex split drops them); empty keys are
+            // filtered out as invalid, so the resulting set is identical.
+            return from(keysCommaSeparated.split(Constants.SEPARATOR_COMMA).toTypedArray())
         }
-    }
 
-    /**
-     * Prepares Identity set from comma separated string
-     * String            Set
-     * e.g email,phone => {email, phone}
-     *
-     * @param keysCommaSeparated - comma separated key string
-     * @return IdentitySet containing valid identities.
-     */
-    static IdentitySet from(String keysCommaSeparated) {
-        return new IdentitySet(keysCommaSeparated.split(Constants.SEPARATOR_COMMA));
-    }
+        /**
+         * Prepares Identity set from array of string values, filtering out invalid identities.
+         * String array            Set
+         * e.g [email,phone] => {Email, Phone}
+         *
+         * @param keysArray - array of string values
+         * @return IdentitySet containing valid identities.
+         */
+        fun from(keysArray: Array<String>?): IdentitySet {
+            val identities = keysArray.orEmpty()
+                .filter { Utils.containsIgnoreCase(Constants.ALL_IDENTITY_KEYS, it) }
+                .mapNotNullTo(HashSet()) { Utils.convertToTitleCase(it) }
+            return IdentitySet(identities)
+        }
 
-    /**
-     * Prepares Identity set from array of string values
-     * String array            Set
-     * e.g [email,phone] => {email, phone}
-     *
-     * @param keysArray - array of string values
-     * @return IdentitySet containing valid identities.
-     */
-    static IdentitySet from(String[] keysArray) {
-        return new IdentitySet(keysArray);
-    }
-
-    /**
-     * Returns Default Identity Set which is set to legacy identity set {@link Constants#LEGACY_IDENTITY_KEYS}
-     */
-    static IdentitySet getDefault() {
-        return new IdentitySet(Constants.LEGACY_IDENTITY_KEYS);
+        /**
+         * Returns a new Default Identity Set which is set to legacy identity set [Constants.LEGACY_IDENTITY_KEYS]
+         */
+        fun default(): IdentitySet = IdentitySet(HashSet(Constants.LEGACY_IDENTITY_KEYS))
     }
 }

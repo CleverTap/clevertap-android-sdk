@@ -1,38 +1,44 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-@SuppressWarnings("WeakerAccess")
-public class UTMDetail {
+@Suppress("MemberVisibilityCanBePrivate")
+public open class UTMDetail {
 
-    private String campaign;
+    private var campaignValue: String? = null
 
-    private String medium;
+    private var mediumValue: String? = null
 
-    private String source;
+    private var sourceValue: String? = null
 
-    @SuppressWarnings("unused")
-    public String getCampaign() {
-        return campaign;
+    public open fun getCampaign(): String? = campaignValue
+
+    public open fun setCampaign(campaign: String?) {
+        campaignValue = campaign
     }
 
-    public void setCampaign(String campaign) {
-        this.campaign = campaign;
+    /** Kotlin property syntax, equivalent to [getCampaign] / [setCampaign]. */
+    public var campaign: String?
+        @JvmSynthetic @JvmName("ktGetCampaign") inline get() = getCampaign()
+        @JvmSynthetic @JvmName("ktSetCampaign") inline set(value) = setCampaign(value)
+
+    public open fun getMedium(): String? = mediumValue
+
+    public open fun setMedium(medium: String?) {
+        mediumValue = medium
     }
 
-    @SuppressWarnings("unused")
-    public String getMedium() {
-        return medium;
+    /** Kotlin property syntax, equivalent to [getMedium] / [setMedium]. */
+    public var medium: String?
+        @JvmSynthetic @JvmName("ktGetMedium") inline get() = getMedium()
+        @JvmSynthetic @JvmName("ktSetMedium") inline set(value) = setMedium(value)
+
+    public open fun getSource(): String? = sourceValue
+
+    public open fun setSource(source: String?) {
+        sourceValue = source
     }
 
-    public void setMedium(String medium) {
-        this.medium = medium;
-    }
-
-    @SuppressWarnings("unused")
-    public String getSource() {
-        return source;
-    }
-
-    public void setSource(String source) {
-        this.source = source;
-    }
+    /** Kotlin property syntax, equivalent to [getSource] / [setSource]. */
+    public var source: String?
+        @JvmSynthetic @JvmName("ktGetSource") inline get() = getSource()
+        @JvmSynthetic @JvmName("ktSetSource") inline set(value) = setSource(value)
 }

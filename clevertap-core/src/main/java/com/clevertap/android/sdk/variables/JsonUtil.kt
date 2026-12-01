@@ -1,159 +1,123 @@
-package com.clevertap.android.sdk.variables;
+package com.clevertap.android.sdk.variables
 
-import android.text.Editable;
+import android.text.Editable
+import com.clevertap.android.sdk.Logger
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import androidx.annotation.RestrictTo
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object JsonUtil {
 
-import com.clevertap.android.sdk.Logger;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+    @Suppress("UNCHECKED_CAST")
+    fun <T> uncheckedCast(obj: Any?): T = obj as T
 
-public class JsonUtil {
+    fun fromJson(json: String?): MutableMap<String, Any?>? {
+        if (json == null) {
+            return null
+        }
+        return try {
+            mapFromJson(JSONObject(json))
+        } catch (e: JSONException) {
+            Logger.v("Error converting $json from JSON", e)
+            null
+        }
+    }
 
-  @SuppressWarnings({"unchecked"})
-  public static <T> T uncheckedCast(Object obj) {
-    return (T) obj;
-  }
+    /**
+     * Nullable overload, faithful to the Java original: `null` in, `null` out.
+     */
+    @JvmName("listToNullableJsonArray")
+    fun listToJsonArray(list: Iterable<*>?): JSONArray? = list?.let { listToJsonArray(it) }
 
-  public static Map<String, Object> fromJson(String json) {
-    if (json == null) {
-      return null;
+    /**
+     * Non-null overload: what the existing Kotlin callers (always passing a non-null list) see.
+     */
+    fun listToJsonArray(list: Iterable<*>): JSONArray {
+        val obj = JSONArray()
+        for (item in list) {
+            obj.put(toJsonValue(item))
+        }
+        return obj
     }
-    try {
-      return mapFromJson(new JSONObject(json));
-    } catch (JSONException e) {
-      Logger.v("Error converting " + json + " from JSON", e);
-      return null;
-    }
-  }
 
-  public static JSONArray listToJsonArray(Iterable<?> list) throws JSONException {
-    if (list == null) {
-      return null;
+    /**
+     * Non-null overload: what the existing Kotlin callers (always passing a non-null object) see.
+     */
+    fun <T> mapFromJson(json: JSONObject): MutableMap<String, T> {
+        val result: MutableMap<String, T> = HashMap()
+        for (key in json.keys()) {
+            result[key] = uncheckedCast(fromJsonValue(json.opt(key)))
+        }
+        return result
     }
-    JSONArray obj = new JSONArray();
-    for (Object value : list) {
-      if (value instanceof Map) {
-        Map<String, ?> mappedValue = uncheckedCast(value);
-        value = mapToJsonObject(mappedValue);
-      } else if (value instanceof Iterable) {
-        value = listToJsonArray((Iterable<?>) value);
-      } else if (value == null) {
-        value = JSONObject.NULL;
-      }
-      obj.put(value);
-    }
-    return obj;
-  }
 
-  public static <T> Map<String, T> mapFromJson(JSONObject object) {
-    if (object == null) {
-      return null;
-    }
-    Map<String, T> result = new HashMap<>();
-    Iterator<?> keysIterator = object.keys();
-    while (keysIterator.hasNext()) {
-      String key = (String) keysIterator.next();
-      Object value = object.opt(key);
-      if (value == null || value == JSONObject.NULL) {
-        value = null;
-      } else if (value instanceof JSONObject) {
-        value = mapFromJson((JSONObject) value);
-      } else if (value instanceof JSONArray) {
-        value = listFromJson((JSONArray) value);
-      } else if (JSONObject.NULL.equals(value)) {
-        value = null;
-      }
-      T castedValue = uncheckedCast(value);
-      result.put(key, castedValue);
-    }
-    return result;
-  }
+    /**
+     * Nullable overload, faithful to the Java original: `null` in, `null` out.
+     */
+    @JvmName("mapFromNullableJson")
+    fun <T> mapFromJson(json: JSONObject?): MutableMap<String, T>? = json?.let { mapFromJson<T>(it) }
 
-  @NonNull
-  public static <T> List<T> listFromJsonFromDefault(@Nullable JSONArray json) {
-    List<Object> objects = listFromJson(json);
-    return uncheckedCast(objects != null ? objects : new ArrayList<>());
-  }
+    fun <T> listFromJsonFromDefault(json: JSONArray?): MutableList<T> =
+        uncheckedCast(listFromJson<Any?>(json) ?: mutableListOf<Any?>())
 
-  @Nullable
-  public static <T> List<T> listFromJson(@Nullable JSONArray json) {
-    if (json == null) {
-      return null;
-    }
-    return listFromJsonSafe(json);
-  }
+    fun <T> listFromJson(json: JSONArray?): MutableList<T>? = json?.let { listFromJsonSafe(it) }
 
-  @NonNull
-  public static <T> List<T> listFromJsonSafe(@NonNull JSONArray json) {
-    List<Object> result = new ArrayList<>(json.length());
-    for (int i = 0; i < json.length(); i++) {
-      Object value = json.opt(i);
-      if (value == null || value == JSONObject.NULL) {
-        value = null;
-      } else if (value instanceof JSONObject) {
-        value = mapFromJson((JSONObject) value);
-      } else if (value instanceof JSONArray) {
-        value = listFromJson((JSONArray) value);
-      } else if (JSONObject.NULL.equals(value)) {
-        value = null;
-      }
-      result.add(value);
+    fun <T> listFromJsonSafe(json: JSONArray): MutableList<T> {
+        val result: MutableList<Any?> = ArrayList(json.length())
+        for (i in 0 until json.length()) {
+            result.add(fromJsonValue(json.opt(i)))
+        }
+        return uncheckedCast(result)
     }
-    return uncheckedCast(result);
-  }
 
-  private static JSONObject mapToJsonObject(Map<String, ?> map) throws JSONException {
-    if (map == null) {
-      return null;
+    /** JSON value -> plain value: JSONObject.NULL becomes null, objects/arrays become maps/lists. */
+    private fun fromJsonValue(value: Any?): Any? = when {
+        value == null || value === JSONObject.NULL -> null
+        value is JSONObject -> mapFromJson<Any?>(value)
+        value is JSONArray -> listFromJson<Any?>(value)
+        JSONObject.NULL == value -> null
+        else -> value
     }
-    JSONObject obj = new JSONObject();
-    for (Map.Entry<String, ?> entry : map.entrySet()) {
-      String key = entry.getKey();
-      Object value = entry.getValue();
-      if (value instanceof Map) {
-        Map<String, ?> mappedValue = uncheckedCast(value);
-        value = mapToJsonObject(mappedValue);
-      } else if (value instanceof Iterable) {
-        value = listToJsonArray((Iterable<?>) value);
-      } else if (value instanceof Editable) {
-        value = value.toString();
-      } else if (value == null) {
-        value = JSONObject.NULL;
-      }
-      obj.put(key, value);
-    }
-    return obj;
-  }
 
-  public static String toJson(Map<String, ?> map) {
-    if (map == null) {
-      return null;
+    /** Plain value -> JSON value (maps/iterables are converted; null becomes JSONObject.NULL). */
+    private fun toJsonValue(value: Any?): Any? = when (value) {
+        is Map<*, *> -> mapToJsonObject(uncheckedCast<Map<String, *>>(value))
+        is Iterable<*> -> listToJsonArray(value)
+        null -> JSONObject.NULL
+        else -> value
     }
-    try {
-      return mapToJsonObject(map).toString();
-    } catch (JSONException e) {
-      Logger.v("Error converting " + map + " to JSON", e);
-      return null;
+
+    private fun mapToJsonObject(map: Map<String, *>): JSONObject {
+        val obj = JSONObject()
+        for ((key, value) in map) {
+            obj.put(key, if (value is Editable) value.toString() else toJsonValue(value))
+        }
+        return obj
     }
-  }
-  @Nullable
-  public static String toJson(List<?> list) {
-    if (list == null) {
-      return null;
+
+    fun toJson(map: Map<String, *>?): String? {
+        if (map == null) {
+            return null
+        }
+        return try {
+            mapToJsonObject(map).toString()
+        } catch (e: JSONException) {
+            Logger.v("Error converting $map to JSON", e)
+            null
+        }
     }
-    try {
-      return listToJsonArray(list).toString();
-    } catch (JSONException e) {
-      Logger.v("Error converting " + list + " to JSON", e);
-      return null;
+
+    fun toJson(list: List<*>?): String? {
+        if (list == null) {
+            return null
+        }
+        return try {
+            listToJsonArray(list).toString()
+        } catch (e: JSONException) {
+            Logger.v("Error converting $list to JSON", e)
+            null
+        }
     }
-  }
 }

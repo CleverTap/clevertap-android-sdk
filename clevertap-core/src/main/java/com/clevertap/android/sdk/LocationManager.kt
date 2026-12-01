@@ -1,138 +1,92 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import static com.clevertap.android.sdk.CleverTapAPI.isAppForeground;
+import android.annotation.SuppressLint
+import android.content.Context
+import android.location.Location
+import com.clevertap.android.sdk.CleverTapAPI.Companion.isAppForeground
+import com.clevertap.android.sdk.events.BaseEventQueueManager
+import java.util.concurrent.Future
+import org.json.JSONObject
+import androidx.annotation.RestrictTo
 
-import android.annotation.SuppressLint;
-import android.content.Context;
-import android.location.Location;
-import com.clevertap.android.sdk.events.BaseEventQueueManager;
-import java.util.List;
-import java.util.concurrent.Future;
-import org.json.JSONObject;
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class LocationManager(
+    private val context: Context,
+    private val config: CleverTapInstanceConfig,
+    private val coreMetaData: CoreMetaData,
+    private val baseEventQueueManager: BaseEventQueueManager
+) : BaseLocationManager() {
 
-class LocationManager extends BaseLocationManager {
+    var lastLocationPingTime: Int = 0
 
-    private int lastLocationPingTime = 0;
+    var lastLocationPingTimeForGeofence: Int = 0
 
-    private int lastLocationPingTimeForGeofence = 0;
-
-    private final BaseEventQueueManager mBaseEventQueueManager;
-
-    private final CleverTapInstanceConfig mConfig;
-
-    private final Context mContext;
-
-    private final CoreMetaData mCoreMetaData;
-
-    private final Logger mLogger;
-
-    LocationManager(Context context,
-            CleverTapInstanceConfig config,
-            CoreMetaData coreMetaData,
-            BaseEventQueueManager baseEventQueueManager) {
-        mContext = context;
-        mConfig = config;
-        mLogger = mConfig.getLogger();
-        mCoreMetaData = coreMetaData;
-        mBaseEventQueueManager = baseEventQueueManager;
-    }
+    private val logger: Logger = config.logger
 
     @SuppressLint("MissingPermission")
-    @Override
-    public Location _getLocation() {
-        try {
-            android.location.LocationManager lm = (android.location.LocationManager) mContext
-                    .getSystemService(Context.LOCATION_SERVICE);
-            if (lm == null) {
-                Logger.d("Location Manager is null.");
-                return null;
-            }
-            List<String> providers = lm.getProviders(true);
-            Location bestLocation = null;
-            Location l = null;
-            for (String provider : providers) {
-                try {
-                    l = lm.getLastKnownLocation(provider);
-                } catch (SecurityException e) {
-                    //no-op
-                    Logger.v("Location security exception", e);
+    override fun findBestLocation(): Location? = try {
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager?
+        if (lm == null) {
+            Logger.d("Location Manager is null.")
+            null
+        } else {
+            // The first location with the best (lowest) accuracy value wins, as in the Java loop.
+            lm.getProviders(true)
+                .mapNotNull { provider ->
+                    try {
+                        lm.getLastKnownLocation(provider)
+                    } catch (e: SecurityException) {
+                        //no-op
+                        Logger.v("Location security exception", e)
+                        null
+                    }
                 }
-
-                if (l == null) {
-                    continue;
-                }
-                if (bestLocation == null || l.getAccuracy() < bestLocation.getAccuracy()) {
-                    bestLocation = l;
-                }
-            }
-
-            return bestLocation;
-        } catch (Throwable t) {
-            Logger.v("Couldn't get user's location", t);
-            return null;
+                .minByOrNull { it.accuracy }
         }
+    } catch (t: Throwable) {
+        Logger.v("Couldn't get user's location", t)
+        null
     }
 
-    @Override
-    Future<?> _setLocation(Location location) {
+    override fun updateLocation(location: Location?): Future<*>? {
         if (location == null) {
-            return null;
+            return null
         }
 
-        mCoreMetaData.setLocationFromUser(location);
-        mLogger.verbose(mConfig.getAccountId(),
-                "Location updated (" + location.getLatitude() + ", " + location.getLongitude() + ")");
+        coreMetaData.locationFromUser = location
+        logger.verbose(config.accountId, "Location updated (${location.latitude}, ${location.longitude})")
 
         // only queue the location ping if we are in the foreground
-        if (!mCoreMetaData.isLocationForGeofence() && !isAppForeground()) {
-            return null;
+        if (!coreMetaData.isLocationForGeofence && !isAppForeground()) {
+            return null
         }
 
         // Queue the ping event to transmit location update to server
         // min 10 second interval between location pings
-        final int now = getNow();
-        Future<?> future = null;
-
-        if (mCoreMetaData.isLocationForGeofence() && now > (lastLocationPingTimeForGeofence
-                + Constants.LOCATION_PING_INTERVAL_IN_SECONDS)) {
-
-            future = mBaseEventQueueManager.queueEvent(mContext, new JSONObject(), Constants.PING_EVENT);
-            setLastLocationPingTimeForGeofence(now);
-            mLogger.verbose(mConfig.getAccountId(),
-                    "Queuing location ping event for geofence location (" + location.getLatitude() + ", " + location
-                            .getLongitude() + ")");
-
-        } else if (!mCoreMetaData.isLocationForGeofence() && now > (lastLocationPingTime
-                + Constants.LOCATION_PING_INTERVAL_IN_SECONDS)) {
-
-            future = mBaseEventQueueManager.queueEvent(mContext, new JSONObject(), Constants.PING_EVENT);
-            setLastLocationPingTime(now);
-            mLogger.verbose(mConfig.getAccountId(),
-                    "Queuing location ping event for location (" + location.getLatitude() + ", " + location
-                            .getLongitude() + ")");
+        val now = now
+        val forGeofence = coreMetaData.isLocationForGeofence
+        val lastPing = if (forGeofence) lastLocationPingTimeForGeofence else lastLocationPingTime
+        if (now <= lastPing + Constants.LOCATION_PING_INTERVAL_IN_SECONDS) {
+            return null
         }
 
-        return future;
+        val future = baseEventQueueManager.queueEvent(context, JSONObject(), Constants.PING_EVENT)
+        if (forGeofence) {
+            lastLocationPingTimeForGeofence = now
+            logger.verbose(
+                config.accountId,
+                "Queuing location ping event for geofence location (${location.latitude}, ${location.longitude})"
+            )
+        } else {
+            lastLocationPingTime = now
+            logger.verbose(
+                config.accountId,
+                "Queuing location ping event for location (${location.latitude}, ${location.longitude})"
+            )
+        }
+        return future
     }
 
-    int getLastLocationPingTime() {
-        return lastLocationPingTime;
-    }
-
-    void setLastLocationPingTime(final int lastLocationPingTime) {
-        this.lastLocationPingTime = lastLocationPingTime;
-    }
-
-    int getLastLocationPingTimeForGeofence() {
-        return lastLocationPingTimeForGeofence;
-    }
-
-    void setLastLocationPingTimeForGeofence(final int lastLocationPingTimeForGeofence) {
-        this.lastLocationPingTimeForGeofence = lastLocationPingTimeForGeofence;
-    }
-
-    int getNow() {
-        return (int) (System.currentTimeMillis() / 1000);
-    }
-
+    open val now: Int
+        get() = (System.currentTimeMillis() / 1000).toInt()
 }

@@ -1,13 +1,11 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
-import android.os.Bundle;
-import android.text.TextUtils;
-import androidx.annotation.RestrictTo;
-
-import org.jetbrains.annotations.TestOnly;
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.annotation.RestrictTo
+import java.util.regex.Pattern
+import org.jetbrains.annotations.TestOnly
 
 /**
  * Parser for android manifest and picks up fields from manifest once to be references
@@ -16,390 +14,264 @@ import org.jetbrains.annotations.TestOnly;
  */
 // todo lp Remove context dependency from here
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public class ManifestInfo {
-
-    private static final String LABEL_ACCOUNT_ID = "CLEVERTAP_ACCOUNT_ID";
-    private static final String LABEL_TOKEN = "CLEVERTAP_TOKEN";
-    public static final String LABEL_NOTIFICATION_ICON = "CLEVERTAP_NOTIFICATION_ICON";
-    private static final String LABEL_INAPP_EXCLUDE = "CLEVERTAP_INAPP_EXCLUDE";
-    private static final String LABEL_REGION = "CLEVERTAP_REGION";
-    private static final String LABEL_PROXY_DOMAIN = "CLEVERTAP_PROXY_DOMAIN";
-    private static final String LABEL_SPIKY_PROXY_DOMAIN = "CLEVERTAP_SPIKY_PROXY_DOMAIN";
-    private static final String LABEL_CLEVERTAP_HANDSHAKE_DOMAIN = "CLEVERTAP_HANDSHAKE_DOMAIN";
-    private static final String LABEL_DISABLE_APP_LAUNCH = "CLEVERTAP_DISABLE_APP_LAUNCHED";
-    private static final String LABEL_SSL_PINNING = "CLEVERTAP_SSL_PINNING";
-    private static final String LABEL_BACKGROUND_SYNC = "CLEVERTAP_BACKGROUND_SYNC";
-    private static final String LABEL_CUSTOM_ID = "CLEVERTAP_USE_CUSTOM_ID";
-    private static final String LABEL_USE_GOOGLE_AD_ID = "CLEVERTAP_USE_GOOGLE_AD_ID";
-    private static final String LABEL_FCM_SENDER_ID = "FCM_SENDER_ID";
-    private static final String LABEL_PACKAGE_NAME = "CLEVERTAP_APP_PACKAGE";
-    private static final String LABEL_BETA = "CLEVERTAP_BETA";
-    private static final String LABEL_INTENT_SERVICE = "CLEVERTAP_INTENT_SERVICE";
-    private static final String LABEL_ENCRYPTION_LEVEL = "CLEVERTAP_ENCRYPTION_LEVEL";
-    private static final String LABEL_DEFAULT_CHANNEL_ID = "CLEVERTAP_DEFAULT_CHANNEL_ID";
-
-    // intentionally named this way to avoid static scan flagging on codebase
-    private static final String LABEL_PUSH_PROVIDER_1 = "CLEVERTAP_PROVIDER_1";
-    private static final String LABEL_PUSH_PROVIDER_2 = "CLEVERTAP_PROVIDER_2";
-
-    private static final String LABEL_ENCRYPTION_IN_TRANSIT = "CLEVERTAP_ENCRYPTION_IN_TRANSIT";
-
-    // Opt-in (default off) that lets custom-html header/footer in-apps render via a WindowManager
-    // overlay when the host Activity is not a FragmentActivity. Enabled by the gaming wrapper SDKs
-    // (Unreal/Unity) via their merged manifest; regular integrations never set it.
-    private static final String LABEL_INAPP_FRAGMENTLESS_BANNERS = "CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS";
-
-    // Module versions from manifest meta-data, sent in af even if the app never uses the module
-    static final String LABEL_MODULE_SDK_VERSION_PREFIX = "com.clevertap.sdk.version.";
-
-    private static ManifestInfo instance; // singleton
-
-    public synchronized static ManifestInfo getInstance(Context context) {
-        if (instance == null) {
-            instance = new ManifestInfo(context);
-        }
-        return instance;
-    }
-
-    // Only added for testing
-    @TestOnly
-    static void clearPreloadedManifestInfo() {
-        instance = null;
-    }
-
-    static void changeCredentials(String id, String token, String region) {
-        ccAccountId = id;
-        ccAccountToken = token;
-        ccAccountRegion = region;
-    }
-
-    static void changeCredentials(String id, String token, String _proxyDomain, String _spikyProxyDomain) {
-        ccAccountId = id;
-        ccAccountToken = token;
-        ccProxyDomain = _proxyDomain;
-        ccSpikyProxyDomain = _spikyProxyDomain;
-    }
-
-    static void changeCredentials(String id, String token, String _proxyDomain, String _spikyProxyDomain, String customHandshakeDomain) {
-        ccAccountId = id;
-        ccAccountToken = token;
-        ccProxyDomain = _proxyDomain;
-        ccSpikyProxyDomain = _spikyProxyDomain;
-        ccHandshakeDomain = customHandshakeDomain;
-    }
-
-    // Start - Capture the credentials from ChangeCredentials
-    private static String ccAccountId;
-    private static String ccAccountToken;
-    private static String ccAccountRegion;
-    private static String ccProxyDomain;
-    private static String ccSpikyProxyDomain;
-    private static String ccHandshakeDomain;
-    // End - Capture the credentials from ChangeCredentials
-
-    private final String accountId;
-    private final String accountToken;
-    private final String accountRegion;
-    private final String proxyDomain;
-    private final String spikyProxyDomain;
-    private final String handshakeDomain;
-    private final boolean useADID;
-    private final boolean appLaunchedDisabled;
-    private final String notificationIcon;
-    private final String excludedActivitiesForInApps;
-    private final boolean sslPinning;
-    private final boolean backgroundSync;
-    private final boolean useCustomID;
-    private final String fcmSenderId;
-    private final String packageName;
-    private final boolean beta;
-    private final boolean fragmentlessInAppBanners;
-    private final String intentServiceName;
-    private final String devDefaultPushChannelId;
-    private final String[] profileKeys;
-    private final int encryptionLevel;
-    private final String provider1;
-    private final String provider2;
-    private final String encryptionInTransit;
-
-    private ManifestInfo(Context context) {
-        Bundle metaData = null;
-        try {
-            PackageManager pm = context.getPackageManager();
-            ApplicationInfo ai = pm.getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA);
-            metaData = ai.metaData;
-        } catch (Throwable t) {
-            // no-op
-        }
-        if (metaData == null) {
-            metaData = new Bundle();
-        }
-
-        // start -> assign these if they did not happen in changeCredentials
-        accountId = ccAccountId != null ? ccAccountId : _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_ACCOUNT_ID);
-        accountToken = ccAccountToken != null ? ccAccountToken : _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_TOKEN);
-        accountRegion = ccAccountRegion != null ? ccAccountRegion : _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_REGION);
-        proxyDomain = ccProxyDomain != null ? ccProxyDomain : _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_PROXY_DOMAIN);
-        spikyProxyDomain = ccSpikyProxyDomain != null ? ccSpikyProxyDomain : _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_SPIKY_PROXY_DOMAIN);
-        handshakeDomain = ccHandshakeDomain != null ? ccHandshakeDomain : _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_CLEVERTAP_HANDSHAKE_DOMAIN);
-        // end -> assign these if they did not happen in changeCredentials
-
-        notificationIcon = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_NOTIFICATION_ICON);
-        useADID = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_USE_GOOGLE_AD_ID));
-        appLaunchedDisabled = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_DISABLE_APP_LAUNCH));
-        excludedActivitiesForInApps = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_INAPP_EXCLUDE);
-        sslPinning = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_SSL_PINNING));
-        backgroundSync = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_BACKGROUND_SYNC));
-        useCustomID = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_CUSTOM_ID));
-
-        String fcmSenderIdTemp;
-        fcmSenderIdTemp = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_FCM_SENDER_ID);
-        if (fcmSenderIdTemp != null) {
-            fcmSenderIdTemp = fcmSenderIdTemp.replace("id:", "");
-        }
-        fcmSenderId = fcmSenderIdTemp;
-
-        int encLvlTemp;
-        try {
-            String manifestEncryptionLevel = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_ENCRYPTION_LEVEL);
-            int parsedEncryptionLevel = 0;
-            if (manifestEncryptionLevel != null) {
-                parsedEncryptionLevel = Integer.parseInt(manifestEncryptionLevel);
-            }
-
-            if (parsedEncryptionLevel >= 0 && parsedEncryptionLevel <= 2) {
-                encLvlTemp = parsedEncryptionLevel;
-            } else {
-                Logger.v("Invalid encryption level is used, defaulting to no encryption");
-                encLvlTemp = 0;
-            }
-        } catch (Throwable t) {
-            encLvlTemp = 0;
-            Logger.v("Unable to parse encryption level from the Manifest, Setting it to 0 by default", t.getCause());
-        }
-        encryptionLevel = encLvlTemp;
-
-        packageName = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_PACKAGE_NAME);
-        beta = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_BETA));
-        fragmentlessInAppBanners = "1".equals(_getManifestStringValueForKey(metaData, ManifestInfo.LABEL_INAPP_FRAGMENTLESS_BANNERS));
-        intentServiceName = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_INTENT_SERVICE);
-        devDefaultPushChannelId = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_DEFAULT_CHANNEL_ID);
-        profileKeys = parseProfileKeys(metaData);
-        provider1 = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_PUSH_PROVIDER_1);
-        provider2 = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_PUSH_PROVIDER_2);
-        encryptionInTransit = _getManifestStringValueForKey(metaData, ManifestInfo.LABEL_ENCRYPTION_IN_TRANSIT);
-        registerModuleSdkVersions(metaData);
-    }
-
-    static void registerModuleSdkVersions(Bundle metaData) {
-        try {
-            for (String key : metaData.keySet()) {
-                if (key == null || !key.startsWith(LABEL_MODULE_SDK_VERSION_PREFIX)) {
-                    continue;
-                }
-                String name = key.substring(LABEL_MODULE_SDK_VERSION_PREFIX.length());
-                Object value = metaData.get(key);
-                if (name.isEmpty() || value == null) {
-                    continue;
-                }
-                try {
-                    // A numeric android:value is stored as an Integer, anything else as a String
-                    int version = value instanceof Integer ? (Integer) value : Integer.parseInt(value.toString());
-                    CoreMetaData.setSharedCustomSdkVersion(name, version);
-                } catch (NumberFormatException e) {
-                    Logger.v("Ignoring non numeric SDK version in manifest for " + key);
-                }
-            }
-        } catch (Throwable t) {
-            Logger.v("Unable to read module SDK versions from the manifest", t);
-        }
-    }
-
-    ManifestInfo(
-            String accountId,
-            String accountToken,
-            String accountRegion,
-            String proxyDomain,
-            String spikyProxyDomain,
-            String handshakeDomain,
-            boolean useADID,
-            boolean appLaunchedDisabled,
-            String notificationIcon,
-            String excludedActivitiesForInApps,
-            boolean sslPinning,
-            boolean backgroundSync,
-            boolean useCustomID,
-            String fcmSenderId,
-            String packageName,
-            boolean beta,
-            String intentServiceName,
-            String devDefaultPushChannelId,
-            String[] profileKeys,
-            int encryptionLevel,
-            String provider1,
-            String provider2,
-            String encryptionInTransit
-    ) {
-
-        // assign these if they did not happen in change creds
-        this.accountId = accountId;
-        this.accountToken = accountToken;
-        this.accountRegion = accountRegion;
-        this.proxyDomain = proxyDomain;
-        this.spikyProxyDomain = spikyProxyDomain;
-        this.handshakeDomain = handshakeDomain;
-
-        this.useADID = useADID;
-        this.appLaunchedDisabled = appLaunchedDisabled;
-        this.notificationIcon = notificationIcon;
-        this.excludedActivitiesForInApps = excludedActivitiesForInApps;
-        this.sslPinning = sslPinning;
-        this.backgroundSync = backgroundSync;
-        this.useCustomID = useCustomID;
-        this.fcmSenderId = fcmSenderId;
-        this.packageName = packageName;
-        this.beta = beta;
-        // Not exposed through this explicit constructor; only set via the manifest flag.
-        this.fragmentlessInAppBanners = false;
-        this.intentServiceName = intentServiceName;
-        this.devDefaultPushChannelId = devDefaultPushChannelId;
-        this.profileKeys = profileKeys;
-        this.encryptionLevel = encryptionLevel;
-        this.provider1 = provider1;
-        this.provider2 = provider2;
-        this.encryptionInTransit = encryptionInTransit;
-    }
-
-    public String getAccountId() {
-        return accountId;
-    }
-
-    public String getExcludedActivities() {
-        return excludedActivitiesForInApps;
-    }
-
-    public String getFCMSenderId() {
-        return fcmSenderId;
-    }
-    public String getDevDefaultPushChannelId() {
-        return devDefaultPushChannelId;
-    }
-
-    public String getIntentServiceName() {
-        return intentServiceName;
-    }
-
-    public String getNotificationIcon() {
-        return notificationIcon;
-    }
-
-    public String[] getProfileKeys() {
-        return profileKeys;
-    }
-
-    boolean enableBeta() {
-        return beta;
-    }
-    public int getEncryptionLevel() {
-        return encryptionLevel;
-    }
-
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public String getAccountRegion() {
-        Logger.v("ManifestInfo: getAccountRegion called, returning region:"+accountRegion);
-        return accountRegion;
-    }
-
-    String getAccountToken() {
-        return accountToken;
-    }
-
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public String getProxyDomain() {
-        Logger.v("ManifestInfo: getProxyDomain called, returning proxyDomain:" + proxyDomain);
-        return proxyDomain;
-    }
-
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public String getSpikeyProxyDomain() {
-        Logger.v("ManifestInfo: getSpikeyProxyDomain called, returning spikeyProxyDomain:" + spikyProxyDomain);
-        return spikyProxyDomain;
-    }
-
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public String getHandshakeDomain() {
-        Logger.v("ManifestInfo: getHandshakeDomain called, returning handshakeDomain:" + handshakeDomain);
-        return handshakeDomain;
-    }
-
-    String getPackageName() {
-        return packageName;
-    }
-
-    boolean isAppLaunchedDisabled() {
-        return appLaunchedDisabled;
-    }
-
-    boolean isBackgroundSync() {
-        return backgroundSync;
-    }
-
+public open class ManifestInfo(
+    public val accountId: String?,
+    public val accountToken: String?,
+    accountRegion: String?,
+    proxyDomain: String?,
+    spikyProxyDomain: String?,
+    handshakeDomain: String?,
+    private val useADID: Boolean,
+    public val isAppLaunchedDisabled: Boolean,
+    public val notificationIcon: String?,
+    public val excludedActivities: String?,
+    private val sslPinning: Boolean,
+    public val isBackgroundSync: Boolean,
+    private val useCustomID: Boolean,
+    @get:JvmName("getFCMSenderId")
+    public val fcmSenderId: String?,
+    public val packageName: String?,
+    private val beta: Boolean,
+    public val intentServiceName: String?,
+    public val devDefaultPushChannelId: String?,
+    public val profileKeys: Array<String>?,
+    public val encryptionLevel: Int,
+    public val vendorOneProvider: String?,
+    public val vendorTwoProvider: String?,
+    public val encryptionInTransit: String?,
     /**
      * Whether custom-html header/footer in-apps may fall back to a WindowManager overlay when the
-     * host Activity is not a {@link androidx.fragment.app.FragmentActivity}. Opt-in (default false),
-     * enabled by the gaming wrapper SDKs via the {@code CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS}
-     * manifest flag.
+     * host Activity is not a [androidx.fragment.app.FragmentActivity]. Opt-in (default false),
+     * enabled by the gaming wrapper SDKs via the `CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS`
+     * manifest flag; only set from the manifest.
      */
-    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-    public boolean isFragmentlessInAppBannersEnabled() {
-        return fragmentlessInAppBanners;
-    }
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    public val isFragmentlessInAppBannersEnabled: Boolean = false
+) {
 
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public boolean isSSLPinningEnabled() {
-        return sslPinning;
-    }
-
-    boolean useCustomId() {
-        return useCustomID;
-    }
-
-    boolean useGoogleAdId() {
-        return useADID;
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    private String[] parseProfileKeys(final Bundle metaData) {
-        String profileKeyString = _getManifestStringValueForKey(metaData, Constants.CLEVERTAP_IDENTIFIER);
-        return !TextUtils.isEmpty(profileKeyString) ? profileKeyString.split(Constants.SEPARATOR_COMMA)
-                : Constants.NULL_STRING_ARRAY;
-    }
-
-    /**
-     * This returns string representation of int,boolean,string,float value of given key
-     *
-     * @param manifest bundle to retrieve values from
-     * @param name     key of bundle
-     * @return string representation of int,boolean,string,float
-     */
-    private String _getManifestStringValueForKey(Bundle manifest, String name) {
-        try {
-            Object o = manifest.get(name);
-            return (o != null) ? o.toString() : null;
-        } catch (Throwable t) {
-            return null;
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+    public val accountRegion: String? = accountRegion
+        get() {
+            Logger.v("ManifestInfo: getAccountRegion called, returning region:$field")
+            return field
         }
-    }
 
-    public String getVendorOneProvider() {
-        return provider1;
-    }
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+    public val proxyDomain: String? = proxyDomain
+        get() {
+            Logger.v("ManifestInfo: getProxyDomain called, returning proxyDomain:$field")
+            return field
+        }
 
-    public String getVendorTwoProvider() {
-        return provider2;
-    }
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+    public val spikeyProxyDomain: String? = spikyProxyDomain
+        get() {
+            Logger.v("ManifestInfo: getSpikeyProxyDomain called, returning spikeyProxyDomain:$field")
+            return field
+        }
 
-    public String getEncryptionInTransit() {
-        return encryptionInTransit;
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+    public val handshakeDomain: String? = handshakeDomain
+        get() {
+            Logger.v("ManifestInfo: getHandshakeDomain called, returning handshakeDomain:$field")
+            return field
+        }
+
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY)
+    public val isSSLPinningEnabled: Boolean
+        get() = sslPinning
+
+    public fun enableBeta(): Boolean = beta
+
+    public fun useCustomId(): Boolean = useCustomID
+
+    public fun useGoogleAdId(): Boolean = useADID
+
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    public companion object {
+
+        private const val LABEL_ACCOUNT_ID = "CLEVERTAP_ACCOUNT_ID"
+        private const val LABEL_TOKEN = "CLEVERTAP_TOKEN"
+        public const val LABEL_NOTIFICATION_ICON: String = "CLEVERTAP_NOTIFICATION_ICON"
+        private const val LABEL_INAPP_EXCLUDE = "CLEVERTAP_INAPP_EXCLUDE"
+        private const val LABEL_REGION = "CLEVERTAP_REGION"
+        private const val LABEL_PROXY_DOMAIN = "CLEVERTAP_PROXY_DOMAIN"
+        private const val LABEL_SPIKY_PROXY_DOMAIN = "CLEVERTAP_SPIKY_PROXY_DOMAIN"
+        private const val LABEL_CLEVERTAP_HANDSHAKE_DOMAIN = "CLEVERTAP_HANDSHAKE_DOMAIN"
+        private const val LABEL_DISABLE_APP_LAUNCH = "CLEVERTAP_DISABLE_APP_LAUNCHED"
+        private const val LABEL_SSL_PINNING = "CLEVERTAP_SSL_PINNING"
+        private const val LABEL_BACKGROUND_SYNC = "CLEVERTAP_BACKGROUND_SYNC"
+        private const val LABEL_CUSTOM_ID = "CLEVERTAP_USE_CUSTOM_ID"
+        private const val LABEL_USE_GOOGLE_AD_ID = "CLEVERTAP_USE_GOOGLE_AD_ID"
+        private const val LABEL_FCM_SENDER_ID = "FCM_SENDER_ID"
+        private const val LABEL_PACKAGE_NAME = "CLEVERTAP_APP_PACKAGE"
+        private const val LABEL_BETA = "CLEVERTAP_BETA"
+        private const val LABEL_INTENT_SERVICE = "CLEVERTAP_INTENT_SERVICE"
+        private const val LABEL_ENCRYPTION_LEVEL = "CLEVERTAP_ENCRYPTION_LEVEL"
+        private const val LABEL_DEFAULT_CHANNEL_ID = "CLEVERTAP_DEFAULT_CHANNEL_ID"
+
+        // intentionally named this way to avoid static scan flagging on codebase
+        private const val LABEL_PUSH_PROVIDER_1 = "CLEVERTAP_PROVIDER_1"
+        private const val LABEL_PUSH_PROVIDER_2 = "CLEVERTAP_PROVIDER_2"
+
+        private const val LABEL_ENCRYPTION_IN_TRANSIT = "CLEVERTAP_ENCRYPTION_IN_TRANSIT"
+
+        // Opt-in (default off) that lets custom-html header/footer in-apps render via a WindowManager
+        // overlay when the host Activity is not a FragmentActivity. Enabled by the gaming wrapper SDKs
+        // (Unreal/Unity) via their merged manifest; regular integrations never set it.
+        private const val LABEL_INAPP_FRAGMENTLESS_BANNERS = "CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS"
+
+        // Module versions from manifest meta-data, sent in af even if the app never uses the module
+        public const val LABEL_MODULE_SDK_VERSION_PREFIX: String = "com.clevertap.sdk.version."
+
+        private var instance: ManifestInfo? = null // singleton
+
+        // Start - Capture the credentials from ChangeCredentials
+        private var ccAccountId: String? = null
+        private var ccAccountToken: String? = null
+        private var ccAccountRegion: String? = null
+        private var ccProxyDomain: String? = null
+        private var ccSpikyProxyDomain: String? = null
+        private var ccHandshakeDomain: String? = null
+        // End - Capture the credentials from ChangeCredentials
+
+        // Locks on ManifestInfo.class, the monitor the former `static synchronized` method used.
+        public fun getInstance(context: Context?): ManifestInfo = synchronized(ManifestInfo::class.java) {
+            instance ?: fromManifest(context).also { instance = it }
+        }
+
+        // Only added for testing
+        @TestOnly
+        public fun clearPreloadedManifestInfo() {
+            instance = null
+        }
+
+        public fun changeCredentials(id: String?, token: String?, region: String?) {
+            ccAccountId = id
+            ccAccountToken = token
+            ccAccountRegion = region
+        }
+
+        public fun changeCredentials(id: String?, token: String?, proxyDomain: String?, spikyProxyDomain: String?) {
+            ccAccountId = id
+            ccAccountToken = token
+            ccProxyDomain = proxyDomain
+            ccSpikyProxyDomain = spikyProxyDomain
+        }
+
+        public fun changeCredentials(
+            id: String?,
+            token: String?,
+            proxyDomain: String?,
+            spikyProxyDomain: String?,
+            customHandshakeDomain: String?
+        ) {
+            ccAccountId = id
+            ccAccountToken = token
+            ccProxyDomain = proxyDomain
+            ccSpikyProxyDomain = spikyProxyDomain
+            ccHandshakeDomain = customHandshakeDomain
+        }
+
+        private fun fromManifest(context: Context?): ManifestInfo {
+            val metaData = try {
+                // A null context throws here and is swallowed, exactly as the Java version did.
+                val ctx = requireNotNull(context)
+                ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA).metaData
+            } catch (t: Throwable) {
+                null
+            } ?: Bundle()
+
+            fun value(key: String) = manifestStringValue(metaData, key)
+            fun flag(key: String) = "1" == value(key)
+
+            return ManifestInfo(
+                // credentials passed to changeCredentials win over the manifest
+                accountId = ccAccountId ?: value(LABEL_ACCOUNT_ID),
+                accountToken = ccAccountToken ?: value(LABEL_TOKEN),
+                accountRegion = ccAccountRegion ?: value(LABEL_REGION),
+                proxyDomain = ccProxyDomain ?: value(LABEL_PROXY_DOMAIN),
+                spikyProxyDomain = ccSpikyProxyDomain ?: value(LABEL_SPIKY_PROXY_DOMAIN),
+                handshakeDomain = ccHandshakeDomain ?: value(LABEL_CLEVERTAP_HANDSHAKE_DOMAIN),
+                notificationIcon = value(LABEL_NOTIFICATION_ICON),
+                useADID = flag(LABEL_USE_GOOGLE_AD_ID),
+                isAppLaunchedDisabled = flag(LABEL_DISABLE_APP_LAUNCH),
+                excludedActivities = value(LABEL_INAPP_EXCLUDE),
+                sslPinning = flag(LABEL_SSL_PINNING),
+                isBackgroundSync = flag(LABEL_BACKGROUND_SYNC),
+                useCustomID = flag(LABEL_CUSTOM_ID),
+                fcmSenderId = value(LABEL_FCM_SENDER_ID)?.replace("id:", ""),
+                encryptionLevel = parseEncryptionLevel(value(LABEL_ENCRYPTION_LEVEL)),
+                packageName = value(LABEL_PACKAGE_NAME),
+                beta = flag(LABEL_BETA),
+                isFragmentlessInAppBannersEnabled = flag(LABEL_INAPP_FRAGMENTLESS_BANNERS),
+                intentServiceName = value(LABEL_INTENT_SERVICE),
+                devDefaultPushChannelId = value(LABEL_DEFAULT_CHANNEL_ID),
+                profileKeys = parseProfileKeys(value(Constants.CLEVERTAP_IDENTIFIER)),
+                vendorOneProvider = value(LABEL_PUSH_PROVIDER_1),
+                vendorTwoProvider = value(LABEL_PUSH_PROVIDER_2),
+                encryptionInTransit = value(LABEL_ENCRYPTION_IN_TRANSIT)
+            ).also { registerModuleSdkVersions(metaData) }
+        }
+
+        private fun parseEncryptionLevel(manifestEncryptionLevel: String?): Int = try {
+            val level = manifestEncryptionLevel?.toInt() ?: 0
+            if (level in 0..2) {
+                level
+            } else {
+                Logger.v("Invalid encryption level is used, defaulting to no encryption")
+                0
+            }
+        } catch (t: Throwable) {
+            Logger.v("Unable to parse encryption level from the Manifest, Setting it to 0 by default", t.cause)
+            0
+        }
+
+        private fun parseProfileKeys(profileKeyString: String?): Array<String> =
+            // Pattern#split matches the former String#split(regex) semantics (trailing empties dropped).
+            if (!profileKeyString.isNullOrEmpty()) {
+                Pattern.compile(Constants.SEPARATOR_COMMA).split(profileKeyString)
+            } else {
+                Constants.NULL_STRING_ARRAY
+            }
+
+        /**
+         * This returns string representation of int,boolean,string,float value of given key
+         *
+         * @param manifest bundle to retrieve values from
+         * @param name     key of bundle
+         * @return string representation of int,boolean,string,float
+         */
+        @Suppress("DEPRECATION")
+        private fun manifestStringValue(manifest: Bundle, name: String): String? = try {
+            manifest.get(name)?.toString()
+        } catch (t: Throwable) {
+            null
+        }
+
+        public fun registerModuleSdkVersions(metaData: Bundle) {
+            try {
+                for (key in metaData.keySet()) {
+                    if (key == null || !key.startsWith(LABEL_MODULE_SDK_VERSION_PREFIX)) {
+                        continue
+                    }
+                    val name = key.substring(LABEL_MODULE_SDK_VERSION_PREFIX.length)
+                    @Suppress("DEPRECATION")
+                    val value = metaData.get(key)
+                    if (name.isEmpty() || value == null) {
+                        continue
+                    }
+                    try {
+                        // A numeric android:value is stored as an Integer, anything else as a String
+                        val version = if (value is Int) value else value.toString().toInt()
+                        CoreMetaData.setSharedCustomSdkVersion(name, version)
+                    } catch (e: NumberFormatException) {
+                        Logger.v("Ignoring non numeric SDK version in manifest for $key")
+                    }
+                }
+            } catch (t: Throwable) {
+                Logger.v("Unable to read module SDK versions from the manifest", t)
+            }
+        }
     }
 }

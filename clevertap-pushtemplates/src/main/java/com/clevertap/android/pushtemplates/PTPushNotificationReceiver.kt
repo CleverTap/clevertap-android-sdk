@@ -1,59 +1,51 @@
-package com.clevertap.android.pushtemplates;
+package com.clevertap.android.pushtemplates
 
-import android.content.Context;
-import android.content.Intent;
-import android.os.Bundle;
-import com.clevertap.android.sdk.CleverTapAPI;
-import com.clevertap.android.sdk.CleverTapInstanceConfig;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.pushnotification.CTPushNotificationReceiver;
-import com.clevertap.android.sdk.task.CTExecutorFactory;
-import com.clevertap.android.sdk.task.Task;
-import java.util.concurrent.Callable;
+import android.content.Context
+import android.content.Intent
+import com.clevertap.android.sdk.CleverTapAPI
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.pushnotification.CTPushNotificationReceiver
+import com.clevertap.android.sdk.task.CTExecutorFactory
+import androidx.annotation.RestrictTo
 
-public class PTPushNotificationReceiver extends CTPushNotificationReceiver {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class PTPushNotificationReceiver : CTPushNotificationReceiver() {
 
-    @Override
-    public void onReceive(final Context context, final Intent intent) {
+    override fun onReceive(context: Context, intent: Intent) {
         //Removes the deeplink key from bundle if deepLink is not present and launch activity.
-        if (intent.getStringExtra(Constants.DEEP_LINK_KEY) == null){
-            intent.removeExtra(Constants.DEEP_LINK_KEY);
+        if (intent.getStringExtra(Constants.DEEP_LINK_KEY) == null) {
+            intent.removeExtra(Constants.DEEP_LINK_KEY)
         }
 
-        super.onReceive(context, intent);
+        super.onReceive(context, intent)
 
-        Bundle extras = intent.getExtras();
-        if (extras == null) {
-            return;
+        val extras = intent.extras ?: return
+        val cleverTapAPI = CleverTapAPI.getGlobalInstance(context, extras.getString(Constants.WZRK_ACCT_ID_KEY))
+        if (cleverTapAPI == null) {
+            PTLog.verbose("clevertap instance is null, not running PTPushNotificationReceiver#cleanUpFiles")
+            return
         }
-        CleverTapAPI cleverTapAPI = CleverTapAPI
-                .getGlobalInstance(context, extras.getString(Constants.WZRK_ACCT_ID_KEY));
 
-        if (cleverTapAPI != null) {
-            try {
-                CleverTapInstanceConfig config = cleverTapAPI.getCoreState().getConfig();
-                Task<Void> task = CTExecutorFactory.executors(config).postAsyncSafelyTask();
-                task.execute("PTPushNotificationReceiver#cleanUpFiles", new Callable<Void>() {
-                    @Override
-                    public Void call() throws Exception {
-                        try {
-                            Utils.deleteImageFromStorage(context, intent);
-                            Utils.deleteSilentNotificationChannel(context);
-                        } catch (Throwable t) {
-                            PTLog.verbose(
-                                    "Couldn't clean up images and/or couldn't delete silent notification channel: "
-                                            + t.getLocalizedMessage());
-                        }
-                        return null;
-                    }
-                });
-            } catch (Exception e) {
-                PTLog.verbose("Couldn't clean up images and/or couldn't delete silent notification channel: " + e
-                        .getLocalizedMessage());
+        try {
+            val config = cleverTapAPI.getInstanceConfig()
+            val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Void?>()
+            task.execute("PTPushNotificationReceiver#cleanUpFiles") {
+                try {
+                    Utils.deleteImageFromStorage(context, intent)
+                    Utils.deleteSilentNotificationChannel(context)
+                } catch (t: Throwable) {
+                    PTLog.verbose("$CLEAN_UP_FAILED${t.localizedMessage}")
+                }
+                null
             }
-
-        } else {
-            PTLog.verbose("clevertap instance is null, not running PTPushNotificationReceiver#cleanUpFiles");
+        } catch (e: Exception) {
+            PTLog.verbose("$CLEAN_UP_FAILED${e.localizedMessage}")
         }
+    }
+
+    private companion object {
+
+        private const val CLEAN_UP_FAILED =
+            "Couldn't clean up images and/or couldn't delete silent notification channel: "
     }
 }

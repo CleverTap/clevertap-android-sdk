@@ -1,169 +1,148 @@
-package com.clevertap.android.pushtemplates;
+package com.clevertap.android.pushtemplates
 
-import static android.content.Context.NOTIFICATION_SERVICE;
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Context.NOTIFICATION_SERVICE
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.Drawable
+import android.media.AudioAttributes
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.annotation.RequiresApi
+import androidx.core.content.ContextCompat
+import com.clevertap.android.pushtemplates.PTConstants.Companion.ALT_TEXT_SUFFIX
+import com.clevertap.android.pushtemplates.PTConstants.Companion.COLOR_KEYS
+import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_DARK_MODE_SUFFIX
+import com.clevertap.android.sdk.CleverTapAPI
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.task.CTExecutorFactory
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.regex.Pattern
+import androidx.annotation.RestrictTo
 
-import static com.clevertap.android.pushtemplates.PTConstants.ALT_TEXT_SUFFIX;
-import static com.clevertap.android.pushtemplates.PTConstants.COLOR_KEYS;
-import static com.clevertap.android.pushtemplates.PTConstants.PT_DARK_MODE_SUFFIX;
+/*
+ * Several helpers below collect Bundle.getString() results into ArrayList<String> / Map<String, String>.
+ * The Java version did the same through platform types, so a missing/non-string value travelled as a
+ * null element. The lists are built with nullable elements and handed out under the non-null type the
+ * Kotlin callers expect, which keeps that runtime behaviour byte-for-byte.
+ */
+@Suppress("WeakerAccess")
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object Utils {
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.content.ContentResolver;
-import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.Intent;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.ResolveInfo;
-import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
-import android.graphics.drawable.Drawable;
-import android.media.AudioAttributes;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
-import android.service.notification.StatusBarNotification;
-import android.text.TextUtils;
-import android.text.format.DateUtils;
-import android.widget.Toast;
-
-import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
-import androidx.core.content.ContextCompat;
-
-import com.clevertap.android.sdk.CleverTapAPI;
-import com.clevertap.android.sdk.CleverTapInstanceConfig;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.task.CTExecutorFactory;
-import com.clevertap.android.sdk.task.Task;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
-
-import java.io.File;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Callable;
-
-@SuppressWarnings("WeakerAccess")
-public class Utils {
-
-
-    public static Bitmap getAppIcon(final Context context) throws NullPointerException {
+    /** Throws a [NullPointerException] for a null [context], for the callers to handle. */
+    fun getAppIcon(context: Context?): Bitmap {
+        context ?: throw NullPointerException("context")
         // Try to get the app logo first
-        try {
-            Drawable logo =
-                    context.getPackageManager().getApplicationLogo(context.getApplicationInfo());
-            if (logo == null) {
-                throw new Exception("Logo is null");
-            }
-            return drawableToBitmap(logo);
-        } catch (Exception e) {
+        return try {
+            val logo = context.packageManager.getApplicationLogo(context.applicationInfo)
+                ?: throw Exception("Logo is null")
+            drawableToBitmap(logo)
+        } catch (e: Exception) {
             // Try to get the app icon now
             // No error handling here - handle upstream
-            return drawableToBitmap(
-                    context.getPackageManager().getApplicationIcon(context.getApplicationInfo()));
+            drawableToBitmap(context.packageManager.getApplicationIcon(context.applicationInfo))
         }
     }
 
-    static Bitmap drawableToBitmap(Drawable drawable)
-            throws NullPointerException {
+    fun drawableToBitmap(drawable: Drawable): Bitmap {
+        val bitmap = Bitmap.createBitmap(
+            drawable.intrinsicWidth,
+            drawable.intrinsicHeight, Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
 
-        Bitmap bitmap = Bitmap.createBitmap(drawable.getIntrinsicWidth(),
-                drawable.getIntrinsicHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
-        drawable.draw(canvas);
-
-        return bitmap;
+        return bitmap
     }
 
-    @SuppressWarnings("SameParameterValue")
-    static String _getManifestStringValueForKey(Bundle manifest, String name) {
-        try {
-            Object o = manifest.get(name);
-            return (o != null) ? o.toString() : null;
-        } catch (Throwable t) {
-            return null;
-        }
+    @Suppress("DEPRECATION")
+    fun getManifestStringValueForKey(manifest: Bundle?, name: String?): String? = try {
+        manifest?.get(name)?.toString()
+    } catch (t: Throwable) {
+        null
     }
 
-    static int getAppIconAsIntId(final Context context) {
-        ApplicationInfo ai = context.getApplicationInfo();
-        return ai.icon;
-    }
+    fun getAppIconAsIntId(context: Context): Int = context.applicationInfo.icon
 
-    static ArrayList<ImageData> getImageDataListFromExtras(Bundle extras, String defaultAltText) {
-        ArrayList<ImageData> imageList = new ArrayList<>();
-        int counter = 1;
-        for (String key : extras.keySet()) {
-            if (key.startsWith("pt_img") && key.length() > 6 && Character.isDigit(key.charAt(6)) && !key.endsWith(ALT_TEXT_SUFFIX)) {
-                String imageUrl = extras.getString(key);
-                String altText = extras.getString(key + ALT_TEXT_SUFFIX, defaultAltText + counter);
-                imageList.add(new ImageData(imageUrl, altText));
-                counter++;
+    fun getImageDataListFromExtras(extras: Bundle, defaultAltText: String?): ArrayList<ImageData> {
+        val imageList = ArrayList<ImageData>()
+        for (key in extras.keySet()) {
+            if (key.startsWith("pt_img") && key.length > 6 && key[6].isDigit() && !key.endsWith(ALT_TEXT_SUFFIX)) {
+                val imageUrl = extras.getString(key)
+                val altText = extras.getString("$key$ALT_TEXT_SUFFIX", "$defaultAltText${imageList.size + 1}")
+                imageList.add(ImageData(imageUrl, altText))
             }
         }
-        return imageList;
+        return imageList
     }
 
-    @SuppressWarnings("unused")
-    static ArrayList<String> getCTAListFromExtras(Bundle extras) {
-        ArrayList<String> ctaList = new ArrayList<>();
-        for (String key : extras.keySet()) {
+    @Suppress("unused")
+    fun getCTAListFromExtras(extras: Bundle): ArrayList<String> {
+        val values = ArrayList<String?>()
+        for (key in extras.keySet()) {
             if (key.contains("pt_cta")) {
-                ctaList.add(extras.getString(key));
+                values.add(extras.getString(key))
             }
         }
-        return ctaList;
+        return values.asPlatformList()
     }
 
-    static ArrayList<String> getDeepLinkListFromExtras(Bundle extras) {
-        ArrayList<String> dlList = new ArrayList<>();
-        for (String key : extras.keySet()) {
+    fun getDeepLinkListFromExtras(extras: Bundle): ArrayList<String> {
+        val values = ArrayList<String?>()
+        for (key in extras.keySet()) {
             if (key.contains("pt_dl")) {
-                dlList.add(extras.getString(key));
+                values.add(extras.getString(key))
             }
         }
-        return dlList;
+        return values.asPlatformList()
     }
 
-    static ArrayList<String> getBigTextFromExtras(Bundle extras) {
-        ArrayList<String> btList = new ArrayList<>();
-        for (String key : extras.keySet()) {
+    fun getBigTextFromExtras(extras: Bundle): ArrayList<String> {
+        val values = ArrayList<String?>()
+        for (key in extras.keySet()) {
             if (key.contains("pt_bt")) {
-                btList.add(extras.getString(key));
+                values.add(extras.getString(key))
             }
         }
-        return btList;
+        return values.asPlatformList()
     }
 
-    static ArrayList<String> getSmallTextFromExtras(Bundle extras) {
-        ArrayList<String> stList = new ArrayList<>();
-        for (String key : extras.keySet()) {
-            if (key.startsWith("pt_st") && key.length() > 5
-                    && Character.isDigit(key.charAt(5))) {
-                stList.add(extras.getString(key));
+    fun getSmallTextFromExtras(extras: Bundle): ArrayList<String> {
+        val values = ArrayList<String?>()
+        for (key in extras.keySet()) {
+            if (key.startsWith("pt_st") && key.length > 5 && key[5].isDigit()) {
+                values.add(extras.getString(key))
             }
         }
-        return stList;
+        return values.asPlatformList()
     }
 
-    static ArrayList<String> getPriceFromExtras(Bundle extras) {
-        ArrayList<String> stList = new ArrayList<>();
-        for (String key : extras.keySet()) {
+    fun getPriceFromExtras(extras: Bundle): ArrayList<String> {
+        val values = ArrayList<String?>()
+        for (key in extras.keySet()) {
             if (key.contains("pt_price") && !key.contains("pt_price_list")) {
-                stList.add(extras.getString(key));
+                values.add(extras.getString(key))
             }
         }
-        return stList;
+        return values.asPlatformList()
     }
 
     /**
@@ -172,16 +151,13 @@ public class Utils {
      * @param isDarkMode Whether to use dark mode colors
      * @return A map containing appropriate colors for the specified mode
      */
-    public static Map<String, String> createColorMap(Bundle extras, boolean isDarkMode) {
-        Map<String, String> colorMap = new HashMap<>();
-
-        // Process each color key
-        for (String key : COLOR_KEYS) {
-            String color = getDarkModeAdaptiveColor(extras, isDarkMode, key);
-            colorMap.put(key, color);
+    fun createColorMap(extras: Bundle, isDarkMode: Boolean): Map<String, String> {
+        val colorMap = COLOR_KEYS.associateWithTo(HashMap<String, String?>()) { key ->
+            getDarkModeAdaptiveColor(extras, isDarkMode, key)
         }
-        
-        return colorMap;
+
+        @Suppress("UNCHECKED_CAST")
+        return colorMap as Map<String, String>
     }
 
     /**
@@ -191,473 +167,351 @@ public class Utils {
      * @param key The color key to retrieve
      * @return The appropriate color for the specified mode
      */
-    static String getDarkModeAdaptiveColor(Bundle extras, boolean isDarkMode, String key) {
-        String colorDark = extras.getString(key + PT_DARK_MODE_SUFFIX);
-        String color = extras.getString(key);
+    fun getDarkModeAdaptiveColor(extras: Bundle, isDarkMode: Boolean, key: String): String? {
+        val colorDark = extras.getString("$key$PT_DARK_MODE_SUFFIX")
+        val color = extras.getString(key)
+        return if (isDarkMode && colorDark != null) colorDark else color
+    }
 
-        if (isDarkMode && colorDark != null) {
-            return colorDark;
+    fun isDarkMode(context: Context): Boolean =
+        (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    fun getTimeStamp(context: Context?, timeMillis: Long): String =
+        DateUtils.formatDateTime(context, timeMillis, DateUtils.FORMAT_SHOW_TIME)
+
+    fun getApplicationName(context: Context): String {
+        val applicationInfo = context.applicationInfo
+        val stringId = applicationInfo.labelRes
+        return if (stringId == 0) {
+            applicationInfo.nonLocalizedLabel.toString()
         } else {
-            return color;
+            context.getString(stringId)
         }
     }
 
-    public static boolean isDarkMode(Context context) {
-        int nightModeFlags = context.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK;
-        return nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
-    }
+    fun fromJson(s: JSONObject): Bundle {
+        val bundle = Bundle()
 
-    public static String getTimeStamp(Context context, long timeMillis) {
-        return DateUtils.formatDateTime(context, timeMillis,
-                DateUtils.FORMAT_SHOW_TIME);
-    }
-
-    public static String getApplicationName(Context context) {
-        ApplicationInfo applicationInfo = context.getApplicationInfo();
-        int stringId = applicationInfo.labelRes;
-        return stringId == 0 ? applicationInfo.nonLocalizedLabel.toString()
-                : context.getString(stringId);
-    }
-
-    @SuppressWarnings("ConstantConditions")
-    static Bundle fromJson(JSONObject s) {
-        Bundle bundle = new Bundle();
-
-        for (Iterator<String> it = s.keys(); it.hasNext(); ) {
-            String key = it.next();
-            JSONArray arr = s.optJSONArray(key);
-            String str = s.optString(key);
+        for (key in s.keys()) {
+            val arr: JSONArray? = s.optJSONArray(key)
+            val str: String? = s.optString(key)
 
             if (arr != null && arr.length() <= 0) {
-                bundle.putStringArray(key, new String[]{});
+                bundle.putStringArray(key, arrayOf())
             } else if (arr != null && arr.optString(0) != null) {
-                String[] newarr = new String[arr.length()];
-                for (int i = 0; i < arr.length(); i++) {
-                    newarr[i] = arr.optString(i);
-                }
-                bundle.putStringArray(key, newarr);
+                bundle.putStringArray(key, Array(arr.length()) { i -> arr.optString(i) })
             } else if (str != null) {
-                bundle.putString(key, str);
+                bundle.putString(key, str)
             } else {
-                System.err.println("unable to transform json to bundle " + key);
+                System.err.println("unable to transform json to bundle $key")
             }
         }
 
-        return bundle;
+        return bundle
     }
 
-    static void cancelNotification(Context ctx, int notifyId) {
-        NotificationManager nMgr = (NotificationManager) ctx.getSystemService(NOTIFICATION_SERVICE);
-        nMgr.cancel(notifyId);
+    fun cancelNotification(ctx: Context?, notifyId: Int) {
+        // Java dereferenced a null context as well (callers log the failure).
+        val notificationManager = requireNotNull(ctx) { "cancelNotification needs a context" }
+            .getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancel(notifyId)
     }
 
-    static int getTimerThreshold(Bundle extras) {
-        String val = "-1";
-        for (String key : extras.keySet()) {
+    /** The value of the last `pt_timer_threshold*` key ("-1" when there is none or it is not a string). */
+    fun getTimerThreshold(extras: Bundle): Int {
+        var value: String? = "-1"
+        for (key in extras.keySet()) {
             if (key.contains(PTConstants.PT_TIMER_THRESHOLD)) {
-                val = extras.getString(key);
+                value = extras.getString(key)
             }
         }
-        return Integer.parseInt(val != null ? val : "-1");
+        return (value ?: "-1").toInt()
     }
 
-    static void setPackageNameFromResolveInfoList(Context context, Intent launchIntent) {
-        List<ResolveInfo> resolveInfoList = context.getPackageManager().queryIntentActivities(launchIntent, 0);
-        String appPackageName = context.getPackageName();
-        for (ResolveInfo resolveInfo : resolveInfoList) {
-            if (appPackageName.equals(resolveInfo.activityInfo.packageName)) {
-                launchIntent.setPackage(appPackageName);
-                break;
-            }
+    fun setPackageNameFromResolveInfoList(context: Context, launchIntent: Intent) {
+        val appPackageName = context.packageName
+        val resolvesToApp = context.packageManager.queryIntentActivities(launchIntent, 0)
+            .any { it.activityInfo.packageName == appPackageName }
+        if (resolvesToApp) {
+            launchIntent.setPackage(appPackageName)
         }
     }
 
-    static void raiseCleverTapEvent(Context context, CleverTapInstanceConfig config, Bundle extras) {
-
-        CleverTapAPI instance;
+    private fun instanceFor(context: Context?, config: CleverTapInstanceConfig?): CleverTapAPI? =
         if (config != null) {
-            instance = CleverTapAPI.instanceWithConfig(context, config);
+            CleverTapAPI.instanceWithConfig(context, config)
         } else {
-            instance = CleverTapAPI.getDefaultInstance(context);
+            CleverTapAPI.getDefaultInstance(context)
         }
 
-        HashMap<String, Object> eProps;
-        eProps = getEventPropertiesFromExtras(extras);
-
-        String eName = getEventNameFromExtras(extras);
-
-        if (eName != null && !eName.isEmpty()) {
-            if (instance != null) {
-                instance.pushEvent(eName, eProps);
-            } else {
-                PTLog.debug("CleverTap instance is NULL, not raising the event");
-            }
-        }
-
+    fun raiseCleverTapEvent(context: Context?, config: CleverTapInstanceConfig?, extras: Bundle) {
+        val instance = instanceFor(context, config)
+        val eProps = getEventPropertiesFromExtras(extras)
+        pushEventIfNamed(instance, getEventNameFromExtras(extras), eProps)
     }
 
-    static void raiseCleverTapEvent(Context context, CleverTapInstanceConfig config, Bundle extras, String key) {
-
-        CleverTapAPI instance;
-        if (config != null) {
-            instance = CleverTapAPI.instanceWithConfig(context, config);
-        } else {
-            instance = CleverTapAPI.getDefaultInstance(context);
-        }
-
-        HashMap<String, Object> eProps;
-        String value = extras.getString(key);
-
-        eProps = getEventPropertiesFromExtras(extras, key, value);
-
-        String eName = getEventNameFromExtras(extras);
-
-        if (eName != null && !eName.isEmpty()) {
-            if (instance != null) {
-                instance.pushEvent(eName, eProps);
-            } else {
-                PTLog.debug("CleverTap instance is NULL, not raising the event");
-            }
-        }
-
+    fun raiseCleverTapEvent(context: Context?, config: CleverTapInstanceConfig?, extras: Bundle, key: String?) {
+        val instance = instanceFor(context, config)
+        val eProps = getEventPropertiesFromExtras(extras, key, extras.getString(key))
+        pushEventIfNamed(instance, getEventNameFromExtras(extras), eProps)
     }
 
-    static void raiseCleverTapEvent(Context context, CleverTapInstanceConfig config, String evtName,
-            HashMap<String, Object> eProps) {
-
-        CleverTapAPI instance;
-        if (config != null) {
-            instance = CleverTapAPI.instanceWithConfig(context, config);
-        } else {
-            instance = CleverTapAPI.getDefaultInstance(context);
-        }
-
-        if (evtName != null && !evtName.isEmpty()) {
-            if (instance != null) {
-                instance.pushEvent(evtName, eProps);
-            } else {
-                PTLog.debug("CleverTap instance is NULL, not raising the event");
-            }
-        }
-
+    fun raiseCleverTapEvent(
+        context: Context?, config: CleverTapInstanceConfig?, evtName: String?,
+        eProps: Map<String, *>?
+    ) {
+        pushEventIfNamed(instanceFor(context, config), evtName, eProps)
     }
 
-    static HashMap<String, Object> convertRatingBundleObjectToHashMap(Bundle b) {
-        b.remove("config");
-        final HashMap<String, Object> map = new HashMap<>();
-        for (String s : b.keySet()) {
-            if (s.contains("wzrk_") || s.equals(PTConstants.PT_ID)) {
-                final Object o = b.get(s);
-                if (o instanceof Bundle) {
-                    map.putAll(convertRatingBundleObjectToHashMap((Bundle) o));
-                } else {
-                    map.put(s, b.get(s));
-                }
-            }
-        }
-        return map;
-    }
-
-    static String getEventNameFromExtras(Bundle extras) {
-        String eName = null;
-        for (String key : extras.keySet()) {
-            if (key.contains(PTConstants.PT_EVENT_NAME_KEY)) {
-                eName = extras.getString(key);
-            }
-        }
-        return eName;
-    }
-
-    static HashMap<String, Object> getEventPropertiesFromExtras(Bundle extras, String pkey, String value) {
-        HashMap<String, Object> eProps = new HashMap<>();
-
-        String[] eProp;
-        for (String key : extras.keySet()) {
-            if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
-                if (extras.getString(key) != null && !extras.getString(key).isEmpty()) {
-                    if (key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
-                        eProp = key.split(PTConstants.PT_EVENT_PROPERTY_SEPERATOR);
-                        if (extras.getString(key).equalsIgnoreCase(pkey)) {
-                            eProps.put(eProp[1], value);
-                            continue;
-                        }
-                        eProps.put(eProp[1], extras.getString(key));
-                    } else {
-                        PTLog.verbose("Property " + key + " does not have the separator");
-                    }
-
-                } else {
-                    PTLog.verbose("Property Key is Empty. Skipping Property: " + key);
-                }
-
-            }
-        }
-        return eProps;
-    }
-
-
-    static HashMap<String, Object> getEventPropertiesFromExtras(Bundle extras) {
-        HashMap<String, Object> eProps = new HashMap<>();
-
-        String[] eProp;
-        for (String key : extras.keySet()) {
-            if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
-                if (extras.getString(key) != null && !extras.getString(key).isEmpty()) {
-                    if (key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
-                        eProp = key.split(PTConstants.PT_EVENT_PROPERTY_SEPERATOR);
-                        eProps.put(eProp[1], extras.getString(key));
-                    } else {
-                        PTLog.verbose("Property " + key + " does not have the separator");
-                    }
-
-                } else {
-                    PTLog.verbose("Property Key is Empty. Skipping Property: " + key);
-                }
-
-            }
-        }
-        return eProps;
-    }
-
-    public static int getTimerEnd(Bundle extras, long currentTs) {
-        String val = "-1";
-        for (String key : extras.keySet()) {
-            if (key.contains(PTConstants.PT_TIMER_END)) {
-                val = extras.getString(key);
-            }
-        }
-        if (val.contains("$D_")) {
-            String[] temp = val.split(PTConstants.PT_TIMER_SPLIT);
-            val = temp[1];
-        }
-        int diff = (int) (Long.parseLong(val) - (currentTs / 1000));
-        if (val.equals("-1")){
-            return Integer.MIN_VALUE;
-        }//For empty check in timer_end
-        return diff;
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.M)
-    public static boolean isNotificationInTray(Context context, int notificationId) {
-        NotificationManager mNotificationManager = (NotificationManager) context
-                .getSystemService(NOTIFICATION_SERVICE);
-        StatusBarNotification[] notifications = mNotificationManager.getActiveNotifications();
-        for (StatusBarNotification notification : notifications) {
-            if (notification.getId() == notificationId) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.M)
-    public static Notification getNotificationById(Context context, int notificationId) {
-        NotificationManager mNotificationManager = (NotificationManager) context
-                .getSystemService(NOTIFICATION_SERVICE);
-        StatusBarNotification[] notifications = mNotificationManager.getActiveNotifications();
-        for (StatusBarNotification notification : notifications) {
-            if (notification.getId() == notificationId) {
-                return notification.getNotification();
-            }
-        }
-        return null;
-    }
-
-    public static ArrayList<Integer> getNotificationIds(Context context) {
-        ArrayList<Integer> ids = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            NotificationManager mNotificationManager = (NotificationManager) context
-                    .getSystemService(NOTIFICATION_SERVICE);
-            StatusBarNotification[] notifications = mNotificationManager.getActiveNotifications();
-            for (StatusBarNotification notification : notifications) {
-                if (notification.getPackageName().equalsIgnoreCase(context.getPackageName())) {
-                    ids.add(notification.getId());
-                }
-            }
-        }
-        return ids;
-    }
-
-    static void raiseNotificationClicked(Context context, Bundle extras, CleverTapInstanceConfig config) {
-        CleverTapAPI instance;
-        if (config != null) {
-            instance = CleverTapAPI.instanceWithConfig(context, config);
-        } else {
-            instance = CleverTapAPI.getDefaultInstance(context);
+    private fun pushEventIfNamed(instance: CleverTapAPI?, eventName: String?, eProps: Map<String, *>?) {
+        if (eventName.isNullOrEmpty()) {
+            return
         }
         if (instance != null) {
-            instance.pushNotificationClickedEvent(extras);
+            instance.pushEvent(eventName, eProps)
+        } else {
+            PTLog.debug("CleverTap instance is NULL, not raising the event")
         }
-
     }
 
-    static JSONArray getActionKeys(Bundle extras) {
-        JSONArray actions = null;
-
-        String actionsString = extras.getString(Constants.WZRK_ACTIONS);
-        if (actionsString != null) {
-            try {
-                actions = new JSONArray(actionsString);
-            } catch (Throwable t) {
-                PTLog.debug("error parsing notification actions: " + t.getLocalizedMessage());
+    fun convertRatingBundleObjectToHashMap(b: Bundle): HashMap<String, Any?> {
+        b.remove("config")
+        val map = HashMap<String, Any?>()
+        for (s in b.keySet()) {
+            if (s.contains("wzrk_") || s == PTConstants.PT_ID) {
+                @Suppress("DEPRECATION")
+                val o = b.get(s)
+                if (o is Bundle) {
+                    map.putAll(convertRatingBundleObjectToHashMap(o))
+                } else {
+                    @Suppress("DEPRECATION")
+                    map[s] = b.get(s)
+                }
             }
         }
-        return actions;
+        return map
     }
 
-    static void showToast(final Context context, final String message,
-            final CleverTapInstanceConfig config) {
-        if (config != null) {
-            Task<Void> task = CTExecutorFactory.executors(config).mainTask();
-            task.execute("PushTemplatesUtils#showToast", new Callable<Void>() {
-                @Override
-                public Void call() {
-                    if (!TextUtils.isEmpty(message)) {
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+    /** The value of the last event name key, as in Java (a later key overrides an earlier one). */
+    fun getEventNameFromExtras(extras: Bundle): String? =
+        extras.keySet().lastOrNull { it.contains(PTConstants.PT_EVENT_NAME_KEY) }?.let { extras.getString(it) }
+
+    fun getEventPropertiesFromExtras(extras: Bundle, pkey: String?, value: String?): HashMap<String, Any?> {
+        val eProps = HashMap<String, Any?>()
+
+        for (key in extras.keySet()) {
+            if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
+                val propValue = extras.getString(key)
+                if (!propValue.isNullOrEmpty()) {
+                    if (key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
+                        val eProp = Pattern.compile(PTConstants.PT_EVENT_PROPERTY_SEPERATOR).split(key)
+                        eProps[eProp[1]] = if (propValue.equals(pkey, ignoreCase = true)) value else propValue
+                    } else {
+                        PTLog.verbose("Property $key does not have the separator")
                     }
-                    return null;
+                } else {
+                    PTLog.verbose("Property Key is Empty. Skipping Property: $key")
                 }
-            });
+            }
         }
+        return eProps
     }
 
-    static void createSilentNotificationChannel(Context context) {
-        NotificationManager notificationManager = (NotificationManager) context
-                .getSystemService(NOTIFICATION_SERVICE);
-        if (notificationManager == null) {
-            return;
-        }
-        NotificationChannel notificationChannel;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID) == null || (
-                    notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID) != null
-                            && !isNotificationChannelEnabled(
-                            notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID)))) {
-                Uri soundUri = Uri
-                        .parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + context.getPackageName() + "/raw/"
-                                + PTConstants.PT_SOUND_FILE_NAME);
-                notificationChannel = new NotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID,
-                        PTConstants.PT_SILENT_CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH);
-                if (soundUri != null) {
-                    notificationChannel.setSound(soundUri,
-                            new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+    fun getEventPropertiesFromExtras(extras: Bundle): HashMap<String, Any?> {
+        val eProps = HashMap<String, Any?>()
+
+        for (key in extras.keySet()) {
+            if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
+                val propValue = extras.getString(key)
+                if (!propValue.isNullOrEmpty()) {
+                    if (key.contains(PTConstants.PT_EVENT_PROPERTY_SEPERATOR)) {
+                        val eProp = Pattern.compile(PTConstants.PT_EVENT_PROPERTY_SEPERATOR).split(key)
+                        eProps[eProp[1]] = propValue
+                    } else {
+                        PTLog.verbose("Property $key does not have the separator")
+                    }
+                } else {
+                    PTLog.verbose("Property Key is Empty. Skipping Property: $key")
                 }
-                notificationChannel.setDescription(PTConstants.PT_SILENT_CHANNEL_DESC);
-                notificationChannel.setShowBadge(false);
-                notificationManager.createNotificationChannel(notificationChannel);
             }
         }
-
+        return eProps
     }
 
-    static void deleteSilentNotificationChannel(Context context) {
-        NotificationManager notificationManager = (NotificationManager) context
-                .getSystemService(NOTIFICATION_SERVICE);
-        if (notificationManager == null) {
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID) != null
-                    && isNotificationChannelEnabled(
-                    notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID))) {
-                notificationManager.deleteNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID);
+    fun getTimerEnd(extras: Bundle, currentTs: Long): Int {
+        var value: String? = "-1"
+        for (key in extras.keySet()) {
+            if (key.contains(PTConstants.PT_TIMER_END)) {
+                value = extras.getString(key)
             }
         }
-
-    }
-
-    static boolean isNotificationChannelEnabled(NotificationChannel channel) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && channel != null) {
-            return channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        // A non-string timer end threw in Java as well.
+        var timerEnd = checkNotNull(value) { "pt_timer_end is not a string" }
+        if (timerEnd.contains("\$D_")) {
+            timerEnd = Pattern.compile(PTConstants.PT_TIMER_SPLIT).split(timerEnd)[1]
         }
-        return false;
+        // Parsed before the "-1" check, as before: a malformed value throws.
+        val diff = (timerEnd.toLong() - (currentTs / 1000)).toInt()
+        if (timerEnd == "-1") {
+            return Int.MIN_VALUE
+        } //For empty check in timer_end
+        return diff
     }
 
-    public static Bitmap setBitMapColour(Context context, int resourceID, String clr, String defaultClr) {
-        int color = getColour(clr, defaultClr);
+    @RequiresApi(api = Build.VERSION_CODES.M)
+    fun isNotificationInTray(context: Context, notificationId: Int): Boolean =
+        (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+            .activeNotifications.any { it.id == notificationId }
 
-        try {
-            Drawable mDrawable = ContextCompat.getDrawable(context, resourceID);
-            if (mDrawable == null) {
-                return null;
+    @RequiresApi(api = Build.VERSION_CODES.M)
+    fun getNotificationById(context: Context, notificationId: Int): Notification? =
+        (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+            .activeNotifications.firstOrNull { it.id == notificationId }?.notification
+
+    fun getNotificationIds(context: Context): ArrayList<Int> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return ArrayList()
+        }
+        return (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+            .activeNotifications
+            .filter { it.packageName.equals(context.packageName, ignoreCase = true) }
+            .mapTo(ArrayList()) { it.id }
+    }
+
+    fun raiseNotificationClicked(context: Context?, extras: Bundle?, config: CleverTapInstanceConfig?) {
+        instanceFor(context, config)?.pushNotificationClickedEvent(extras)
+    }
+
+    fun getActionKeys(extras: Bundle): JSONArray? {
+        val actionsString = extras.getString(Constants.WZRK_ACTIONS) ?: return null
+        return try {
+            JSONArray(actionsString)
+        } catch (t: Throwable) {
+            PTLog.debug("error parsing notification actions: ${t.localizedMessage}")
+            null
+        }
+    }
+
+    fun showToast(
+        context: Context?, message: String?,
+        config: CleverTapInstanceConfig?
+    ) {
+        if (config != null) {
+            val task = CTExecutorFactory.executors(config).mainTask<Void?>()
+            task.execute("PushTemplatesUtils#showToast") {
+                if (!message.isNullOrEmpty()) {
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
+                null
             }
-
-            mDrawable = mDrawable.mutate();
-            mDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-            return drawableToBitmap(mDrawable);
-        } catch (Exception e) {
-            return null;
         }
     }
 
-    public static int getColour(String clr, String default_clr) {
-        try {
-            return Color.parseColor(clr);
-        } catch (Exception e) {
-            PTLog.debug("Can not parse colour value: " + clr + " Switching to default colour: " + default_clr);
-            return Color.parseColor(default_clr);
+    fun createSilentNotificationChannel(context: Context) {
+        val notificationManager = context
+            .getSystemService(NOTIFICATION_SERVICE) as NotificationManager?
+            ?: return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return
         }
+        val existingChannel = notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID)
+        if (existingChannel != null && isNotificationChannelEnabled(existingChannel)) {
+            return
+        }
+        val soundUri: Uri? = Uri.parse(
+            "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/${PTConstants.PT_SOUND_FILE_NAME}"
+        )
+        val notificationChannel = NotificationChannel(
+            PTConstants.PT_SILENT_CHANNEL_ID,
+            PTConstants.PT_SILENT_CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH
+        )
+        if (soundUri != null) {
+            notificationChannel.setSound(
+                soundUri,
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
+            )
+        }
+        notificationChannel.description = PTConstants.PT_SILENT_CHANNEL_DESC
+        notificationChannel.setShowBadge(false)
+        notificationManager.createNotificationChannel(notificationChannel)
+    }
+
+    fun deleteSilentNotificationChannel(context: Context) {
+        val notificationManager = context
+            .getSystemService(NOTIFICATION_SERVICE) as NotificationManager?
+            ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            isNotificationChannelEnabled(notificationManager.getNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID))
+        ) {
+            notificationManager.deleteNotificationChannel(PTConstants.PT_SILENT_CHANNEL_ID)
+        }
+    }
+
+    fun isNotificationChannelEnabled(channel: NotificationChannel?): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && channel != null &&
+                channel.importance != NotificationManager.IMPORTANCE_NONE
+
+    fun setBitMapColour(context: Context, resourceID: Int, clr: String?, defaultClr: String?): Bitmap? {
+        val color = getColour(clr, defaultClr)
+
+        return try {
+            val drawable = ContextCompat.getDrawable(context, resourceID)?.mutate() ?: return null
+            drawable.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN)
+            drawableToBitmap(drawable)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun getColour(clr: String?, defaultClr: String?): Int = try {
+        Color.parseColor(clr)
+    } catch (e: Exception) {
+        PTLog.debug("Can not parse colour value: $clr Switching to default colour: $defaultClr")
+        Color.parseColor(defaultClr)
     }
 
     /**
      * Safely parses a color string (e.g., "#RRGGBB" or "#AARRGGBB") into an integer color value.
-     * <p>
-     * If the input is null, empty, or an invalid color format, this method returns {@code null} instead of throwing an exception.
-     * </p>
+     *
+     * If the input is null, empty, or an invalid color format, this method returns `null` instead of throwing an exception.
      *
      * @param clr the color string to parse (e.g., "#FF0000" for red)
-     * @return the parsed color as an {@link Integer}, or {@code null} if parsing fails
+     * @return the parsed color as an [Integer], or `null` if parsing fails
      */
-    @Nullable
-    public static Integer getColourOrNull(String clr) {
-        try {
-            return Color.parseColor(clr);
-        } catch (Exception e) {
-            PTLog.debug("Can not parse colour value: " + clr);
-            return null;
+    fun getColourOrNull(clr: String?): Int? = try {
+        Color.parseColor(clr)
+    } catch (e: Exception) {
+        PTLog.debug("Can not parse colour value: $clr")
+        null
+    }
+
+    fun getFlipInterval(extras: Bundle): Int {
+        val interval = extras.getString(PTConstants.PT_FLIP_INTERVAL) ?: return PTConstants.PT_FLIP_INTERVAL_TIME
+        return try {
+            maxOf(interval.toInt(), PTConstants.PT_FLIP_INTERVAL_TIME)
+        } catch (e: Exception) {
+            PTLog.debug(
+                "Flip Interval couldn't be converted to number: $interval - Defaulting to base value: " +
+                        "${PTConstants.PT_FLIP_INTERVAL_TIME}"
+            )
+            PTConstants.PT_FLIP_INTERVAL_TIME
         }
     }
 
-    public static int getFlipInterval(Bundle extras) {
-        String interval = extras.getString(PTConstants.PT_FLIP_INTERVAL);
-        try {
-            if (interval != null) {
-                int t = Integer.parseInt(interval);
-                return Math.max(t, PTConstants.PT_FLIP_INTERVAL_TIME);
-            }
-        } catch (Exception e) {
-            PTLog.debug("Flip Interval couldn't be converted to number: " + interval + " - Defaulting to base value: "
-                    + PTConstants.PT_FLIP_INTERVAL_TIME);
-        }
-        return PTConstants.PT_FLIP_INTERVAL_TIME;
-    }
+    fun deleteImageFromStorage(context: Context, intent: Intent) {
+        val pId = intent.getStringExtra(Constants.WZRK_PUSH_ID)
 
-    static void deleteImageFromStorage(Context context, Intent intent) {
-        String pId = intent.getStringExtra(Constants.WZRK_PUSH_ID);
-
-        ContextWrapper cw = new ContextWrapper(context.getApplicationContext());
-        File MyDirectory = cw.getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE);
-        String path = MyDirectory.getAbsolutePath();
-        String[] fileList = MyDirectory.list();
-        File fileToBeDeleted = null;
-        if (fileList != null) {
-            for (String fileName : fileList) {
-                if (pId != null && fileName.contains(pId)) {
-                    fileToBeDeleted = new File(path + "/" + fileName);
-                    boolean wasDeleted = fileToBeDeleted.delete();
-                    if (!wasDeleted) {
-                        PTLog.debug("Failed to clean up the following file: " + fileName);
-                    }
-                } else if (pId == null && fileName.contains("null")) {
-                    fileToBeDeleted = new File(path + "/" + fileName);
-                    boolean wasDeleted = fileToBeDeleted.delete();
-                    if (!wasDeleted) {
-                        PTLog.debug("Failed to clean up the following file: " + fileName);
-                    }
-                }
+        val directory = ContextWrapper(context.applicationContext).getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE)
+        val path = directory.absolutePath
+        // Images are named after their push id; those of a push without one carry "null".
+        val fileList = directory.list() ?: return
+        for (fileName in fileList) {
+            if (fileName.contains(pId ?: "null") && !File("$path/$fileName").delete()) {
+                PTLog.debug("Failed to clean up the following file: $fileName")
             }
         }
     }
 
+    @Suppress("UNCHECKED_CAST")
+    private fun ArrayList<String?>.asPlatformList(): ArrayList<String> = this as ArrayList<String>
 }

@@ -1,314 +1,224 @@
-package com.clevertap.android.sdk.displayunits.model;
+package com.clevertap.android.sdk.displayunits.model
 
-import android.os.Parcel;
-import android.os.Parcelable;
-import android.text.TextUtils;
-import androidx.annotation.NonNull;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.Logger;
-import com.clevertap.android.sdk.displayunits.CTDisplayUnitType;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import android.os.Parcel
+import android.os.Parcelable
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.displayunits.CTDisplayUnitType
+import org.json.JSONObject
 
 /**
  * This model class holds the data of an individual Display Unit.
  */
-public class CleverTapDisplayUnit implements Parcelable {
+public open class CleverTapDisplayUnit private constructor(
+    private var jsonObjectValue: JSONObject?,
+    /** Display unit identifier */
+    private var unitIDValue: String?,
+    /** Display Type Could be (banner,carousel,custom key value etc.) */
+    private var typeValue: CTDisplayUnitType?,
+    /** Background Color */
+    private var bgColorValue: String?,
+    /** List of Display Content Items */
+    private var contentsValue: ArrayList<CleverTapDisplayUnitContent>?,
+    kvObject: JSONObject?,
+    private var errorValue: String?
+) : Parcelable {
 
-    public static final Creator<CleverTapDisplayUnit> CREATOR = new Creator<CleverTapDisplayUnit>() {
-        @Override
-        public CleverTapDisplayUnit createFromParcel(Parcel in) {
-            return new CleverTapDisplayUnit(in);
-        }
-
-        @Override
-        public CleverTapDisplayUnit[] newArray(int size) {
-            return new CleverTapDisplayUnit[size];
-        }
-    };
-
-    /**
-     * Background Color
-     */
-    private String bgColor;
+    /** Custom Key Value Pairs */
+    private var customExtrasValue: HashMap<String, String>? = getKeyValues(kvObject)
 
     /**
-     * List of Display Content Items
+     * Reads the fields in writeToParcel order. A failure keeps whatever was read so far and records
+     * the error, as the Java original did.
      */
-    private ArrayList<CleverTapDisplayUnitContent> contents;
-
-    /**
-     * Custom Key Value Pairs
-     */
-    private HashMap<String, String> customExtras;
-
-    private String error;
-
-    private JSONObject jsonObject;
-
-    /**
-     * Display Type Could be (banner,carousel,custom key value etc.)
-     */
-    private CTDisplayUnitType type;
-
-    /**
-     * Display unit identifier
-     */
-    private String unitID;
-
-    /**
-     * static method to convert json to Display Unit
-     *
-     * @param jsonObject - Display Unit Item in Json form
-     * @return - CleverTapDisplayUnit - always returns non-null instance
-     */
-    @NonNull
-    public static CleverTapDisplayUnit toDisplayUnit(JSONObject jsonObject) {
-        //logic to convert json obj to item
+    // Kept as a (private) secondary constructor: its synthetic JVM bridge is part of the API dump.
+    @Suppress("UNCHECKED_CAST", "DEPRECATION")
+    private constructor(parcel: Parcel) : this(null, null, null, null, null, null, null) {
         try {
-            String unitID = jsonObject.has(Constants.NOTIFICATION_ID_TAG) ? jsonObject
-                    .getString(Constants.NOTIFICATION_ID_TAG) : Constants.TEST_IDENTIFIER;
-            CTDisplayUnitType displayUnitType = jsonObject.has(Constants.KEY_TYPE) ? CTDisplayUnitType
-                    .type(jsonObject.getString(Constants.KEY_TYPE)) : null;
-
-            String bgColor = jsonObject.has(Constants.KEY_BG) ? jsonObject.getString(Constants.KEY_BG) : "";
-
-            JSONArray contentArray = jsonObject.has(Constants.KEY_CONTENT) ? jsonObject
-                    .getJSONArray(Constants.KEY_CONTENT) : null;
-            ArrayList<CleverTapDisplayUnitContent> contentArrayList = new ArrayList<>();
-            if (contentArray != null) {
-                for (int i = 0; i < contentArray.length(); i++) {
-                    CleverTapDisplayUnitContent displayUnitContent = CleverTapDisplayUnitContent
-                            .toContent(contentArray.getJSONObject(i));
-                    if (TextUtils.isEmpty(displayUnitContent.getError())) {
-                        contentArrayList.add(displayUnitContent);
-                    }
-                }
-            }
-            JSONObject customKV = null;
-            //custom KV can be added to Display unit of any types, no need to add type check here
-            if (jsonObject.has(Constants.KEY_CUSTOM_KV)) {
-                customKV = jsonObject.getJSONObject(Constants.KEY_CUSTOM_KV);
-            }
-            return new CleverTapDisplayUnit(jsonObject, unitID, displayUnitType, bgColor, contentArrayList, customKV,
-                    null);
-        } catch (Exception e) {
-            Logger.d(Constants.FEATURE_DISPLAY_UNIT,
-                    "Unable to init CleverTapDisplayUnit with JSON - " + e.getLocalizedMessage());
-            return new CleverTapDisplayUnit(null, "", null, null, null, null,
-                    "Error Creating Display Unit from JSON : " + e.getLocalizedMessage());
-        }
-    }
-
-    //constructors
-    private CleverTapDisplayUnit(JSONObject jsonObject, String unitID, CTDisplayUnitType type,
-            String bgColor, ArrayList<CleverTapDisplayUnitContent> contentArray,
-            JSONObject kvObject, String error) {
-        this.jsonObject = jsonObject;
-        this.unitID = unitID;
-        this.type = type;
-        this.bgColor = bgColor;
-        this.contents = contentArray;
-        this.customExtras = getKeyValues(kvObject);
-        this.error = error;
-    }
-
-    @SuppressWarnings("unchecked")
-    private CleverTapDisplayUnit(Parcel in) {
-        try {
-            this.unitID = in.readString();
-            this.type = (CTDisplayUnitType) in.readValue(CTDisplayUnitType.class.getClassLoader());
-            this.bgColor = in.readString();
-
-            if (in.readByte() == 0x01) {
-                contents = new ArrayList<>();
-                in.readList(contents, CleverTapDisplayUnitContent.class.getClassLoader());
+            unitIDValue = parcel.readString()
+            typeValue = parcel.readValue(CTDisplayUnitType::class.java.classLoader) as CTDisplayUnitType?
+            bgColorValue = parcel.readString()
+            if (parcel.readByte().toInt() == 0x01) {
+                val contents = ArrayList<CleverTapDisplayUnitContent>()
+                contentsValue = contents
+                parcel.readList(contents, CleverTapDisplayUnitContent::class.java.classLoader)
             } else {
-                contents = null;
+                contentsValue = null
             }
-
-            this.customExtras = in.readHashMap(null);
-            this.jsonObject = in.readByte() == 0x00 ? null : new JSONObject(in.readString());
-            this.error = in.readString();
-        } catch (Exception e) {
-            error = "Error Creating Display Unit from parcel : " + e.getLocalizedMessage();
-            Logger.d(Constants.FEATURE_DISPLAY_UNIT, error);
+            customExtrasValue = parcel.readHashMap(null) as HashMap<String, String>?
+            jsonObjectValue = if (parcel.readByte().toInt() == 0x00) null else JSONObject(checkNotNull(parcel.readString()))
+            errorValue = parcel.readString()
+        } catch (e: Exception) {
+            val error = "Error Creating Display Unit from parcel : ${e.localizedMessage}"
+            errorValue = error
+            Logger.d(Constants.FEATURE_DISPLAY_UNIT, error)
         }
     }
 
-    @Override
-    public int describeContents() {
-        return 0;
-    }
+    override fun describeContents(): Int = 0
 
     /**
      * Getter for the hex-value background color of the Display Unit e.g. #000000
      *
      * @return String
      */
-    @SuppressWarnings("unused")
-    public String getBgColor() {
-        return bgColor;
-    }
+    public open fun getBgColor(): String? = bgColorValue
+
+    /** Kotlin property syntax, equivalent to [getBgColor]. */
+    public val bgColor: String?
+        @JvmSynthetic @JvmName("ktGetBgColor") inline get() = getBgColor()
 
     /**
      * Getter for the list of Content Display Unit Items.
      *
      * @return ArrayList<CleverTapDisplayUnitContent>
      */
-    @SuppressWarnings("unused")
-    public ArrayList<CleverTapDisplayUnitContent> getContents() {
-        return contents;
-    }
+    public open fun getContents(): ArrayList<CleverTapDisplayUnitContent>? = contentsValue
+
+    /** Kotlin property syntax, equivalent to [getContents]. */
+    public val contents: ArrayList<CleverTapDisplayUnitContent>?
+        @JvmSynthetic @JvmName("ktGetContents") inline get() = getContents()
 
     /**
      * Getter for the Key Value pairs of the Display Unit
      *
      * @return HashMap<String, String>
      */
-    @SuppressWarnings("unused")
-    public HashMap<String, String> getCustomExtras() {
-        return customExtras;
-    }
+    public open fun getCustomExtras(): HashMap<String, String>? = customExtrasValue
+
+    /** Kotlin property syntax, equivalent to [getCustomExtras]. */
+    public val customExtras: HashMap<String, String>?
+        @JvmSynthetic @JvmName("ktGetCustomExtras") inline get() = getCustomExtras()
 
     /**
-     * Returns the per-item {@code wzrk_*} attribution for the content item at
-     * {@code contentIndex}, including server-supplied element ID/index, title-based
+     * Returns the per-item `wzrk_*` attribution for the content item at
+     * `contentIndex`, including server-supplied element ID/index, title-based
      * CTA, and Android action/data fields.
-     * <p>
+     *
      * Ready for use with display unit element click/view events. Returns an empty
      * map when the index is invalid or no item-level attribution exists, in which
-     * case only unit-level {@code wzrk_*} attribution is recorded. Applies to all
+     * case only unit-level `wzrk_*` attribution is recorded. Applies to all
      * Native Display types.
      *
-     * @param contentIndex zero-based index into {@link #getContents()}
+     * @param contentIndex zero-based index into [getContents]
      * @return item-level attribution; never null
      */
-    @NonNull
-    @SuppressWarnings("unused")
-    public HashMap<String, Object> getMetaDataForContent(int contentIndex) {
-        if (contents == null || contentIndex < 0 || contentIndex >= contents.size()) {
-            Logger.d(Constants.FEATURE_DISPLAY_UNIT,
-                    "Content index " + contentIndex + " out of range for unit " + unitID);
-            return new HashMap<>();
+    public open fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any?> {
+        val contents = contentsValue
+        if (contents == null || contentIndex !in contents.indices) {
+            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Content index $contentIndex out of range for unit $unitIDValue")
+            return HashMap()
         }
         // Defensive copy: prevent callers from modifying stored attribution.
-        HashMap<String, Object> metaData = contents.get(contentIndex).getMetaData();
-        return metaData != null ? new HashMap<>(metaData) : new HashMap<>();
+        return contents[contentIndex].getMetaData()?.let { HashMap(it) } ?: HashMap()
     }
 
-    public String getError() {
-        return error;
-    }
+    public open fun getError(): String? = errorValue
+
+    /** Kotlin property syntax, equivalent to [getError]. */
+    public val error: String?
+        @JvmSynthetic @JvmName("ktGetError") inline get() = getError()
 
     /**
      * Getter for the JsonObject corresponding to the CleverTapDisplayUnit object
      *
      * @return JSONObject
      */
-    public JSONObject getJsonObject() {
-        return jsonObject;
-    }
+    public open fun getJsonObject(): JSONObject? = jsonObjectValue
+
+    /** Kotlin property syntax, equivalent to [getJsonObject]. */
+    public val jsonObject: JSONObject?
+        @JvmSynthetic @JvmName("ktGetJsonObject") inline get() = getJsonObject()
 
     /**
-     * Getter for the DisplayUnitType of the Display Unit, Refer{@link CTDisplayUnitType}
+     * Getter for the DisplayUnitType of the Display Unit, Refer[CTDisplayUnitType]
      *
      * @return CTDisplayUnitType
      */
-    @SuppressWarnings("unused")
-    public CTDisplayUnitType getType() {
-        return type;
-    }
+    public open fun getType(): CTDisplayUnitType? = typeValue
+
+    /** Kotlin property syntax, equivalent to [getType]. */
+    public val type: CTDisplayUnitType?
+        @JvmSynthetic @JvmName("ktGetType") inline get() = getType()
 
     /**
      * Getter for the unitId of the Display Unit
      *
      * @return String
      */
-    public String getUnitID() {
-        return unitID;
-    }
+    public open fun getUnitID(): String? = unitIDValue
+
+    /** Kotlin property syntax, equivalent to [getUnitID]. */
+    public val unitID: String?
+        @JvmSynthetic @JvmName("ktGetUnitID") inline get() = getUnitID()
 
     /**
      * Getter for the WiZRK fields obj to be passed in the data for recording event.
      *
      * @return JSONObject
      */
-    public JSONObject getWZRKFields() {
-        try {
-            if (jsonObject != null) {
-                Iterator<String> iterator = jsonObject.keys();
-                JSONObject object = new JSONObject();
-                while (iterator.hasNext()) {
-                    String keyName = iterator.next();
-                    if (keyName.startsWith(Constants.WZRK_PREFIX)) {
-                        object.put(keyName, jsonObject.get(keyName));
-                    }
-                }
-                return object;
-            }
-        } catch (Exception e) {
-            //no op
-            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Error in getting WiZRK fields " + e.getLocalizedMessage());
-        }
-        return null;
-    }
-
-    @NonNull
-    @Override
-    public String toString() {
-        try {
-            StringBuilder stringBuilder = new StringBuilder();
-            stringBuilder.append("[");
-            stringBuilder.append(" Unit id- ").append(unitID);
-            stringBuilder.append(", Type- ").append((type != null ? type.toString() : null));
-            stringBuilder.append(", bgColor- ").append(bgColor);
-            if (contents != null && !contents.isEmpty()) {
-                for (int i = 0; i < contents.size(); i++) {
-                    CleverTapDisplayUnitContent item = contents.get(i);
-                    if (item != null) {
-                        stringBuilder.append(", Content Item:").append(i).append(" ").append(item.toString());
-                        stringBuilder.append("\n");
-                    }
+    public open fun getWZRKFields(): JSONObject? {
+        val jsonObject = jsonObjectValue ?: return null
+        return try {
+            val fields = JSONObject()
+            for (keyName in jsonObject.keys()) {
+                if (keyName.startsWith(Constants.WZRK_PREFIX)) {
+                    fields.put(keyName, jsonObject.get(keyName))
                 }
             }
-            if (customExtras != null) {
-                stringBuilder.append(", Custom KV:").append(customExtras);
-            }
-            stringBuilder.append(", JSON -").append(jsonObject);
-            stringBuilder.append(", Error-").append(error);
-            stringBuilder.append(" ]");
-            return stringBuilder.toString();
-        } catch (Exception e) {
-            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Exception in toString:" + e);
+            fields
+        } catch (e: Exception) {
+            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Error in getting WiZRK fields ${e.localizedMessage}")
+            null
         }
-        return super.toString();
     }
 
-    @Override
-    public void writeToParcel(Parcel parcel, int i) {
-        parcel.writeString(unitID);
-        parcel.writeValue(type);
-        parcel.writeString(bgColor);
+    /** Kotlin property syntax, equivalent to [getWZRKFields]. */
+    public val wzrkFields: JSONObject?
+        @JvmSynthetic @JvmName("ktGetWZRKFields") inline get() = getWZRKFields()
 
-        if (contents == null) {
-            parcel.writeByte((byte) (0x00));
+    override fun toString(): String = try {
+        buildString {
+            append("[ Unit id- ").append(unitIDValue)
+            append(", Type- ").append(typeValue?.toString())
+            append(", bgColor- ").append(bgColorValue)
+            // elements can be null when the list came from a Parcel
+            contentsValue?.forEachIndexed { i, item: CleverTapDisplayUnitContent? ->
+                if (item != null) {
+                    append(", Content Item:").append(i).append(" ").append(item.toString()).append("\n")
+                }
+            }
+            customExtrasValue?.let { append(", Custom KV:").append(it) }
+            append(", JSON -").append(jsonObjectValue)
+            append(", Error-").append(errorValue)
+            append(" ]")
+        }
+    } catch (e: Exception) {
+        Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Exception in toString:$e")
+        super.toString()
+    }
+
+    override fun writeToParcel(parcel: Parcel, i: Int) {
+        parcel.writeString(unitIDValue)
+        parcel.writeValue(typeValue)
+        parcel.writeString(bgColorValue)
+
+        if (contentsValue == null) {
+            parcel.writeByte(0x00.toByte())
         } else {
-            parcel.writeByte((byte) (0x01));
-            parcel.writeList(contents);
+            parcel.writeByte(0x01.toByte())
+            parcel.writeList(contentsValue)
         }
 
-        parcel.writeMap(customExtras);
+        parcel.writeMap(customExtrasValue)
+        val jsonObject = jsonObjectValue
         if (jsonObject == null) {
-            parcel.writeByte((byte) (0x00));
+            parcel.writeByte(0x00.toByte())
         } else {
-            parcel.writeByte((byte) (0x01));
-            parcel.writeString(jsonObject.toString());
+            parcel.writeByte(0x01.toByte())
+            parcel.writeString(jsonObject.toString())
         }
-        parcel.writeString(error);
+        parcel.writeString(errorValue)
     }
 
     /**
@@ -316,30 +226,87 @@ public class CleverTapDisplayUnit implements Parcelable {
      *
      * @param kvObj - Custom Key Values
      */
-    HashMap<String, String> getKeyValues(JSONObject kvObj) {
-        try {
-            if (kvObj != null) {
-                Iterator<String> keys = kvObj.keys();
-                if (keys != null) {
-                    String key, value;
-                    HashMap<String, String> hashMap = null;
-                    while (keys.hasNext()) {
-                        key = keys.next();
-                        value = kvObj.getString(key);
-                        if (!TextUtils.isEmpty(key)) {
-                            if (hashMap == null) {
-                                hashMap = new HashMap<>();
-                            }
-                            hashMap.put(key, value);
-                        }
-                    }
-                    return hashMap;
+    internal fun getKeyValues(kvObj: JSONObject?): HashMap<String, String>? {
+        if (kvObj == null) {
+            return null
+        }
+        return try {
+            val keyValues = HashMap<String, String>()
+            for (key in kvObj.keys()) {
+                val value = kvObj.getString(key)
+                if (!key.isNullOrEmpty()) {
+                    keyValues[key] = value
                 }
             }
-        } catch (Exception e) {
-            //no op
-            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Error in getting Key Value Pairs " + e.getLocalizedMessage());
+            keyValues.ifEmpty { null }
+        } catch (e: Exception) {
+            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Error in getting Key Value Pairs ${e.localizedMessage}")
+            null
         }
-        return null;
+    }
+
+    public companion object {
+
+        @JvmField
+        public val CREATOR: Parcelable.Creator<CleverTapDisplayUnit> = object : Parcelable.Creator<CleverTapDisplayUnit> {
+            override fun createFromParcel(parcel: Parcel): CleverTapDisplayUnit = CleverTapDisplayUnit(parcel)
+
+            override fun newArray(size: Int): Array<CleverTapDisplayUnit?> = arrayOfNulls(size)
+        }
+
+        /**
+         * static method to convert json to Display Unit
+         *
+         * @param jsonObject - Display Unit Item in Json form
+         * @return - CleverTapDisplayUnit - always returns non-null instance
+         */
+        @JvmStatic
+        public fun toDisplayUnit(jsonObject: JSONObject?): CleverTapDisplayUnit {
+            if (jsonObject == null) {
+                // what the Java original reported for its NPE (null message)
+                return errorDisplayUnit(null)
+            }
+            return try {
+                val unitID = if (jsonObject.has(Constants.NOTIFICATION_ID_TAG)) {
+                    jsonObject.getString(Constants.NOTIFICATION_ID_TAG)
+                } else {
+                    Constants.TEST_IDENTIFIER
+                }
+                val displayUnitType = if (jsonObject.has(Constants.KEY_TYPE)) {
+                    CTDisplayUnitType.type(jsonObject.getString(Constants.KEY_TYPE))
+                } else {
+                    null
+                }
+                val bgColor = if (jsonObject.has(Constants.KEY_BG)) jsonObject.getString(Constants.KEY_BG) else ""
+
+                val contentArrayList = ArrayList<CleverTapDisplayUnitContent>()
+                if (jsonObject.has(Constants.KEY_CONTENT)) {
+                    val contentArray = jsonObject.getJSONArray(Constants.KEY_CONTENT)
+                    for (i in 0 until contentArray.length()) {
+                        val displayUnitContent = CleverTapDisplayUnitContent.toContent(contentArray.getJSONObject(i))
+                        if (displayUnitContent.getError().isNullOrEmpty()) {
+                            contentArrayList.add(displayUnitContent)
+                        }
+                    }
+                }
+                //custom KV can be added to Display unit of any types, no need to add type check here
+                val customKV = if (jsonObject.has(Constants.KEY_CUSTOM_KV)) {
+                    jsonObject.getJSONObject(Constants.KEY_CUSTOM_KV)
+                } else {
+                    null
+                }
+                CleverTapDisplayUnit(jsonObject, unitID, displayUnitType, bgColor, contentArrayList, customKV, null)
+            } catch (e: Exception) {
+                errorDisplayUnit(e.localizedMessage)
+            }
+        }
+
+        private fun errorDisplayUnit(reason: String?): CleverTapDisplayUnit {
+            Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Unable to init CleverTapDisplayUnit with JSON - $reason")
+            return CleverTapDisplayUnit(
+                null, "", null, null, null, null,
+                "Error Creating Display Unit from JSON : $reason"
+            )
+        }
     }
 }

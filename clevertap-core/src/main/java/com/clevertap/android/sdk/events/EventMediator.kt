@@ -1,144 +1,111 @@
-package com.clevertap.android.sdk.events;
+package com.clevertap.android.sdk.events
 
-import com.clevertap.android.sdk.CleverTapInstanceConfig;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.CoreMetaData;
-import com.clevertap.android.sdk.network.NetworkRepo;
-import com.clevertap.android.sdk.validation.ValidationConfig;
-import com.clevertap.android.sdk.variables.JsonUtil;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.json.JSONException;
-import org.json.JSONObject;
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.CoreMetaData
+import com.clevertap.android.sdk.network.NetworkRepo
+import com.clevertap.android.sdk.validation.ValidationConfig
+import com.clevertap.android.sdk.variables.JsonUtil
+import org.json.JSONException
+import org.json.JSONObject
+import androidx.annotation.RestrictTo
 
-public class EventMediator {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class EventMediator(
+    private val config: CleverTapInstanceConfig,
+    private val cleverTapMetaData: CoreMetaData,
+    private val networkRepo: NetworkRepo
+) {
 
-    private final CoreMetaData cleverTapMetaData;
-
-    private final CleverTapInstanceConfig config;
-
-    private final NetworkRepo networkRepo;
-
-
-    public EventMediator(CleverTapInstanceConfig config, CoreMetaData coreMetaData, NetworkRepo networkRepo) {
-        this.config = config;
-        this.networkRepo = networkRepo;
-        cleverTapMetaData = coreMetaData;
-    }
-
-    public boolean shouldDeferProcessingEvent(JSONObject event, int eventType) {
-        //noinspection SimplifiableIfStatement
-        if (eventType == Constants.DEFINE_VARS_EVENT) {
-            return false;
-        }
-        if (config.isCreatedPostAppLaunch()) {
-            return false;
+    open fun shouldDeferProcessingEvent(event: JSONObject, eventType: Int): Boolean {
+        if (eventType == Constants.DEFINE_VARS_EVENT || config.isCreatedPostAppLaunch) {
+            return false
         }
         if (event.has("evtName")) {
             try {
-                if (Arrays.asList(Constants.SYSTEM_EVENTS).contains(event.getString("evtName"))) {
-                    return false;
+                if (event.getString("evtName") in Constants.SYSTEM_EVENTS) {
+                    return false
                 }
-            } catch (JSONException e) {
+            } catch (e: JSONException) {
                 //no-op
             }
         }
-        return (eventType == Constants.RAISED_EVENT && !cleverTapMetaData.isAppLaunchPushed());
+        return eventType == Constants.RAISED_EVENT && !cleverTapMetaData.isAppLaunchPushed
     }
 
-    public boolean shouldDropEvent(JSONObject event, int eventType) {
-
+    open fun shouldDropEvent(event: JSONObject?, eventType: Int): Boolean {
         if (eventType == Constants.FETCH_EVENT || eventType == Constants.DEFINE_VARS_EVENT) {
-            return false;
+            return false
         }
 
         if (networkRepo.isMuted()) {
-            config.getLogger()
-                    .verbose(config.getAccountId(), "CleverTap is muted, dropping event - " + event.toString());
-            return true;
+            // a null event throws here, as it did in Java
+            config.logger.verbose(config.accountId, "CleverTap is muted, dropping event - ${checkNotNull(event)}")
+            return true
         }
 
-        if (!cleverTapMetaData.isCurrentUserOptedOut()) {
-            return false;
+        if (!cleverTapMetaData.isCurrentUserOptedOut) {
+            return false
         }
 
-        if (!cleverTapMetaData.getEnabledSystemEvents()) {
-            config.getLogger().debug(config.getAccountId(), "Current user is opted out dropping event: " + event);
+        if (!cleverTapMetaData.enabledSystemEvents) {
+            config.logger.debug(config.accountId, "Current user is opted out dropping event: $event")
             // opted-out and system events disabled
-            return true;
+            return true
         }
 
         if (eventType != Constants.RAISED_EVENT && eventType != Constants.NV_EVENT) {
             // opted-out and system events enabled
-            config.getLogger().debug(config.getAccountId(), "This is not RAISED_EVENT or NV_EVENT, not dropping event: " + event);
-            return false;
+            config.logger.debug(
+                config.accountId,
+                "This is not RAISED_EVENT or NV_EVENT, not dropping event: $event"
+            )
+            return false
         }
 
         // opted-out and system events enabled
         // check for Constants.RAISED_EVENT and Constants.NV_EVENT event special cases
-        String eName = event != null ? getEventName(event) : null;
-        boolean isSystemEvent = ValidationConfig.DEFAULT_RESTRICTED_EVENT_NAMES.contains(eName);
-        boolean dropEvent = !isSystemEvent;
+        val eName = event?.let { getEventName(it) }
+        val dropEvent = eName !in ValidationConfig.DEFAULT_RESTRICTED_EVENT_NAMES
         if (dropEvent) {
-            config.getLogger().debug(config.getAccountId(), "Current user is opted out dropping event: " + event);
+            config.logger.debug(config.accountId, "Current user is opted out dropping event: $event")
         } else {
-            config.getLogger().debug(config.getAccountId(), "This is a system event, not dropping event: " + event);
+            config.logger.debug(config.accountId, "This is a system event, not dropping event: $event")
         }
-        return dropEvent;
+        return dropEvent
     }
 
-    public boolean isAppLaunchedEvent(JSONObject event) {
-        try {
-            return event.has(Constants.KEY_EVT_NAME)
-                    && event.getString(Constants.KEY_EVT_NAME).equals(Constants.APP_LAUNCHED_EVENT);
-        } catch (JSONException e) {
-            return false;
-        }
+    open fun isAppLaunchedEvent(event: JSONObject): Boolean = hasEventName(event, Constants.APP_LAUNCHED_EVENT)
+
+    open fun isEvent(event: JSONObject): Boolean = event.has(Constants.KEY_EVT_NAME)
+
+    open fun getEventName(event: JSONObject): String? = try {
+        event.getString(Constants.KEY_EVT_NAME)
+    } catch (e: JSONException) {
+        null
     }
 
-    public boolean isEvent(JSONObject event) {
-        return event.has(Constants.KEY_EVT_NAME);
+    open fun isChargedEvent(event: JSONObject): Boolean = hasEventName(event, Constants.CHARGED_EVENT)
+
+    private fun hasEventName(event: JSONObject, name: String): Boolean = try {
+        event.has(Constants.KEY_EVT_NAME) && event.getString(Constants.KEY_EVT_NAME) == name
+    } catch (e: JSONException) {
+        false
     }
 
-
-    public String getEventName(JSONObject event) {
-        try {
-            return event.getString(Constants.KEY_EVT_NAME);
-        } catch (JSONException e) {
-            return null;
-        }
+    open fun getChargedEventItemDetails(event: JSONObject): List<Map<String, Any>> = try {
+        JsonUtil.listFromJsonSafe(event.getJSONObject(Constants.KEY_EVT_DATA).getJSONArray(Constants.KEY_ITEMS))
+    } catch (e: JSONException) {
+        emptyList()
     }
 
-    public boolean isChargedEvent(JSONObject event) {
-        try {
-            return event.has(Constants.KEY_EVT_NAME)
-                    && event.getString(Constants.KEY_EVT_NAME).equals(Constants.CHARGED_EVENT);
-        } catch (JSONException e) {
-            return false;
-        }
-    }
-
-    public List<Map<String, Object>> getChargedEventItemDetails(JSONObject event) {
-        try {
-            return JsonUtil.listFromJson(
-                    event.getJSONObject(Constants.KEY_EVT_DATA).getJSONArray(Constants.KEY_ITEMS));
-        } catch (JSONException e) {
-            return new ArrayList<>();
-        }
-    }
-
-    public Map<String, Object> getChargedEventDetails(JSONObject event) {
-        try {
-            final Object items = event.getJSONObject(Constants.KEY_EVT_DATA).remove(Constants.KEY_ITEMS);
-            final Map<String, Object> chargedDetails = JsonUtil.mapFromJson(
-                    event.getJSONObject(Constants.KEY_EVT_DATA));
-            event.getJSONObject(Constants.KEY_EVT_DATA).put(Constants.KEY_ITEMS, items);
-            return chargedDetails;
-        } catch (JSONException e) {
-            return new HashMap<>();
-        }
+    open fun getChargedEventDetails(event: JSONObject): Map<String, Any> = try {
+        val evtData = event.getJSONObject(Constants.KEY_EVT_DATA)
+        val items = evtData.remove(Constants.KEY_ITEMS)
+        val chargedDetails = JsonUtil.mapFromJson<Any>(evtData)
+        evtData.put(Constants.KEY_ITEMS, items)
+        chargedDetails
+    } catch (e: JSONException) {
+        emptyMap()
     }
 }

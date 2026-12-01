@@ -1,148 +1,135 @@
-package com.clevertap.android.sdk.task;
+package com.clevertap.android.sdk.task
 
-import androidx.annotation.RestrictTo;
-import com.clevertap.android.sdk.CleverTapInstanceConfig;
-import com.clevertap.android.sdk.utils.UrlHashGenerator;
-
-import java.util.HashMap;
-import java.util.concurrent.Executor;
+import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.android.sdk.utils.UrlHashGenerator
+import java.util.concurrent.Executor
 
 /**
  * Global executor pools per account.
- * <p>
+ *
  * Grouping tasks like this avoids the effects of task starvation (e.g. disk reads don't wait behind
  * webservice requests).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public class CTExecutors {
+public open class CTExecutors {
 
-    public final IOExecutor IO_EXECUTOR;
+    @JvmField
+    public val IO_EXECUTOR: IOExecutor
 
-    public final MainThreadExecutor MAIN_EXECUTOR = new MainThreadExecutor();
+    @JvmField
+    public val MAIN_EXECUTOR: MainThreadExecutor = MainThreadExecutor()
 
-    public final Executor CURRENT_THREAD_EXECUTOR = Runnable::run;
+    @JvmField
+    public val CURRENT_THREAD_EXECUTOR: Executor = Executor { it.run() }
 
-    public final MainThreadExecutor DEFAULT_CALLBACK_EXECUTOR = MAIN_EXECUTOR;
+    @JvmField
+    public val DEFAULT_CALLBACK_EXECUTOR: MainThreadExecutor = MAIN_EXECUTOR
 
-    protected final CleverTapInstanceConfig config;
+    @JvmField
+    protected val config: CleverTapInstanceConfig?
 
-    protected String singleThreadExecutorTag;
+    @JvmField
+    protected var singleThreadExecutorTag: String? = null
 
-    private final HashMap<String, PostAsyncSafelyExecutor> postAsyncSafelyTasks = new HashMap<>();
+    private val postAsyncSafelyTasks = HashMap<String, PostAsyncSafelyExecutor>()
 
-    CTExecutors(CleverTapInstanceConfig config) {
-        this.config = config;
-        IO_EXECUTOR = new IOExecutor();
+    internal constructor(config: CleverTapInstanceConfig?) {
+        this.config = config
+        IO_EXECUTOR = IOExecutor()
     }
 
-    CTExecutors(int ioPoolSize) {
-        this.config = null;
-        IO_EXECUTOR = new IOExecutor(ioPoolSize);
-        singleThreadExecutorTag = UrlHashGenerator.INSTANCE.hashWithTsSeed();
+    internal constructor(ioPoolSize: Int) {
+        this.config = null
+        IO_EXECUTOR = IOExecutor(IOExecutor.threadPool(corePoolSize = 4, maximumPoolSize = ioPoolSize))
+        singleThreadExecutorTag = UrlHashGenerator.hashWithTsSeed()
     }
 
-    CTExecutors() {
-        this.config = null;
-        IO_EXECUTOR = new IOExecutor();
-        singleThreadExecutorTag = UrlHashGenerator.INSTANCE.hashWithTsSeed();
-    }
-
-    /**
-     * Use this task when you want to offload some background task
-     * @param <TResult>
-     * @return
-     */
-    public <TResult> Task<TResult> ioTask() {
-        return taskOnExecutorWithName(IO_EXECUTOR, DEFAULT_CALLBACK_EXECUTOR, "ioTask");
+    internal constructor() {
+        this.config = null
+        IO_EXECUTOR = IOExecutor()
+        singleThreadExecutorTag = UrlHashGenerator.hashWithTsSeed()
     }
 
     /**
      * Use this task when you want to offload some background task
-     * @param <TResult>
+     * @param TResult
      * @return
      */
-    public <TResult> Task<TResult> ioTaskNonUi() {
-        return taskOnExecutorWithName(IO_EXECUTOR, IO_EXECUTOR, "ioTaskNonUi");
-    }
+    public open fun <TResult> ioTask(): Task<TResult> =
+        taskOnExecutorWithName(IO_EXECUTOR, DEFAULT_CALLBACK_EXECUTOR, "ioTask")
+
+    /**
+     * Use this task when you want to offload some background task
+     * @param TResult
+     * @return
+     */
+    public open fun <TResult> ioTaskNonUi(): Task<TResult> =
+        taskOnExecutorWithName(IO_EXECUTOR, IO_EXECUTOR, "ioTaskNonUi")
+
     /**
      * Use this task when you want to offload some background task and receive callback on current thread
-     * @param <TResult>
+     * @param TResult
      * @return
      */
-    public <TResult> Task<TResult> ioTaskWithCallbackOnCurrentThread() {
-        return taskOnExecutorWithName(IO_EXECUTOR, CURRENT_THREAD_EXECUTOR, "ioTaskWithCallbackOnCurrentThread");
-    }
+    public open fun <TResult> ioTaskWithCallbackOnCurrentThread(): Task<TResult> =
+        taskOnExecutorWithName(IO_EXECUTOR, CURRENT_THREAD_EXECUTOR, "ioTaskWithCallbackOnCurrentThread")
 
     /**
      * Use this task to execute a runnable to main thread
-     * @param <TResult>
+     * @param TResult
      * @return
      */
-
-    public <TResult> Task<TResult> mainTask() {
-        return taskOnExecutorWithName(MAIN_EXECUTOR, DEFAULT_CALLBACK_EXECUTOR, "Main");
-    }
+    public open fun <TResult> mainTask(): Task<TResult> =
+        taskOnExecutorWithName(MAIN_EXECUTOR, DEFAULT_CALLBACK_EXECUTOR, "Main")
 
     /**
      * Use this task to execute a job in a sequential fashion for a particular feature
      * @param featureTag - name of the feature. e.g we have separate single pool executor for InApps & Geofences etc.
-     * @param <TResult>
+     * @param TResult
      * @return
      */
-    public <TResult> Task<TResult> postAsyncSafelyTask(String featureTag) {
-        if (featureTag == null) {
-            throw new IllegalArgumentException("Tag can't be null");
-        }
-        PostAsyncSafelyExecutor postAsyncSafelyExecutor = postAsyncSafelyTasks.get(featureTag);
-
-        if (postAsyncSafelyExecutor == null) {
-            postAsyncSafelyExecutor = new PostAsyncSafelyExecutor();
-            postAsyncSafelyTasks.put(featureTag, postAsyncSafelyExecutor);
-        }
-        return taskOnExecutorWithName(postAsyncSafelyExecutor, DEFAULT_CALLBACK_EXECUTOR, "PostAsyncSafely");
+    public open fun <TResult> postAsyncSafelyTask(featureTag: String?): Task<TResult> {
+        requireNotNull(featureTag) { "Tag can't be null" }
+        val postAsyncSafelyExecutor = postAsyncSafelyTasks.getOrPut(featureTag) { PostAsyncSafelyExecutor() }
+        return taskOnExecutorWithName(postAsyncSafelyExecutor, DEFAULT_CALLBACK_EXECUTOR, "PostAsyncSafely")
     }
 
     /**
      * Common single thread pool for a particular account.
      * Use this for general purpose single pipe-lining of jobs.
-     * @param <TResult>
+     * @param TResult
      * @return
      */
-    public <TResult> Task<TResult> postAsyncSafelyTask() {
-        String key;
-        if (config != null) {
-            key = config.getAccountId();
-        } else {
-            key = singleThreadExecutorTag;
-        }
-        return postAsyncSafelyTask(key);
-    }
+    public open fun <TResult> postAsyncSafelyTask(): Task<TResult> =
+        postAsyncSafelyTask(if (config != null) config.accountId else singleThreadExecutorTag)
 
     /**
      * Use this task to use your own custom executor for executing jobs & getting callbacks on default executors
      * @param taskExecutor - executor on which the provided task will be executed
      * @param taskName - custom name for the task (e.g we have main, iotask , postasycnsafely)
-     * @param <TResult>
+     * @param TResult
      * @return - task
      */
-    public <TResult> Task<TResult> taskOnExecutor(Executor taskExecutor, String taskName) {
-        return taskOnExecutorWithName(taskExecutor, DEFAULT_CALLBACK_EXECUTOR, taskName);
-    }
+    public open fun <TResult> taskOnExecutor(taskExecutor: Executor?, taskName: String?): Task<TResult> =
+        taskOnExecutorWithName(taskExecutor, DEFAULT_CALLBACK_EXECUTOR, taskName)
 
     /**
      * Use this task to use your own custom executor for executing jobs & getting callbacks on the provided callback executors
      * @param taskExecutor - executor on which the provided task will be executed
      * @param callbackExecutor - executor on which the callbacks will be executed
      * @param taskName - custom name for the task (e.g we have main, iotask , postasycnsafely)
-     * @param <TResult>
+     * @param TResult
      * @return - task
      */
-    public <TResult> Task<TResult> taskOnExecutorWithName(Executor taskExecutor,
-            Executor callbackExecutor, String taskName) {
-        if (taskExecutor == null || callbackExecutor == null) {
-            throw new IllegalArgumentException("Can't create task "
-                    + taskName + " with null executors");
+    public open fun <TResult> taskOnExecutorWithName(
+        taskExecutor: Executor?,
+        callbackExecutor: Executor?,
+        taskName: String?
+    ): Task<TResult> {
+        require(taskExecutor != null && callbackExecutor != null) {
+            "Can't create task $taskName with null executors"
         }
-        return new Task<>(config, taskExecutor, callbackExecutor, taskName);
+        return Task(config, taskExecutor, callbackExecutor, taskName)
     }
 }

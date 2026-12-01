@@ -1,162 +1,152 @@
-package com.clevertap.android.sdk.pushnotification;
+package com.clevertap.android.sdk.pushnotification
 
-import android.app.PendingIntent;
-import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
-import android.os.Build.VERSION;
-import android.os.Build.VERSION_CODES;
-import android.os.Bundle;
-import androidx.annotation.Nullable;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationCompat.Builder;
-import com.clevertap.android.sdk.CleverTapInstanceConfig;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.Logger;
-import com.clevertap.android.sdk.ManifestInfo;
-import com.clevertap.android.sdk.Utils;
-import java.util.Random;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build.VERSION
+import android.os.Build.VERSION_CODES
+import android.os.Bundle
+import androidx.core.app.NotificationCompat
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.ManifestInfo
+import com.clevertap.android.sdk.Utils
+import java.util.Random
+import org.json.JSONArray
 
+/**
+ * Renders a CleverTap push notification. Pass an implementation to
+ * [com.clevertap.android.sdk.CleverTapAPI.renderPushNotification].
+ */
 public interface INotificationRenderer {
 
-    @Nullable Object getCollapseKey(final Bundle extras);
+    public fun getCollapseKey(extras: Bundle): Any?
 
-    @Nullable String getMessage(Bundle extras);
+    public fun getMessage(extras: Bundle): String?
 
-    @Nullable String getTitle(Bundle extras, final Context context);
+    public fun getTitle(extras: Bundle, context: Context): String?
 
-    @Nullable NotificationCompat.Builder renderNotification(final Bundle extras, final Context context,
-            final Builder nb, final CleverTapInstanceConfig config, final int notificationId);
+    public fun renderNotification(
+        extras: Bundle,
+        context: Context,
+        nb: NotificationCompat.Builder,
+        config: CleverTapInstanceConfig,
+        notificationId: Int
+    ): NotificationCompat.Builder?
 
-    void setSmallIcon(int smallIcon, final Context context);
+    public fun setSmallIcon(smallIcon: Int, context: Context)
 
-    String getActionButtonIconKey();
+    public fun getActionButtonIconKey(): String
 
-    default NotificationCompat.Builder setActionButtons(
-            Context context,
-            Bundle extras,
-            int notificationId,
-            NotificationCompat.Builder nb, JSONArray actions
-    ) {
+    public fun setActionButtons(
+        context: Context?,
+        extras: Bundle?,
+        notificationId: Int,
+        nb: NotificationCompat.Builder,
+        actions: JSONArray?
+    ): NotificationCompat.Builder {
+        fun classOrNull(name: String): Class<*>? = try {
+            Class.forName(name)
+        } catch (e: ClassNotFoundException) {
+            null
+        }
 
-        String intentServiceName = ManifestInfo.getInstance(context).getIntentServiceName();
-        Class clazz = null;
-        if (intentServiceName != null) {
-            try {
-                clazz = Class.forName(intentServiceName);
-            } catch (ClassNotFoundException e) {
-                try {
-                    clazz = Class.forName("com.clevertap.android.sdk.pushnotification.CTNotificationIntentService");
-                } catch (ClassNotFoundException ex) {
-                    Logger.d("No Intent Service found");
-                }
+        val ctIntentServiceName = "com.clevertap.android.sdk.pushnotification.CTNotificationIntentService"
+        val intentServiceName = ManifestInfo.getInstance(context).intentServiceName
+        val clazz = intentServiceName?.let(::classOrNull)
+            ?: classOrNull(ctIntentServiceName)
+            ?: run {
+                Logger.d("No Intent Service found")
+                null
             }
-        } else {
+
+        // Java dereferenced a null context here as well (NPE).
+        val isCTIntentServiceAvailable = Utils.isServiceAvailable(context!!, clazz)
+
+        if (actions == null || actions.length() == 0) {
+            return nb
+        }
+        for (i in 0 until actions.length()) {
             try {
-                clazz = Class.forName("com.clevertap.android.sdk.pushnotification.CTNotificationIntentService");
-            } catch (ClassNotFoundException ex) {
-                Logger.d("No Intent Service found");
+                val action = actions.getJSONObject(i)
+                val label = action.optString("l")
+                val dl = action.optString("dl")
+                val ico = action.optString(getActionButtonIconKey())
+                val id = action.optString("id")
+                val autoCancel = action.optBoolean("ac", true)
+                if (label.isEmpty() || id.isEmpty()) {
+                    Logger.d("not adding push notification action: action label or id missing")
+                    continue
+                }
+                var icon = 0
+                if (ico.isNotEmpty()) {
+                    try {
+                        icon = context.resources.getIdentifier(ico, "drawable", context.packageName)
+                    } catch (t: Throwable) {
+                        Logger.d("unable to add notification action icon: ${t.localizedMessage}")
+                    }
+                }
+
+                // A null extras threw a NullPointerException here in Java, logged by the catch below.
+                val dismissOnClick = extras!!.getString("pt_dismiss_on_click")
+                val dismissOnClickForTemplates = PushNotificationHandler.isForPushTemplates(extras) &&
+                        dismissOnClick.equals("true", ignoreCase = true) &&
+                        autoCancel && isCTIntentServiceAvailable
+
+                // Send to CTIntentService below S, or (OS >= S) when the notif is for Push templates
+                // with pt_dismiss_on_click true (including the remind action)
+                val sendToCTIntentService =
+                    (VERSION.SDK_INT < VERSION_CODES.S && autoCancel && isCTIntentServiceAvailable) ||
+                            dismissOnClickForTemplates
+
+                val actionLaunchIntent: Intent? = when {
+                    sendToCTIntentService -> Intent(CTNotificationIntentService.MAIN_ACTION).apply {
+                        setPackage(context.packageName)
+                        putExtra(Constants.KEY_CT_TYPE, CTNotificationIntentService.TYPE_BUTTON_CLICK)
+                        if (dl.isNotEmpty()) {
+                            putExtra("dl", dl)
+                        }
+                    }
+
+                    dl.isNotEmpty() -> Intent(Intent.ACTION_VIEW, Uri.parse(dl)).also {
+                        Utils.setPackageNameFromResolveInfoList(context, it)
+                    }
+
+                    else -> context.packageManager.getLaunchIntentForPackage(context.packageName)
+                }
+
+                actionLaunchIntent?.apply {
+                    putExtras(extras)
+                    removeExtra(Constants.WZRK_ACTIONS)
+                    putExtra("actionId", id)
+                    putExtra("autoCancel", autoCancel)
+                    putExtra("wzrk_c2a", id)
+                    putExtra("notificationId", notificationId)
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                }
+
+                val flagsActionLaunchPendingIntent = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+                val requestCode = Random().nextInt()
+                // Java passed a possibly-null launch intent to getActivity, which threw on null; the
+                // surrounding catch logs that, exactly as before.
+                val launchIntent = actionLaunchIntent!!
+                val actionIntent: PendingIntent? = if (sendToCTIntentService) {
+                    PendingIntent.getService(context, requestCode, launchIntent, flagsActionLaunchPendingIntent)
+                } else {
+                    PendingIntent.getActivity(
+                        context, requestCode,
+                        launchIntent, flagsActionLaunchPendingIntent, null
+                    )
+                }
+                nb.addAction(icon, label, actionIntent)
+            } catch (t: Throwable) {
+                Logger.d("error adding notification action : ${t.localizedMessage}")
             }
         }
 
-        boolean isCTIntentServiceAvailable = Utils.isServiceAvailable(context, clazz);
-
-        if (actions != null && actions.length() > 0) {
-            for (int i = 0; i < actions.length(); i++) {
-                try {
-                    JSONObject action = actions.getJSONObject(i);
-                    String label = action.optString("l");
-                    String dl = action.optString("dl");
-                    String ico = action.optString(getActionButtonIconKey());
-                    String id = action.optString("id");
-                    boolean autoCancel = action.optBoolean("ac", true);
-                    if (label.isEmpty() || id.isEmpty()) {
-                        Logger.d("not adding push notification action: action label or id missing");
-                        continue;
-                    }
-                    int icon = 0;
-                    if (!ico.isEmpty()) {
-                        try {
-                            icon = context.getResources().getIdentifier(ico, "drawable", context.getPackageName());
-                        } catch (Throwable t) {
-                           Logger.d("unable to add notification action icon: " + t.getLocalizedMessage());
-                        }
-                    }
-
-                    boolean sendToCTIntentService = (VERSION.SDK_INT < VERSION_CODES.S && autoCancel
-                            && isCTIntentServiceAvailable);
-
-                    String dismissOnClick = extras.getString("pt_dismiss_on_click");
-                    /**
-                     * Send to CTIntentService in case (OS >= S) and notif is for Push templates with remind action
-                     */
-                    if (!sendToCTIntentService && PushNotificationHandler.isForPushTemplates(extras)
-                            && id.contains("remind") && dismissOnClick!=null &&
-                            dismissOnClick.equalsIgnoreCase("true") && autoCancel &&
-                            isCTIntentServiceAvailable) {
-                        sendToCTIntentService = true;
-                    }
-
-                    /**
-                     * Send to CTIntentService in case (OS >= S) and notif is for Push templates with pt_dismiss_on_click
-                     * true
-                     */
-                    if (!sendToCTIntentService && PushNotificationHandler.isForPushTemplates(extras)
-                            && dismissOnClick!=null && dismissOnClick.equalsIgnoreCase("true")
-                            && autoCancel && isCTIntentServiceAvailable) {
-                        sendToCTIntentService = true;
-                    }
-
-                    Intent actionLaunchIntent;
-                    if (sendToCTIntentService) {
-                        actionLaunchIntent = new Intent(CTNotificationIntentService.MAIN_ACTION);
-                        actionLaunchIntent.setPackage(context.getPackageName());
-                        actionLaunchIntent.putExtra(Constants.KEY_CT_TYPE, CTNotificationIntentService.TYPE_BUTTON_CLICK);
-                        if (!dl.isEmpty()) {
-                            actionLaunchIntent.putExtra("dl", dl);
-                        }
-                    } else {
-                        if (!dl.isEmpty()) {
-                            actionLaunchIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(dl));
-                            Utils.setPackageNameFromResolveInfoList(context, actionLaunchIntent);
-                        } else {
-                            actionLaunchIntent = context.getPackageManager()
-                                    .getLaunchIntentForPackage(context.getPackageName());
-                        }
-                    }
-
-                    if (actionLaunchIntent != null) {
-                        actionLaunchIntent.putExtras(extras);
-                        actionLaunchIntent.removeExtra(Constants.WZRK_ACTIONS);
-                        actionLaunchIntent.putExtra("actionId", id);
-                        actionLaunchIntent.putExtra("autoCancel", autoCancel);
-                        actionLaunchIntent.putExtra("wzrk_c2a", id);
-                        actionLaunchIntent.putExtra("notificationId", notificationId);
-
-                        actionLaunchIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    }
-
-                    int flagsActionLaunchPendingIntent = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-
-                    PendingIntent actionIntent;
-                    int requestCode = new Random().nextInt();
-                    if (sendToCTIntentService) {
-                        actionIntent = PendingIntent.getService(context, requestCode,
-                                actionLaunchIntent, flagsActionLaunchPendingIntent);
-                    } else {
-                        actionIntent = PendingIntent.getActivity(context, requestCode,
-                                actionLaunchIntent, flagsActionLaunchPendingIntent, null);
-                    }
-                    nb.addAction(icon, label, actionIntent);
-
-                } catch (Throwable t) {
-                    Logger.d("error adding notification action : " + t.getLocalizedMessage());
-                }
-            }
-        }// Uncommon - END
-
-        return nb;
+        return nb
     }
 }

@@ -1,387 +1,186 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import static com.clevertap.android.sdk.Utils.runOnUiThread;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import com.clevertap.android.sdk.displayunits.DisplayUnitListener;
-import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnit;
-import com.clevertap.android.sdk.inapp.callbacks.FetchInAppsCallback;
-import com.clevertap.android.sdk.interfaces.NotificationRenderedListener;
-import com.clevertap.android.sdk.interfaces.OnInitCleverTapIDListener;
-import com.clevertap.android.sdk.interfaces.SCDomainListener;
-import com.clevertap.android.sdk.login.ChangeUserCallback;
-import com.clevertap.android.sdk.network.BatchListener;
-import com.clevertap.android.sdk.product_config.CTProductConfigListener;
-import com.clevertap.android.sdk.pushnotification.CTPushNotificationListener;
-import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpListener;
-import com.clevertap.android.sdk.variables.callbacks.FetchVariablesCallback;
-import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import androidx.annotation.RestrictTo
+import androidx.annotation.RestrictTo.Scope
+import com.clevertap.android.sdk.Utils.runOnUiThread
+import com.clevertap.android.sdk.displayunits.DisplayUnitListener
+import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnit
+import com.clevertap.android.sdk.inapp.callbacks.FetchInAppsCallback
+import com.clevertap.android.sdk.interfaces.OnInitCleverTapIDListener
+import com.clevertap.android.sdk.interfaces.SCDomainListener
+import com.clevertap.android.sdk.login.ChangeUserCallback
+import com.clevertap.android.sdk.network.BatchListener
+import com.clevertap.android.sdk.product_config.CTProductConfigListener
+import com.clevertap.android.sdk.pushnotification.CTPushNotificationListener
+import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpListener
+import com.clevertap.android.sdk.variables.callbacks.FetchVariablesCallback
+import java.lang.ref.WeakReference
+import java.util.Collections
 
 @RestrictTo(Scope.LIBRARY)
-public class CallbackManager extends BaseCallbackManager {
+internal open class CallbackManager(
+    private val config: CleverTapInstanceConfig,
+    private val deviceInfo: DeviceInfo
+) : BaseCallbackManager() {
 
-    private WeakReference<DisplayUnitListener> displayUnitListenerWeakReference;
+    private var displayUnitListenerWeakReference: WeakReference<DisplayUnitListener?>? = null
 
-    private GeofenceCallback geofenceCallback;
+    override var geofenceCallback: GeofenceCallback? = null
 
-    private SCDomainListener scDomainListener;
+    override var scDomainListener: SCDomainListener? = null
 
-    private WeakReference<InAppNotificationButtonListener> inAppNotificationButtonListener;
+    private var inAppNotificationButtonListenerWeakReference: WeakReference<InAppNotificationButtonListener?>? = null
 
-    private InAppNotificationListener inAppNotificationListener;
-
-    private final List<PushPermissionResponseListener> pushPermissionResponseListenerList = new ArrayList<>();
-
-    private CTInboxListener inboxListener;
-
-    private final CleverTapInstanceConfig config;
-
-    private final DeviceInfo deviceInfo;
-
-    private FailureFlushListener failureFlushListener;
-
-    @Deprecated
-    private WeakReference<CTFeatureFlagsListener> featureFlagListenerWeakReference;
-
-    private NotificationRenderedListener notificationRenderedListener;
-
-    private final List<OnInitCleverTapIDListener> onInitCleverTapIDListeners =  Collections.synchronizedList(new ArrayList<>());
-
-    @Deprecated
-    private WeakReference<CTProductConfigListener> productConfigListener;
-
-    private CTPushAmpListener pushAmpListener = null;
-
-    private CTPushNotificationListener pushNotificationListener = null;
-
-    private SyncListener syncListener = null;
-
-    private FetchInAppsCallback fetchInAppsCallback;
-
-    private final List<ChangeUserCallback> changeUserCallbackList = Collections.synchronizedList(new ArrayList<>());
-
-    public CallbackManager(CleverTapInstanceConfig config, DeviceInfo deviceInfo) {
-        this.config = config;
-        this.deviceInfo = deviceInfo;
-    }
-
-    private FetchVariablesCallback fetchVariablesCallback;
-
-    private BatchListener batchListener;
-
-    @Override
-    public void _notifyInboxMessagesDidUpdate() {
-        if (this.inboxListener != null) {
-            Utils.runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    if (inboxListener != null) {
-                        inboxListener.inboxMessagesDidUpdate();
-                    }
-                }
-            });
+    override var inAppNotificationButtonListener: InAppNotificationButtonListener?
+        get() = inAppNotificationButtonListenerWeakReference?.get()
+        set(listener) {
+            inAppNotificationButtonListenerWeakReference = WeakReference(listener)
         }
-    }
 
-    @Override
-    public List<ChangeUserCallback> getChangeUserCallbackList() {
-        return changeUserCallbackList;
-    }
+    override var inAppNotificationListener: InAppNotificationListener? = null
 
-    @Override
-    public void addChangeUserCallback(ChangeUserCallback callback) {
-        changeUserCallbackList.add(callback);
-    }
+    override val pushPermissionResponseListenerList: MutableList<PushPermissionResponseListener?> = ArrayList()
 
-    @Override
-    public void removeChangeUserCallback(ChangeUserCallback callback) {
-        changeUserCallbackList.remove(callback);
-    }
+    override var inboxListener: CTInboxListener? = null
 
-    @Override
-    public FailureFlushListener getFailureFlushListener() {
-        return failureFlushListener;
-    }
+    override var failureFlushListener: FailureFlushListener? = null
 
-    @Override
-    public void setFailureFlushListener(final FailureFlushListener failureFlushListener) {
-        this.failureFlushListener = failureFlushListener;
-    }
+    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
+    private var featureFlagListenerWeakReference: WeakReference<CTFeatureFlagsListener?>? = null
 
-    /**
-     * <p style="color:#4d2e00;background:#ffcc99;font-weight: bold" >
-     *      Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     * </p>
-     */
-    @Deprecated
-    @Override
-    public CTFeatureFlagsListener getFeatureFlagListener() {
-        if (featureFlagListenerWeakReference != null && featureFlagListenerWeakReference.get() != null) {
-            return featureFlagListenerWeakReference.get();
-        }
-        return null;
-    }
+    private val onInitCleverTapIDListeners: MutableList<OnInitCleverTapIDListener?> =
+        Collections.synchronizedList(ArrayList())
 
-    /**
-     * <p style="color:#4d2e00;background:#ffcc99;font-weight: bold" >
-     *      Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     * </p>
-     */
-    @Deprecated
-    @Override
-    public void setFeatureFlagListener(final CTFeatureFlagsListener listener) {
-        this.featureFlagListenerWeakReference = new WeakReference<>(listener);
-    }
+    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
+    private var productConfigListenerWeakReference: WeakReference<CTProductConfigListener?>? = null
 
-    @Override
-    public GeofenceCallback getGeofenceCallback() {
-        return geofenceCallback;
-    }
+    override var pushAmpListener: CTPushAmpListener? = null
 
-    @Override
-    public void setGeofenceCallback(final GeofenceCallback geofenceCallback) {
-        this.geofenceCallback = geofenceCallback;
-    }
+    override var pushNotificationListener: CTPushNotificationListener? = null
 
-    @Override
-    public SCDomainListener getSCDomainListener() {
-        return scDomainListener;
-    }
+    override var syncListener: SyncListener? = null
 
-    @Override
-    public void setSCDomainListener(SCDomainListener scDomainListener) {
-        this.scDomainListener = scDomainListener;
-    }
+    override var fetchInAppsCallback: FetchInAppsCallback? = null
 
-    @Override
-    public InAppNotificationButtonListener getInAppNotificationButtonListener() {
-        if (inAppNotificationButtonListener != null && inAppNotificationButtonListener.get() != null) {
-            return inAppNotificationButtonListener.get();
-        }
-        return null;
-    }
+    override val changeUserCallbackList: MutableList<ChangeUserCallback?> =
+        Collections.synchronizedList(ArrayList())
 
-    @Override
-    public void setInAppNotificationButtonListener(
-            InAppNotificationButtonListener inAppNotificationButtonListener) {
-        this.inAppNotificationButtonListener = new WeakReference<>(inAppNotificationButtonListener);
-    }
+    override var fetchVariablesCallback: FetchVariablesCallback? = null
 
-    @Override
-    public InAppNotificationListener getInAppNotificationListener() {
-        return inAppNotificationListener;
-    }
+    override var batchListener: BatchListener? = null
 
-    @Override
-    public List<PushPermissionResponseListener> getPushPermissionResponseListenerList() {
-        return pushPermissionResponseListenerList;
-    }
-
-    @Override
-    public void setInAppNotificationListener(final InAppNotificationListener inAppNotificationListener) {
-        this.inAppNotificationListener = inAppNotificationListener;
-    }
-
-    @Override
-    public void registerPushPermissionResponseListener(PushPermissionResponseListener pushPermissionResponseListener) {
-        this.pushPermissionResponseListenerList.add(pushPermissionResponseListener);
-    }
-
-    @Override
-    public void unregisterPushPermissionResponseListener(PushPermissionResponseListener pushPermissionResponseListener) {
-        this.pushPermissionResponseListenerList.remove(pushPermissionResponseListener);
-    }
-
-    @Override
-    public CTInboxListener getInboxListener() {
-        return inboxListener;
-    }
-
-    @Override
-    public void setInboxListener(final CTInboxListener inboxListener) {
-        this.inboxListener = inboxListener;
-    }
-
-    /**
-     * <p style="color:#4d2e00;background:#ffcc99;font-weight: bold" >
-     *      Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     * </p>
-     */
-    @Deprecated
-    @Override
-    public CTProductConfigListener getProductConfigListener() {
-        if (productConfigListener != null && productConfigListener.get() != null) {
-            return productConfigListener.get();
-        }
-        return null;
-    }
-
-    /**
-     * <p style="color:#4d2e00;background:#ffcc99;font-weight: bold" >
-     *      Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     * </p>
-     */
-    @Deprecated
-    @Override
-    public void setProductConfigListener(final CTProductConfigListener productConfigListener) {
-        if (productConfigListener != null) {
-            this.productConfigListener = new WeakReference<>(productConfigListener);
-        }
-    }
-
-    @Override
-    public CTPushAmpListener getPushAmpListener() {
-        return pushAmpListener;
-    }
-
-    @Override
-    public void setPushAmpListener(final CTPushAmpListener pushAmpListener) {
-        this.pushAmpListener = pushAmpListener;
-    }
-
-    @Override
-    public CTPushNotificationListener getPushNotificationListener() {
-        return pushNotificationListener;
-    }
-
-    @Override
-    public void setPushNotificationListener(
-            final CTPushNotificationListener pushNotificationListener) {
-        this.pushNotificationListener = pushNotificationListener;
-    }
-
-    @Override
-    public SyncListener getSyncListener() {
-        return syncListener;
-    }
-
-    @Override
-    public void setSyncListener(final SyncListener syncListener) {
-        this.syncListener = syncListener;
-    }
-
-    @Override
-    public void addOnInitCleverTapIDListener(@NonNull final OnInitCleverTapIDListener onInitCleverTapIDListener) {
-        onInitCleverTapIDListeners.add(onInitCleverTapIDListener);
-    }
-
-    @Override
-    public void removeOnInitCleverTapIDListener(@NonNull final OnInitCleverTapIDListener listener) {
-        onInitCleverTapIDListeners.remove(listener);
-    }
-
-    @Override
-    public void notifyCleverTapIDChanged(final String id) {
-        synchronized (onInitCleverTapIDListeners) {
-            for (final OnInitCleverTapIDListener listener : onInitCleverTapIDListeners) {
-                if (listener != null) {
-                    listener.onInitCleverTapID(id);
-                }
+    override fun _notifyInboxMessagesDidUpdate() {
+        if (inboxListener != null) {
+            runOnUiThread {
+                inboxListener?.inboxMessagesDidUpdate()
             }
+        }
+    }
+
+    override fun addChangeUserCallback(callback: ChangeUserCallback?) {
+        changeUserCallbackList.add(callback)
+    }
+
+    override fun removeChangeUserCallback(callback: ChangeUserCallback?) {
+        changeUserCallbackList.remove(callback)
+    }
+
+    /**
+     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
+     */
+    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
+    @Suppress("DEPRECATION")
+    override var featureFlagListener: CTFeatureFlagsListener?
+        get() = featureFlagListenerWeakReference?.get()
+        set(listener) {
+            featureFlagListenerWeakReference = WeakReference(listener)
+        }
+
+    override fun registerPushPermissionResponseListener(pushPermissionResponseListener: PushPermissionResponseListener?) {
+        pushPermissionResponseListenerList.add(pushPermissionResponseListener)
+    }
+
+    override fun unregisterPushPermissionResponseListener(pushPermissionResponseListener: PushPermissionResponseListener?) {
+        pushPermissionResponseListenerList.remove(pushPermissionResponseListener)
+    }
+
+    /**
+     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
+     */
+    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
+    @Suppress("DEPRECATION")
+    override var productConfigListener: CTProductConfigListener?
+        get() = productConfigListenerWeakReference?.get()
+        set(productConfigListener) {
+            if (productConfigListener != null) {
+                productConfigListenerWeakReference = WeakReference(productConfigListener)
+            }
+        }
+
+    override fun addOnInitCleverTapIDListener(listener: OnInitCleverTapIDListener?) {
+        onInitCleverTapIDListeners.add(listener)
+    }
+
+    override fun removeOnInitCleverTapIDListener(listener: OnInitCleverTapIDListener?) {
+        onInitCleverTapIDListeners.remove(listener)
+    }
+
+    override fun notifyCleverTapIDChanged(id: String?) {
+        synchronized(onInitCleverTapIDListeners) {
+            onInitCleverTapIDListeners.forEach { it?.onInitCleverTapID(id) }
         }
     }
 
     //Profile
-    @Override
-    public void notifyUserProfileInitialized(String deviceID) {
-        deviceID = (deviceID != null) ? deviceID : deviceInfo.getDeviceID();
-
-        if (deviceID == null) {
-            return;
-        }
-
-        final SyncListener sl;
+    override fun notifyUserProfileInitialized(deviceID: String?) {
+        val resolvedDeviceID = deviceID ?: deviceInfo.deviceID ?: return
         try {
-            sl = getSyncListener();
-            if (sl != null) {
-                sl.profileDidInitialize(deviceID);
-            }
-        } catch (Throwable t) {
+            syncListener?.profileDidInitialize(resolvedDeviceID)
+        } catch (t: Throwable) {
             // Ignore
         }
     }
 
-    @Override
-    public void setDisplayUnitListener(DisplayUnitListener listener) {
+    override fun setDisplayUnitListener(listener: DisplayUnitListener?) {
         if (listener != null) {
-            displayUnitListenerWeakReference = new WeakReference<>(listener);
+            displayUnitListenerWeakReference = WeakReference(listener)
         } else {
-            config.getLogger().verbose(config.getAccountId(),
-                    Constants.FEATURE_DISPLAY_UNIT + "Failed to set - DisplayUnitListener can't be null");
+            config.logger.verbose(
+                config.accountId,
+                "${Constants.FEATURE_DISPLAY_UNIT}Failed to set - DisplayUnitListener can't be null"
+            )
         }
     }
 
-    void _notifyInboxInitialized() {
-        if (this.inboxListener != null) {
-            this.inboxListener.inboxDidInitialize();
-        }
+    override fun _notifyInboxInitialized() {
+        inboxListener?.inboxDidInitialize()
     }
 
     /**
      * Notify the registered Display Unit listener about the running Display Unit campaigns
      *
-     * @param displayUnits - Array of Display Units {@link CleverTapDisplayUnit}
+     * @param displayUnits - Array of Display Units [CleverTapDisplayUnit]
      */
-    public void notifyDisplayUnitsLoaded(final ArrayList<CleverTapDisplayUnit> displayUnits) {
-        if (displayUnits != null && !displayUnits.isEmpty()) {
-            if (displayUnitListenerWeakReference != null && displayUnitListenerWeakReference.get() != null) {
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        //double check to ensure null safety
-                        if (displayUnitListenerWeakReference != null
-                                && displayUnitListenerWeakReference.get() != null) {
-                            displayUnitListenerWeakReference.get().onDisplayUnitsLoaded(displayUnits);
-                        }
-                    }
-                });
-            } else {
-                config.getLogger().verbose(config.getAccountId(),
-                        Constants.FEATURE_DISPLAY_UNIT + "No registered listener, failed to notify");
+    override fun notifyDisplayUnitsLoaded(displayUnits: ArrayList<CleverTapDisplayUnit>?) {
+        when {
+            displayUnits.isNullOrEmpty() -> config.logger.verbose(
+                config.accountId,
+                "${Constants.FEATURE_DISPLAY_UNIT}No Display Units found"
+            )
+
+            displayUnitListenerWeakReference?.get() != null -> runOnUiThread {
+                //double check to ensure null safety
+                displayUnitListenerWeakReference?.get()?.onDisplayUnitsLoaded(displayUnits)
             }
-        } else {
-            config.getLogger()
-                    .verbose(config.getAccountId(), Constants.FEATURE_DISPLAY_UNIT + "No Display Units found");
+
+            else -> config.logger.verbose(
+                config.accountId,
+                "${Constants.FEATURE_DISPLAY_UNIT}No registered listener, failed to notify"
+            )
         }
     }
 
-    void notifyUserProfileInitialized() {
-        notifyUserProfileInitialized(deviceInfo.getDeviceID());
-    }
-
-    @Override @Nullable
-    public FetchVariablesCallback getFetchVariablesCallback() {
-        return fetchVariablesCallback;
-    }
-
-    @Override
-    public void setFetchVariablesCallback(
-            FetchVariablesCallback fetchVariablesCallback) {
-        this.fetchVariablesCallback = fetchVariablesCallback;
-    }
-
-    @Override
-    public FetchInAppsCallback getFetchInAppsCallback() {
-        return fetchInAppsCallback;
-    }
-
-    @Override
-    public void setFetchInAppsCallback(FetchInAppsCallback fetchInAppsCallback) {
-        this.fetchInAppsCallback = fetchInAppsCallback;
-    }
-
-    public BatchListener getBatchListener() {
-        return batchListener;
-    }
-
-    @Override
-    public void setBatchListener(BatchListener batchListener) {
-        this.batchListener = batchListener;
+    override fun notifyUserProfileInitialized() {
+        notifyUserProfileInitialized(deviceInfo.deviceID)
     }
 }
