@@ -4,6 +4,12 @@
 #### New Features
 * **Android 17 Support:** Adds support for Android 17, making the SDK compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
 
+#### Breaking Changes
+* **ExoPlayer Support Removed:** Removes ExoPlayer (`com.google.android.exoplayer2`) support, as announced in 8.1.0.
+  Apps must use Media3 (`androidx.media3`). Without Media3, video and audio in App Inbox and video In-Apps are not
+  shown, and the SDK logs a message. The enum value `VideoLibraryIntegrated.EXOPLAYER` is removed. See
+  [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
+
 #### Improvements
 * **Build Tools:** The SDK is now built with Android Gradle Plugin 9.1.1, Gradle 9.3.1 and compileSdk 37.
   App requirements do not change: compileSdk 35 or higher, Android Gradle Plugin 8.1.1 or higher,
@@ -19,9 +25,6 @@
 * **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
 
 #### Notes
-* **ExoPlayer Removed:** ExoPlayer (`com.google.android.exoplayer2`) support is removed, as announced in 8.1.0.
-  Use Media3 (`androidx.media3`) instead. Without Media3, video and audio in App Inbox and video In-Apps are
-  not shown, and the SDK logs a message. See [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 * **`@Variable` Fields:** Do not declare `@Variable` fields as `final`. Apps that target Android 17 cannot
   change `static final` fields, so their values are not updated. See [Variables](Variables.md).
 * **Portrait-Only In-Apps On Tablets:** Apps that target Android 17 can no longer keep a portrait lock on
