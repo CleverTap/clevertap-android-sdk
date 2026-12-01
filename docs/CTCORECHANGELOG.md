@@ -19,6 +19,9 @@
 * **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
 
 #### Notes
+* **ExoPlayer Removed:** ExoPlayer (`com.google.android.exoplayer2`) support is removed, as announced in 8.1.0.
+  Use Media3 (`androidx.media3`) instead. Without Media3, video and audio in App Inbox and video In-Apps are
+  not shown, and the SDK logs a message. See [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 * **`@Variable` Fields:** Do not declare `@Variable` fields as `final`. Apps that target Android 17 cannot
   change `static final` fields, so their values are not updated. See [Variables](Variables.md).
 * **Portrait-Only In-Apps On Tablets:** Apps that target Android 17 can no longer keep a portrait lock on
