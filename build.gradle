@@ -12,6 +12,7 @@ buildscript {
     dependencies {
         classpath(libs.firebase.gradle.crashlytics)
         classpath(libs.detekt.gradle.plugin)
+        classpath(libs.ktfmt.gradle.plugin)
         classpath(libs.android.gradle.plugin)
         classpath(libs.kotlin.gradle.plugin)
         classpath(libs.google.services)
@@ -35,6 +36,31 @@ apiValidation {
 }
 // Java/Flutter/React Native interop guard over the public API dumps: ./gradlew apiInteropCheck
 apply from: "gradle-scripts/api-interop.gradle"
+
+// Use the versioned git hooks in .githooks/ (ktfmt on staged Kotlin files, SDK-6430). Set once per
+// clone on the first local build; skipped on CI and outside a git checkout.
+if (System.getenv("CI") == null && file(".githooks/pre-commit").exists()) {
+    def current = providers.exec {
+        commandLine "git", "config", "--get", "core.hooksPath"
+        ignoreExitValue = true
+    }.standardOutput.asText.get().trim()
+    def commonDir = providers.exec {
+        commandLine "git", "rev-parse", "--path-format=absolute", "--git-common-dir"
+        ignoreExitValue = true
+    }.standardOutput.asText.get().trim()
+    def ownHooks = commonDir ? (new File(commonDir, "hooks").listFiles()?.findAll { !it.name.endsWith(".sample") } ?: []) : []
+    if (current != ".githooks" && !ownHooks.isEmpty()) {
+        // Don't silently disable hooks someone installed in .git/hooks.
+        logger.lifecycle("Git hooks: .git/hooks has custom hooks, so core.hooksPath was not changed. " +
+                "Run `git config core.hooksPath .githooks` to use the ktfmt pre-commit hook.")
+    } else if (current != ".githooks" && commonDir) {
+        providers.exec {
+            commandLine "git", "config", "core.hooksPath", ".githooks"
+            ignoreExitValue = true
+        }.result.get()
+        logger.lifecycle("Git hooks: core.hooksPath set to .githooks (ktfmt pre-commit)")
+    }
+}
 allprojects {
     repositories {
         google()
