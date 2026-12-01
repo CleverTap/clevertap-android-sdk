@@ -17,10 +17,10 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.verify
 import io.mockk.verifyOrder
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.Before
+import org.junit.Test
 
 class VarCacheTest : BaseTestCase() {
 
@@ -52,11 +52,12 @@ class VarCacheTest : BaseTestCase() {
 
     override fun cleanUp() {
         super.cleanUp()
-        //clear all varCache stored info
-        val varCacheKey = StorageHelper.storageKeyWithSuffix(
-            cleverTapInstanceConfig.accountId,
-            Constants.CACHED_VARIABLES_KEY
-        )
+        // clear all varCache stored info
+        val varCacheKey =
+            StorageHelper.storageKeyWithSuffix(
+                cleverTapInstanceConfig.accountId,
+                Constants.CACHED_VARIABLES_KEY,
+            )
         StorageHelper.removeImmediate(application, varCacheKey)
     }
 
@@ -68,11 +69,11 @@ class VarCacheTest : BaseTestCase() {
         val var1 = Var.define("var1", 1, ctVariables)!!
         val var2 = Var.define("group.var2", 2, ctVariables)!!
 
-
-        val diffs = mapOf<String, Any>(
-            "var1" to 10,
-            "group" to mapOf("var2" to 20, "var3" to 30),
-        )
+        val diffs =
+            mapOf<String, Any>(
+                "var1" to 10,
+                "group" to mapOf("var2" to 20, "var3" to 30),
+            )
         varCache.updateDiffsAndTriggerHandlers(diffs, func)
 
         assertEquals(10, var1.value())
@@ -86,27 +87,28 @@ class VarCacheTest : BaseTestCase() {
 
     @Test
     fun `test updateAbVariants method - some data`() {
-        val list: List<Map<String, Any>> = listOf(
-            buildMap {
-                put("abTestName", "My Test")
-                put("name", "Variant A")
-                put("abTestId", 123L)
-                put("id", 1234L)
-            },
-            buildMap {
-                put("abTestName", "My Test 2")
-                put("name", "Variant C")
-                put("abTestId", 100L)
-                put("id", 12344L)
-            }
-        )
+        val list: List<Map<String, Any>> =
+            listOf(
+                buildMap {
+                    put("abTestName", "My Test")
+                    put("name", "Variant A")
+                    put("abTestId", 123L)
+                    put("id", 1234L)
+                },
+                buildMap {
+                    put("abTestName", "My Test 2")
+                    put("name", "Variant C")
+                    put("abTestId", 100L)
+                    put("id", 12344L)
+                },
+            )
         varCache.updateAbVariants(list)
 
         // Act
         varCache.updateDiffsAndTriggerHandlers(
             mapOf(
                 "var1" to "http://example.com/file2",
-            )
+            ),
         ) {}
 
         // Verify
@@ -121,7 +123,7 @@ class VarCacheTest : BaseTestCase() {
         varCache.updateAbVariants(list)
 
         // Act
-        varCache.updateDiffsAndTriggerHandlers(mapOf("var1" to 1,)) {}
+        varCache.updateDiffsAndTriggerHandlers(mapOf("var1" to 1)) {}
 
         // Verify no calls to save
         verify(exactly = 1) { variablesRepo.storeVariantsInCache(JsonUtil.toJson(list)!!) }
@@ -140,7 +142,8 @@ class VarCacheTest : BaseTestCase() {
         varCache.updateDiffsAndTriggerHandlers(
             mapOf(
                 "var1" to "http://example.com/file2",
-            ), func
+            ),
+            func,
         )
 
         // Verify interactions and functionality
@@ -162,7 +165,8 @@ class VarCacheTest : BaseTestCase() {
             mapOf(
                 "var1" to "http://example.com/file2",
                 "var2" to "http://dummy.com/file2",
-            ), func
+            ),
+            func,
         )
 
         // Verify interactions and functionality
@@ -187,7 +191,8 @@ class VarCacheTest : BaseTestCase() {
             mapOf(
                 "var1" to "http://example.com/file2",
                 "var2" to "http://dummy.com/file2",
-            ), func
+            ),
+            func,
         )
 
         // Verify interactions and functionality
@@ -208,7 +213,8 @@ class VarCacheTest : BaseTestCase() {
         varCache.updateDiffsAndTriggerHandlers(
             mapOf(
                 "var1" to null,
-            ), func
+            ),
+            func,
         )
 
         // Verify interactions and functionality
@@ -273,9 +279,12 @@ class VarCacheTest : BaseTestCase() {
         assertEquals(3, varCache.getVariable<Int>("group1.group2.var3")!!.value())
         assertEquals(1, varCache.getVariable<Int>("group1.var1")!!.value())
 
-        var expected = mapOf(
-            "var1" to 1, "var2" to 2, "group2" to mapOf("var3" to 3, "var4" to 4)
-        )
+        var expected =
+            mapOf(
+                "var1" to 1,
+                "var2" to 2,
+                "group2" to mapOf("var3" to 3, "var4" to 4),
+            )
         assertEquals(expected, varCache.getVariable<Map<*, *>>("group1")!!.value())
 
         expected = mapOf("var3" to 3, "var4" to 4)
@@ -308,14 +317,19 @@ class VarCacheTest : BaseTestCase() {
         assertEquals(1, varCache.getVariable<Int>("group1.var1")!!.value())
         assertEquals(3, varCache.getVariable<Int>("group1.group2.var3")!!.value())
 
-        val expectedValue = mapOf(
-            "var1" to 1, "var2" to 2, "group2" to mapOf("var3" to 3, "var4" to 4)
-        )
+        val expectedValue =
+            mapOf(
+                "var1" to 1,
+                "var2" to 2,
+                "group2" to mapOf("var3" to 3, "var4" to 4),
+            )
         assertEquals(expectedValue, varCache.getVariable<Map<*, *>>("group1")!!.value())
 
-        val expectedDefaultValue = mapOf(
-            "var2" to 2, "group2" to mapOf("var4" to 4)
-        )
+        val expectedDefaultValue =
+            mapOf(
+                "var2" to 2,
+                "group2" to mapOf("var4" to 4),
+            )
         assertEquals(expectedDefaultValue, varCache.getVariable<Map<*, *>>("group1")!!.defaultValue())
     }
 
@@ -380,13 +394,16 @@ class VarCacheTest : BaseTestCase() {
     @Test
     fun `test getMergedValueFromComponentArray`() {
         val components = arrayOf("a", "b", "c")
-        val values = mapOf(
-            "a" to mapOf(
-                "b" to mapOf(
-                    "c" to "finalValue"
-                )
+        val values =
+            mapOf(
+                "a" to
+                    mapOf(
+                        "b" to
+                            mapOf(
+                                "c" to "finalValue",
+                            ),
+                    ),
             )
-        )
         val result: String? = varCache.getMergedValueFromComponentArray(components, values)
         assertEquals("finalValue", result)
     }
@@ -394,13 +411,16 @@ class VarCacheTest : BaseTestCase() {
     @Test
     fun `test getMergedValueFromComponentArray for wrong value`() {
         val components = arrayOf("a", "b", "c")
-        val values = mapOf(
-            "a" to mapOf(
-                "b" to mapOf(
-                    "d" to "finalValue"
-                )
+        val values =
+            mapOf(
+                "a" to
+                    mapOf(
+                        "b" to
+                            mapOf(
+                                "d" to "finalValue",
+                            ),
+                    ),
             )
-        )
         val result: String? = varCache.getMergedValueFromComponentArray(components, values)
         assertNull(result)
     }
@@ -410,7 +430,7 @@ class VarCacheTest : BaseTestCase() {
         val var1 = Var.define("var1", 1, ctVariables)!!
         every { variablesRepo.loadDataFromCache() } returns """{"var1":2}"""
 
-        varCache.loadDiffs { }
+        varCache.loadDiffs {}
 
         assertEquals(2, var1.value())
         verifyOrder {
@@ -459,20 +479,21 @@ class VarCacheTest : BaseTestCase() {
 
     @Test
     fun `test clearUserContent for ab variants data`() {
-        val list: List<Map<String, Any>> = listOf(
-            buildMap {
-                put("abTestName", "My Test")
-                put("name", "Variant A")
-                put("abTestId", 123L)
-                put("id", 1234L)
-            },
-            buildMap {
-                put("abTestName", "My Test 2")
-                put("name", "Variant C")
-                put("abTestId", 100L)
-                put("id", 12344L)
-            }
-        )
+        val list: List<Map<String, Any>> =
+            listOf(
+                buildMap {
+                    put("abTestName", "My Test")
+                    put("name", "Variant A")
+                    put("abTestId", 123L)
+                    put("id", 1234L)
+                },
+                buildMap {
+                    put("abTestName", "My Test 2")
+                    put("name", "Variant C")
+                    put("abTestId", 100L)
+                    put("id", 12344L)
+                },
+            )
 
         // Setup
         varCache.updateAbVariants(list)
@@ -492,7 +513,7 @@ class VarCacheTest : BaseTestCase() {
     fun `test fileVarUpdated when file is cached`() {
         // set initial value which will be considered as the "new" value when
         // fileVarUpdated is triggered
-        val var1 : Var<String> = Var.define("var1", "value", "file", ctVariables)!!
+        val var1: Var<String> = Var.define("var1", "value", "file", ctVariables)!!
         val handler1: VariableCallback<String> = mockk(relaxed = true)
         var1.addFileReadyHandler(handler1)
 
@@ -534,13 +555,14 @@ class VarCacheTest : BaseTestCase() {
         varCache.updateDiffsAndTriggerHandlers(
             mapOf(
                 "var1" to fileUrl,
-            ), {}
+            ),
+            {},
         )
 
         verify {
-            handler.setVariable(match {
-                it.rawFileValue() == fileUrl
-            })
+            handler.setVariable(
+                match { it.rawFileValue() == fileUrl },
+            )
         }
         verify(exactly = 1) { handler.run() }
 
@@ -549,13 +571,14 @@ class VarCacheTest : BaseTestCase() {
         varCache.updateDiffsAndTriggerHandlers(
             mapOf(
                 "var1" to null,
-            ), {}
+            ),
+            {},
         )
 
         verify {
-            handler.setVariable(match { fileVar ->
-                fileVar.rawFileValue() == null
-            })
+            handler.setVariable(
+                match { fileVar -> fileVar.rawFileValue() == null },
+            )
         }
         verify(exactly = 2) { handler.run() }
     }

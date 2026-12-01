@@ -8,26 +8,31 @@ import androidx.annotation.RestrictTo
 internal interface InAppVideoPlayerHandle {
     fun initExoplayer(
         context: Context,
-        url: String
+        url: String,
     )
 
     fun initPlayerView(
         context: Context,
-        isTablet: Boolean
+        isTablet: Boolean,
     )
 
     fun play()
+
     fun pause()
+
     fun switchToFullScreen(isFullScreen: Boolean)
+
     fun setFullscreenClickListener(onClick: (isFullScreen: Boolean) -> Unit)
+
     fun setMuteClickListener()
+
     fun setActionClickListener(onClick: () -> Unit)
+
     fun videoSurface(): View
 
     /**
-     * Detaches the video surface without releasing the player.
-     * Called before view hierarchy removal during a configuration change (rotation).
-     * Saves playback position and mute state so they survive across the config change.
+     * Detaches the video surface without releasing the player. Called before view hierarchy removal during a
+     * configuration change (rotation). Saves playback position and mute state so they survive across the config change.
      * The player instance stays alive for reattachment in the next Fragment instance.
      *
      * Default is a no-op — only handles that support rotation-survival override this.
@@ -35,9 +40,8 @@ internal interface InAppVideoPlayerHandle {
     fun detachSurface() {}
 
     /**
-     * Pauses playback without releasing the player.
-     * Called when the app goes to background so the player can resume seamlessly on foreground
-     * without re-buffering or seeking. Default is a no-op.
+     * Pauses playback without releasing the player. Called when the app goes to background so the player can resume
+     * seamlessly on foreground without re-buffering or seeking. Default is a no-op.
      */
     fun softPause() {}
 

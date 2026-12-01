@@ -3,21 +3,22 @@ package com.clevertap.android.sdk.inapp.images.cleanup
 import TestDispatchers
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import io.mockk.*
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class FileCleanupStrategyCoroutineTest {
 
     private val testScheduler = TestCoroutineScheduler()
     private val dispatchers = TestDispatchers(testScheduler)
     private val mFileResourceProvider = mockk<FileResourceProvider>(relaxed = true)
-    private val cleanupStrategy = FileCleanupStrategyCoroutine(
-        { mFileResourceProvider },
-        dispatchers = dispatchers
-    )
+    private val cleanupStrategy =
+        FileCleanupStrategyCoroutine(
+            { mFileResourceProvider },
+            dispatchers = dispatchers,
+        )
 
     @Test
     fun `cleanup deletes all resources`() = testScheduler.run {
@@ -26,15 +27,11 @@ class FileCleanupStrategyCoroutineTest {
         val successUrls = mutableListOf<String>()
 
         // invoke method
-        cleanupStrategy.clearFileAssets(urls) { url ->
-            successUrls.add(url)
-        }
+        cleanupStrategy.clearFileAssets(urls) { url -> successUrls.add(url) }
 
         advanceUntilIdle()
 
-        urls.forEach { url ->
-            verify {mFileResourceProvider.deleteData(url) }
-        }
+        urls.forEach { url -> verify { mFileResourceProvider.deleteData(url) } }
 
         // assert
         assertEquals(urls.size, successUrls.size)
@@ -47,9 +44,7 @@ class FileCleanupStrategyCoroutineTest {
         val successUrls = mutableListOf<String>()
 
         // invoke
-        cleanupStrategy.clearFileAssets(emptyUrls) { url ->
-            successUrls.add(url)
-        }
+        cleanupStrategy.clearFileAssets(emptyUrls) { url -> successUrls.add(url) }
 
         testScheduler.advanceUntilIdle()
 

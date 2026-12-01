@@ -4,29 +4,24 @@ import android.util.Log
 import androidx.annotation.IntDef
 
 /**
- * The Geofence SDK's logcat logger, returned by [CTGeofenceAPI.getLogger]. Messages are logged under
- * the tag `CTGeofence`, or `CTGeofence:<suffix>` for the overloads that take a suffix. Info messages
- * are logged at [INFO] and above, debug messages above [INFO] and verbose messages above [DEBUG]; the
- * level comes from [CTGeofenceSettings.getLogLevel]. Overloads without a [Throwable] throw a
- * [NullPointerException] for a `null` message when the level is enabled.
+ * The Geofence SDK's logcat logger, returned by [CTGeofenceAPI.getLogger]. Messages are logged under the tag
+ * `CTGeofence`, or `CTGeofence:<suffix>` for the overloads that take a suffix. Info messages are logged at [INFO] and
+ * above, debug messages above [INFO] and verbose messages above [DEBUG]; the level comes from
+ * [CTGeofenceSettings.getLogLevel]. Overloads without a [Throwable] throw a [NullPointerException] for a `null` message
+ * when the level is enabled.
  */
 public class Logger internal constructor(@LogLevel level: Int) {
 
     /** The log levels accepted by [setDebugLevel]: [OFF], [INFO], [DEBUG] or [VERBOSE]. */
-    @IntDef(OFF, INFO, DEBUG, VERBOSE)
-    @Retention(AnnotationRetention.SOURCE)
-    public annotation class LogLevel
+    @IntDef(OFF, INFO, DEBUG, VERBOSE) @Retention(AnnotationRetention.SOURCE) public annotation class LogLevel
 
-    @LogLevel
-    private var debugLevel = 0
+    @LogLevel private var debugLevel = 0
 
     init {
         setDebugLevel(level)
     }
 
-    /**
-     * Logs to Debug if the debug level is greater than 1.
-     */
+    /** Logs to Debug if the debug level is greater than 1. */
     public fun debug(message: String?) {
         if (debugLevel > INFO) {
             Log.d(CTGeofenceAPI.GEOFENCE_LOG_TAG, message!!)
@@ -75,9 +70,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
         }
     }
 
-    /**
-     * Logs to Info if the debug level is greater than or equal to 1.
-     */
+    /** Logs to Info if the debug level is greater than or equal to 1. */
     public fun info(message: String?) {
         if (debugLevel >= INFO) {
             Log.i(CTGeofenceAPI.GEOFENCE_LOG_TAG, message!!)
@@ -131,9 +124,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
         this.debugLevel = level
     }
 
-    /**
-     * Logs to Verbose if the debug level is greater than 2.
-     */
+    /** Logs to Verbose if the debug level is greater than 2. */
     public fun verbose(message: String?) {
         if (debugLevel > DEBUG) {
             Log.v(CTGeofenceAPI.GEOFENCE_LOG_TAG, message!!)

@@ -18,6 +18,9 @@ import com.clevertap.android.sdk.inapp.InAppController
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
@@ -27,15 +30,12 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 /**
  * Tests how the half-interstitial and the half-interstitial image fragments size their card.
  *
- * The screens use the xhdpi qualifier, so a dp value and its pixel value differ and a missing
- * dp to px conversion cannot go unnoticed.
+ * The screens use the xhdpi qualifier, so a dp value and its pixel value differ and a missing dp to px conversion
+ * cannot go unnoticed.
  */
 @RunWith(RobolectricTestRunner::class)
 class CTInAppHalfInterstitialLayoutTest {
@@ -49,8 +49,7 @@ class CTInAppHalfInterstitialLayoutTest {
         mockkObject(InAppController.Companion)
     }
 
-    @After
-    fun tearDown() = unmockkAll()
+    @After fun tearDown() = unmockkAll()
 
     // ---------------------------------------------------------------------------------------
     // The functions that size the card
@@ -91,7 +90,9 @@ class CTInAppHalfInterstitialLayoutTest {
         val params = matchParentParams()
 
         fragment.redrawLandscapeHalfInterstitialMobileInAppOnTablet(
-            measuredCard(1000, 600), params, closeButton()
+            measuredCard(1000, 600),
+            params,
+            closeButton(),
         )
 
         // The margins and the 130dp are dp values, so they must be converted to pixels.
@@ -275,7 +276,7 @@ class CTInAppHalfInterstitialLayoutTest {
     private class Shown(
         val fragment: CTInAppBaseFullFragment,
         val card: View,
-        val params: FrameLayout.LayoutParams
+        val params: FrameLayout.LayoutParams,
     )
 
     private fun assertMobileOnTabletLandscape(shown: Shown) {
@@ -292,7 +293,7 @@ class CTInAppHalfInterstitialLayoutTest {
     private fun assertMargins(params: FrameLayout.LayoutParams, left: Int, top: Int, right: Int, bottom: Int) {
         assertEquals(
             listOf(left, top, right, bottom),
-            listOf(params.leftMargin, params.topMargin, params.rightMargin, params.bottomMargin)
+            listOf(params.leftMargin, params.topMargin, params.rightMargin, params.bottomMargin),
         )
     }
 
@@ -302,37 +303,41 @@ class CTInAppHalfInterstitialLayoutTest {
     private fun px(shown: Shown, dp: Int) = px(shown.fragment, dp)
 
     private fun showText(tablet: Boolean, local: Boolean): Shown {
-        val json = CTLocalInApp.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Title")
-            .setMessageText("Message")
-            .followDeviceOrientation(true)
-            .setPositiveBtnText("Allow")
-            .setNegativeBtnText("Cancel")
-            .build()
-            .put("tablet", tablet)
-            .put(CTLocalInApp.IS_LOCAL_INAPP, local)
+        val json =
+            CTLocalInApp.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Title")
+                .setMessageText("Message")
+                .followDeviceOrientation(true)
+                .setPositiveBtnText("Allow")
+                .setNegativeBtnText("Cancel")
+                .build()
+                .put("tablet", tablet)
+                .put(CTLocalInApp.IS_LOCAL_INAPP, local)
         return show(
-            CTInAppNativeHalfInterstitialFragment(), json,
-            R.id.half_interstitial_relative_layout
+            CTInAppNativeHalfInterstitialFragment(),
+            json,
+            R.id.half_interstitial_relative_layout,
         )
     }
 
     private fun showImage(tablet: Boolean): Shown {
-        val json = JSONObject()
-            .put("type", "half-interstitial-image")
-            .put("_id", "layout-test")
-            .put("ti", 1)
-            .put("d", true)
-            .put("tablet", tablet)
-            .put("media", JSONObject().put("content_type", "image/png").put("url", "https://example.com/a.png"))
-            .put(
-                "mediaLandscape",
-                JSONObject().put("content_type", "image/png").put("url", "https://example.com/b.png")
-            )
+        val json =
+            JSONObject()
+                .put("type", "half-interstitial-image")
+                .put("_id", "layout-test")
+                .put("ti", 1)
+                .put("d", true)
+                .put("tablet", tablet)
+                .put("media", JSONObject().put("content_type", "image/png").put("url", "https://example.com/a.png"))
+                .put(
+                    "mediaLandscape",
+                    JSONObject().put("content_type", "image/png").put("url", "https://example.com/b.png"),
+                )
         return show(
-            CTInAppNativeHalfInterstitialImageFragment(), json,
-            R.id.half_interstitial_image_relative_layout
+            CTInAppNativeHalfInterstitialImageFragment(),
+            json,
+            R.id.half_interstitial_image_relative_layout,
         )
     }
 
@@ -342,9 +347,7 @@ class CTInAppHalfInterstitialLayoutTest {
 
         val host = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
         fragment.setArguments(inApp, config)
-        host.supportFragmentManager.beginTransaction()
-            .add(android.R.id.content, fragment)
-            .commitNow()
+        host.supportFragmentManager.beginTransaction().add(android.R.id.content, fragment).commitNow()
         shadowOf(Looper.getMainLooper()).idle()
 
         val card = fragment.view!!.findViewById<View>(cardId)
@@ -353,17 +356,19 @@ class CTInAppHalfInterstitialLayoutTest {
 
     private fun closeButton() = CloseImageView(context).apply { measure(unspecified(), unspecified()) }
 
-    private fun measuredCard(width: Int, height: Int) = RelativeLayout(context).apply {
-        measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-        )
-    }
+    private fun measuredCard(width: Int, height: Int) =
+        RelativeLayout(context).apply {
+            measure(
+                View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
+            )
+        }
 
-    private fun matchParentParams() = FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.MATCH_PARENT
-    )
+    private fun matchParentParams() =
+        FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
 
     private fun unspecified() = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
 

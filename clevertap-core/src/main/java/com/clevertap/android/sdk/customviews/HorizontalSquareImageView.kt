@@ -19,7 +19,6 @@ internal open class HorizontalSquareImageView : ImageView {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
 
-        @Suppress("SuspiciousNameCombination")
-        setMeasuredDimension(measuredHeight, measuredHeight)
+        @Suppress("SuspiciousNameCombination") setMeasuredDimension(measuredHeight, measuredHeight)
     }
 }

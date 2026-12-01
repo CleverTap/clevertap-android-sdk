@@ -1,11 +1,11 @@
 package com.clevertap.android.sdk.inapp.pipsdk.internal.view
 
-import com.clevertap.android.sdk.R
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.R
 
 /**
- * Shared icon resource and content description mapping for PIP controls.
- * Single source of truth for mute and play/pause icon states + accessibility labels.
+ * Shared icon resource and content description mapping for PIP controls. Single source of truth for mute and play/pause
+ * icon states + accessibility labels.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object PIPIcons {

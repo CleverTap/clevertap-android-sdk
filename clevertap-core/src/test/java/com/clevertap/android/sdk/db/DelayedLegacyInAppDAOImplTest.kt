@@ -11,17 +11,17 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class DelayedLegacyInAppDAOImplTest {
@@ -52,12 +52,13 @@ class DelayedLegacyInAppDAOImplTest {
         context = RuntimeEnvironment.getApplication().applicationContext
         logger = mockk(relaxed = true)
         table = Table.DELAYED_LEGACY_INAPPS
-        config = CleverTapInstanceConfig.createInstance(
-            context,
-            accID,
-            accToken,
-            accRegion
-        )!!
+        config =
+            CleverTapInstanceConfig.createInstance(
+                context,
+                accID,
+                accToken,
+                accRegion,
+            )!!
 
         databaseHelper = DatabaseHelper(context, config.accountId, "test_ct_delayed_inapps", logger)
         testClock = spyk(TestClock(MOCK_TIME))
@@ -90,10 +91,11 @@ class DelayedLegacyInAppDAOImplTest {
     @Test
     fun `test insertBatch successfully inserts multiple entries`() {
         // Given
-        val batchData = listOf(
-            DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1),
-            DelayedLegacyInAppData(testInAppId2, testDelay2, testInAppData2)
-        )
+        val batchData =
+            listOf(
+                DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1),
+                DelayedLegacyInAppData(testInAppId2, testDelay2, testInAppData2),
+            )
 
         // When
         val result = delayedInAppDAO.insertBatch(batchData)
@@ -107,10 +109,11 @@ class DelayedLegacyInAppDAOImplTest {
     @Test
     fun `test insertBatch all entries have same timestamp`() {
         // Given
-        val batchData = listOf(
-            DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1),
-            DelayedLegacyInAppData(testInAppId2, testDelay2, testInAppData2)
-        )
+        val batchData =
+            listOf(
+                DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1),
+                DelayedLegacyInAppData(testInAppId2, testDelay2, testInAppData2),
+            )
 
         // When
         delayedInAppDAO.insertBatch(batchData)
@@ -124,10 +127,11 @@ class DelayedLegacyInAppDAOImplTest {
         val data1 = DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1)
         delayedInAppDAO.insertBatch(listOf(data1))
 
-        val batchData = listOf(
-            DelayedLegacyInAppData(testInAppId1, testDelay2, testInAppData2),
-            DelayedLegacyInAppData(testInAppId2, testDelay1, testInAppData1)
-        )
+        val batchData =
+            listOf(
+                DelayedLegacyInAppData(testInAppId1, testDelay2, testInAppData2),
+                DelayedLegacyInAppData(testInAppId2, testDelay1, testInAppData1),
+            )
 
         // When
         val result = delayedInAppDAO.insertBatch(batchData)
@@ -144,9 +148,10 @@ class DelayedLegacyInAppDAOImplTest {
         val dbHelper = mockk<DatabaseHelper>(relaxed = true)
         every { dbHelper.belowMemThreshold() } returns false
         val dao = DelayedLegacyInAppDAOImpl(dbHelper, logger, table)
-        val batchData = listOf(
-            DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1)
-        )
+        val batchData =
+            listOf(
+                DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1),
+            )
 
         // When
         val result = dao.insertBatch(batchData)
@@ -162,9 +167,10 @@ class DelayedLegacyInAppDAOImplTest {
         every { dbHelper.belowMemThreshold() } returns true
         every { dbHelper.writableDatabase.beginTransaction() } throws SQLiteException()
         val dao = DelayedLegacyInAppDAOImpl(dbHelper, logger, table)
-        val batchData = listOf(
-            DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1)
-        )
+        val batchData =
+            listOf(
+                DelayedLegacyInAppData(testInAppId1, testDelay1, testInAppData1),
+            )
 
         // When
         val result = dao.insertBatch(batchData)
@@ -176,13 +182,14 @@ class DelayedLegacyInAppDAOImplTest {
     @Test
     fun `test insertBatch with large batch size`() {
         // Given
-        val largeBatch = (1..100).map { index ->
-            DelayedLegacyInAppData(
-                "inapp_$index",
-                index * 10,
-                """{"ti":"InApp $index"}"""
-            )
-        }
+        val largeBatch =
+            (1..100).map { index ->
+                DelayedLegacyInAppData(
+                    "inapp_$index",
+                    index * 10,
+                    """{"ti":"InApp $index"}""",
+                )
+            }
 
         // When
         val result = delayedInAppDAO.insertBatch(largeBatch)
@@ -337,7 +344,7 @@ class DelayedLegacyInAppDAOImplTest {
                 any(),
                 any(),
                 any(),
-                any()
+                any(),
             )
         } throws SQLiteException()
         val dao = DelayedLegacyInAppDAOImpl(dbHelper, logger, table)
@@ -369,7 +376,8 @@ class DelayedLegacyInAppDAOImplTest {
     @Test
     fun `test fetchSingleInApp with complex JSON data`() {
         // Given
-        val complexJsonData = """
+        val complexJsonData =
+            """
             {
                 "ti":"Complex InApp",
                 "type":"interstitial",
@@ -382,7 +390,8 @@ class DelayedLegacyInAppDAOImplTest {
                     {"text":"Cancel","action":"dismiss"}
                 ]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val data = DelayedLegacyInAppData(testInAppId1, testDelay1, complexJsonData)
         delayedInAppDAO.insertBatch(listOf(data))
 
@@ -423,11 +432,12 @@ class DelayedLegacyInAppDAOImplTest {
     @Test
     fun `test batch operations workflow`() {
         // Given
-        val batchData = listOf(
-            DelayedLegacyInAppData("inapp_1", 100, """{"ti":"InApp 1"}"""),
-            DelayedLegacyInAppData("inapp_2", 200, """{"ti":"InApp 2"}"""),
-            DelayedLegacyInAppData("inapp_3", 300, """{"ti":"InApp 3"}""")
-        )
+        val batchData =
+            listOf(
+                DelayedLegacyInAppData("inapp_1", 100, """{"ti":"InApp 1"}"""),
+                DelayedLegacyInAppData("inapp_2", 200, """{"ti":"InApp 2"}"""),
+                DelayedLegacyInAppData("inapp_3", 300, """{"ti":"InApp 3"}"""),
+            )
 
         // When - Batch insert
         val insertResult = delayedInAppDAO.insertBatch(batchData)
@@ -479,9 +489,8 @@ class DelayedLegacyInAppDAOImplTest {
     @Test
     fun `test clearAll`() {
         // Given - Both legacy and delayed in-apps exist
-        val allInApps = (1..20).map { index ->
-            DelayedLegacyInAppData("inapp_$index", index * 30, """{"ti":"InApp $index"}""")
-        }
+        val allInApps =
+            (1..20).map { index -> DelayedLegacyInAppData("inapp_$index", index * 30, """{"ti":"InApp $index"}""") }
         delayedInAppDAO.insertBatch(allInApps)
 
         // When - NO_MODE is activated, everything should be cleared
@@ -490,8 +499,6 @@ class DelayedLegacyInAppDAOImplTest {
         // Then
         assertTrue(clearResult)
         // Verify all are gone
-        (1..20).forEach { index ->
-            assertNull(delayedInAppDAO.fetchSingleInApp("inapp_$index"))
-        }
+        (1..20).forEach { index -> assertNull(delayedInAppDAO.fetchSingleInApp("inapp_$index")) }
     }
 }

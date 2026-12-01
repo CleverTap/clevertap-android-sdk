@@ -5,9 +5,10 @@ import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.variables.callbacks.VariableCallback
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.*
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.*
+
 class VarTest : BaseTestCase() {
 
     private lateinit var ctVariables: CTVariables
@@ -55,7 +56,9 @@ class VarTest : BaseTestCase() {
 
         assertNull(result)
         verify {
-            Logger.d("Invalid Operation! Null values are not allowed as default values when defining the variable 'testVar'.")
+            Logger.d(
+                "Invalid Operation! Null values are not allowed as default values when defining the variable 'testVar'.",
+            )
         }
     }
 
@@ -88,9 +91,7 @@ class VarTest : BaseTestCase() {
         assertEquals("newVar", result?.name())
         assertEquals("default", result?.defaultValue())
 
-        verify {
-            varCache.registerVariable(result!!)
-        }
+        verify { varCache.registerVariable(result!!) }
     }
 
     @Test
@@ -226,7 +227,6 @@ class VarTest : BaseTestCase() {
 
         assertEquals("https://dummy.pdf", varObj!!.rawFileValue())
     }
-
 
     @Test
     fun `triggerFileIsReady() should invoke all registered file ready handlers`() {

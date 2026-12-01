@@ -2,11 +2,12 @@ package com.clevertap.android.sdk
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inbox.CTInboxActivity
 
 /**
- * This class has all the parameters required to configure the styling of your [CTInboxActivity]
- * All the setter methods are public and the object of this class is made immutable by [CleverTapAPI]
+ * This class has all the parameters required to configure the styling of your [CTInboxActivity] All the setter methods
+ * are public and the object of this class is made immutable by [CleverTapAPI]
  */
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 public open class CTInboxStyleConfig() : Parcelable {
@@ -25,7 +26,10 @@ public open class CTInboxStyleConfig() : Parcelable {
     private var tabsValue: Array<String?>? = emptyArray()
     private var unselectedTabColorValue: String? = "#808080"
 
-    internal constructor(config: CTInboxStyleConfig) : this() {
+    // Private (Java had it package-private): a JVM-public (CTInboxStyleConfig) overload would make a
+    // Java subclass's `super(null)` ambiguous with the protected (Parcel) constructor. The SDK copies
+    // through [immutableCopyOf].
+    private constructor(config: CTInboxStyleConfig) : this() {
         navBarColorValue = config.navBarColorValue
         navBarTitleValue = config.navBarTitleValue
         navBarTitleColorValue = config.navBarTitleColorValue
@@ -62,8 +66,7 @@ public open class CTInboxStyleConfig() : Parcelable {
     /**
      * The color of the back button on the top navigation toolbar.
      *
-     * Setter: sets the color of the back button on the top navigation toolbar
-     * (String - hexcode of the color).
+     * Setter: sets the color of the back button on the top navigation toolbar (String - hexcode of the color).
      */
     public open fun getBackButtonColor(): String? = backButtonColorValue
 
@@ -210,8 +213,8 @@ public open class CTInboxStyleConfig() : Parcelable {
     /**
      * The color of the text for when there are no messages in the App Inbox.
      *
-     * Setter: sets the color of the text for when there are no messages in the App Inbox
-     * (String - hexcode of the color).
+     * Setter: sets the color of the text for when there are no messages in the App Inbox (String - hexcode of the
+     * color).
      */
     public open fun getNoMessageViewTextColor(): String? = noMessageViewTextColorValue
 
@@ -295,16 +298,15 @@ public open class CTInboxStyleConfig() : Parcelable {
     /**
      * The names of the optional two tabs. Reading returns a copy (never `null`).
      *
-     * Setter: sets the name of the optional two tabs.
-     * The contents of the tabs are filtered based on the name of the tab.
-     * A `null` or empty list is ignored; only the first two entries are kept.
+     * Setter: sets the name of the optional two tabs. The contents of the tabs are filtered based on the name of the
+     * tab. A `null` or empty list is ignored; only the first two entries are kept.
      */
     @Suppress("UNCHECKED_CAST")
     public open fun getTabs(): ArrayList<String> = ArrayList(tabsValue.orEmpty().asList()) as ArrayList<String>
 
     /**
-     * Sets the names of up to two extra tabs; messages are shown in a tab when they carry its name as a
-     * tag. A `null` or empty list is ignored, and only the first two entries are kept.
+     * Sets the names of up to two extra tabs; messages are shown in a tab when they carry its name as a tag. A `null`
+     * or empty list is ignored, and only the first two entries are kept.
      *
      * @param tabs the tab names
      */
@@ -372,12 +374,17 @@ public open class CTInboxStyleConfig() : Parcelable {
 
         /** [Parcelable.Creator] that restores a [CTInboxStyleConfig] from a [Parcel]. */
         @JvmField
-        public val CREATOR: Parcelable.Creator<CTInboxStyleConfig> = object : Parcelable.Creator<CTInboxStyleConfig> {
-            override fun createFromParcel(parcel: Parcel): CTInboxStyleConfig = CTInboxStyleConfig(parcel)
+        public val CREATOR: Parcelable.Creator<CTInboxStyleConfig> =
+            object : Parcelable.Creator<CTInboxStyleConfig> {
+                override fun createFromParcel(parcel: Parcel): CTInboxStyleConfig = CTInboxStyleConfig(parcel)
 
-            override fun newArray(size: Int): Array<CTInboxStyleConfig?> = arrayOfNulls(size)
-        }
+                override fun newArray(size: Int): Array<CTInboxStyleConfig?> = arrayOfNulls(size)
+            }
 
         private const val MAX_TABS = 2
+
+        /** Returns a copy of [config], detached from later changes the caller makes to it. */
+        @RestrictTo(RestrictTo.Scope.LIBRARY)
+        internal fun immutableCopyOf(config: CTInboxStyleConfig): CTInboxStyleConfig = CTInboxStyleConfig(config)
     }
 }

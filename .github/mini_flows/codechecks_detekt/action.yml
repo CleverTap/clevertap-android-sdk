@@ -22,6 +22,14 @@ runs:
           --max-workers=4 \
           --build-cache
 
+    # ktfmt (kotlinlang style, 120 columns): every Kotlin file must be formatted. Fix locally with
+    # ./gradlew ktfmtFormat; the .githooks/pre-commit hook does this for staged files.
+    - name: ktfmt format check
+      if: always()
+      shell: bash
+      run: |
+        ./gradlew ktfmtCheck --continue --build-cache
+
     # Baselines may only shrink: a regenerated baseline must not absorb new findings.
     - name: detekt baseline ratchet
       if: always()
@@ -37,6 +45,18 @@ runs:
       shell: bash
       run: |
         ./gradlew apiCheck apiInteropCheck --continue --build-cache
+
+    # Consumer link check: shipped artifacts compiled against older SDKs (Signed Call, push-templates,
+    # hms, geofence, Leanplum - config/api-interop/consumers.txt) must still link against the built
+    # release classes (no NoSuchMethodError / IncompatibleClassChangeError / VerifyError). Downloads
+    # the artifacts from Maven Central with curl; fails on findings not in
+    # config/api-interop/consumer_link_baseline.txt.
+    - name: Consumer link check (shipped artifacts vs this build)
+      if: always()
+      shell: bash
+      run: |
+        bash config/api-interop/fetch_consumers.sh build/consumer-jars
+        ./gradlew consumerLinkCheck -PconsumerJarsDir=build/consumer-jars --build-cache
 
     - name: Upload All Detekt Reports
       if: always()

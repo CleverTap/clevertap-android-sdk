@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk
 
 /**
- * The UTM parameters (source, medium, campaign) the SDK attributed the current session to, as
- * returned by [CleverTapAPI.getUTMDetails]. Each value is `null` when it is not known.
+ * The UTM parameters (source, medium, campaign) the SDK attributed the current session to, as returned by
+ * [CleverTapAPI.getUTMDetails]. Each value is `null` when it is not known.
  */
 @Suppress("MemberVisibilityCanBePrivate")
 public open class UTMDetail {

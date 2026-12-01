@@ -11,6 +11,7 @@ import org.json.JSONObject
 internal interface NetworkHeadersListener {
 
     fun onAttachHeaders(endpointId: EndpointId): JSONObject?
+
     fun onSentHeaders(allHeaders: JSONObject, endpointId: EndpointId)
 }
 

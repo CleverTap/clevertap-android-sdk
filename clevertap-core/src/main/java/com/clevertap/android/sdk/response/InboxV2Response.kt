@@ -17,21 +17,19 @@ import org.json.JSONObject
 /**
  * Mirror of V1's `InboxResponse.java` for the Inbox V2 path.
  *
- * Sits between the fetcher / `/a1` decorator chain (network layer) and
- * `CTInboxController` (store). Owns exactly the same four guards V1 does:
- *  1. analytics-only early return
- *  2. response-key presence check
- *  3. broad try/catch around parse
- *  4. controller-init-if-null (so a response that races initialization
- *     isn't silently dropped)
+ * Sits between the fetcher / `/a1` decorator chain (network layer) and `CTInboxController` (store). Owns exactly the
+ * same four guards V1 does:
+ * 1. analytics-only early return
+ * 2. response-key presence check
+ * 3. broad try/catch around parse
+ * 4. controller-init-if-null (so a response that races initialization isn't silently dropped)
  *
- * Two public entry points share the same parse/apply logic but carry a
- * different [InboxV2DeliverySource], which controls whether the
- * cross-device delete sweep runs inside `CTInboxController.processV2Response`:
- *  - [processResponse] (single-arg) — called directly by the V2 fetch
- *    pipeline (`InboxV2Fetcher`). Source = [InboxV2DeliverySource.FETCH].
- *  - the [CleverTapResponseDecorator] override — called by the `/a1`
- *    decorator chain for live-behaviour V2 messages. Source = [InboxV2DeliverySource.A1].
+ * Two public entry points share the same parse/apply logic but carry a different [InboxV2DeliverySource], which
+ * controls whether the cross-device delete sweep runs inside `CTInboxController.processV2Response`:
+ * - [processResponse] (single-arg) — called directly by the V2 fetch pipeline (`InboxV2Fetcher`). Source =
+ *   [InboxV2DeliverySource.FETCH].
+ * - the [CleverTapResponseDecorator] override — called by the `/a1` decorator chain for live-behaviour V2 messages.
+ *   Source = [InboxV2DeliverySource.A1].
  *
  * Fires `inboxMessagesDidUpdate()` on a true update.
  */
@@ -41,7 +39,7 @@ internal class InboxV2Response(
     ctLockManager: CTLockManager,
     private val callbackManager: BaseCallbackManager,
     private val controllerManager: ControllerManager,
-    private val logger: ILogger = config.logger
+    private val logger: ILogger = config.logger,
 ) : CleverTapResponseDecorator() {
     private val inboxControllerLock: Any = ctLockManager.inboxControllerLock
 
@@ -105,8 +103,7 @@ internal class InboxV2Response(
         val out = ArrayList<CTMessageDAO>(messages.length())
         for (i in 0 until messages.length()) {
             val obj = messages.optJSONObject(i) ?: continue
-            val dao = CTMessageDAO.initWithJSON(obj, userId, InboxMessageSource.V2) ?: continue
-            out.add(dao)
+            CTMessageDAO.initWithJSON(obj, userId, InboxMessageSource.V2)?.let { dao -> out.add(dao) }
         }
         return out
     }

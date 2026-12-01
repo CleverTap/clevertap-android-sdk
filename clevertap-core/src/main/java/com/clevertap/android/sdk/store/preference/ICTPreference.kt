@@ -3,15 +3,13 @@ package com.clevertap.android.sdk.store.preference
 import androidx.annotation.RestrictTo
 
 /**
- * The `ICTPreference` interface defines a set of methods for interacting with shared preferences
- * to read and write various data types. It provides flexibility in handling preferences
- * for different data types such as strings, booleans, integers, longs, floats, string sets, and maps.
+ * The `ICTPreference` interface defines a set of methods for interacting with shared preferences to read and write
+ * various data types. It provides flexibility in handling preferences for different data types such as strings,
+ * booleans, integers, longs, floats, string sets, and maps.
  *
  * <p>
- * The implementation of this interface should encapsulate the underlying storage mechanism
- * for shared preferences, allowing the CleverTap SDK to store and retrieve preference data
- * in a specific manner.
- * </p>
+ * The implementation of this interface should encapsulate the underlying storage mechanism for shared preferences,
+ * allowing the CleverTap SDK to store and retrieve preference data in a specific manner. </p>
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface ICTPreference {
@@ -211,8 +209,8 @@ internal interface ICTPreference {
     fun remove(key: String)
 
     /**
-     * Removes a key and its associated value from the shared preferences immediately
-     * (without applying changes asynchronously).
+     * Removes a key and its associated value from the shared preferences immediately (without applying changes
+     * asynchronously).
      *
      * @param key The key to be removed.
      */

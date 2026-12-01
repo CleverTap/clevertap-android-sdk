@@ -12,12 +12,12 @@ import com.clevertap.android.sdk.utils.FakeClock
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.*
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
+import org.junit.*
 
 class ImpressionManagerTest : BaseTestCase() {
 
@@ -38,21 +38,29 @@ class ImpressionManagerTest : BaseTestCase() {
         val mockLegacyInAppStore: LegacyInAppStore = mockk()
         val mockInAppAssetsStore: InAppAssetsStore = mockk()
         val mockFileStore: FileStore = mockk()
-        storeRegistry = StoreRegistry(
-            legacyInAppStore = mockLegacyInAppStore,
-            inAppAssetsStore = mockInAppAssetsStore,
-            filesStore = mockFileStore
-        )
+        storeRegistry =
+            StoreRegistry(
+                legacyInAppStore = mockLegacyInAppStore,
+                inAppAssetsStore = mockInAppAssetsStore,
+                filesStore = mockFileStore,
+            )
 
-        impressionManager = ImpressionManager(
-            impressionStoreProvider = { storeRegistry.impressionStore }, clock = clock, locale = Locale.getDefault()
-        )
+        impressionManager =
+            ImpressionManager(
+                impressionStoreProvider = { storeRegistry.impressionStore },
+                clock = clock,
+                locale = Locale.getDefault(),
+            )
 
         every { deviceInfo.deviceID } returns "device_id"
 
-        impressionStore = StoreProvider.getInstance().provideImpressionStore(
-            appCtx, deviceInfo.deviceID!!, "account_id"
-        )
+        impressionStore =
+            StoreProvider.getInstance()
+                .provideImpressionStore(
+                    appCtx,
+                    deviceInfo.deviceID!!,
+                    "account_id",
+                )
 
         storeRegistry.impressionStore = impressionStore
     }
@@ -250,56 +258,56 @@ class ImpressionManagerTest : BaseTestCase() {
         // Window rule: days=1 starts at TODAY 00:00, days=2 at yesterday 00:00,
         // days=3 at the day before yesterday 00:00, days=4 one day further back.
 
-        //Arrange: impression just before the start of "3 days ago" -> only a 4-day window sees it
+        // Arrange: impression just before the start of "3 days ago" -> only a 4-day window sees it
         recordImpression(twoDayBeforeMidnightMinus1s, campaignId)
-        //Act and Assert
+        // Act and Assert
         every { clock.currentTimeSeconds() } returns currentTimestamp
         assertEquals(0, impressionManager.perDay(campaignId, 1))
         assertEquals(0, impressionManager.perDay(campaignId, 2))
         assertEquals(0, impressionManager.perDay(campaignId, 3))
         assertEquals(1, impressionManager.perDay(campaignId, 4))
 
-        //Arrange: impression just after the start of "2 days ago" -> 3-day window sees it
+        // Arrange: impression just after the start of "2 days ago" -> 3-day window sees it
         recordImpression(twoDaysBeforeMidnightOffset1s, campaignId)
-        //Act and Assert
+        // Act and Assert
         every { clock.currentTimeSeconds() } returns currentTimestamp
         assertEquals(0, impressionManager.perDay(campaignId, 1))
         assertEquals(0, impressionManager.perDay(campaignId, 2))
         assertEquals(1, impressionManager.perDay(campaignId, 3))
         assertEquals(2, impressionManager.perDay(campaignId, 4))
 
-        //Arrange: impression just before yesterday 00:00 -> still outside a 2-day window
+        // Arrange: impression just before yesterday 00:00 -> still outside a 2-day window
         recordImpression(oneDayBeforeMidnightMinus1s, campaignId)
-        //Act and Assert
+        // Act and Assert
         every { clock.currentTimeSeconds() } returns currentTimestamp
         assertEquals(0, impressionManager.perDay(campaignId, 1))
         assertEquals(0, impressionManager.perDay(campaignId, 2))
         assertEquals(2, impressionManager.perDay(campaignId, 3))
         assertEquals(3, impressionManager.perDay(campaignId, 4))
 
-        //Arrange: impression just after yesterday 00:00 -> 2-day window sees it, 1-day does not
+        // Arrange: impression just after yesterday 00:00 -> 2-day window sees it, 1-day does not
         recordImpression(oneDayBeforeMidnightOffset1s, campaignId)
-        //Act and Assert
+        // Act and Assert
         every { clock.currentTimeSeconds() } returns currentTimestamp
         assertEquals(0, impressionManager.perDay(campaignId, 1))
         assertEquals(1, impressionManager.perDay(campaignId, 2))
         assertEquals(3, impressionManager.perDay(campaignId, 3))
         assertEquals(4, impressionManager.perDay(campaignId, 4))
 
-        //Arrange: impression yesterday afternoon -> the SDK-6157 case: must NOT count for "1 day"
+        // Arrange: impression yesterday afternoon -> the SDK-6157 case: must NOT count for "1 day"
         recordImpression(tenHoursBeforeMidnight, campaignId)
-        //Act and Assert
+        // Act and Assert
         every { clock.currentTimeSeconds() } returns currentTimestamp
         assertEquals(0, impressionManager.perDay(campaignId, 1))
         assertEquals(2, impressionManager.perDay(campaignId, 2))
         assertEquals(4, impressionManager.perDay(campaignId, 3))
         assertEquals(5, impressionManager.perDay(campaignId, 4))
 
-        //Arrange: one more yesterday, two today
+        // Arrange: one more yesterday, two today
         recordImpression(oneMinuteBeforeMidnight, campaignId)
         recordImpression(tenHoursFromMidnight, campaignId)
         recordImpression(oneSecondAgo, campaignId)
-        //Act and Assert
+        // Act and Assert
         every { clock.currentTimeSeconds() } returns currentTimestamp
         assertEquals(2, impressionManager.perDay(campaignId, 1))
         assertEquals(5, impressionManager.perDay(campaignId, 2))
@@ -317,8 +325,8 @@ class ImpressionManagerTest : BaseTestCase() {
         val midnight = getSecondsSinceLastMidnight()
 
         recordImpression(midnight - TimeUnit.HOURS.toSeconds(10), campaignId) // yesterday afternoon
-        recordImpression(midnight + TimeUnit.HOURS.toSeconds(1), campaignId)  // today
-        recordImpression(currentTimestamp - 1, campaignId)                    // today
+        recordImpression(midnight + TimeUnit.HOURS.toSeconds(1), campaignId) // today
+        recordImpression(currentTimestamp - 1, campaignId) // today
 
         every { clock.currentTimeSeconds() } returns currentTimestamp
         val today = impressionManager.perDay(campaignId, 1)
@@ -417,26 +425,31 @@ class ImpressionManagerTest : BaseTestCase() {
     }
 
     /** Today's local midnight as a Calendar, so callers can step back whole calendar days or weeks. */
-    private fun todayMidnight(): Calendar = Calendar.getInstance(Locale.US).apply {
-        time = Date()
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
+    private fun todayMidnight(): Calendar =
+        Calendar.getInstance(Locale.US).apply {
+            time = Date()
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
 
     /** Seconds at local midnight [daysAgo] calendar days before today (0 = today's midnight). */
-    private fun midnightDaysAgo(daysAgo: Int): Long = TimeUnit.MILLISECONDS.toSeconds(
-        todayMidnight().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }.timeInMillis
-    )
+    private fun midnightDaysAgo(daysAgo: Int): Long =
+        TimeUnit.MILLISECONDS.toSeconds(
+            todayMidnight().apply { add(Calendar.DAY_OF_YEAR, -daysAgo) }.timeInMillis,
+        )
 
     /** Seconds at the first day of the week, [weeksAgo] calendar weeks before this week (0 = this week). */
-    private fun startOfWeekWeeksAgo(weeksAgo: Int): Long = TimeUnit.MILLISECONDS.toSeconds(
-        todayMidnight().apply {
-            set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
-            add(Calendar.WEEK_OF_YEAR, -weeksAgo)
-        }.timeInMillis
-    )
+    private fun startOfWeekWeeksAgo(weeksAgo: Int): Long =
+        TimeUnit.MILLISECONDS.toSeconds(
+            todayMidnight()
+                .apply {
+                    set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
+                    add(Calendar.WEEK_OF_YEAR, -weeksAgo)
+                }
+                .timeInMillis,
+        )
 
     private fun getSecondsSinceFirstDayOfCurrentWeek(): Long = startOfWeekWeeksAgo(0)
 

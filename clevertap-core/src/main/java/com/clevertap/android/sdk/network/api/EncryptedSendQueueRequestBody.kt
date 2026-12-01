@@ -7,7 +7,7 @@ import org.json.JSONObject
 internal data class EncryptedSendQueueRequestBody(
     val encryptedPayload: String,
     val key: String,
-    val iv: String
+    val iv: String,
 ) {
 
     companion object {
@@ -16,11 +16,13 @@ internal data class EncryptedSendQueueRequestBody(
         private const val KEY_IV = "itv"
     }
 
-    fun toJsonString() : String {
-        return JSONObject().apply {
-            put(KEY_ENCRYPTED_PAYLOAD, encryptedPayload)
-            put(KEY_KEY, key)
-            put(KEY_IV, iv)
-        }.toString()
+    fun toJsonString(): String {
+        return JSONObject()
+            .apply {
+                put(KEY_ENCRYPTED_PAYLOAD, encryptedPayload)
+                put(KEY_KEY, key)
+                put(KEY_IV, iv)
+            }
+            .toString()
     }
 }

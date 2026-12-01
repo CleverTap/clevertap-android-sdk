@@ -1,10 +1,10 @@
 package com.clevertap.android.sdk.utils
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.Logger
 import com.google.android.play.core.review.ReviewManagerFactory
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PlayStoreReviewHandler {
@@ -25,7 +25,7 @@ internal class PlayStoreReviewHandler {
         context: Context,
         logger: Logger,
         onCompleted: () -> Unit,
-        onError: (Exception?) -> Unit
+        onError: (Exception?) -> Unit,
     ) {
         if (!isPlayStoreReviewLibraryAvailable()) {
             logger.debug("Could not launch Play Store Review flow: Play store review library not found.")
@@ -41,7 +41,7 @@ internal class PlayStoreReviewHandler {
                 val currentActivity = CoreMetaData.getCurrentActivity()
                 if (currentActivity != null) {
                     val flow = manager.launchReviewFlow(currentActivity, reviewInfo)
-                    flow.addOnCompleteListener { task ->
+                    flow.addOnCompleteListener { _ ->
                         // The API does not indicate whether the user reviewed or not,
                         // or even whether the review dialog was shown.
                         onCompleted()

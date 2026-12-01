@@ -13,8 +13,8 @@ import com.clevertap.android.sdk.validation.pipeline.ModificationReason
 import com.clevertap.android.sdk.validation.pipeline.Validator
 
 /**
- * Validates event names after normalization.
- * Checks for null names, truncation, character modifications, and restrictions.
+ * Validates event names after normalization. Checks for null names, truncation, character modifications, and
+ * restrictions.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class EventNameValidator : Validator<EventNameNormalizationResult> {
@@ -26,7 +26,7 @@ internal class EventNameValidator : Validator<EventNameNormalizationResult> {
             errors.add(error)
             return ValidationOutcome.Drop(
                 errors = errors,
-                reason = DropReason.NULL_EVENT_NAME
+                reason = DropReason.NULL_EVENT_NAME,
             )
         }
 
@@ -36,43 +36,12 @@ internal class EventNameValidator : Validator<EventNameNormalizationResult> {
             originalName = input.originalName,
             cleanedName = input.cleanedName,
             maxEventNameLength = config.maxEventNameLength,
-            errors = errors
+            errors = errors,
         )
 
-        // Check for empty cleaned name (became empty after normalization)
-        if (input.cleanedName.isEmpty()) {
-            val error = ValidationResultFactory.create(ValidationError.EVENT_NAME_NULL)
-            errors.add(error)
-            return ValidationOutcome.Drop(
-                errors = errors,
-                reason = DropReason.NULL_EVENT_NAME
-            )
-        }
-
-        // Check restricted event names
-        if (isRestricted(input.cleanedName, config.restrictedEventNames)) {
-            val error = ValidationResultFactory.create(
-                ValidationError.RESTRICTED_EVENT_NAME,
-                input.cleanedName
-            )
-            errors.add(error)
-            return ValidationOutcome.Drop(
-                errors = errors,
-                reason = DropReason.RESTRICTED_EVENT_NAME
-            )
-        }
-
-        // Check discarded event names
-        if (isDiscarded(input.cleanedName, config.discardedEventNames)) {
-            val error = ValidationResultFactory.create(
-                ValidationError.DISCARDED_EVENT_NAME,
-                input.cleanedName
-            )
-            errors.add(error)
-            return ValidationOutcome.Drop(
-                errors = errors,
-                reason = DropReason.DISCARDED_EVENT_NAME
-            )
+        val drop = checkCleanedName(cleanedName = input.cleanedName, config = config, errors = errors)
+        if (drop != null) {
+            return drop
         }
 
         return if (errors.isEmpty()) {
@@ -83,60 +52,106 @@ internal class EventNameValidator : Validator<EventNameNormalizationResult> {
     }
 
     /**
-     * Validates and reports any modifications made during normalization.
-     * Adds warnings for truncation and character removal.
+     * Drops a cleaned name that is empty, restricted or discarded, adding the matching error to [errors]. Returns null
+     * when the name may be sent.
+     */
+    private fun checkCleanedName(
+        cleanedName: String,
+        config: ValidationConfig,
+        errors: MutableList<ValidationResult>,
+    ): ValidationOutcome.Drop? {
+        // Check for empty cleaned name (became empty after normalization)
+        if (cleanedName.isEmpty()) {
+            val error = ValidationResultFactory.create(ValidationError.EVENT_NAME_NULL)
+            errors.add(error)
+            return ValidationOutcome.Drop(
+                errors = errors,
+                reason = DropReason.NULL_EVENT_NAME,
+            )
+        }
+
+        // Check restricted event names
+        if (isRestricted(cleanedName, config.restrictedEventNames)) {
+            val error =
+                ValidationResultFactory.create(
+                    ValidationError.RESTRICTED_EVENT_NAME,
+                    cleanedName,
+                )
+            errors.add(error)
+            return ValidationOutcome.Drop(
+                errors = errors,
+                reason = DropReason.RESTRICTED_EVENT_NAME,
+            )
+        }
+
+        // Check discarded event names
+        if (isDiscarded(cleanedName, config.discardedEventNames)) {
+            val error =
+                ValidationResultFactory.create(
+                    ValidationError.DISCARDED_EVENT_NAME,
+                    cleanedName,
+                )
+            errors.add(error)
+            return ValidationOutcome.Drop(
+                errors = errors,
+                reason = DropReason.DISCARDED_EVENT_NAME,
+            )
+        }
+        return null
+    }
+
+    /**
+     * Validates and reports any modifications made during normalization. Adds warnings for truncation and character
+     * removal.
      */
     private fun validateModifications(
         modifications: Set<ModificationReason>,
         originalName: String,
         cleanedName: String,
         maxEventNameLength: Int?,
-        errors: MutableList<ValidationResult>
+        errors: MutableList<ValidationResult>,
     ) {
         modifications.forEach { modification ->
             when (modification) {
                 ModificationReason.TRUNCATED_TO_MAX_LENGTH -> {
-                    val error = ValidationResultFactory.create(
-                        ValidationError.EVENT_NAME_TOO_LONG,
-                        originalName,
-                        maxEventNameLength?.toString() ?: "unknown",
-                        cleanedName
-                    )
+                    val error =
+                        ValidationResultFactory.create(
+                            ValidationError.EVENT_NAME_TOO_LONG,
+                            originalName,
+                            maxEventNameLength?.toString() ?: "unknown",
+                            cleanedName,
+                        )
                     errors.add(error)
                 }
                 ModificationReason.INVALID_CHARACTERS_REMOVED -> {
-                    val error = ValidationResultFactory.create(
-                        ValidationError.EVENT_NAME_INVALID_CHARACTERS,
-                        originalName,
-                        cleanedName
-                    )
+                    val error =
+                        ValidationResultFactory.create(
+                            ValidationError.EVENT_NAME_INVALID_CHARACTERS,
+                            originalName,
+                            cleanedName,
+                        )
                     errors.add(error)
                 }
             }
         }
     }
 
-    /**
-     * Checks if the event name is in the restricted list.
-     */
+    /** Checks if the event name is in the restricted list. */
     private fun isRestricted(
         cleanedName: String,
-        restrictedEventNames: Set<String>?
+        restrictedEventNames: Set<String>?,
     ): Boolean {
         return restrictedEventNames?.any { restrictedName ->
             Utils.areNamesNormalizedEqual(cleanedName, restrictedName)
         } ?: false
     }
 
-    /**
-     * Checks if the event name is in the discarded list.
-     */
+    /** Checks if the event name is in the discarded list. */
     private fun isDiscarded(
         cleanedName: String,
-        discardedEventNames: Set<String>?
+        discardedEventNames: Set<String>?,
     ): Boolean {
-        return discardedEventNames?.any { discardedName ->
-            Utils.areNamesNormalizedEqual(cleanedName, discardedName)
-        } ?: false
+        return discardedEventNames?.any { discardedName -> Utils.areNamesNormalizedEqual(cleanedName, discardedName) }
+            ?: false
     }
 }

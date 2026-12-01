@@ -10,12 +10,12 @@ import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
 class InAppFCManagerTest : BaseTestCase() {
 
@@ -39,8 +39,7 @@ class InAppFCManagerTest : BaseTestCase() {
     @Test
     fun `canShow should return true for in-apps without id`() {
         val fcManager = createInAppFCManager()
-        val inApp =
-            CTInAppNotification(JSONObject(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL), false)
+        val inApp = CTInAppNotification(JSONObject(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL), false)
 
         assertTrue(fcManager.canShow(inApp) { json, inAppId -> false })
     }
@@ -51,9 +50,9 @@ class InAppFCManagerTest : BaseTestCase() {
         val id = "id"
         val inApp = createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id)
 
-        assertFalse(fcManager.canShow(inApp) { json, inAppId ->
-            inAppId == id
-        })
+        assertFalse(
+            fcManager.canShow(inApp) { json, inAppId -> inAppId == id },
+        )
     }
 
     @Test
@@ -61,17 +60,16 @@ class InAppFCManagerTest : BaseTestCase() {
         val fcManager = createInAppFCManager()
         val inApp = createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, "id")
 
-        assertFalse(fcManager.canShow(inApp) { json, inAppId ->
-            throw Exception()
-        })
+        assertFalse(
+            fcManager.canShow(inApp) { json, inAppId -> throw Exception() },
+        )
     }
 
     @Test
     fun `canShow should return true if in-app is excluded from frequency caps`() {
         val fcManager = createInAppFCManager()
         val id = "id"
-        val inApp =
-            createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id, exclude = true)
+        val inApp = createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id, exclude = true)
 
         assertTrue(fcManager.canShow(inApp) { json, inAppId -> false })
     }
@@ -80,8 +78,7 @@ class InAppFCManagerTest : BaseTestCase() {
     fun `canShow should return false if the in-app is shown more times than max per session`() {
         val fcManager = createInAppFCManager()
         val id = "id"
-        val inApp =
-            createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id, maxDisplayCount = 1)
+        val inApp = createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id, maxDisplayCount = 1)
 
         every { impressionManager.perSession(id) } returns 1
 
@@ -93,8 +90,7 @@ class InAppFCManagerTest : BaseTestCase() {
         val deviceId = "deviceId2"
         val fcManager = createInAppFCManager(deviceId)
         val id = "id"
-        val inApp =
-            createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id)
+        val inApp = createInApp(InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL, id)
 
         every { impressionManager.perSessionTotal() } returns 10
 
@@ -103,7 +99,7 @@ class InAppFCManagerTest : BaseTestCase() {
                 StorageHelper.getInt(
                     any(),
                     getKeyWithDeviceIdAndAccountId(Constants.INAPP_MAX_PER_SESSION_KEY, deviceId),
-                    any()
+                    any(),
                 )
             } returns 10
             assertFalse(fcManager.canShow(inApp) { json, inAppId -> false })
@@ -119,7 +115,7 @@ class InAppFCManagerTest : BaseTestCase() {
             createInApp(
                 InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL,
                 id,
-                totalLifetimeCount = 10
+                totalLifetimeCount = 10,
             )
         val displayedLifetimeCount = 11
         mockkStatic(StorageHelper::class) {
@@ -144,7 +140,7 @@ class InAppFCManagerTest : BaseTestCase() {
             createInApp(
                 InAppFixtures.TYPE_ADVANCED_BUILDER_INTERSTITIAL,
                 id,
-                totalDailyCount = 10
+                totalDailyCount = 10,
             )
         val totalDailyCount = 10
         mockkStatic(StorageHelper::class) {
@@ -211,11 +207,12 @@ class InAppFCManagerTest : BaseTestCase() {
         fcManager.didShow(appCtx, inApp2)
         assertEquals(2, fcManager.getInAppsCount(appCtx)!!.length())
 
-        val jsonResponse = JSONObject(
-            """
+        val jsonResponse =
+            JSONObject(
+                """
             {"${Constants.INAPP_NOTIFS_STALE_KEY}": [$id1,"$id2"]}
-            """
-        )
+            """,
+            )
 
         fcManager.processResponse(appCtx, jsonResponse)
         assertEquals(0, fcManager.getInAppsCount(appCtx)!!.length())
@@ -277,7 +274,7 @@ class InAppFCManagerTest : BaseTestCase() {
         assertEquals(2, countsMap[id]!!.lifetimeCount)
 
         clock.advanceOneDay()
-        //advancing the clock should reset the todayCount
+        // advancing the clock should reset the todayCount
         fcManager = createInAppFCManager()
         fcManager.didShow(appCtx, inApp)
         countsMap = countsToMap(fcManager.getInAppsCount(appCtx)!!)
@@ -286,11 +283,11 @@ class InAppFCManagerTest : BaseTestCase() {
     }
 
     /**
-     * Converts the counts array [[targetID, todayCount, lifetime]] returned by InAppFCManager
-     * into a map {targetID: InAppCount(todayCount,lifetime)}
+     * Converts the counts array [[targetID, todayCount, lifetime]] returned by InAppFCManager into a map {targetID:
+     * InAppCount(todayCount,lifetime)}
      */
     private fun countsToMap(inAppCount: JSONArray): Map<String, InAppCount> {
-        //[[targetID, todayCount, lifetime]]
+        // [[targetID, todayCount, lifetime]]
         val countsMap = mutableMapOf<String, InAppCount>()
         for (i in 0..<inAppCount.length()) {
             val count = inAppCount.getJSONArray(i)
@@ -298,7 +295,6 @@ class InAppFCManagerTest : BaseTestCase() {
         }
         return countsMap
     }
-
 
     private fun getKeyWithDeviceIdAndAccountId(key: String, deviceId: String): String {
         return "$key:$deviceId:${cleverTapInstanceConfig.accountId}"
@@ -310,7 +306,7 @@ class InAppFCManagerTest : BaseTestCase() {
         exclude: Boolean = false,
         maxDisplayCount: Int = 1000,
         totalLifetimeCount: Int = -1,
-        totalDailyCount: Int = -1
+        totalDailyCount: Int = -1,
     ): CTInAppNotification {
         val json = JSONObject(inAppJson)
         json.put(Constants.INAPP_ID_IN_PAYLOAD, id)
@@ -335,7 +331,7 @@ class InAppFCManagerTest : BaseTestCase() {
             mockk(relaxed = true),
             impressionManager,
             MockCTExecutors(),
-            clock
+            clock,
         )
     }
 }

@@ -7,16 +7,14 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.PushPermissionHandler
 import com.clevertap.android.shared.test.BaseTestCase
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.verify
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class InAppActionHandlerTest : BaseTestCase() {
 
@@ -26,11 +24,12 @@ class InAppActionHandlerTest : BaseTestCase() {
     @Before
     fun init() {
         mockPushPermissionHandler = mockk(relaxed = true)
-        inAppActionHandler = InAppActionHandler(
-            application,
-            getMockCtConfig(),
-            mockPushPermissionHandler
-        )
+        inAppActionHandler =
+            InAppActionHandler(
+                application,
+                getMockCtConfig(),
+                mockPushPermissionHandler,
+            )
     }
 
     @Test
@@ -67,9 +66,10 @@ class InAppActionHandlerTest : BaseTestCase() {
         verify {
             mockContext.startActivity(
                 match { intent ->
-                    intent.extras?.getString(param1Name) == param1Value
-                            && intent.extras?.getString(param2Name) == param2Value
-                })
+                    intent.extras?.getString(param1Name) == param1Value &&
+                        intent.extras?.getString(param2Name) == param2Value
+                },
+            )
         }
     }
 
@@ -77,19 +77,19 @@ class InAppActionHandlerTest : BaseTestCase() {
     fun `openUrl should add NEW_TASK Intent flag only when no launchContext is provided`() {
         val url = "https://clevertap.com"
         val mockContext = mockk<Context>(relaxed = true)
-        val inAppActionHandler = InAppActionHandler(
-            mockContext,
-            getMockCtConfig(),
-            pushPermissionHandler = mockk()
-        )
+        val inAppActionHandler =
+            InAppActionHandler(
+                mockContext,
+                getMockCtConfig(),
+                pushPermissionHandler = mockk(),
+            )
 
         assertTrue(inAppActionHandler.openUrl(url))
 
         verify {
             mockContext.startActivity(
-                match { intent ->
-                    intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
-                })
+                match { intent -> intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 },
+            )
         }
 
         val mockLaunchContext = mockk<Context>(relaxed = true)
@@ -97,9 +97,8 @@ class InAppActionHandlerTest : BaseTestCase() {
 
         verify {
             mockLaunchContext.startActivity(
-                match { intent ->
-                    intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK == 0
-                })
+                match { intent -> intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK == 0 },
+            )
         }
     }
 
@@ -114,9 +113,7 @@ class InAppActionHandlerTest : BaseTestCase() {
         val onErrorMock = mockk<(Exception?) -> Unit>(relaxed = true)
 
         inAppActionHandler.launchPlayStoreReviewFlow(onCompleteMock, onErrorMock)
-        verify {
-            onErrorMock.invoke(any())
-        }
+        verify { onErrorMock.invoke(any()) }
     }
 
     @Test
@@ -133,5 +130,4 @@ class InAppActionHandlerTest : BaseTestCase() {
         every { mockCtConfig.logger } returns mockk(relaxed = true)
         return mockCtConfig
     }
-
 }

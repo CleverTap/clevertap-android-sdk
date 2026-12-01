@@ -6,10 +6,11 @@ import com.clevertap.android.sdk.inapp.TriggerManager
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
-import org.json.JSONObject
-import org.junit.*
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.*
+
 class LimitsMatcherTest : BaseTestCase() {
     private lateinit var impressionManager: ImpressionManager
     private lateinit var triggerManager: TriggerManager
@@ -25,10 +26,11 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return true when all limits are met`() {
         // Define your sample JSON limits here
-        val jsonLimits = listOf(
-            LimitAdapter(JSONObject(mapOf("type" to "session", "limit" to 5))),
-            LimitAdapter(JSONObject(mapOf("type" to "minutes", "limit" to 10, "frequency" to 2)))
-        )
+        val jsonLimits =
+            listOf(
+                LimitAdapter(JSONObject(mapOf("type" to "session", "limit" to 5))),
+                LimitAdapter(JSONObject(mapOf("type" to "minutes", "limit" to 10, "frequency" to 2))),
+            )
 
         // Mock the behavior of the impressionManager
         every { impressionManager.perSession("campaign123") } returns 4
@@ -50,10 +52,11 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return false when any limit is not met`() {
         // Define your sample JSON limits here
-        val jsonLimits = listOf(
-            LimitAdapter(JSONObject(mapOf("type" to "session", "limit" to 5))),
-            LimitAdapter(JSONObject(mapOf("type" to "minutes", "limit" to 10, "frequency" to 2)))
-        )
+        val jsonLimits =
+            listOf(
+                LimitAdapter(JSONObject(mapOf("type" to "session", "limit" to 5))),
+                LimitAdapter(JSONObject(mapOf("type" to "minutes", "limit" to 10, "frequency" to 2))),
+            )
 
         // Mock the behavior of the impressionManager
         every { impressionManager.perSession("campaign123") } returns 6
@@ -82,15 +85,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return true when limit type is minutes and limit is not reached`() {
         every { impressionManager.perMinute("campaign123", 2) } returns 3
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "minutes", "limit" to 5, "frequency" to 2
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "minutes",
+                            "limit" to 5,
+                            "frequency" to 2,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertTrue(result)
     }
@@ -98,15 +104,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return false when limit type is minutes and limit is reached`() {
         every { impressionManager.perMinute("campaign123", 2) } returns 6
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "minutes", "limit" to 5, "frequency" to 2
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "minutes",
+                            "limit" to 5,
+                            "frequency" to 2,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertFalse(result)
     }
@@ -114,15 +123,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return true when limit type is seconds and limit is not reached`() {
         every { impressionManager.perSecond("campaign123", 5) } returns 3
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "seconds", "limit" to 5, "frequency" to 5
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "seconds",
+                            "limit" to 5,
+                            "frequency" to 5,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertTrue(result)
     }
@@ -130,15 +142,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return false when limit type is seconds and limit is reached`() {
         every { impressionManager.perSecond("campaign123", 5) } returns 6
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "seconds", "limit" to 5, "frequency" to 5
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "seconds",
+                            "limit" to 5,
+                            "frequency" to 5,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertFalse(result)
     }
@@ -146,15 +161,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return true when limit type is hours and limit is not reached`() {
         every { impressionManager.perHour("campaign123", 2) } returns 3
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "hours", "limit" to 5, "frequency" to 2
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "hours",
+                            "limit" to 5,
+                            "frequency" to 2,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertTrue(result)
     }
@@ -162,15 +180,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return false when limit type is hours and limit is reached`() {
         every { impressionManager.perHour("campaign123", 2) } returns 6
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "hours", "limit" to 5, "frequency" to 2
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "hours",
+                            "limit" to 5,
+                            "frequency" to 2,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertFalse(result)
     }
@@ -178,15 +199,18 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return true when limit type is days and limit is not reached`() {
         every { impressionManager.perDay("campaign123", 1) } returns 3
-        val jsonLimit = listOf(
-            LimitAdapter(
-                JSONObject(
-                    mapOf(
-                        "type" to "days", "limit" to 5, "frequency" to 1
-                    )
-                )
+        val jsonLimit =
+            listOf(
+                LimitAdapter(
+                    JSONObject(
+                        mapOf(
+                            "type" to "days",
+                            "limit" to 5,
+                            "frequency" to 1,
+                        ),
+                    ),
+                ),
             )
-        )
         val result = limitsMatcher.matchWhenLimits(jsonLimit, "campaign123")
         assertTrue(result)
     }
@@ -194,8 +218,7 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return false when limit type is days and limit is reached`() {
         every { impressionManager.perDay("campaign123", 1) } returns 6
-        val jsonLimit =
-            LimitAdapter(JSONObject(mapOf("type" to "days", "limit" to 5, "frequency" to 1)))
+        val jsonLimit = LimitAdapter(JSONObject(mapOf("type" to "days", "limit" to 5, "frequency" to 1)))
         val result = limitsMatcher.matchWhenLimits(listOf(jsonLimit), "campaign123")
         assertFalse(result)
     }
@@ -203,8 +226,7 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return true when limit type is weeks and limit is not reached`() {
         every { impressionManager.perWeek("campaign123", 1) } returns 3
-        val jsonLimit =
-            LimitAdapter(JSONObject(mapOf("type" to "weeks", "limit" to 5, "frequency" to 1)))
+        val jsonLimit = LimitAdapter(JSONObject(mapOf("type" to "weeks", "limit" to 5, "frequency" to 1)))
         val result = limitsMatcher.matchWhenLimits(listOf(jsonLimit), "campaign123")
         assertTrue(result)
     }
@@ -212,8 +234,7 @@ class LimitsMatcherTest : BaseTestCase() {
     @Test
     fun `matchWhenLimits should return false when limit type is weeks and limit is reached`() {
         every { impressionManager.perWeek("campaign123", 1) } returns 6
-        val jsonLimit =
-            LimitAdapter(JSONObject(mapOf("type" to "weeks", "limit" to 5, "frequency" to 1)))
+        val jsonLimit = LimitAdapter(JSONObject(mapOf("type" to "weeks", "limit" to 5, "frequency" to 1)))
         val result = limitsMatcher.matchWhenLimits(listOf(jsonLimit), "campaign123")
         assertFalse(result)
     }

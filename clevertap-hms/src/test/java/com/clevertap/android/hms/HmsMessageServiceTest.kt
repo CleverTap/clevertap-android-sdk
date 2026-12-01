@@ -1,6 +1,5 @@
 package com.clevertap.android.hms
 
-import android.content.Context
 import android.os.Bundle
 import com.clevertap.android.hms.HmsTestConstants.Companion.HMS_TOKEN
 import com.clevertap.android.shared.test.BaseTestCase
@@ -34,16 +33,12 @@ class HmsMessageServiceTest : BaseTestCase() {
     @Test
     fun testOnNewToken() {
         service.onNewToken(HMS_TOKEN)
-        verify(exactly = 1) {
-            mMockedMessageHandlerCT.onNewToken(any(), eq(HMS_TOKEN))
-        }
+        verify(exactly = 1) { mMockedMessageHandlerCT.onNewToken(any(), eq(HMS_TOKEN)) }
     }
 
     @Test
     fun testOnMessageReceived() {
         service.onMessageReceived(RemoteMessage(Bundle()))
-        verify(exactly = 1) {
-            mMockedMessageHandlerCT.createNotification(any(), any())
-        }
+        verify(exactly = 1) { mMockedMessageHandlerCT.createNotification(any(), any()) }
     }
 }

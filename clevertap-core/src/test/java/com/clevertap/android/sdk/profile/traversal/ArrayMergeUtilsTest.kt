@@ -1,24 +1,25 @@
 package com.clevertap.android.sdk.profile.traversal
 
 import com.clevertap.android.sdk.Constants
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
 class ArrayMergeUtilsTest {
 
     // deepCopy tests
     @Test
     fun `deepCopy creates deep copy of simple array`() {
-        val original = JSONArray().apply {
-            put("value1")
-            put("value2")
-            put(123)
-        }
+        val original =
+            JSONArray().apply {
+                put("value1")
+                put("value2")
+                put(123)
+            }
 
         val copy = original.deepCopy()
 
@@ -31,13 +32,16 @@ class ArrayMergeUtilsTest {
 
     @Test
     fun `deepCopy creates deep copy with nested objects`() {
-        val original = JSONArray().apply {
-            put(JSONObject().apply {
-                put("key1", "value1")
-                put("key2", 42)
-            })
-            put("string")
-        }
+        val original =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply {
+                        put("key1", "value1")
+                        put("key2", 42)
+                    },
+                )
+                put("string")
+            }
 
         val copy = original.deepCopy()
 
@@ -60,13 +64,16 @@ class ArrayMergeUtilsTest {
 
     @Test
     fun `deepCopy handles array with nested arrays`() {
-        val original = JSONArray().apply {
-            put(JSONArray().apply {
-                put("nested1")
-                put("nested2")
-            })
-            put("outer")
-        }
+        val original =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply {
+                        put("nested1")
+                        put("nested2")
+                    },
+                )
+                put("outer")
+            }
 
         val copy = original.deepCopy()
 
@@ -80,21 +87,23 @@ class ArrayMergeUtilsTest {
     // containsString tests
     @Test
     fun `containsString returns true when string exists`() {
-        val array = JSONArray().apply {
-            put("apple")
-            put("banana")
-            put("cherry")
-        }
+        val array =
+            JSONArray().apply {
+                put("apple")
+                put("banana")
+                put("cherry")
+            }
 
         assertTrue(array.containsString("banana"))
     }
 
     @Test
     fun `containsString returns false when string does not exist`() {
-        val array = JSONArray().apply {
-            put("apple")
-            put("banana")
-        }
+        val array =
+            JSONArray().apply {
+                put("apple")
+                put("banana")
+            }
 
         assertFalse(array.containsString("orange"))
     }
@@ -108,12 +117,13 @@ class ArrayMergeUtilsTest {
 
     @Test
     fun `containsString ignores non-string elements`() {
-        val array = JSONArray().apply {
-            put(123)
-            put(true)
-            put(JSONObject())
-            put("test")
-        }
+        val array =
+            JSONArray().apply {
+                put(123)
+                put(true)
+                put(JSONObject())
+                put("test")
+            }
 
         assertTrue(array.containsString("test"))
         assertFalse(array.containsString("123"))
@@ -121,9 +131,7 @@ class ArrayMergeUtilsTest {
 
     @Test
     fun `containsString is case sensitive`() {
-        val array = JSONArray().apply {
-            put("Test")
-        }
+        val array = JSONArray().apply { put("Test") }
 
         assertTrue(array.containsString("Test"))
         assertFalse(array.containsString("test"))
@@ -131,11 +139,12 @@ class ArrayMergeUtilsTest {
 
     @Test
     fun `containsString handles duplicate strings`() {
-        val array = JSONArray().apply {
-            put("test")
-            put("test")
-            put("other")
-        }
+        val array =
+            JSONArray().apply {
+                put("test")
+                put("test")
+                put("other")
+            }
 
         assertTrue(array.containsString("test"))
     }
@@ -143,22 +152,24 @@ class ArrayMergeUtilsTest {
     // hasDeleteMarkerElements tests
     @Test
     fun `hasDeleteMarkerElements returns true when delete marker exists`() {
-        val array = JSONArray().apply {
-            put("normal")
-            put(Constants.DELETE_MARKER)
-            put("other")
-        }
+        val array =
+            JSONArray().apply {
+                put("normal")
+                put(Constants.DELETE_MARKER)
+                put("other")
+            }
 
         assertTrue(array.hasDeleteMarkerElements())
     }
 
     @Test
     fun `hasDeleteMarkerElements returns false when no delete marker exists`() {
-        val array = JSONArray().apply {
-            put("value1")
-            put("value2")
-            put(123)
-        }
+        val array =
+            JSONArray().apply {
+                put("value1")
+                put("value2")
+                put(123)
+            }
 
         assertFalse(array.hasDeleteMarkerElements())
     }
@@ -173,47 +184,52 @@ class ArrayMergeUtilsTest {
     @Test
     fun `hasDeleteMarkerElements detects delete marker at any position`() {
         // First position
-        val array1 = JSONArray().apply {
-            put(Constants.DELETE_MARKER)
-            put("value")
-        }
+        val array1 =
+            JSONArray().apply {
+                put(Constants.DELETE_MARKER)
+                put("value")
+            }
         assertTrue(array1.hasDeleteMarkerElements())
 
         // Last position
-        val array2 = JSONArray().apply {
-            put("value")
-            put(Constants.DELETE_MARKER)
-        }
+        val array2 =
+            JSONArray().apply {
+                put("value")
+                put(Constants.DELETE_MARKER)
+            }
         assertTrue(array2.hasDeleteMarkerElements())
 
         // Middle position
-        val array3 = JSONArray().apply {
-            put("value1")
-            put(Constants.DELETE_MARKER)
-            put("value2")
-        }
+        val array3 =
+            JSONArray().apply {
+                put("value1")
+                put(Constants.DELETE_MARKER)
+                put("value2")
+            }
         assertTrue(array3.hasDeleteMarkerElements())
     }
 
     @Test
     fun `hasDeleteMarkerElements ignores non-string delete marker`() {
-        val array = JSONArray().apply {
-            put(123)
-            put(JSONObject().apply {
-                put("key", Constants.DELETE_MARKER)
-            })
-        }
+        val array =
+            JSONArray().apply {
+                put(123)
+                put(
+                    JSONObject().apply { put("key", Constants.DELETE_MARKER) },
+                )
+            }
 
         assertFalse(array.hasDeleteMarkerElements())
     }
 
     @Test
     fun `hasDeleteMarkerElements handles multiple delete markers`() {
-        val array = JSONArray().apply {
-            put(Constants.DELETE_MARKER)
-            put("value")
-            put(Constants.DELETE_MARKER)
-        }
+        val array =
+            JSONArray().apply {
+                put(Constants.DELETE_MARKER)
+                put("value")
+                put(Constants.DELETE_MARKER)
+            }
 
         assertTrue(array.hasDeleteMarkerElements())
     }
@@ -221,23 +237,25 @@ class ArrayMergeUtilsTest {
     // hasJsonObjectElements tests
     @Test
     fun `hasJsonObjectElements returns true when JSONObject exists`() {
-        val array = JSONArray().apply {
-            put("string")
-            put(JSONObject().apply {
-                put("key", "value")
-            })
-        }
+        val array =
+            JSONArray().apply {
+                put("string")
+                put(
+                    JSONObject().apply { put("key", "value") },
+                )
+            }
 
         assertTrue(array.hasJsonObjectElements())
     }
 
     @Test
     fun `hasJsonObjectElements returns false when no JSONObject exists`() {
-        val array = JSONArray().apply {
-            put("string")
-            put(123)
-            put(true)
-        }
+        val array =
+            JSONArray().apply {
+                put("string")
+                put(123)
+                put(true)
+            }
 
         assertFalse(array.hasJsonObjectElements())
     }
@@ -251,36 +269,42 @@ class ArrayMergeUtilsTest {
 
     @Test
     fun `hasJsonObjectElements detects multiple JSONObjects`() {
-        val array = JSONArray().apply {
-            put(JSONObject().apply { put("key1", "value1") })
-            put("string")
-            put(JSONObject().apply { put("key2", "value2") })
-        }
+        val array =
+            JSONArray().apply {
+                put(JSONObject().apply { put("key1", "value1") })
+                put("string")
+                put(JSONObject().apply { put("key2", "value2") })
+            }
 
         assertTrue(array.hasJsonObjectElements())
     }
 
     @Test
     fun `hasJsonObjectElements handles nested JSONObjects`() {
-        val array = JSONArray().apply {
-            put(JSONObject().apply {
-                put("outer", JSONObject().apply {
-                    put("inner", "value")
-                })
-            })
-        }
+        val array =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply {
+                        put(
+                            "outer",
+                            JSONObject().apply { put("inner", "value") },
+                        )
+                    },
+                )
+            }
 
         assertTrue(array.hasJsonObjectElements())
     }
 
     @Test
     fun `hasJsonObjectElements ignores JSONArrays`() {
-        val array = JSONArray().apply {
-            put("string")
-            put(JSONArray().apply {
-                put("nested")
-            })
-        }
+        val array =
+            JSONArray().apply {
+                put("string")
+                put(
+                    JSONArray().apply { put("nested") },
+                )
+            }
 
         assertFalse(array.hasJsonObjectElements())
     }

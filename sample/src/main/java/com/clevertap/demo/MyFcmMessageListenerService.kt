@@ -14,20 +14,17 @@ class MyFcmMessageListenerService : FirebaseMessagingService() {
         if (pushType.equals("fcm")) {
             android.os.Handler(Looper.getMainLooper()).post {
                 println("MyFcmMessageListenerService onMessageReceived createNotification on ${Thread.currentThread()}")
-                CTFcmMessageHandler()
-                    .createNotification(applicationContext, message)
+                CTFcmMessageHandler().createNotification(applicationContext, message)
             }
-            //CTFcmMessageHandler().processPushAmp(applicationContext, message)
+            // CTFcmMessageHandler().processPushAmp(applicationContext, message)
         } else if (pushType.equals("hps")) {
-            //CTHmsMessageHandler().createNotification(applicationContext,message)
-            //CTHmsMessageHandler().processPushAmp(applicationContext,message)
+            // CTHmsMessageHandler().createNotification(applicationContext,message)
+            // CTHmsMessageHandler().processPushAmp(applicationContext,message)
         }
     }
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        CleverTapAPI.getDefaultInstance(this)?.apply {
-            pushFcmRegistrationId(token, true)
-        }
+        CleverTapAPI.getDefaultInstance(this)?.apply { pushFcmRegistrationId(token, true) }
     }
 }

@@ -1,18 +1,16 @@
 package com.clevertap.android.sdk.network.fetch
 
+import kotlin.test.assertEquals
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertEquals
 
 class EventRequestBodyTest {
 
     @Test
     fun `body is a 2-element JSONArray header then event`() {
         val header = JSONObject().put("g", "guid-xyz")
-        val event = JSONObject()
-            .put("type", "event")
-            .put("evtName", "wzrk_fetch")
+        val event = JSONObject().put("type", "event").put("evtName", "wzrk_fetch")
 
         val body = JSONArray(EventRequestBody(header, event).toJsonString())
 
@@ -38,10 +36,11 @@ class EventRequestBodyTest {
 
     @Test
     fun `toJsonString is stable across calls`() {
-        val body = EventRequestBody(
-            JSONObject().put("g", "x"),
-            JSONObject().put("evtName", "x")
-        )
+        val body =
+            EventRequestBody(
+                JSONObject().put("g", "x"),
+                JSONObject().put("evtName", "x"),
+            )
         assertEquals(body.toJsonString(), body.toJsonString())
     }
 }

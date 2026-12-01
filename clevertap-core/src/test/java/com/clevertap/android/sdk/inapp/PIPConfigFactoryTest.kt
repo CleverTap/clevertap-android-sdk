@@ -8,14 +8,14 @@ import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import io.mockk.every
 import io.mockk.mockk
-import org.json.JSONObject
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PIPConfigFactoryTest {
@@ -35,23 +35,29 @@ class PIPConfigFactoryTest {
         fallbackUrl: String = "",
         topLevelJson: JSONObject? = null,
     ): CTInAppNotification {
-        val media = mockk<CTInAppNotificationMedia> {
-            every { this@mockk.mediaUrl } returns mediaUrl
-            every { this@mockk.contentType } returns contentType
-            every { this@mockk.contentDescription } returns ""
-            every { isVideo() } returns isVideo
-            every { isGIF() } returns isGIF
-            every { isImage() } returns isImage
-        }
+        val media =
+            mockk<CTInAppNotificationMedia> {
+                every { this@mockk.mediaUrl } returns mediaUrl
+                every { this@mockk.contentType } returns contentType
+                every { this@mockk.contentDescription } returns ""
+                every { isVideo() } returns isVideo
+                every { isGIF() } returns isGIF
+                every { isImage() } returns isImage
+            }
 
-        val rawJson = topLevelJson ?: JSONObject().apply {
-            if (pipJson != null) put("pip", pipJson)
-            put("media", JSONObject().apply {
-                put("url", mediaUrl)
-                put("content_type", contentType)
-                if (fallbackUrl.isNotBlank()) put("fallback_url", fallbackUrl)
-            })
-        }
+        val rawJson =
+            topLevelJson
+                ?: JSONObject().apply {
+                    if (pipJson != null) put("pip", pipJson)
+                    put(
+                        "media",
+                        JSONObject().apply {
+                            put("url", mediaUrl)
+                            put("content_type", contentType)
+                            if (fallbackUrl.isNotBlank()) put("fallback_url", fallbackUrl)
+                        },
+                    )
+                }
 
         return mockk {
             every { pipConfigJson } returns pipJson
@@ -64,18 +70,17 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `returns null when pipConfigJson is null`() {
-        val notification = mockk<CTInAppNotification> {
-            every { pipConfigJson } returns null
-        }
+        val notification = mockk<CTInAppNotification> { every { pipConfigJson } returns null }
         assertNull(PIPConfigFactory.create(notification, mockCallbacks, mockLogger))
     }
 
     @Test
     fun `returns null when media is null`() {
-        val notification = mockk<CTInAppNotification> {
-            every { pipConfigJson } returns JSONObject()
-            every { getInAppMediaForOrientation(any()) } returns null
-        }
+        val notification =
+            mockk<CTInAppNotification> {
+                every { pipConfigJson } returns JSONObject()
+                every { getInAppMediaForOrientation(any()) } returns null
+            }
         assertNull(PIPConfigFactory.create(notification, mockCallbacks, mockLogger))
     }
 
@@ -87,10 +92,13 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `returns null for unsupported media type`() {
-        val notification = mockNotification(
-            isVideo = false, isGIF = false, isImage = false,
-            contentType = "audio/mp3"
-        )
+        val notification =
+            mockNotification(
+                isVideo = false,
+                isGIF = false,
+                isImage = false,
+                contentType = "audio/mp3",
+            )
         assertNull(PIPConfigFactory.create(notification, mockCallbacks, mockLogger))
     }
 
@@ -106,11 +114,14 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `maps gif content type to GIF`() {
-        val notification = mockNotification(
-            mediaUrl = "https://example.com/anim.gif",
-            isVideo = false, isGIF = true, isImage = false,
-            contentType = "image/gif"
-        )
+        val notification =
+            mockNotification(
+                mediaUrl = "https://example.com/anim.gif",
+                isVideo = false,
+                isGIF = true,
+                isImage = false,
+                contentType = "image/gif",
+            )
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
         assertEquals(PIPMediaType.GIF, config.mediaType)
@@ -118,11 +129,14 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `maps image content type to IMAGE`() {
-        val notification = mockNotification(
-            mediaUrl = "https://example.com/photo.jpg",
-            isVideo = false, isGIF = false, isImage = true,
-            contentType = "image/jpeg"
-        )
+        val notification =
+            mockNotification(
+                mediaUrl = "https://example.com/photo.jpg",
+                isVideo = false,
+                isGIF = false,
+                isImage = true,
+                contentType = "image/jpeg",
+            )
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
         assertEquals(PIPMediaType.IMAGE, config.mediaType)
@@ -132,17 +146,18 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `maps all position strings correctly`() {
-        val positionMap = mapOf(
-            "top-left" to PIPPosition.TOP_LEFT,
-            "top-center" to PIPPosition.TOP_CENTER,
-            "top-right" to PIPPosition.TOP_RIGHT,
-            "center-left" to PIPPosition.LEFT_CENTER,
-            "center" to PIPPosition.CENTER,
-            "center-right" to PIPPosition.RIGHT_CENTER,
-            "bottom-left" to PIPPosition.BOTTOM_LEFT,
-            "bottom-center" to PIPPosition.BOTTOM_CENTER,
-            "bottom-right" to PIPPosition.BOTTOM_RIGHT,
-        )
+        val positionMap =
+            mapOf(
+                "top-left" to PIPPosition.TOP_LEFT,
+                "top-center" to PIPPosition.TOP_CENTER,
+                "top-right" to PIPPosition.TOP_RIGHT,
+                "center-left" to PIPPosition.LEFT_CENTER,
+                "center" to PIPPosition.CENTER,
+                "center-right" to PIPPosition.RIGHT_CENTER,
+                "bottom-left" to PIPPosition.BOTTOM_LEFT,
+                "bottom-center" to PIPPosition.BOTTOM_CENTER,
+                "bottom-right" to PIPPosition.BOTTOM_RIGHT,
+            )
         for ((jsonValue, expectedPosition) in positionMap) {
             val pipJson = JSONObject().put("position", jsonValue)
             val notification = mockNotification(pipJson = pipJson)
@@ -166,13 +181,14 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `maps animation object type correctly`() {
-        val animMap = mapOf(
-            "instant" to PIPAnimation.INSTANT,
-            "dissolve" to PIPAnimation.DISSOLVE,
-            "move-in" to PIPAnimation.MOVE_IN,
-            "move_in" to PIPAnimation.MOVE_IN,
-            "movein" to PIPAnimation.MOVE_IN,
-        )
+        val animMap =
+            mapOf(
+                "instant" to PIPAnimation.INSTANT,
+                "dissolve" to PIPAnimation.DISSOLVE,
+                "move-in" to PIPAnimation.MOVE_IN,
+                "move_in" to PIPAnimation.MOVE_IN,
+                "movein" to PIPAnimation.MOVE_IN,
+            )
         for ((jsonValue, expectedAnim) in animMap) {
             val animJson = JSONObject().put("type", jsonValue).put("duration", 500)
             val pipJson = JSONObject().put("animation", animJson)
@@ -206,10 +222,15 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `reads margins from pip json`() {
-        val pipJson = JSONObject().put("margins", JSONObject().apply {
-            put("vertical", 10)
-            put("horizontal", 20)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "margins",
+                    JSONObject().apply {
+                        put("vertical", 10)
+                        put("horizontal", 20)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -229,14 +250,18 @@ class PIPConfigFactoryTest {
     @Test
     fun `reads close button from top-level json`() {
         val pipJson = JSONObject()
-        val topLevelJson = JSONObject().apply {
-            put("pip", pipJson)
-            put("close", false)
-            put("media", JSONObject().apply {
-                put("url", "https://example.com/video.m3u8")
-                put("content_type", "video/mp4")
-            })
-        }
+        val topLevelJson =
+            JSONObject().apply {
+                put("pip", pipJson)
+                put("close", false)
+                put(
+                    "media",
+                    JSONObject().apply {
+                        put("url", "https://example.com/video.m3u8")
+                        put("content_type", "video/mp4")
+                    },
+                )
+            }
         val notification = mockNotification(pipJson = pipJson, topLevelJson = topLevelJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -247,10 +272,15 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `reads aspect ratio from pip json`() {
-        val pipJson = JSONObject().put("aspectRatio", JSONObject().apply {
-            put("numerator", 9)
-            put("denominator", 16)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "aspectRatio",
+                    JSONObject().apply {
+                        put("numerator", 9)
+                        put("denominator", 16)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -260,10 +290,15 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `ignores invalid aspect ratio values`() {
-        val pipJson = JSONObject().put("aspectRatio", JSONObject().apply {
-            put("numerator", 0)
-            put("denominator", -1)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "aspectRatio",
+                    JSONObject().apply {
+                        put("numerator", 0)
+                        put("denominator", -1)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -276,12 +311,17 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `reads controls from pip json`() {
-        val pipJson = JSONObject().put("controls", JSONObject().apply {
-            put("drag", false)
-            put("playPause", false)
-            put("mute", false)
-            put("expandCollapse", false)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "controls",
+                    JSONObject().apply {
+                        put("drag", false)
+                        put("playPause", false)
+                        put("mute", false)
+                        put("expandCollapse", false)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -316,11 +356,16 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `reads border config from pip json`() {
-        val pipJson = JSONObject().put("border", JSONObject().apply {
-            put("enabled", true)
-            put("color", "#FF0000")
-            put("width", 2)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "border",
+                    JSONObject().apply {
+                        put("enabled", true)
+                        put("color", "#FF0000")
+                        put("width", 2)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -342,11 +387,16 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `invalid border color falls back to black`() {
-        val pipJson = JSONObject().put("border", JSONObject().apply {
-            put("enabled", true)
-            put("color", "not-a-color")
-            put("width", 1)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "border",
+                    JSONObject().apply {
+                        put("enabled", true)
+                        put("color", "not-a-color")
+                        put("width", 1)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -357,13 +407,18 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `action is null when onClick type is empty (no action)`() {
-        val pipJson = JSONObject().put("onClick", JSONObject().apply {
-            put("type", "")
-            put("android", "")
-            put("ios", "")
-            put("kv", JSONObject())
-            put("close", false)
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "onClick",
+                    JSONObject().apply {
+                        put("type", "")
+                        put("android", "")
+                        put("ios", "")
+                        put("kv", JSONObject())
+                        put("close", false)
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
@@ -372,10 +427,15 @@ class PIPConfigFactoryTest {
 
     @Test
     fun `action is set when onClick type is url`() {
-        val pipJson = JSONObject().put("onClick", JSONObject().apply {
-            put("type", "url")
-            put("android", "https://example.com")
-        })
+        val pipJson =
+            JSONObject()
+                .put(
+                    "onClick",
+                    JSONObject().apply {
+                        put("type", "url")
+                        put("android", "https://example.com")
+                    },
+                )
         val notification = mockNotification(pipJson = pipJson)
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)

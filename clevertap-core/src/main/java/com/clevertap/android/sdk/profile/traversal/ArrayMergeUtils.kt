@@ -1,13 +1,12 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
- * Creates a deep copy of a JSONArray.
- * Uses JSON serialization for a complete copy.
+ * Creates a deep copy of a JSONArray. Uses JSON serialization for a complete copy.
  *
  * @return A new JSONArray with the same contents
  */

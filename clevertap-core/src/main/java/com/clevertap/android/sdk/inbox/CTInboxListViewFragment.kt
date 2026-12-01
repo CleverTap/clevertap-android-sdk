@@ -36,12 +36,12 @@ import com.clevertap.android.sdk.customviews.InboxVideoStates
 import com.clevertap.android.sdk.customviews.MediaPlayerRecyclerView
 import com.clevertap.android.sdk.customviews.VerticalSpaceItemDecoration
 import com.clevertap.android.sdk.video.VideoLibChecker
-import org.json.JSONObject
 import java.lang.ref.WeakReference
+import org.json.JSONObject
 
 /**
- * Stays public (with [RestrictTo]): [CTInboxActivity], which [com.clevertap.android.sdk.CleverTapAPI]
- * reaches through its listener, implements the nested [InboxListener].
+ * Stays public (with [RestrictTo]): [CTInboxActivity], which [com.clevertap.android.sdk.CleverTapAPI] reaches through
+ * its listener, implements the nested [InboxListener].
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 @OptIn(markerClass = [UnstableApi::class])
@@ -51,8 +51,11 @@ internal open class CTInboxListViewFragment : Fragment() {
     interface InboxListener {
 
         fun messageDidClick(
-            contentPageIndex: Int, inboxMessage: CTInboxMessage, data: Bundle?,
-            keyValue: HashMap<String, String>?, buttonIndex: Int
+            contentPageIndex: Int,
+            inboxMessage: CTInboxMessage,
+            data: Bundle?,
+            keyValue: HashMap<String, String>?,
+            buttonIndex: Int,
         )
 
         fun messageDidShow(inboxMessage: CTInboxMessage, data: Bundle?)
@@ -84,11 +87,12 @@ internal open class CTInboxListViewFragment : Fragment() {
 
     /** Reading it logs when no listener is attached (or it has been garbage collected). */
     internal var listener: InboxListener?
-        get() = listenerWeakReference.get().also {
-            if (it == null) {
-                Logger.v("InboxListener is null for messages")
+        get() =
+            listenerWeakReference.get().also {
+                if (it == null) {
+                    Logger.v("InboxListener is null for messages")
+                }
             }
-        }
         set(value) {
             listenerWeakReference = WeakReference(value)
         }
@@ -129,16 +133,21 @@ internal open class CTInboxListViewFragment : Fragment() {
         val filter = bundle.getString("filter", null)
         // Application context, not the Activity: instanceWithConfig may retain the Context for the
         // instance's lifetime, which would leak the Activity.
-        val cleverTapAPI = CTInboxActivity.instanceWithConfig(requireContext().applicationContext, config)
-            ?: return null
+        val cleverTapAPI =
+            CTInboxActivity.instanceWithConfig(requireContext().applicationContext, config) ?: return null
         Logger.v("CTInboxListViewFragment: fetching messages with: tabPosition = [$tabPosition], filter = [$filter]")
         val allMessages = cleverTapAPI.allInboxMessages
-        return if (filter != null) { filterMessages(allMessages, filter) } else { allMessages }
+        return if (filter != null) {
+            filterMessages(allMessages, filter)
+        } else {
+            allMessages
+        }
     }
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View? {
         val allView = inflater.inflate(R.layout.inbox_list_view, container, false)
         val swipeRefreshLayout = allView.findViewById<SwipeRefreshLayout>(R.id.ct_inbox_swipe_refresh)
@@ -237,17 +246,16 @@ internal open class CTInboxListViewFragment : Fragment() {
     }
 
     /**
-     * Called by [CTInboxActivity] once this page has finished animating into place.
-     * [onResume] is too early: it runs while the pager is still settling, so every row
-     * measures zero visible height and `playVideo()` finds no candidate.
+     * Called by [CTInboxActivity] once this page has finished animating into place. [onResume] is too early: it runs
+     * while the pager is still settling, so every row measures zero visible height and `playVideo()` finds no
+     * candidate.
      */
     open fun onPageSettled() {
         mediaRecyclerView?.playVideo()
     }
 
     /**
-     * Releases this tab's player when another tab is chosen. A dialog or split-screen pause does
-     * not; onStop() does.
+     * Releases this tab's player when another tab is chosen. A dialog or split-screen pause does not; onStop() does.
      */
     open fun onPageHidden() {
         mediaRecyclerView?.releasePlayer()
@@ -263,9 +271,7 @@ internal open class CTInboxListViewFragment : Fragment() {
             ownVideoStates?.let { outState.putBundle(CTInboxActivity.VIDEO_STATES_KEY, it.save()) }
         }
 
-        recyclerView?.layoutManager?.let {
-            outState.putParcelable("recyclerLayoutState", it.onSaveInstanceState())
-        }
+        recyclerView?.layoutManager?.let { outState.putParcelable("recyclerLayoutState", it.onSaveInstanceState()) }
     }
 
     override fun onStop() {
@@ -280,9 +286,9 @@ internal open class CTInboxListViewFragment : Fragment() {
     }
 
     /**
-     * Repaints this fragment's list from the already-committed message store.
-     * Main thread only. Called from the pull-to-refresh success path — never from
-     * background updates, so an on-screen list never changes without a user action.
+     * Repaints this fragment's list from the already-committed message store. Main thread only. Called from the
+     * pull-to-refresh success path — never from background updates, so an on-screen list never changes without a user
+     * action.
      */
     open fun refreshList() {
         if (activity == null) {
@@ -299,9 +305,9 @@ internal open class CTInboxListViewFragment : Fragment() {
 
         if (isContentIdentical(inboxMessages, freshMessages)) {
             Logger.v(
-                "refreshList: content identical (${freshMessages.size} messages) — skipping repaint, video untouched"
+                "refreshList: content identical (${freshMessages.size} messages) — skipping repaint, video untouched",
             )
-            return  // nothing changed — keep any playing video untouched
+            return // nothing changed — keep any playing video untouched
         }
 
         val noMessageView = noMessageView
@@ -312,6 +318,11 @@ internal open class CTInboxListViewFragment : Fragment() {
             return
         }
 
+        repaintList(freshMessages = freshMessages, noMessageView = noMessageView)
+    }
+
+    /** The view-bound part of [refreshList]: swaps in [freshMessages] and repaints the list or empty state. */
+    private fun repaintList(freshMessages: List<CTInboxMessage>, noMessageView: TextView) {
         val oldCount = inboxMessages.size
         // Detach the shared video surface while its holder is still known;
         // rebinding with the surface attached is the SDK-2330 video regression.
@@ -346,8 +357,8 @@ internal open class CTInboxListViewFragment : Fragment() {
     }
 
     /**
-     * The adapter aliases [inboxMessages]; the field must never be reassigned
-     * after the adapter exists, or click positions resolve against the wrong list.
+     * The adapter aliases [inboxMessages]; the field must never be reassigned after the adapter exists, or click
+     * positions resolve against the wrong list.
      */
     private fun replaceMessagesInPlace(freshMessages: List<CTInboxMessage>) {
         inboxMessages.clear()
@@ -358,9 +369,7 @@ internal open class CTInboxListViewFragment : Fragment() {
         // Direct child is a LinearLayout, whose canScrollVertically(-1) is always false.
         // Delegate to whichever RecyclerView is actually on screen so mid-scroll pulls
         // don't falsely trigger a refresh.
-        swipeRefreshLayout.setOnChildScrollUpCallback { _, _ ->
-            activeRecyclerView?.canScrollVertically(-1) == true
-        }
+        swipeRefreshLayout.setOnChildScrollUpCallback { _, _ -> activeRecyclerView?.canScrollVertically(-1) == true }
 
         // If the V2 fetch endpoint was already disabled this session, disable the widget
         // before registering the listener so no zombie callback is ever attached.
@@ -378,34 +387,36 @@ internal open class CTInboxListViewFragment : Fragment() {
                 swipeRefreshLayout.isRefreshing = false
                 return@setOnRefreshListener
             }
-            refreshApi.fetchInbox(FetchInboxCallback { success ->
-                val activity = activity ?: return@FetchInboxCallback
-                activity.runOnUiThread {
-                    swipeRefreshLayout.isRefreshing = false
-                    if (!success) {
-                        Logger.v("pull-to-refresh: fetch failed or throttled — list unchanged")
-                        // First fetch that hit a 403 — hide the widget now that the spinner is done.
-                        if (refreshApi.isInboxFetchDisabledForSession) {
-                            swipeRefreshLayout.isEnabled = false
+            refreshApi.fetchInbox(
+                FetchInboxCallback { success ->
+                    val activity = activity ?: return@FetchInboxCallback
+                    activity.runOnUiThread {
+                        swipeRefreshLayout.isRefreshing = false
+                        if (!success) {
+                            Logger.v("pull-to-refresh: fetch failed or throttled — list unchanged")
+                            // First fetch that hit a 403 — hide the widget now that the spinner is done.
+                            if (refreshApi.isInboxFetchDisabledForSession) {
+                                swipeRefreshLayout.isEnabled = false
+                            }
+                            return@runOnUiThread // fetch failed or throttled — the stored data is unchanged
                         }
-                        return@runOnUiThread  // fetch failed or throttled — the stored data is unchanged
+                        // Re-check inside the runnable: state can change between post and run.
+                        if (!isAdded) {
+                            return@runOnUiThread
+                        }
+                        val currentActivity = this.activity
+                        if (currentActivity is CTInboxActivity && !currentActivity.isFinishing) {
+                            // All resident tab fragments repaint from the same committed
+                            // snapshot, so no tab keeps showing a server-deleted message.
+                            Logger.v("pull-to-refresh success: refreshing all inbox tabs")
+                            currentActivity.refreshAllInboxListFragments()
+                        } else {
+                            Logger.v("pull-to-refresh success: host is not CTInboxActivity — refreshing this list only")
+                            refreshList()
+                        }
                     }
-                    // Re-check inside the runnable: state can change between post and run.
-                    if (!isAdded) {
-                        return@runOnUiThread
-                    }
-                    val currentActivity = this.activity
-                    if (currentActivity is CTInboxActivity && !currentActivity.isFinishing) {
-                        // All resident tab fragments repaint from the same committed
-                        // snapshot, so no tab keeps showing a server-deleted message.
-                        Logger.v("pull-to-refresh success: refreshing all inbox tabs")
-                        currentActivity.refreshAllInboxListFragments()
-                    } else {
-                        Logger.v("pull-to-refresh success: host is not CTInboxActivity — refreshing this list only")
-                        refreshList()
-                    }
-                }
-            })
+                },
+            )
         }
     }
 
@@ -414,7 +425,7 @@ internal open class CTInboxListViewFragment : Fragment() {
         position: Int,
         contentPageIndex: Int,
         keyValuePayload: HashMap<String, String>?,
-        buttonIndex: Int
+        buttonIndex: Int,
     ) {
         // A row's click listener remembers its position from the moment the row was
         // drawn. Touch events are queued, and after a refresh shrinks the list the
@@ -431,7 +442,7 @@ internal open class CTInboxListViewFragment : Fragment() {
     internal fun didShow(data: Bundle?, inboxMessage: CTInboxMessage) {
         val listener = listener ?: return
         Logger.v(
-            "CTInboxListViewFragment:didShow() called with: data = [$data], messageId = [${inboxMessage.messageId}]"
+            "CTInboxListViewFragment:didShow() called with: data = [$data], messageId = [${inboxMessage.messageId}]",
         )
         listener.messageDidShow(inboxMessage, data)
     }
@@ -452,25 +463,11 @@ internal open class CTInboxListViewFragment : Fragment() {
         buttonText: String?,
         jsonObject: JSONObject?,
         keyValuePayload: HashMap<String, String>?,
-        buttonIndex: Int
+        buttonIndex: Int,
     ) {
         try {
             val firstContent = inboxMessages[position].inboxMessageContents[0]
-            if (jsonObject != null) {
-                // A null link type threw in Java too; the catch below logs only the (null) cause.
-                val linkType = checkNotNull(firstContent.getLinktype(jsonObject))
-                val hardPermissionListener = didClickForHardPermissionListener
-                if (linkType.equals(Constants.KEY_URL, ignoreCase = true)) {
-                    firstContent.getLinkUrl(jsonObject)?.let { fireUrlThroughIntent(it) }
-                } else if (linkType.contains(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION) &&
-                    hardPermissionListener != null
-                ) {
-                    val isFallbackSettings = firstContent.isFallbackSettingsEnabled(jsonObject)
-                    hardPermissionListener.didClickForHardPermissionWithFallbackSettings(isFallbackSettings)
-                }
-            } else {
-                firstContent.actionUrl?.let { fireUrlThroughIntent(it) }
-            }
+            handleClickLink(firstContent = firstContent, jsonObject = jsonObject)
 
             val data = wzrkParamsBundle(position)
             if (!buttonText.isNullOrEmpty()) {
@@ -482,14 +479,34 @@ internal open class CTInboxListViewFragment : Fragment() {
         }
     }
 
+    /**
+     * Opens the clicked item's action url or, for a button ([jsonObject] non-null), its url link, or forwards a
+     * notification-permission link to the hard-permission listener.
+     */
+    private fun handleClickLink(firstContent: CTInboxMessageContent, jsonObject: JSONObject?) {
+        if (jsonObject == null) {
+            firstContent.actionUrl?.let { fireUrlThroughIntent(it) }
+            return
+        }
+        // A null link type threw in Java too; the catch in handleClick logs only the (null) cause.
+        val linkType = checkNotNull(firstContent.getLinktype(jsonObject))
+        val hardPermissionListener = didClickForHardPermissionListener
+        if (linkType.equals(Constants.KEY_URL, ignoreCase = true)) {
+            firstContent.getLinkUrl(jsonObject)?.let { fireUrlThroughIntent(it) }
+        } else if (
+            linkType.contains(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION) && hardPermissionListener != null
+        ) {
+            val isFallbackSettings = firstContent.isFallbackSettingsEnabled(jsonObject)
+            hardPermissionListener.didClickForHardPermissionWithFallbackSettings(isFallbackSettings)
+        }
+    }
+
     internal fun handleViewPagerClick(position: Int, viewPagerPosition: Int) {
         try {
             val data = wzrkParamsBundle(position)
-            //pass APP_INBOX_ITEM_INDEX as value of buttonIndex to indicate the item click not the button.
+            // pass APP_INBOX_ITEM_INDEX as value of buttonIndex to indicate the item click not the button.
             didClick(data, position, viewPagerPosition, null, APP_INBOX_ITEM_INDEX)
-            inboxMessages[position].inboxMessageContents[viewPagerPosition].actionUrl?.let {
-                fireUrlThroughIntent(it)
-            }
+            inboxMessages[position].inboxMessageContents[viewPagerPosition].actionUrl?.let { fireUrlThroughIntent(it) }
         } catch (t: Throwable) {
             Logger.d("Error handling notification button click: ${t.cause}")
         }
@@ -498,13 +515,13 @@ internal open class CTInboxListViewFragment : Fragment() {
     /** The message's `wzrk_*` params, as strings. */
     private fun wzrkParamsBundle(position: Int): Bundle {
         val wzrkParams = inboxMessages[position].wzrkParams
-        return Bundle().apply {
-            for (keyName in wzrkParams.keys()) {
-                if (keyName.startsWith(Constants.WZRK_PREFIX)) {
-                    putString(keyName, wzrkParams.getString(keyName))
-                }
+        val bundle = Bundle()
+        for (keyName in wzrkParams.keys()) {
+            if (keyName.startsWith(Constants.WZRK_PREFIX)) {
+                bundle.putString(keyName, wzrkParams.getString(keyName))
             }
         }
+        return bundle
     }
 
     /** A message is added once per tag matching [filter] (ignoring case), as it always was. */
@@ -524,7 +541,7 @@ internal open class CTInboxListViewFragment : Fragment() {
         /** @return how many fresh copies were upgraded to read. */
         internal fun mergeReadStateForward(
             currentMessages: List<CTInboxMessage>,
-            freshMessages: List<CTInboxMessage>
+            freshMessages: List<CTInboxMessage>,
         ): Int {
             val readIds = currentMessages.filter { it.isRead }.mapTo(HashSet()) { it.messageId }
             if (readIds.isEmpty()) {
@@ -537,19 +554,19 @@ internal open class CTInboxListViewFragment : Fragment() {
 
         internal fun isContentIdentical(
             currentMessages: List<CTInboxMessage>,
-            freshMessages: List<CTInboxMessage>
-        ): Boolean = currentMessages.size == freshMessages.size &&
+            freshMessages: List<CTInboxMessage>,
+        ): Boolean =
+            currentMessages.size == freshMessages.size &&
                 currentMessages.zip(freshMessages).all { (current, fresh) ->
                     current.messageId == fresh.messageId &&
-                            current.isRead == fresh.isRead &&
-                            current.date == fresh.date &&
-                            contentJson(current) == contentJson(fresh)
+                        current.isRead == fresh.isRead &&
+                        current.date == fresh.date &&
+                        contentJson(current) == contentJson(fresh)
                 }
 
         /**
-         * The "msg" sub-object only: the top-level read-state key must stay out of this
-         * comparison because the on-screen copies' backing JSON is fetch-time stale
-         * relative to their in-place-mutated read flag.
+         * The "msg" sub-object only: the top-level read-state key must stay out of this comparison because the
+         * on-screen copies' backing JSON is fetch-time stale relative to their in-place-mutated read flag.
          */
         private fun contentJson(message: CTInboxMessage): String =
             message.data.optJSONObject(Constants.KEY_MSG)?.toString().orEmpty()

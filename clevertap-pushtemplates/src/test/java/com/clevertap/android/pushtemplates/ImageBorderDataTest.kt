@@ -2,24 +2,27 @@ package com.clevertap.android.pushtemplates
 
 import android.graphics.Color
 import android.os.Build
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ImageBorderDataTest {
 
     private val radiusOnly = ImageBorderData(cornerRadiusPercent = 10f)
     private val borderOnly = ImageBorderData(borderWidthValue = 5f, borderColor = Color.RED)
-    private val both = ImageBorderData(
-        cornerRadiusPercent = 10f, borderWidthValue = 5f, borderColor = Color.RED
-    )
+    private val both =
+        ImageBorderData(
+            cornerRadiusPercent = 10f,
+            borderWidthValue = 5f,
+            borderColor = Color.RED,
+        )
     private val inactive = ImageBorderData()
 
     @Test
@@ -72,9 +75,7 @@ class ImageBorderDataTest {
     fun `below API 31 no scale type is styled by the views`() {
         // Given / Then
         assertFalse(useNativeImageStyling)
-        PTScaleType.values().forEach {
-            assertFalse(it.usesNativeImageStyling(), "$it must not use the view path")
-        }
+        PTScaleType.values().forEach { assertFalse(it.usesNativeImageStyling(), "$it must not use the view path") }
     }
 
     @Test
@@ -93,9 +94,7 @@ class ImageBorderDataTest {
     fun `below API 31 image styling is ignored for every scale type`() {
         // Given / Then
         listOf(radiusOnly, borderOnly, both).forEach { data ->
-            PTScaleType.values().forEach { scaleType ->
-                assertNull(data.bakedInto(scaleType), "$data with $scaleType")
-            }
+            PTScaleType.values().forEach { scaleType -> assertNull(data.bakedInto(scaleType), "$data with $scaleType") }
         }
     }
 
@@ -112,8 +111,6 @@ class ImageBorderDataTest {
     @Config(sdk = [Build.VERSION_CODES.S])
     fun `a null payload bakes nothing whichever scale type is used`() {
         val none: ImageBorderData? = null
-        PTScaleType.values().forEach { scaleType ->
-            assertNull(none.bakedInto(scaleType), "$scaleType")
-        }
+        PTScaleType.values().forEach { scaleType -> assertNull(none.bakedInto(scaleType), "$scaleType") }
     }
 }
