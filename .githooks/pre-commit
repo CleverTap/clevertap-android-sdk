@@ -1,6 +1,6 @@
 #!/bin/sh
 # Formats the staged Kotlin files with ktfmt and re-stages them (SDK-6430).
-# Installed automatically by the root build (git config core.hooksPath .githooks).
+# Install once per clone with ./gradlew installGitHooks (sets git config core.hooksPath .githooks).
 # Skip once with `git commit --no-verify`; CI runs ktfmtCheck regardless.
 
 files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.kt')
