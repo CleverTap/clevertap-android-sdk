@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.view.View
+import androidx.annotation.RestrictTo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -13,19 +14,18 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.trackselection.TrackSelector
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.clevertap.android.sdk.video.InboxVideoPlayerHandle
-import androidx.annotation.RestrictTo
 
 @UnstableApi
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class Media3Handle: InboxVideoPlayerHandle {
+internal class Media3Handle : InboxVideoPlayerHandle {
 
     private var videoSurfaceView: PlayerView? = null
     private var player: ExoPlayer? = null
@@ -44,39 +44,42 @@ internal class Media3Handle: InboxVideoPlayerHandle {
 
         val defaultBandwidthMeter = DefaultBandwidthMeter.Builder(context).build()
         val userAgent = Util.getUserAgent(context, context.packageName)
-        val dsf = DefaultHttpDataSource.Factory().setUserAgent(userAgent)
-            .setTransferListener(defaultBandwidthMeter)
+        val dsf = DefaultHttpDataSource.Factory().setUserAgent(userAgent).setTransferListener(defaultBandwidthMeter)
         val dataSourceFactory = DefaultDataSource.Factory(context, dsf)
 
-        player = ExoPlayer.Builder(context)
-            .setTrackSelector(trackSelector)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-            .build()
-            .apply {
-                volume = 0f // start off muted
-                addListener(object : Media3PlayerListener() {
-                    override fun onPlaybackStateChanged(playbackState: Int) {
-                        when (playbackState) {
-                            Player.STATE_BUFFERING -> {
-                                buffering.invoke()
-                            }
+        player =
+            ExoPlayer.Builder(context)
+                .setTrackSelector(trackSelector)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+                .build()
+                .apply {
+                    volume = 0f // start off muted
+                    addListener(
+                        object : Media3PlayerListener() {
+                            override fun onPlaybackStateChanged(playbackState: Int) {
+                                when (playbackState) {
+                                    Player.STATE_BUFFERING -> {
+                                        buffering.invoke()
+                                    }
 
-                            Player.STATE_ENDED -> if (player != null) {
-                                seekTo(0)
-                                playWhenReady = false
-                                videoSurfaceView?.showController()
-                            }
+                                    Player.STATE_ENDED ->
+                                        if (player != null) {
+                                            seekTo(0)
+                                            playWhenReady = false
+                                            videoSurfaceView?.showController()
+                                        }
 
-                            Player.STATE_READY -> {
-                                playerReady.invoke()
-                            }
+                                    Player.STATE_READY -> {
+                                        playerReady.invoke()
+                                    }
 
-                            Player.STATE_IDLE -> {}
-                            else -> {}
-                        }
-                    }
-                })
-            }
+                                    Player.STATE_IDLE -> {}
+                                    else -> {}
+                                }
+                            }
+                        },
+                    )
+                }
     }
 
     override fun videoSurface(): View {
@@ -84,9 +87,7 @@ internal class Media3Handle: InboxVideoPlayerHandle {
     }
 
     override fun setPlayWhenReady(play: Boolean) {
-        player?.let { ep ->
-            ep.playWhenReady = play
-        }
+        player?.let { ep -> ep.playWhenReady = play }
     }
 
     override fun stop() {
@@ -114,21 +115,23 @@ internal class Media3Handle: InboxVideoPlayerHandle {
         if (videoSurfaceView != null) {
             return
         }
-        videoSurfaceView = PlayerView(context).apply {
-            setBackgroundColor(Color.TRANSPARENT)
+        videoSurfaceView =
+            PlayerView(context).apply {
+                setBackgroundColor(Color.TRANSPARENT)
 
-            resizeMode = if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                AspectRatioFrameLayout.RESIZE_MODE_FILL
-            } else {
-                AspectRatioFrameLayout.RESIZE_MODE_FIT
+                resizeMode =
+                    if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                        AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    } else {
+                        AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
+                useArtwork = true
+                defaultArtwork = artworkAsset.invoke()
+
+                useController = true
+                controllerAutoShow = false
+                player = this@Media3Handle.player
             }
-            useArtwork = true
-            defaultArtwork = artworkAsset.invoke()
-
-            useController = true
-            controllerAutoShow = false
-            player = this@Media3Handle.player
-        }
     }
 
     override fun playerVolume(): Float = player?.volume ?: 0f
@@ -157,7 +160,7 @@ internal class Media3Handle: InboxVideoPlayerHandle {
             ep.setMediaItem(mediaItem, startPositionMs)
             ep.prepare()
             if (isMediaAudio) {
-                videoSurfaceView?.showController() //show controller for audio as it is not autoplay
+                videoSurfaceView?.showController() // show controller for audio as it is not autoplay
                 ep.playWhenReady = false
                 ep.volume = 1f
             } else if (isMediaVideo) {

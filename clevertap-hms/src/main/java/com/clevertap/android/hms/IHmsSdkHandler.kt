@@ -2,15 +2,11 @@ package com.clevertap.android.hms
 
 import androidx.annotation.RestrictTo
 
-/**
- * Bridge interface to communicate with Huawei SDK
- */
+/** Bridge interface to communicate with Huawei SDK */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface IHmsSdkHandler {
 
-    /**
-     * @return App ID of Huawei Project
-     */
+    /** @return App ID of Huawei Project */
     fun appId(): String?
 
     /*
@@ -23,8 +19,6 @@ internal interface IHmsSdkHandler {
      */
     val isSupported: Boolean
 
-    /**
-     * @return Xiaomi Message token
-     */
+    /** @return Xiaomi Message token */
     fun onNewToken(): String?
 }

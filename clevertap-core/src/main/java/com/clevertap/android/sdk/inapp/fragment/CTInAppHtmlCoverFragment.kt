@@ -6,9 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.RelativeLayout
 import android.widget.RelativeLayout.LayoutParams
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
-import androidx.annotation.RestrictTo
 
 /** The close button is inset from the corner by a quarter of its touch target. */
 private const val CLOSE_BUTTON_MARGIN_DIVISOR = 4
@@ -30,7 +30,7 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View? {
         val inAppView = super.onCreateView(inflater, container, savedInstanceState)
         if (!isFullscreen) {

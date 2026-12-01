@@ -7,8 +7,7 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object PTLog {
 
-    private fun isEnabled(level: TemplateRenderer.LogLevel): Boolean =
-        TemplateRenderer.debugLevel >= level.intValue()
+    private fun isEnabled(level: TemplateRenderer.LogLevel): Boolean = TemplateRenderer.debugLevel >= level.intValue()
 
     @JvmStatic
     fun debug(message: String) {

@@ -11,16 +11,18 @@ internal interface InAppListener {
         inAppNotification: CTInAppNotification,
         button: CTInAppNotificationButton,
         buttonIndex: Int,
-        activityContext: Context?
+        activityContext: Context?,
     ): Bundle?
 
     fun inAppNotificationDidDismiss(inAppNotification: CTInAppNotification, formData: Bundle?)
+
     fun inAppNotificationDidShow(inAppNotification: CTInAppNotification, formData: Bundle?)
+
     fun inAppNotificationActionTriggered(
         inAppNotification: CTInAppNotification,
         action: CTInAppAction,
         callToAction: String,
         additionalData: Bundle?,
-        activityContext: Context?
+        activityContext: Context?,
     ): Bundle?
 }

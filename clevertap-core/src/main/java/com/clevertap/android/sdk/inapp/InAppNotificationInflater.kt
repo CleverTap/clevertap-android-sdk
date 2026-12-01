@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.customtemplates.TemplatesManager
@@ -10,9 +11,8 @@ import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.sdk.task.CTExecutors
 import com.clevertap.android.sdk.task.Task
 import com.clevertap.android.sdk.video.VideoLibChecker
-import org.json.JSONObject
 import java.lang.ref.WeakReference
-import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppNotificationInflater(
@@ -20,11 +20,10 @@ internal class InAppNotificationInflater(
     private val templatesManager: TemplatesManager,
     private val executors: CTExecutors,
     fileResourceProvider: () -> FileResourceProvider,
-    private val isVideoSupported: Boolean = VideoLibChecker.haveVideoPlayerSupport
+    private val isVideoSupported: Boolean = VideoLibChecker.haveVideoPlayerSupport,
 ) {
 
-    @get:WorkerThread
-    private val fileResourceProvider: FileResourceProvider by lazy(fileResourceProvider)
+    @get:WorkerThread private val fileResourceProvider: FileResourceProvider by lazy(fileResourceProvider)
 
     fun interface InAppNotificationReadyListener {
         fun onNotificationReady(notification: CTInAppNotification)
@@ -33,12 +32,11 @@ internal class InAppNotificationInflater(
     fun inflate(
         inAppJson: JSONObject,
         taskLogTag: String,
-        listener: InAppNotificationReadyListener
+        listener: InAppNotificationReadyListener,
     ) {
         val listenerWeakReference = WeakReference(listener)
         val task: Task<Unit> = executors.postAsyncSafelyTask(Constants.TAG_FEATURE_IN_APPS)
         task.execute(taskLogTag) {
-
             val inApp = CTInAppNotification(inAppJson, isVideoSupported)
             if (inApp.error != null) {
                 notifyListener(listenerWeakReference, inApp)
@@ -50,7 +48,7 @@ internal class InAppNotificationInflater(
 
     private fun prepareForDisplay(
         inApp: CTInAppNotification,
-        listenerWeakReference: WeakReference<InAppNotificationReadyListener>
+        listenerWeakReference: WeakReference<InAppNotificationReadyListener>,
     ) {
         if (CTInAppType.CTInAppTypeCustomCodeTemplate == inApp.inAppType) {
             processCustomTemplate(inApp)
@@ -63,9 +61,11 @@ internal class InAppNotificationInflater(
     private fun processCustomTemplate(inApp: CTInAppNotification) {
         val customTemplateData = inApp.customTemplateData
         val fileUrls = customTemplateData?.getFileArgsUrls(templatesManager).orEmpty()
-        val storePair = Pair(
-            storeRegistry.filesStore, storeRegistry.inAppAssetsStore
-        )
+        val storePair =
+            Pair(
+                storeRegistry.filesStore,
+                storeRegistry.inAppAssetsStore,
+            )
 
         for (url in fileUrls) {
             val bytes = fileResourceProvider.fetchFile(url)
@@ -73,8 +73,7 @@ internal class InAppNotificationInflater(
                 FileResourcesRepoImpl.saveUrlExpiryToStore(Pair(url, CtCacheType.FILES), storePair)
             } else {
                 // download fail
-                inApp.error =
-                    "Error processing the custom code in-app template: file download failed."
+                inApp.error = "Error processing the custom code in-app template: file download failed."
                 break
             }
         }
@@ -94,16 +93,28 @@ internal class InAppNotificationInflater(
     private fun fetchMediaOrError(media: CTInAppNotificationMedia): String? {
         return when {
             media.isGIF() -> {
-                if (isGifMissing(media)) { "Error processing GIF" } else { null }
+                if (isGifMissing(media)) {
+                    "Error processing GIF"
+                } else {
+                    null
+                }
             }
 
             media.isImage() -> {
                 val bitmap = fileResourceProvider.fetchInAppImageV1(media.mediaUrl)
-                if (bitmap == null) { "Error processing image as bitmap was NULL" } else { null }
+                if (bitmap == null) {
+                    "Error processing image as bitmap was NULL"
+                } else {
+                    null
+                }
             }
 
             media.isVideo() || media.isAudio() -> {
-                if (!isVideoSupported) { "InApp Video/Audio is not supported" } else { null }
+                if (!isVideoSupported) {
+                    "InApp Video/Audio is not supported"
+                } else {
+                    null
+                }
             }
 
             else -> null
@@ -117,7 +128,7 @@ internal class InAppNotificationInflater(
 
     private fun notifyListener(
         listenerWeakReference: WeakReference<InAppNotificationReadyListener>,
-        inApp: CTInAppNotification
+        inApp: CTInAppNotification,
     ) {
         val listener = listenerWeakReference.get()
         if (listener != null) {

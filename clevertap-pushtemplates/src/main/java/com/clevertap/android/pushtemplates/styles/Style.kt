@@ -6,12 +6,12 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Html
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat
 import com.clevertap.android.pushtemplates.BaseContent
 import com.clevertap.android.pushtemplates.PTConstants
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.Utils
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class Style(private val data: BaseContent, private val renderer: TemplateRenderer) {
@@ -22,7 +22,7 @@ internal abstract class Style(private val data: BaseContent, private val rendere
         contentViewBig: RemoteViews?,
         notificationTitle: String?,
         pIntent: PendingIntent?,
-        dIntent: PendingIntent? = null
+        dIntent: PendingIntent? = null,
     ): NotificationCompat.Builder {
         if (dIntent != null) {
             notificationBuilder.setDeleteIntent(dIntent)
@@ -38,15 +38,14 @@ internal abstract class Style(private val data: BaseContent, private val rendere
             notificationBuilder.setSubText(data.textData.subtitle)
         }
 
-        data.notificationBehavior.dismissAfter?.let { timeout ->
-            notificationBuilder.setTimeoutAfter(timeout)
-        }
+        data.notificationBehavior.dismissAfter?.let { timeout -> notificationBuilder.setTimeoutAfter(timeout) }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             notificationBuilder.setOngoing(data.notificationBehavior.isSticky)
         }
 
-        return notificationBuilder.setSmallIcon(renderer.smallIcon)
+        return notificationBuilder
+            .setSmallIcon(renderer.smallIcon)
             .setContentTitle(Html.fromHtml(notificationTitle))
             .setContentIntent(pIntent)
             .setVibrate(longArrayOf(0L))
@@ -58,7 +57,7 @@ internal abstract class Style(private val data: BaseContent, private val rendere
                     NotificationCompat.DecoratedCustomViewStyle()
                 } else {
                     null
-                }
+                },
             )
     }
 
@@ -71,13 +70,18 @@ internal abstract class Style(private val data: BaseContent, private val rendere
     protected abstract fun makeDismissIntent(context: Context, extras: Bundle, notificationId: Int): PendingIntent?
 
     open fun builderFromStyle(
-        context: Context, extras: Bundle, notificationId: Int,
-        nb: NotificationCompat.Builder
+        context: Context,
+        extras: Bundle,
+        notificationId: Int,
+        nb: NotificationCompat.Builder,
     ): NotificationCompat.Builder {
         return setNotificationBuilderBasics(
-            nb, makeSmallContentRemoteView(context, renderer), makeBigContentRemoteView(context, renderer),
-            data.textData.title, makePendingIntent(context, extras, notificationId),
-            makeDismissIntent(context, extras, notificationId)
+            nb,
+            makeSmallContentRemoteView(context, renderer),
+            makeBigContentRemoteView(context, renderer),
+            data.textData.title,
+            makePendingIntent(context, extras, notificationId),
+            makeDismissIntent(context, extras, notificationId),
         )
     }
 }

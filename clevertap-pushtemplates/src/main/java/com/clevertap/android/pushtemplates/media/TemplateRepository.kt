@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTHttpBitmapLoader
 import com.clevertap.android.pushtemplates.PTLog
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -11,7 +12,6 @@ import com.clevertap.android.sdk.bitmap.BitmapDownloadRequest
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import com.clevertap.android.sdk.network.DownloadedBitmapFactory
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class TemplateRepository(val context: Context, val config: CleverTapInstanceConfig?) {
@@ -26,8 +26,8 @@ internal class TemplateRepository(val context: Context, val config: CleverTapIns
         return try {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             val caps = cm?.getNetworkCapabilities(cm.activeNetwork) ?: return false
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         } catch (_: SecurityException) {
             PTLog.verbose("Missing ACCESS_NETWORK_STATE permission. Add it to AndroidManifest.xml")
             false
@@ -45,17 +45,18 @@ internal class TemplateRepository(val context: Context, val config: CleverTapIns
             return DownloadedBitmapFactory.nullBitmapWithStatus(DownloadedBitmap.Status.NO_NETWORK)
         }
 
-        val request = BitmapDownloadRequest(
-            url,
-            false,
-            context,
-            config,
-            BYTES_DOWNLOAD_TIMEOUT_MS
-        )
+        val request =
+            BitmapDownloadRequest(
+                url,
+                false,
+                context,
+                config,
+                BYTES_DOWNLOAD_TIMEOUT_MS,
+            )
 
         return PTHttpBitmapLoader.getHttpBitmap(
             PTHttpBitmapLoader.PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
-            request
+            request,
         )
     }
 
@@ -70,16 +71,17 @@ internal class TemplateRepository(val context: Context, val config: CleverTapIns
             return DownloadedBitmapFactory.nullBitmapWithStatus(DownloadedBitmap.Status.NO_NETWORK)
         }
 
-        val request = BitmapDownloadRequest(
-            url,
-            false,
-            context,
-            null,
-        )
+        val request =
+            BitmapDownloadRequest(
+                url,
+                false,
+                context,
+                null,
+            )
 
         return HttpBitmapLoader.getHttpBitmap(
             HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
-            request
+            request,
         )
     }
 }

@@ -4,15 +4,15 @@ import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.TestClock
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class InboxPendingActionsDAOImplTest : BaseTestCase() {
@@ -106,11 +106,12 @@ class InboxPendingActionsDAOImplTest : BaseTestCase() {
 
     @Test
     fun `addPendingDeletes batch inserts every row atomically with wzrkParams and expiresAt`() {
-        val rows = listOf(
-            PendingDelete("m1", JSONObject().put("wzrk_id", "c1"), futureTtl),
-            PendingDelete("m2", JSONObject().put("wzrk_id", "c2"), futureTtl + 5L),
-            PendingDelete("m3", null, futureTtl + 10L)
-        )
+        val rows =
+            listOf(
+                PendingDelete("m1", JSONObject().put("wzrk_id", "c1"), futureTtl),
+                PendingDelete("m2", JSONObject().put("wzrk_id", "c2"), futureTtl + 5L),
+                PendingDelete("m3", null, futureTtl + 10L),
+            )
         assertTrue(dao.addPendingDeletes(rows, userA))
 
         val out = dao.getPendingDeletes(userA).associateBy { it.messageId }
@@ -136,9 +137,9 @@ class InboxPendingActionsDAOImplTest : BaseTestCase() {
             listOf(
                 PendingDelete("m1", null, futureTtl),
                 PendingDelete("m2", null, futureTtl),
-                PendingDelete("m3", null, futureTtl)
+                PendingDelete("m3", null, futureTtl),
             ),
-            userA
+            userA,
         )
         dao.addPendingDelete("m2", userB, null, futureTtl)
 
@@ -217,7 +218,7 @@ class InboxPendingActionsDAOImplTest : BaseTestCase() {
     fun `batch methods for reads are symmetric to deletes`() {
         dao.addPendingReads(
             listOf(PendingRead("r1", futureTtl), PendingRead("r2", futureTtl)),
-            userA
+            userA,
         )
         dao.removePendingReads(listOf("r1"), userA)
 

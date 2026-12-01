@@ -4,13 +4,13 @@ import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
-import org.json.JSONObject
 import java.math.BigDecimal
 import java.math.BigInteger
+import org.json.JSONObject
 
 /**
- * Public + RestrictTo(LIBRARY_GROUP_PREFIX) (bucket E): used by the react-native wrapper.
- * Static JVM shape is unchanged (companion + @JvmStatic / const val).
+ * Public + RestrictTo(LIBRARY_GROUP_PREFIX) (bucket E): used by the react-native wrapper. Static JVM shape is unchanged
+ * (companion + @JvmStatic / const val).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP_PREFIX)
 // Keeps the public no-arg constructor the Java class always had: the wrapper SDKs are compiled against it.
@@ -37,7 +37,7 @@ public class CTVariableUtils {
             value: Any?,
             kind: String?,
             values: MutableMap<String, *>?,
-            kinds: MutableMap<String, *>?
+            kinds: MutableMap<String, *>?,
         ) {
             if (!nameComponents.isNullOrEmpty()) {
                 updateValueAtPath(name = name, nameComponents = nameComponents, value = value, values = values)
@@ -49,14 +49,14 @@ public class CTVariableUtils {
         }
 
         /**
-         * Walks [values] along all but the last of [nameComponents] (creating empty maps on the way)
-         * and stores [value] under the last component, merging it into an existing map value.
+         * Walks [values] along all but the last of [nameComponents] (creating empty maps on the way) and stores [value]
+         * under the last component, merging it into an existing map value.
          */
         private fun updateValueAtPath(
             name: String?,
             nameComponents: Array<String>,
             value: Any?,
-            values: MutableMap<String, *>?
+            values: MutableMap<String, *>?,
         ) {
             var valuesPtr: Any? = values
             for (component in nameComponents.dropLast(1)) {
@@ -88,6 +88,7 @@ public class CTVariableUtils {
          *   "welcomeMsg": "hello"
          * ]
          * ```
+         *
          * to:
          * ```
          * [
@@ -97,6 +98,7 @@ public class CTVariableUtils {
          *   "welcomeMsg" : "hello"
          * ]
          * ```
+         *
          * to support legacy parsing implementation
          */
         @JvmStatic
@@ -108,15 +110,16 @@ public class CTVariableUtils {
                     val components = getNameComponents(key)
                     // No components (e.g. key ".") leaves the result unchanged.
                     val name = components.lastOrNull() ?: continue
-                    val parentMap = components.dropLast(1).fold(result) { currentMap, component ->
-                        val currentValue = currentMap[component]
-                        if (currentValue !is Map<*, *>) { // null or not a map
-                            // If it is not a map it will fix the invalid data.
-                            HashMap<String, Any?>().also { currentMap[component] = it }
-                        } else {
-                            JsonUtil.uncheckedCast(currentValue)
+                    val parentMap =
+                        components.dropLast(1).fold(result) { currentMap, component ->
+                            val currentValue = currentMap[component]
+                            if (currentValue !is Map<*, *>) { // null or not a map
+                                // If it is not a map it will fix the invalid data.
+                                HashMap<String, Any?>().also { currentMap[component] = it }
+                            } else {
+                                JsonUtil.uncheckedCast(currentValue)
+                            }
                         }
-                    }
                     parentMap[name] = entryValue
                 } else {
                     result[key] = entryValue
@@ -127,13 +130,12 @@ public class CTVariableUtils {
         }
 
         /**
-         * Returns the merge of vars and diff, where values in vars are replaced from values
-         * in diff, i.e. calling mergeHelper with vars=[a:10, b:20] and diff=[a:15, c:25] produces a
-         * merge=[a:15, b:20, c:25]. The methods works recursively when nested maps are presented.
+         * Returns the merge of vars and diff, where values in vars are replaced from values in diff, i.e. calling
+         * mergeHelper with vars=[a:10, b:20] and diff=[a:15, c:25] produces a merge=[a:15, b:20, c:25]. The methods
+         * works recursively when nested maps are presented.
          *
          * @param vars - Variable values as defined by user.
          * @param diff - Variable values from server.
-         *
          * @return Merge of both parameters with priority of diff over vars when overriding values.
          */
         @JvmStatic
@@ -163,14 +165,18 @@ public class CTVariableUtils {
 
         /** The keys of a map, or the elements of any other iterable; throws if [value] is neither. */
         private fun keysOf(value: Any): Iterable<*> {
-            return if (value is Map<*, *>) { value.keys } else { value as Iterable<*> }
+            return if (value is Map<*, *>) {
+                value.keys
+            } else {
+                value as Iterable<*>
+            }
         }
 
         private fun mergeMaps(
             varsKeys: Iterable<*>?,
             diffKeys: Iterable<*>,
             varsMap: Map<*, *>?,
-            diffMap: Map<*, *>?
+            diffMap: Map<*, *>?,
         ): HashMap<Any?, Any?> {
             val merged = HashMap<Any?, Any?>()
             if (varsKeys != null && diffMap != null && varsMap != null) {
@@ -187,7 +193,7 @@ public class CTVariableUtils {
             merged: HashMap<Any?, Any?>,
             varsKeys: Iterable<*>,
             varsMap: Map<*, *>,
-            diffMap: Map<*, *>
+            diffMap: Map<*, *>,
         ) {
             for (key in varsKeys) {
                 val diffVar = diffMap[key]
@@ -217,14 +223,19 @@ public class CTVariableUtils {
             return null
         }
 
-        /**
-         * Resolves the server type of variable by checking the generic type T of the default value.
-         */
+        /** Resolves the server type of variable by checking the generic type T of the default value. */
         @JvmStatic
         public fun <T> kindFromValue(defaultValue: T): String? {
             return when (defaultValue) {
-                is Int, is Long, is Short, is Char, is Byte, is BigInteger -> NUMBER
-                is Float, is Double, is BigDecimal -> NUMBER
+                is Int,
+                is Long,
+                is Short,
+                is Char,
+                is Byte,
+                is BigInteger -> NUMBER
+                is Float,
+                is Double,
+                is BigDecimal -> NUMBER
                 is String -> STRING
                 is Map<*, *> -> DICTIONARY
                 is Boolean -> BOOLEAN
@@ -232,9 +243,7 @@ public class CTVariableUtils {
             }
         }
 
-        /**
-         * converts a string of this format : "a.b.c" to  an array of strings, i.e ["a","b","c"]
-         */
+        /** converts a string of this format : "a.b.c" to an array of strings, i.e ["a","b","c"] */
         @JvmStatic
         public fun getNameComponents(name: String?): Array<String> {
             return try {
@@ -259,6 +268,7 @@ public class CTVariableUtils {
          *   "welcomeMsg" : "hello"
          * ]
          * ```
+         *
          * to:
          * ```
          * [
@@ -267,6 +277,7 @@ public class CTVariableUtils {
          *   "welcomeMsg": "hello"
          * ]
          * ```
+         *
          * @author Ansh Sachdeva
          */
         @VisibleForTesting
@@ -285,7 +296,7 @@ public class CTVariableUtils {
         @JvmStatic
         public fun getFlatVarsJson(
             values: Map<String, *>,
-            kinds: Map<String, *>
+            kinds: Map<String, *>,
         ): JSONObject {
             try {
                 val resultJson = JSONObject()
@@ -307,7 +318,7 @@ public class CTVariableUtils {
             vars: JSONObject,
             valueKey: String,
             values: Map<String, *>,
-            kinds: Map<String, *>
+            kinds: Map<String, *>,
         ) {
             val kind = kinds[valueKey] as String?
             val value = values[valueKey]
@@ -325,17 +336,18 @@ public class CTVariableUtils {
             vars: JSONObject,
             valueKey: String,
             value: Map<*, *>,
-            kinds: Map<String, *>
+            kinds: Map<String, *>,
         ) {
             val flattenedValueMap: MutableMap<String, Any?> = HashMap()
             convertNestedMapsToFlatMap("", hashMapOf(valueKey to value), flattenedValueMap)
             for ((flattenedKey, flattenedValue) in flattenedValueMap) {
                 // check if it is file type, in this case we cannot deduce the type from value
-                val flattenedValueKind: String? = if (FILE == kinds[flattenedKey]) {
-                    FILE
-                } else {
-                    kindFromValue(flattenedValue)
-                }
+                val flattenedValueKind: String? =
+                    if (FILE == kinds[flattenedKey]) {
+                        FILE
+                    } else {
+                        kindFromValue(flattenedValue)
+                    }
 
                 val varData = JSONObject()
                 varData.put("type", flattenedValueKind)
@@ -348,7 +360,12 @@ public class CTVariableUtils {
         public fun deepCopyMap(originalMap: Map<*, *>): MutableMap<Any?, Any?> {
             val copiedMap: MutableMap<Any?, Any?> = HashMap()
             for ((key, value) in originalMap) {
-                copiedMap[key] = if (value is Map<*, *>) { deepCopyMap(value) } else { value }
+                copiedMap[key] =
+                    if (value is Map<*, *>) {
+                        deepCopyMap(value)
+                    } else {
+                        value
+                    }
             }
             return copiedMap
         }

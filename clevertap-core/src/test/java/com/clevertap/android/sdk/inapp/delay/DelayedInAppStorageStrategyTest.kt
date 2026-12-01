@@ -6,14 +6,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Before
+import org.junit.Test
 
 class DelayedInAppStorageStrategyTest {
 
@@ -45,8 +45,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `prepareForScheduling returns true when store saves successfully`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
         val inApps = listOf(createInApp("inapp1"), createInApp("inapp2"))
 
         every { mockDelayedLegacyInAppStore.saveDelayedInAppsBatch(inApps) } returns true
@@ -62,8 +61,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `prepareForScheduling returns false when store save fails`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
         val inApps = listOf(createInApp("inapp1"))
 
         every { mockDelayedLegacyInAppStore.saveDelayedInAppsBatch(inApps) } returns false
@@ -79,8 +77,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `prepareForScheduling passes correct list to store`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
         val inApp1 = createInApp("inapp1")
         val inApp2 = createInApp("inapp2")
         val inApp3 = createInApp("inapp3")
@@ -102,8 +99,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `prepareForScheduling handles empty list`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
         val inApps = emptyList<JSONObject>()
 
         every { mockDelayedLegacyInAppStore.saveDelayedInAppsBatch(inApps) } returns true
@@ -133,8 +129,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `retrieveAfterTimer returns JSONObject when store finds in-app`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
         val expectedInApp = createInApp("inapp1")
 
         every { mockDelayedLegacyInAppStore.getDelayedInApp("inapp1") } returns expectedInApp
@@ -151,8 +146,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `retrieveAfterTimer returns null when store does not find in-app`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
 
         every { mockDelayedLegacyInAppStore.getDelayedInApp("nonexistent") } returns null
 
@@ -178,8 +172,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `clear calls removeDelayedInApp on store`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
 
         every { mockDelayedLegacyInAppStore.removeDelayedInApp("inapp1") } returns true
 
@@ -204,8 +197,7 @@ class DelayedInAppStorageStrategyTest {
     @Test
     fun `clearAll calls removeAllDelayedInApps on store`() {
         // Arrange
-        val strategy =
-            DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
+        val strategy = DelayedInAppStorageStrategy(accountId, mockLogger, mockDelayedLegacyInAppStore)
 
         every { mockDelayedLegacyInAppStore.removeAllDelayedInApps() } returns true
 

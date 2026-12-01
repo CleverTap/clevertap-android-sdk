@@ -26,6 +26,10 @@ import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil
 import io.mockk.*
 import io.mockk.mockkStatic
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
@@ -33,10 +37,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.M])
@@ -104,7 +104,7 @@ class TimerTemplateHandlerTest {
             nullDelay,
             timerTemplateData,
             mockConfig,
-            mockHandler
+            mockHandler,
         )
 
         // Then
@@ -125,7 +125,7 @@ class TimerTemplateHandlerTest {
             DELAY,
             timerTemplateData,
             mockConfig,
-            mockHandler
+            mockHandler,
         )
 
         // Then
@@ -148,7 +148,7 @@ class TimerTemplateHandlerTest {
             DELAY,
             timerTemplateData,
             mockConfig,
-            mockHandler
+            mockHandler,
         )
 
         // Execute the delayed runnable
@@ -173,7 +173,7 @@ class TimerTemplateHandlerTest {
             DELAY,
             timerTemplateData,
             mockConfig,
-            mockHandler
+            mockHandler,
         )
 
         // Execute the delayed runnable
@@ -198,7 +198,7 @@ class TimerTemplateHandlerTest {
             DELAY,
             timerTemplateData,
             mockConfig,
-            mockHandler
+            mockHandler,
         )
 
         // Execute the delayed runnable
@@ -225,7 +225,7 @@ class TimerTemplateHandlerTest {
             DELAY,
             timerTemplateData,
             mockConfig,
-            mockHandler
+            mockHandler,
         )
 
         // Execute the delayed runnable
@@ -234,7 +234,9 @@ class TimerTemplateHandlerTest {
         // Then
         verify {
             mockCleverTapAPI.renderPushNotification(
-                any(), mockApplicationContext, mockBundle
+                any(),
+                mockApplicationContext,
+                mockBundle,
             )
         }
     }
@@ -242,7 +244,11 @@ class TimerTemplateHandlerTest {
     @Test
     fun `getDismissAfterMs should return null when both timerThreshold and timerEnd are below minimum`() {
         // When
-        val result = TimerTemplateHandler.getDismissAfterMs(timerThreshold = PT_TIMER_MIN_THRESHOLD - 1, timerEnd = PT_TIMER_MIN_THRESHOLD - 1)
+        val result =
+            TimerTemplateHandler.getDismissAfterMs(
+                timerThreshold = PT_TIMER_MIN_THRESHOLD - 1,
+                timerEnd = PT_TIMER_MIN_THRESHOLD - 1,
+            )
 
         // Then
         assertNull(result)
@@ -254,10 +260,11 @@ class TimerTemplateHandlerTest {
         val validThreshold = PT_TIMER_MIN_THRESHOLD + 5
 
         // When
-        val result = TimerTemplateHandler.getDismissAfterMs(
-            timerThreshold = validThreshold,
-            timerEnd = PT_TIMER_MIN_THRESHOLD - 1
-        )
+        val result =
+            TimerTemplateHandler.getDismissAfterMs(
+                timerThreshold = validThreshold,
+                timerEnd = PT_TIMER_MIN_THRESHOLD - 1,
+            )
 
         // Then
         assertEquals(validThreshold * ONE_SECOND_LONG + ONE_SECOND_LONG, result)
@@ -281,7 +288,11 @@ class TimerTemplateHandlerTest {
         val validTimerEnd = PT_TIMER_MIN_THRESHOLD + 2
 
         // When
-        val result = TimerTemplateHandler.getDismissAfterMs(timerThreshold = PT_TIMER_MIN_THRESHOLD - 1, timerEnd = validTimerEnd)
+        val result =
+            TimerTemplateHandler.getDismissAfterMs(
+                timerThreshold = PT_TIMER_MIN_THRESHOLD - 1,
+                timerEnd = validTimerEnd,
+            )
 
         // Then
         assertEquals(validTimerEnd * ONE_SECOND_LONG + ONE_SECOND_LONG, result)
@@ -304,7 +315,11 @@ class TimerTemplateHandlerTest {
     @Test
     fun `getDismissAfterMs should handle edge case when threshold equals minimum`() {
         // When
-        val result = TimerTemplateHandler.getDismissAfterMs(timerThreshold = PT_TIMER_MIN_THRESHOLD, timerEnd = PT_TIMER_MIN_THRESHOLD - 1)
+        val result =
+            TimerTemplateHandler.getDismissAfterMs(
+                timerThreshold = PT_TIMER_MIN_THRESHOLD,
+                timerEnd = PT_TIMER_MIN_THRESHOLD - 1,
+            )
 
         // Then
         assertEquals(PT_TIMER_MIN_THRESHOLD * ONE_SECOND_LONG + ONE_SECOND_LONG, result)
@@ -320,62 +335,81 @@ class TimerTemplateHandlerTest {
     }
 
     private fun createSampleTimerTemplateData(): TimerTemplateData {
-        val textData = BaseTextData(
-            title = "Timer Title",
-            message = "Timer Message",
-            messageSummary = "Timer Summary",
-            subtitle = "Timer Subtitle"
-        )
+        val textData =
+            BaseTextData(
+                title = "Timer Title",
+                message = "Timer Message",
+                messageSummary = "Timer Summary",
+                subtitle = "Timer Subtitle",
+            )
 
-        val terminalTextData = BaseTextData(
-            title = "Terminal Title",
-            message = "Terminal Message",
-            messageSummary = "Terminal Summary",
-            subtitle = "Terminal Subtitle"
-        )
+        val terminalTextData =
+            BaseTextData(
+                title = "Terminal Title",
+                message = "Terminal Message",
+                messageSummary = "Terminal Summary",
+                subtitle = "Terminal Subtitle",
+            )
 
-        val colorData = BaseColorData(
-            titleColor = "#FF0000",
-            messageColor = "#00FF00",
-            backgroundColor = "#0000FF",
-            metaColor = "#FFFF00",
-        )
+        val colorData =
+            BaseColorData(
+                titleColor = "#FF0000",
+                messageColor = "#00FF00",
+                backgroundColor = "#0000FF",
+                metaColor = "#FFFF00",
+            )
 
-        val iconData = IconData(
-            largeIcon = "large_icon_url"
-        )
+        val iconData =
+            IconData(
+                largeIcon = "large_icon_url",
+            )
 
-        val baseContent = BaseContent(
-            textData = textData,
-            colorData = colorData,
-            iconData = iconData,
-            deepLinkList = arrayListOf("deeplink1", "deeplink2"),
-            notificationBehavior = NotificationBehavior()
-        )
+        val baseContent =
+            BaseContent(
+                textData = textData,
+                colorData = colorData,
+                iconData = iconData,
+                deepLinkList = arrayListOf("deeplink1", "deeplink2"),
+                notificationBehavior = NotificationBehavior(),
+            )
 
-        val imageData = ImageData(
-            url = "image_url", altText = "Image alt text"
-        )
+        val imageData =
+            ImageData(
+                url = "image_url",
+                altText = "Image alt text",
+            )
 
-        val gifData = GifData(
-            url = "gif_url", numberOfFrames = 5
-        )
+        val gifData =
+            GifData(
+                url = "gif_url",
+                numberOfFrames = 5,
+            )
 
-        val mediaData = MediaData(
-            bigImage = imageData, gif = gifData, scaleType = PTScaleType.CENTER_CROP
-        )
+        val mediaData =
+            MediaData(
+                bigImage = imageData,
+                gif = gifData,
+                scaleType = PTScaleType.CENTER_CROP,
+            )
 
-        val terminalImageData = ImageData(
-            url = "terminal_image_url", altText = "Terminal Image alt text"
-        )
+        val terminalImageData =
+            ImageData(
+                url = "terminal_image_url",
+                altText = "Terminal Image alt text",
+            )
 
-        val terminalGifData = GifData(
-            url = "terminal_gif_url", numberOfFrames = 3
-        )
+        val terminalGifData =
+            GifData(
+                url = "terminal_gif_url",
+                numberOfFrames = 3,
+            )
 
-        val terminalMediaData = MediaData(
-            bigImage = terminalImageData, gif = terminalGifData, scaleType = PTScaleType.FIT_CENTER
-        )
+        val terminalMediaData =
+            MediaData(
+                bigImage = terminalImageData,
+                gif = terminalGifData,
+                scaleType = PTScaleType.FIT_CENTER,
+            )
 
         return TimerTemplateData(
             baseContent = baseContent,
@@ -384,7 +418,7 @@ class TimerTemplateHandlerTest {
             terminalTextData = terminalTextData,
             terminalMediaData = terminalMediaData,
             chronometerTitleColor = "#AAAAAA",
-            renderTerminal = true
+            renderTerminal = true,
         )
     }
 }

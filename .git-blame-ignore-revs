@@ -1,0 +1,14 @@
+# Pure-formatting commits that `git blame` should skip, so blame shows who last changed the logic.
+# GitHub's blame view uses this file automatically. Locally, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Only add commits that change formatting and nothing else (bytecode-identical apart from line layout).
+# If these commits are rewritten on merge (squash or rebase), replace the hashes with the merged ones.
+
+# SDK-6385: detekt formatting burn-down (newline at EOF; braces, line length, wildcard imports)
+e7864cbfb5c7f5db1711f5cef7bb352f9a25496c
+ae3a8ed5262af6c44b948589cfe1a90810a37c44
+b547f7201e53064872f007e488142cf9b4f6b8e6
+
+# SDK-6430: ktfmt (kotlinlang style, 120 columns) over all Kotlin sources
+a8743eea9388b43273ce3211bbb35aed9678cd80

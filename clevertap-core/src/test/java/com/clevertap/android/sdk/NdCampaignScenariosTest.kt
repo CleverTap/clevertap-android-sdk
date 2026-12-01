@@ -16,26 +16,25 @@ import com.clevertap.android.sdk.utils.FakeClock
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
 /**
- * Deterministic verification of the real ND fcap campaigns from scratch_17.json — limit exhaustion,
- * session breach, occurrence limits, and time-window reset — driven by a controllable [FakeClock].
+ * Deterministic verification of the real ND fcap campaigns from scratch_17.json — limit exhaustion, session breach,
+ * occurrence limits, and time-window reset — driven by a controllable [FakeClock].
  *
- * A "show" is driven through the **production public API**
- * [AnalyticsManager.pushDisplayUnitViewedEventForID] (the same call `CleverTapAPI` exposes): it looks
- * the unit up in the display-unit cache and records the ND impression via a real [NdFCManager], under the
- * stable `ti` (not the `wzrk_id`) so the evaluator's whenLimits actually see it.
+ * A "show" is driven through the **production public API** [AnalyticsManager.pushDisplayUnitViewedEventForID] (the same
+ * call `CleverTapAPI` exposes): it looks the unit up in the display-unit cache and records the ND impression via a real
+ * [NdFCManager], under the stable `ti` (not the `wzrk_id`) so the evaluator's whenLimits actually see it.
  *
- * The cache is an accumulating fixture so the viewed lookup always resolves across per-event deliveries.
- * Lives in this package because AnalyticsManager's constructor is package-private.
+ * The cache is an accumulating fixture so the viewed lookup always resolves across per-event deliveries. Lives in this
+ * package because AnalyticsManager's constructor is package-private.
  */
 class NdCampaignScenariosTest : BaseTestCase() {
 
@@ -48,20 +47,33 @@ class NdCampaignScenariosTest : BaseTestCase() {
     private val metadata = mutableListOf<JSONObject>()
 
     // ti (== wzrk_id prefix) for all 11 campaigns, mirroring scratch_17.json.
-    private val sadas = "1788769113"          // frequencyLimits: ever<=3, session<=1
-    private val footer2 = "1788846338"        // frequencyLimits: 2 / hour
-    private val footer4 = "1788846726"        // occurrenceLimits: onEvery 2 ; session<=3
-    private val xhjjv = "1788771492"          // occurrenceLimits: onExactly 1 ; ever<=4, session<=2
-    private val iin = "1789362099"            // frequencyLimits: 2 / minute
-    private val footer1 = "1788845799"        // frequencyLimits: 3 / day
-    private val vasegent2 = "1788772821"      // frequencyLimits: ever<=4
-    private val footer3 = "1788846573"        // frequencyLimits: session<=3
-    private val iitest = "1789366867"         // trigger number > 100 (op 0) ; occurrenceLimits: onEvery 1
-    private val chargedEvery = "1789363015"   // event Charged ; occurrenceLimits: onEvery 1
+    private val sadas = "1788769113" // frequencyLimits: ever<=3, session<=1
+    private val footer2 = "1788846338" // frequencyLimits: 2 / hour
+    private val footer4 = "1788846726" // occurrenceLimits: onEvery 2 ; session<=3
+    private val xhjjv = "1788771492" // occurrenceLimits: onExactly 1 ; ever<=4, session<=2
+    private val iin = "1789362099" // frequencyLimits: 2 / minute
+    private val footer1 = "1788845799" // frequencyLimits: 3 / day
+    private val vasegent2 = "1788772821" // frequencyLimits: ever<=4
+    private val footer3 = "1788846573" // frequencyLimits: session<=3
+    private val iitest = "1789366867" // trigger number > 100 (op 0) ; occurrenceLimits: onEvery 1
+    private val chargedEvery = "1789363015" // event Charged ; occurrenceLimits: onEvery 1
     private val chargedExactly = "1788769682" // event Charged ; occurrenceLimits: onExactly 3
 
     private val allTis
-        get() = listOf(sadas, footer2, footer4, xhjjv, iin, footer1, vasegent2, footer3, iitest, chargedEvery, chargedExactly)
+        get() =
+            listOf(
+                sadas,
+                footer2,
+                footer4,
+                xhjjv,
+                iin,
+                footer1,
+                vasegent2,
+                footer3,
+                iitest,
+                chargedEvery,
+                chargedExactly,
+            )
 
     override fun setUp() {
         super.setUp()
@@ -80,11 +92,19 @@ class NdCampaignScenariosTest : BaseTestCase() {
         val ndCountsStore = StoreProvider.getInstance().provideNdCountsStore(appCtx, "device", account)
         // One registry supplies both the evaluator's ndStore and the FC manager's counts store, exactly
         // as NdStoreProvider does in production.
-        val storeRegistry = mockk<StoreRegistry>(relaxed = true).also {
-            every { it.ndStore } returns ndStore
-            every { it.ndCountsStore } returns ndCountsStore
-        }
-        manager = NdEvaluationManager(cleverTapInstanceConfig, triggersMatcher, ndTriggersManager, limitsMatcher, storeRegistry)
+        val storeRegistry =
+            mockk<StoreRegistry>(relaxed = true).also {
+                every { it.ndStore } returns ndStore
+                every { it.ndCountsStore } returns ndCountsStore
+            }
+        manager =
+            NdEvaluationManager(
+                cleverTapInstanceConfig,
+                triggersMatcher,
+                ndTriggersManager,
+                limitsMatcher,
+                storeRegistry,
+            )
 
         // Real NdFCManager sharing the same ImpressionManager as the evaluator's LimitsMatcher, so a show
         // recorded via the manager is visible to the next evaluation's whenLimits.
@@ -96,34 +116,44 @@ class NdCampaignScenariosTest : BaseTestCase() {
         val coreState = MockCoreStateKotlin(cleverTapInstanceConfig)
         every { coreState.controllerManager.displayUnitCache } returns cache
         every { coreState.controllerManager.ndFCManager } returns ndFCManager
-        analytics = AnalyticsManager(
-            appCtx,
-            cleverTapInstanceConfig,
-            mockk<BaseEventQueueManager>(relaxed = true),
-            mockk(relaxed = true),
-            mockk(relaxed = true),
-            coreState.coreMetaData,
-            coreState.deviceInfo,
-            coreState.callbackManager,
-            coreState.controllerManager,
-            coreState.cTLockManager,
-            clock,
-            MockCTExecutors(),
-            mockk(relaxed = true),
-            mockk(relaxed = true),
-            mockk(relaxed = true),
-        )
+        analytics =
+            AnalyticsManager(
+                appCtx,
+                cleverTapInstanceConfig,
+                mockk<BaseEventQueueManager>(relaxed = true),
+                mockk(relaxed = true),
+                mockk(relaxed = true),
+                coreState.coreMetaData,
+                coreState.deviceInfo,
+                coreState.callbackManager,
+                coreState.controllerManager,
+                coreState.cTLockManager,
+                clock,
+                MockCTExecutors(),
+                mockk(relaxed = true),
+                mockk(relaxed = true),
+                mockk(relaxed = true),
+            )
 
         // Advanced-rule metadata (what the evaluator reads).
         metadata += campaign(sadas, "sadas", freq = jarr(freq("ever", 3), freq("session", 1)))
         metadata += campaign(footer2, "Footer2", freq = jarr(freq("hours", 2, 1)))
         metadata += campaign(footer4, "Footer4", freq = jarr(freq("session", 3)), occ = jarr(occ("onEvery", 2)))
-        metadata += campaign(xhjjv, "xhjjv", freq = jarr(freq("ever", 4), freq("session", 2)), occ = jarr(occ("onExactly", 1)))
+        metadata +=
+            campaign(xhjjv, "xhjjv", freq = jarr(freq("ever", 4), freq("session", 2)), occ = jarr(occ("onExactly", 1)))
         metadata += campaign(iin, "iin", freq = jarr(freq("minutes", 2, 1)))
         metadata += campaign(footer1, "Footer1", freq = jarr(freq("days", 3, 1)))
         metadata += campaign(vasegent2, "vasegent2", freq = jarr(freq("ever", 4)))
         metadata += campaign(footer3, "Footer3", freq = jarr(freq("session", 3)))
-        metadata += campaignWithProperty(iitest, "iitest", "number", operator = 0, propertyValue = 100, occ = jarr(occ("onEvery", 1)))
+        metadata +=
+            campaignWithProperty(
+                iitest,
+                "iitest",
+                "number",
+                operator = 0,
+                propertyValue = 100,
+                occ = jarr(occ("onEvery", 1)),
+            )
         metadata += campaign(chargedEvery, "Charged", occ = jarr(occ("onEvery", 1)))
         metadata += campaign(chargedExactly, "Charged", occ = jarr(occ("onExactly", 3)))
 
@@ -248,7 +278,8 @@ class NdCampaignScenariosTest : BaseTestCase() {
             )
 
             if (votes.contains(chargedEvery.toLong())) analytics.pushDisplayUnitViewedEventForID(wzrkId(chargedEvery))
-            if (votes.contains(chargedExactly.toLong())) analytics.pushDisplayUnitViewedEventForID(wzrkId(chargedExactly))
+            if (votes.contains(chargedExactly.toLong()))
+                analytics.pushDisplayUnitViewedEventForID(wzrkId(chargedExactly))
         }
     }
 
@@ -318,15 +349,14 @@ class NdCampaignScenariosTest : BaseTestCase() {
     @Test
     fun `a CG-suppressed stub is attached under adUnit_suppressed in the request meta`() {
         manager.recordCgSuppressed(
-            JSONObject()
-                .put(Constants.NOTIFICATION_ID_TAG, wzrkId(sadas))
-                .put(Constants.INAPP_WZRK_CGID, 0),
+            JSONObject().put(Constants.NOTIFICATION_ID_TAG, wzrkId(sadas)).put(Constants.INAPP_WZRK_CGID, 0),
         )
 
         val supp = manager.onAttachHeaders(EndpointId.ENDPOINT_A1)!!.optJSONArray(Constants.ND_SUPPRESSED_META)!!
         assertEquals(1, supp.length())
         assertEquals(wzrkId(sadas), supp.getJSONObject(0).optString(Constants.NOTIFICATION_ID_TAG))
     }
+
     // Note: the accumulating cache here is only a fixture (so setUp's 11 per-unit deliveries survive); its
     // accumulate semantics are the OPPOSITE of production CTDisplayUnitController (which reset()s + replaces),
     // so there are deliberately no tests asserting the fixture's own behavior — that would test the double.
@@ -341,8 +371,8 @@ class NdCampaignScenariosTest : BaseTestCase() {
     }
 
     /**
-     * Runs [evaluate] and returns only the campaign ids it appended to the (accumulating) eval list —
-     * i.e. the votes from *this* evaluation. Avoids clearing/mutating the manager's list between events.
+     * Runs [evaluate] and returns only the campaign ids it appended to the (accumulating) eval list — i.e. the votes
+     * from *this* evaluation. Avoids clearing/mutating the manager's list between events.
      */
     private fun votesFrom(evaluate: () -> Unit): List<Long> {
         val before = manager.evaluatedNdCampaignIds.size
@@ -353,25 +383,30 @@ class NdCampaignScenariosTest : BaseTestCase() {
     private fun wzrkId(ti: String) = "${ti}_20250101"
 
     /**
-     * A delivered content unit (host-visible) in the real wire shape: wzrk_id + ti + type, decorated with
-     * the ND fcap fields (refined contract §9 — `appendAdvancedFcapFields` is the single shared decorator,
-     * so delivered entries carry `isNdFcapEnabled`/`excludeGlobalFCaps`). `isNdFcapEnabled=true` and no
-     * `excludeGlobalFCaps` => the unit counts toward `ndmp`/`ndtlc` when viewed.
+     * A delivered content unit (host-visible) in the real wire shape: wzrk_id + ti + type, decorated with the ND fcap
+     * fields (refined contract §9 — `appendAdvancedFcapFields` is the single shared decorator, so delivered entries
+     * carry `isNdFcapEnabled`/`excludeGlobalFCaps`). `isNdFcapEnabled=true` and no `excludeGlobalFCaps` => the unit
+     * counts toward `ndmp`/`ndtlc` when viewed.
      */
-    private fun contentUnit(ti: String, isNdFcapEnabled: Boolean = true, excludeGlobalFCaps: Boolean = false): CleverTapDisplayUnit {
-        val json = JSONObject()
-            .put(Constants.NOTIFICATION_ID_TAG, wzrkId(ti)) // unitID = wzrk_id
-            .put(Constants.INAPP_ID_IN_PAYLOAD, ti) // stable campaign id the fcaps key on
-            .put(Constants.KEY_TYPE, "simple")
-            .put(Constants.KEY_IS_ND_FCAP_ENABLED, isNdFcapEnabled)
-            .put(Constants.KEY_EXCLUDE_GLOBAL_CAPS, if (excludeGlobalFCaps) 1 else -1)
+    private fun contentUnit(
+        ti: String,
+        isNdFcapEnabled: Boolean = true,
+        excludeGlobalFCaps: Boolean = false,
+    ): CleverTapDisplayUnit {
+        val json =
+            JSONObject()
+                .put(Constants.NOTIFICATION_ID_TAG, wzrkId(ti)) // unitID = wzrk_id
+                .put(Constants.INAPP_ID_IN_PAYLOAD, ti) // stable campaign id the fcaps key on
+                .put(Constants.KEY_TYPE, "simple")
+                .put(Constants.KEY_IS_ND_FCAP_ENABLED, isNdFcapEnabled)
+                .put(Constants.KEY_EXCLUDE_GLOBAL_CAPS, if (excludeGlobalFCaps) 1 else -1)
         return CleverTapDisplayUnit.toDisplayUnit(json)
     }
 
     /**
-     * A non-suppressed App-Launched content-in-advance payload (JSON, as the response filter sees it),
-     * carrying its advanced rules INLINE — App-Launched campaigns are excluded from adUnit_notifs_ss
-     * (contract §5.2), so the payload itself is the only source of whenLimits.
+     * A non-suppressed App-Launched content-in-advance payload (JSON, as the response filter sees it), carrying its
+     * advanced rules INLINE — App-Launched campaigns are excluded from adUnit_notifs_ss (contract §5.2), so the payload
+     * itself is the only source of whenLimits.
      */
     private fun appLaunchedUnit(ti: String, freq: JSONArray = JSONArray(), occ: JSONArray = JSONArray()) =
         JSONObject()
@@ -396,27 +431,30 @@ class NdCampaignScenariosTest : BaseTestCase() {
         operator: Int,
         propertyValue: Any,
         occ: JSONArray = JSONArray(),
-    ) = JSONObject().apply {
-        put(Constants.INAPP_ID_IN_PAYLOAD, ti)
-        put(
-            Constants.INAPP_WHEN_TRIGGERS,
-            JSONArray().put(
-                JSONObject()
-                    .put("eventName", event)
+    ) =
+        JSONObject().apply {
+            put(Constants.INAPP_ID_IN_PAYLOAD, ti)
+            put(
+                Constants.INAPP_WHEN_TRIGGERS,
+                JSONArray()
                     .put(
-                        "eventProperties",
-                        JSONArray().put(
-                            JSONObject()
-                                .put("propertyName", propertyName)
-                                .put("operator", operator)
-                                .put("propertyValue", propertyValue),
-                        ),
+                        JSONObject()
+                            .put("eventName", event)
+                            .put(
+                                "eventProperties",
+                                JSONArray()
+                                    .put(
+                                        JSONObject()
+                                            .put("propertyName", propertyName)
+                                            .put("operator", operator)
+                                            .put("propertyValue", propertyValue),
+                                    ),
+                            ),
                     ),
-            ),
-        )
-        put("frequencyLimits", JSONArray())
-        put("occurrenceLimits", occ)
-    }
+            )
+            put("frequencyLimits", JSONArray())
+            put("occurrenceLimits", occ)
+        }
 
     private fun freq(type: String, limit: Int, frequency: Int = 1) =
         JSONObject().put("type", type).put("limit", limit).put("frequency", frequency)

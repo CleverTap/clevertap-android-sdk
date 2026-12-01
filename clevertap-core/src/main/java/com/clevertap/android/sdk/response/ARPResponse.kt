@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ControllerManager
@@ -10,14 +11,13 @@ import com.clevertap.android.sdk.product_config.CTProductConfigController
 import com.clevertap.android.sdk.validation.ValidationConfig
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ARPResponse(
     private val config: CleverTapInstanceConfig,
     private val validationConfig: ValidationConfig?,
     controllerManager: ControllerManager,
-    private val arpRepo: ArpRepo
+    private val arpRepo: ArpRepo,
 ) : CleverTapResponseDecorator() {
 
     private val ctProductConfigController: CTProductConfigController? = controllerManager.ctProductConfigController
@@ -34,7 +34,7 @@ internal open class ARPResponse(
             val arp = response.get("arp") as JSONObject
             if (arp.length() > 0) {
                 ctProductConfigController?.setArpValue(arp)
-                //Handle Discarded events in ARP
+                // Handle Discarded events in ARP
                 try {
                     processDiscardedEventsList(arp)
                 } catch (t: Throwable) {
@@ -48,8 +48,8 @@ internal open class ARPResponse(
     }
 
     /**
-     * Dashboard has a feature where marketers can discard event. We get that list in the ARP response,
-     * SDK then checks if the event is in the discarded list before sending it to LC
+     * Dashboard has a feature where marketers can discard event. We get that list in the ARP response, SDK then checks
+     * if the event is in the discarded list before sending it to LC
      *
      * @param response response from server
      */
@@ -61,8 +61,8 @@ internal open class ARPResponse(
 
         try {
             val discardedEventsArray = response.getJSONArray(Constants.DISCARDED_EVENT_JSON_KEY)
-            val discardedEventsSet = (0 until discardedEventsArray.length())
-                .mapTo(HashSet()) { discardedEventsArray.getString(it) }
+            val discardedEventsSet =
+                (0 until discardedEventsArray.length()).mapTo(HashSet()) { discardedEventsArray.getString(it) }
             if (validationConfig != null) {
                 validationConfig.updateDiscardedEventNames(discardedEventsSet)
             } else {

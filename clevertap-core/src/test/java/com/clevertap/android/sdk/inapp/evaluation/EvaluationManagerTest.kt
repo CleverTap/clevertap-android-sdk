@@ -16,11 +16,6 @@ import com.clevertap.android.sdk.network.EndpointId
 import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.*
-import org.hamcrest.MatcherAssert.assertThat
-import org.hamcrest.beans.SamePropertyValuesAs.samePropertyValuesAs
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,6 +24,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.hamcrest.MatcherAssert.assertThat
+import org.hamcrest.beans.SamePropertyValuesAs.samePropertyValuesAs
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.*
 
 class EvaluationManagerTest : BaseTestCase() {
 
@@ -47,15 +47,16 @@ class EvaluationManagerTest : BaseTestCase() {
         limitsMatcher = mockk(relaxed = true)
         storeRegistry = mockk(relaxed = true)
         templatesManager = mockk(relaxed = true)
-        evaluationManager = spyk(
-            EvaluationManager(
-                triggersMatcher = triggersMatcher,
-                triggersManager = triggersManager,
-                limitsMatcher = limitsMatcher,
-                storeRegistry = storeRegistry,
-                templatesManager = templatesManager
+        evaluationManager =
+            spyk(
+                EvaluationManager(
+                    triggersMatcher = triggersMatcher,
+                    triggersManager = triggersManager,
+                    limitsMatcher = limitsMatcher,
+                    storeRegistry = storeRegistry,
+                    templatesManager = templatesManager,
+                ),
             )
-        )
     }
 
     @Test
@@ -69,8 +70,10 @@ class EvaluationManagerTest : BaseTestCase() {
         val eventAdapterSlot = slot<List<EventAdapter>>()
         every { evaluationManager.evaluateServerSide(capture(eventAdapterSlot)) } returns Unit
         // Mock both immediate and delayed client-side evaluations
-        every { evaluationManager.evaluateClientSide(any()) } returns listOf(JSONObject().apply { put("resultKey","immediateValue") })
-        every { evaluationManager.evaluateDelayedClientSide(any()) } returns listOf(JSONObject().apply { put("delayKey","delayedValue") })
+        every { evaluationManager.evaluateClientSide(any()) } returns
+            listOf(JSONObject().apply { put("resultKey", "immediateValue") })
+        every { evaluationManager.evaluateDelayedClientSide(any()) } returns
+            listOf(JSONObject().apply { put("delayKey", "delayedValue") })
 
         // Act
         val result = evaluationManager.evaluateOnEvent(eventName, eventProperties, userLocation)
@@ -174,8 +177,10 @@ class EvaluationManagerTest : BaseTestCase() {
         val eventAdapterSlot = slot<List<EventAdapter>>()
         every { evaluationManager.evaluateServerSide(capture(eventAdapterSlot)) } returns Unit
         // Mock both immediate and delayed client-side evaluations
-        every { evaluationManager.evaluateClientSide(any()) } returns listOf(JSONObject().apply { put("resultKey", "immediateValue") })
-        every { evaluationManager.evaluateDelayedClientSide(any()) } returns listOf(JSONObject().apply { put("delayKey","delayedValue") })
+        every { evaluationManager.evaluateClientSide(any()) } returns
+            listOf(JSONObject().apply { put("resultKey", "immediateValue") })
+        every { evaluationManager.evaluateDelayedClientSide(any()) } returns
+            listOf(JSONObject().apply { put("delayKey", "delayedValue") })
 
         // Act
         val result = evaluationManager.evaluateOnUserAttributeChange(eventProperties, userLocation, appFields)
@@ -216,11 +221,12 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnUserAttributeChange with multiple attributes`() {
         // Arrange
-        val eventProperties = mapOf(
-            "email" to mapOf("oldValue" to "old@test.com", "newValue" to "new@test.com"),
-            "name" to mapOf("oldValue" to "Old Name", "newValue" to "New Name"),
-            "age" to mapOf("oldValue" to 25, "newValue" to 26)
-        )
+        val eventProperties =
+            mapOf(
+                "email" to mapOf("oldValue" to "old@test.com", "newValue" to "new@test.com"),
+                "name" to mapOf("oldValue" to "Old Name", "newValue" to "New Name"),
+                "age" to mapOf("oldValue" to 25, "newValue" to 26),
+            )
         val userLocation = mockk<Location>()
         val appFields = mapOf("appVersion" to "1.0", "platform" to "Android")
 
@@ -353,9 +359,10 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnUserAttributeChange merges appFields with attribute properties correctly`() {
         // Arrange
-        val eventProperties = mapOf(
-            "email" to mapOf("oldValue" to "old@test.com", "newValue" to "new@test.com", "verified" to true)
-        )
+        val eventProperties =
+            mapOf(
+                "email" to mapOf("oldValue" to "old@test.com", "newValue" to "new@test.com", "verified" to true),
+            )
         val userLocation = mockk<Location>()
         val appFields = mapOf("appVersion" to "1.0", "platform" to "Android", "sessionId" to "abc123")
 
@@ -381,13 +388,13 @@ class EvaluationManagerTest : BaseTestCase() {
         assertEquals("abc123", adapter.eventProperties["sessionId"])
     }
 
-
     @Test
     fun `test evaluateOnUserAttributeChange with attribute containing only newValue`() {
         // Arrange - only newValue means new attribute was added
-        val eventProperties = mapOf(
-            "email" to mapOf("newValue" to "new@test.com")
-        )
+        val eventProperties =
+            mapOf(
+                "email" to mapOf("newValue" to "new@test.com"),
+            )
         val userLocation = mockk<Location>()
         val appFields = mapOf("appVersion" to "1.0")
 
@@ -416,14 +423,14 @@ class EvaluationManagerTest : BaseTestCase() {
         val userLocation = mockk<Location>()
         val appFields = mapOf("appVersion" to "1.0")
 
-        val immediateInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "immediate_123")
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val immediateInApp =
+            JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "immediate_123").put(Constants.INAPP_SUPPRESSED, false)
 
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed_456")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val delayedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed_456")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         every { evaluationManager.evaluateServerSide(any()) } returns Unit
         every { evaluationManager.evaluateClientSide(any()) } returns listOf(immediateInApp)
@@ -453,17 +460,17 @@ class EvaluationManagerTest : BaseTestCase() {
 
         val callOrder = mutableListOf<String>()
 
-        every { evaluationManager.evaluateServerSide(any()) } answers {
-            callOrder.add("server")
-        }
-        every { evaluationManager.evaluateClientSide(any()) } answers {
-            callOrder.add("client")
-            emptyList()
-        }
-        every { evaluationManager.evaluateDelayedClientSide(any()) } answers {
-            callOrder.add("delayed")
-            emptyList()
-        }
+        every { evaluationManager.evaluateServerSide(any()) } answers { callOrder.add("server") }
+        every { evaluationManager.evaluateClientSide(any()) } answers
+            {
+                callOrder.add("client")
+                emptyList()
+            }
+        every { evaluationManager.evaluateDelayedClientSide(any()) } answers
+            {
+                callOrder.add("delayed")
+                emptyList()
+            }
 
         // Act
         evaluationManager.evaluateOnUserAttributeChange(eventProperties, userLocation, appFields)
@@ -471,7 +478,6 @@ class EvaluationManagerTest : BaseTestCase() {
         // Assert - verify call order
         assertEquals(listOf("server", "client", "delayed"), callOrder)
     }
-
 
     @Test
     fun `evaluate should return empty list when inappNotifs is empty`() {
@@ -615,11 +621,12 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.suppress(inApp)
 
         // Assert
-        val expectedMap = mapOf(
-            Constants.NOTIFICATION_ID_TAG to "campaign1_20231128",
-            Constants.INAPP_WZRK_PIVOT to "wzrk_default",
-            Constants.INAPP_WZRK_CGID to 0
-        )
+        val expectedMap =
+            mapOf(
+                Constants.NOTIFICATION_ID_TAG to "campaign1_20231128",
+                Constants.INAPP_WZRK_PIVOT to "wzrk_default",
+                Constants.INAPP_WZRK_CGID to 0,
+            )
         assertTrue(evaluationManager.suppressedClientSideInApps.contains(expectedMap))
     }
 
@@ -703,7 +710,8 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `getWhenTriggers should handle JSONArray with event properties`() {
         // Arrange
-        val jsonString = """
+        val jsonString =
+            """
             {
               "${Constants.INAPP_WHEN_TRIGGERS}": [
                 {
@@ -718,7 +726,8 @@ class EvaluationManagerTest : BaseTestCase() {
                 }
               ]
             }
-        """.trimIndent()
+        """
+                .trimIndent()
 
         // Act
         val result = evaluationManager.getWhenTriggers(JSONObject(jsonString))
@@ -736,9 +745,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide if inapp suppressed then does not return after evaluation for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L).put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
@@ -753,12 +760,8 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide when 1st inapp is suppressed while other not for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, true)
-        val inApp2 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L).put(Constants.INAPP_SUPPRESSED, true)
+        val inApp2 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L).put(Constants.INAPP_SUPPRESSED, false)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1, inApp2)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -772,12 +775,8 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide when both inapps are not suppressed for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, false)
-        val inApp2 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L).put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L).put(Constants.INAPP_SUPPRESSED, false)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1, inApp2)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -791,9 +790,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide if inapp not suppressed then does return after evaluation for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -807,9 +804,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for multiple events if inapp suppressed then duplicate entries added to suppressed list for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L).put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
@@ -825,12 +820,8 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for multiple events when 1st inapp is suppressed while other not then return after suppressing only one for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, true)
-        val inApp2 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L).put(Constants.INAPP_SUPPRESSED, true)
+        val inApp2 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L).put(Constants.INAPP_SUPPRESSED, false)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1, inApp2)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -845,12 +836,8 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for multiple events when both inapps are not suppressed returns only one inapp for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, false)
-        val inApp2 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L).put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 10L).put(Constants.INAPP_SUPPRESSED, false)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1, inApp2)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -878,9 +865,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for multiple events if one triggers and the other doesn't then return inApps for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
         val event1 = EventAdapter("event1", mapOf())
@@ -897,13 +882,9 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for multiple events if both trigger but one is supressed for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
 
-        val inAppSup = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inAppSup = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf())
@@ -920,14 +901,13 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for multiple events if both trigger but one suppressed inapp has lower priority for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 100)
+        val inApp1 =
+            JSONObject()
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 100)
 
-        val inAppSup = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inAppSup = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf())
@@ -957,9 +937,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for events with newValue and oldValue different`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 =
@@ -975,9 +953,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for events with newValue null and oldValue non-null`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf("oldValue" to "a"), profileAttrName = "event1_CTChange")
@@ -992,9 +968,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for events with newValue non-null and oldValue null`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf("newValue" to "a"), profileAttrName = "event1_CTChange")
@@ -1009,9 +983,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for events with newValue and oldValue for suppressed inApp`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf("newValue" to "a"), profileAttrName = "event1_CTChange")
@@ -1027,13 +999,9 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for events with newValue and oldValue for suppressed and unsuppressed inApp`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, true)
 
-        val inApp2 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf("newValue" to "a"), profileAttrName = "event1_CTChange")
@@ -1049,13 +1017,9 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateClientSide for events with newValue and oldValue for 2 unsuppressed inApps`() {
-        val inApp1 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp1 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, true)
 
-        val inApp2 = JSONObject()
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 = JSONObject().put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 20L).put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val event1 = EventAdapter("event1", mapOf("newValue" to "a"), profileAttrName = "event1_CTChange")
@@ -1071,8 +1035,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateOnAppLaunchedServerSide if inapp suppressed then does not return after evaluation`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp1 = JSONObject().put(Constants.INAPP_SUPPRESSED, true)
 
         val inApps: List<JSONObject> = listOf(inApp1)
         every { evaluationManager.evaluate(any(), any()) } returns inApps
@@ -1085,10 +1048,8 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateOnAppLaunchedServerSide when 1st inapp is suppressed while other not`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_SUPPRESSED, true)
-        val inApp2 = JSONObject()
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.INAPP_SUPPRESSED, true)
+        val inApp2 = JSONObject().put(Constants.INAPP_SUPPRESSED, false)
         val inApps: List<JSONObject> = listOf(inApp1, inApp2)
         every { evaluationManager.evaluate(any(), any()) } returns inApps
 
@@ -1100,10 +1061,8 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateOnAppLaunchedServerSide when both inapps are not suppressed`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_SUPPRESSED, false)
-        val inApp2 = JSONObject()
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 = JSONObject().put(Constants.INAPP_SUPPRESSED, false)
         val inApps: List<JSONObject> = listOf(inApp1, inApp2)
         every { evaluationManager.evaluate(any(), any()) } returns inApps
 
@@ -1115,8 +1074,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateOnAppLaunchedServerSide if inapp not suppressed then does return after evaluation`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 = JSONObject().put(Constants.INAPP_SUPPRESSED, false)
         val inApps: List<JSONObject> = listOf(inApp1)
         every { evaluationManager.evaluate(any(), any()) } returns inApps
 
@@ -1128,8 +1086,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateServerSide when campaignId is 0 then don't add id to evaluatedServerSideCampaignIds for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 0)
+        val inApp1 = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, 0)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -1142,8 +1099,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateServerSide when campaignId is not 0 then add id to evaluatedServerSideCampaignIds for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 123)
+        val inApp1 = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, 123)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -1156,8 +1112,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateServerSide for multiple events when campaignId is 0 then don't add id to evaluatedServerSideCampaignIds for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 0)
+        val inApp1 = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, 0)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -1171,8 +1126,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateServerSide for multiple inapps when campaignId is not 0 then add duplicate ids to evaluatedServerSideCampaignIds`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 123)
+        val inApp1 = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, 123)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inApps: List<JSONObject> = listOf(inApp1)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -1185,8 +1139,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
     @Test
     fun `test evaluateServerSide for multiple inapps when campaignId is not 0 and only one event evaluates then add id to evaluatedServerSideCampaignIds for RAISED event`() {
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 123)
+        val inApp1 = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, 123)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
 
         val event1 = EventAdapter("event1", mapOf())
@@ -1249,17 +1202,16 @@ class EvaluationManagerTest : BaseTestCase() {
     fun `test sortByPriority with equal priority but different timestamps`() {
         val jsonObject1 = JSONObject()
         jsonObject1.put("priority", 3)
-        jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000")  // Milliseconds format
+        jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000") // Milliseconds format
 
         val jsonObject2 = JSONObject()
         jsonObject2.put("priority", 3)
-        jsonObject2.put(Constants.INAPP_ID_IN_PAYLOAD, "1631619000000")  // Different timestamp
+        jsonObject2.put(Constants.INAPP_ID_IN_PAYLOAD, "1631619000000") // Different timestamp
 
         val inApps = listOf(jsonObject1, jsonObject2)
         val sortedList = evaluationManager.sortByPriority(inApps)
 
-        val expectedOrder =
-            listOf(jsonObject1, jsonObject2)  // Sorted by priority (timestamp doesn't affect order)
+        val expectedOrder = listOf(jsonObject1, jsonObject2) // Sorted by priority (timestamp doesn't affect order)
         assertEquals(expectedOrder, sortedList)
     }
 
@@ -1270,14 +1222,13 @@ class EvaluationManagerTest : BaseTestCase() {
         jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1695208020000")
 
         val jsonObject2 = JSONObject()
-        jsonObject2.put("priority", 3)  // Higher priority
+        jsonObject2.put("priority", 3) // Higher priority
         // Timestamp missing in jsonObject2
 
         val inApps = listOf(jsonObject1, jsonObject2)
         val sortedList = evaluationManager.sortByPriority(inApps)
 
-        val expectedOrder =
-            listOf(jsonObject2, jsonObject1)  // Sorted by priority (2nd has higher priority)
+        val expectedOrder = listOf(jsonObject2, jsonObject1) // Sorted by priority (2nd has higher priority)
         assertEquals(expectedOrder, sortedList)
     }
 
@@ -1287,20 +1238,21 @@ class EvaluationManagerTest : BaseTestCase() {
         jsonObject1.put("priority", 2)
         jsonObject1.put(
             Constants.INAPP_ID_IN_PAYLOAD,
-            "" + (Clock.SYSTEM.newDate().time + 10_000)
-        )  // Milliseconds format
+            "" + (Clock.SYSTEM.newDate().time + 10_000),
+        ) // Milliseconds format
 
         val jsonObject2 = JSONObject()
-        jsonObject2.put("priority", 2)  // Equal priority
+        jsonObject2.put("priority", 2) // Equal priority
         // Timestamp missing in jsonObject2
 
         val inApps = listOf(jsonObject1, jsonObject2)
         val sortedList = evaluationManager.sortByPriority(inApps)
 
-        val expectedOrder = listOf(
-            jsonObject2,
-            jsonObject1
-        )  // Sorted by priority (equal priority, timestamp missing)
+        val expectedOrder =
+            listOf(
+                jsonObject2,
+                jsonObject1,
+            ) // Sorted by priority (equal priority, timestamp missing)
         assertEquals(expectedOrder, sortedList)
     }
 
@@ -1310,20 +1262,21 @@ class EvaluationManagerTest : BaseTestCase() {
         jsonObject1.put("priority", 2)
         jsonObject1.put(
             Constants.INAPP_ID_IN_PAYLOAD,
-            "" + (Clock.SYSTEM.newDate().time - 60_000)
-        )  // Milliseconds format
+            "" + (Clock.SYSTEM.newDate().time - 60_000),
+        ) // Milliseconds format
 
         val jsonObject2 = JSONObject()
-        jsonObject2.put("priority", 2)  // Equal priority
+        jsonObject2.put("priority", 2) // Equal priority
         // Timestamp missing in jsonObject2
 
         val inApps = listOf(jsonObject1, jsonObject2)
         val sortedList = evaluationManager.sortByPriority(inApps)
 
-        val expectedOrder = listOf(
-            jsonObject1,
-            jsonObject2
-        )  // Sorted by priority (equal priority, timestamp missing)
+        val expectedOrder =
+            listOf(
+                jsonObject1,
+                jsonObject2,
+            ) // Sorted by priority (equal priority, timestamp missing)
         assertEquals(expectedOrder, sortedList)
     }
 
@@ -1331,17 +1284,16 @@ class EvaluationManagerTest : BaseTestCase() {
     fun `test sortByPriority with equal timestamp and different priorities`() {
         val jsonObject1 = JSONObject()
         jsonObject1.put("priority", 2)
-        jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000")  // Milliseconds format
+        jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000") // Milliseconds format
 
         val jsonObject2 = JSONObject()
-        jsonObject2.put("priority", 3)  // Higher priority
-        jsonObject2.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000")  // Same timestamp
+        jsonObject2.put("priority", 3) // Higher priority
+        jsonObject2.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000") // Same timestamp
 
         val inApps = listOf(jsonObject1, jsonObject2)
         val sortedList = evaluationManager.sortByPriority(inApps)
 
-        val expectedOrder =
-            listOf(jsonObject2, jsonObject1)  // Sorted by priority (higher priority first)
+        val expectedOrder = listOf(jsonObject2, jsonObject1) // Sorted by priority (higher priority first)
         assertEquals(expectedOrder, sortedList)
     }
 
@@ -1349,17 +1301,16 @@ class EvaluationManagerTest : BaseTestCase() {
     fun `test sortByPriority with equal timestamp and missing priority`() {
         val jsonObject1 = JSONObject()
         jsonObject1.put("priority", 2)
-        jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000")  // Milliseconds format
+        jsonObject1.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000") // Milliseconds format
 
         val jsonObject2 = JSONObject()
         // Priority missing in jsonObject2
-        jsonObject2.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000")  // Same timestamp
+        jsonObject2.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000") // Same timestamp
 
         val inApps = listOf(jsonObject1, jsonObject2)
         val sortedList = evaluationManager.sortByPriority(inApps)
 
-        val expectedOrder =
-            listOf(jsonObject1, jsonObject2)  // Sorted by priority (missing priority comes after)
+        val expectedOrder = listOf(jsonObject1, jsonObject2) // Sorted by priority (missing priority comes after)
         assertEquals(expectedOrder, sortedList)
     }
 
@@ -1367,7 +1318,7 @@ class EvaluationManagerTest : BaseTestCase() {
     fun `test sortByPriority with a single JSONObject`() {
         val jsonObject = JSONObject()
         jsonObject.put("priority", 3)
-        jsonObject.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000")  // Milliseconds format
+        jsonObject.put(Constants.INAPP_ID_IN_PAYLOAD, "1631615400000") // Milliseconds format
 
         val inApps = listOf(jsonObject)
         val sortedList = evaluationManager.sortByPriority(inApps)
@@ -1378,15 +1329,17 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test getWhenLimits with valid input`() {
         val limitJSON = JSONObject()
-        val fL1 = JSONObject().apply {
-            put("type", "minutes")
-            put("limit", 10)
-            put("frequency", 30)
-        }
-        val oL1 = JSONObject().apply {
-            put("type", "onExactly")
-            put("limit", 1)
-        }
+        val fL1 =
+            JSONObject().apply {
+                put("type", "minutes")
+                put("limit", 10)
+                put("frequency", 30)
+            }
+        val oL1 =
+            JSONObject().apply {
+                put("type", "onExactly")
+                put("limit", 1)
+            }
         limitJSON.put("frequencyLimits", JSONArray().put(fL1))
         limitJSON.put("occurrenceLimits", JSONArray().put(oL1))
 
@@ -1396,11 +1349,11 @@ class EvaluationManagerTest : BaseTestCase() {
         // Adjust the assertions based on the actual implementation of LimitAdapter
         assertThat(
             LimitAdapter(fL1),
-            samePropertyValuesAs(result[0])
+            samePropertyValuesAs(result[0]),
         )
         assertThat(
             LimitAdapter(oL1),
-            samePropertyValuesAs(result[1])
+            samePropertyValuesAs(result[1]),
         )
     }
 
@@ -1605,14 +1558,16 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(Constants.INAPP_SS_EVAL_META, JSONArray().put(1).put(2).put(3))
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id1"))
-                    .put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id2"))
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(Constants.INAPP_SS_EVAL_META, JSONArray().put(1).put(2).put(3))
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray()
+                        .put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id1"))
+                        .put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id2")),
+                )
+            }
 
         // Manually manipulate the evaluatedServerSideCampaignIds and suppressedClientSideInApps lists
         evaluationManager.evaluatedServerSideCampaignIds.add(1L)
@@ -1641,14 +1596,16 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(Constants.INAPP_SS_EVAL_META, JSONArray().put(1).put(2).put(3))
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id1"))
-                    .put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id2"))
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(Constants.INAPP_SS_EVAL_META, JSONArray().put(1).put(2).put(3))
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray()
+                        .put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id1"))
+                        .put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "id2")),
+                )
+            }
 
         // Manually manipulate the evaluatedServerSideCampaignIds and suppressedClientSideInApps lists
         evaluationManager.evaluatedServerSideCampaignIds.add(1L)
@@ -1677,12 +1634,13 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(mapOf("key" to "12"))
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray().put(mapOf("key" to "12")),
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))
 
@@ -1702,12 +1660,13 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(mapOf("key" to "12"))
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray().put(mapOf("key" to "12")),
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))
 
@@ -1728,12 +1687,13 @@ class EvaluationManagerTest : BaseTestCase() {
 
         // The sent entry carries the id under a key other than wzrk_id; exact-match must NOT remove it.
         // (A real header always keys the id under wzrk_id — this guards against loose substring matching.)
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(JSONObject().put("key", "112322222_646464646"))
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray().put(JSONObject().put("key", "112322222_646464646")),
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))
 
@@ -1753,12 +1713,13 @@ class EvaluationManagerTest : BaseTestCase() {
 
         // The sent entry carries the id under a key other than wzrk_id; exact-match must NOT remove it.
         // (A real header always keys the id under wzrk_id — this guards against loose substring matching.)
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(JSONObject().put("key", "112322222_646464646"))
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray().put(JSONObject().put("key", "112322222_646464646")),
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))
 
@@ -1777,12 +1738,16 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_HELLO
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))// key is not wzrk_id but value matches
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray()
+                        .put(
+                            mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"),
+                        ), // key is not wzrk_id but value matches
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))
 
@@ -1801,9 +1766,7 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val endpointId = EndpointId.ENDPOINT_HELLO
 
-        val header = JSONObject().apply {
-            put(Constants.INAPP_SS_EVAL_META, JSONArray().put(1))
-        }
+        val header = JSONObject().apply { put(Constants.INAPP_SS_EVAL_META, JSONArray().put(1)) }
 
         evaluationManager.evaluatedServerSideCampaignIds.add(1L)
 
@@ -1862,12 +1825,16 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))// key is not wzrk_id but value matches
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray()
+                        .put(
+                            mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"),
+                        ), // key is not wzrk_id but value matches
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf("key" to "112322222_646464646"))
 
@@ -1887,12 +1854,16 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(
-                Constants.INAPP_SUPPRESSED_META,
-                JSONArray().put(mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"))// key is not wzrk_id but value matches
-            )
-        }
+        val header =
+            JSONObject().apply {
+                put(
+                    Constants.INAPP_SUPPRESSED_META,
+                    JSONArray()
+                        .put(
+                            mapOf(Constants.NOTIFICATION_ID_TAG to "112322222_646464646"),
+                        ), // key is not wzrk_id but value matches
+                )
+            }
 
         evaluationManager.suppressedClientSideInApps.add(mapOf(Constants.NOTIFICATION_ID_TAG to JSONObject()))
 
@@ -1911,9 +1882,7 @@ class EvaluationManagerTest : BaseTestCase() {
         val endpointId = EndpointId.ENDPOINT_A1
 
         // Create a JSONObject with the desired structure
-        val header = JSONObject().apply {
-            put(Constants.INAPP_SS_EVAL_META, JSONArray().put(0))
-        }
+        val header = JSONObject().apply { put(Constants.INAPP_SS_EVAL_META, JSONArray().put(0)) }
 
         evaluationManager.evaluatedServerSideCampaignIds.add(1L)
         evaluationManager.evaluatedServerSideCampaignIds.add(2L)
@@ -1968,9 +1937,8 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val event = EventAdapter("testEvent", emptyMap(), userLocation = null)
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+        val delayedInApp =
+            JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123").put(INAPP_DELAY_AFTER_TRIGGER, 10)
 
         val delayedInApps: List<JSONObject> = listOf(delayedInApp)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -1989,11 +1957,12 @@ class EvaluationManagerTest : BaseTestCase() {
     fun `test evaluateDelayedClientSide returns single in-app when not suppressed`() {
         // Arrange
         val event = EventAdapter("testEvent", emptyMap(), userLocation = null)
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val delayedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val delayedInApps: List<JSONObject> = listOf(delayedInApp)
@@ -2014,23 +1983,26 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val event = EventAdapter("testEvent", emptyMap(), userLocation = null)
 
-        val inApp10s_high = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 300)
+        val inApp10s_high =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 300)
 
-        val inApp10s_low = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 100)
+        val inApp10s_low =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 100)
 
-        val inApp20s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 200)
+        val inApp20s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 200)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val allInApps: List<JSONObject> = listOf(inApp10s_high, inApp10s_low, inApp20s)
@@ -2045,9 +2017,7 @@ class EvaluationManagerTest : BaseTestCase() {
         // Should return 2 in-apps: one from 10s group (highest priority) + one from 20s group
         assertEquals(2, result.size)
 
-        val resultIds = (0 until result.size).map {
-            result[it].getString(Constants.INAPP_ID_IN_PAYLOAD)
-        }
+        val resultIds = (0 until result.size).map { result[it].getString(Constants.INAPP_ID_IN_PAYLOAD) }
         assertTrue(resultIds.contains("10s_high"))
         assertTrue(resultIds.contains("20s"))
         assertFalse(resultIds.contains("10s_low"))
@@ -2058,17 +2028,19 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val event = EventAdapter("testEvent", emptyMap(), userLocation = null)
 
-        val suppressedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, true)
-            .put(Constants.INAPP_PRIORITY, 300)
+        val suppressedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, true)
+                .put(Constants.INAPP_PRIORITY, 300)
 
-        val normalInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 200)
+        val normalInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 200)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val allInApps: List<JSONObject> = listOf(suppressedInApp, normalInApp)
@@ -2093,15 +2065,17 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val event = EventAdapter("testEvent", emptyMap(), userLocation = null)
 
-        val suppressedInApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed1")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp1 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed1")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
-        val suppressedInApp2 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed2")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp2 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed2")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val allInApps: List<JSONObject> = listOf(suppressedInApp1, suppressedInApp2)
@@ -2119,16 +2093,16 @@ class EvaluationManagerTest : BaseTestCase() {
         assertEquals(2, evaluationManager.suppressedClientSideInApps.size)
     }
 
-
     @Test
     fun `test evaluateDelayedClientSide handles profile event with same oldValue and newValue`() {
         // Arrange
-        val event = EventAdapter(
-            "attribute_CTChange",
-            mapOf(Constants.KEY_OLD_VALUE to "same", Constants.KEY_NEW_VALUE to "same"),
-            userLocation = null,
-            profileAttrName = "attribute"
-        )
+        val event =
+            EventAdapter(
+                "attribute_CTChange",
+                mapOf(Constants.KEY_OLD_VALUE to "same", Constants.KEY_NEW_VALUE to "same"),
+                userLocation = null,
+                profileAttrName = "attribute",
+            )
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -2146,17 +2120,19 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateDelayedClientSide handles profile event with different oldValue and newValue`() {
         // Arrange
-        val event = EventAdapter(
-            "attribute_CTChange",
-            mapOf(Constants.KEY_OLD_VALUE to "old", Constants.KEY_NEW_VALUE to "new"),
-            userLocation = null,
-            profileAttrName = "attribute"
-        )
+        val event =
+            EventAdapter(
+                "attribute_CTChange",
+                mapOf(Constants.KEY_OLD_VALUE to "old", Constants.KEY_NEW_VALUE to "new"),
+                userLocation = null,
+                profileAttrName = "attribute",
+            )
 
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val delayedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val delayedInApps: List<JSONObject> = listOf(delayedInApp)
@@ -2175,17 +2151,19 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateDelayedClientSide handles profile event with null newValue`() {
         // Arrange - newValue is null means attribute was deleted
-        val event = EventAdapter(
-            "attribute_CTChange",
-            mapOf(Constants.KEY_OLD_VALUE to "old"),
-            userLocation = null,
-            profileAttrName = "attribute"
-        )
+        val event =
+            EventAdapter(
+                "attribute_CTChange",
+                mapOf(Constants.KEY_OLD_VALUE to "old"),
+                userLocation = null,
+                profileAttrName = "attribute",
+            )
 
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val delayedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val delayedInApps: List<JSONObject> = listOf(delayedInApp)
@@ -2207,15 +2185,17 @@ class EvaluationManagerTest : BaseTestCase() {
         val event1 = EventAdapter("event1", emptyMap(), userLocation = null)
         val event2 = EventAdapter("event2", emptyMap(), userLocation = null)
 
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp2 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp2")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp2")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val delayedInApps: List<JSONObject> = listOf(inApp1, inApp2)
@@ -2238,18 +2218,18 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide returns empty when evaluate returns empty`() {
         // Arrange
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+        val delayedInApp =
+            JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123").put(INAPP_DELAY_AFTER_TRIGGER, 10)
 
         every { evaluationManager.evaluate(any(), any()) } returns emptyList()
 
         // Act
-        val result = evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-            listOf(delayedInApp),
-            emptyMap(),
-            null
-        )
+        val result =
+            evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
+                listOf(delayedInApp),
+                emptyMap(),
+                null,
+            )
 
         // Assert
         assertEquals(0, result.size)
@@ -2259,19 +2239,21 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide returns single in-app when not suppressed`() {
         // Arrange
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val delayedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         every { evaluationManager.evaluate(any(), any()) } returns listOf(delayedInApp)
 
         // Act
-        val result = evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-            listOf(delayedInApp),
-            emptyMap(),
-            null
-        )
+        val result =
+            evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
+                listOf(delayedInApp),
+                emptyMap(),
+                null,
+            )
 
         // Assert
         assertEquals(1, result.size)
@@ -2281,39 +2263,41 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide groups by delay and selects one per group`() {
         // Arrange
-        val inApp10s_high = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 300)
+        val inApp10s_high =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 300)
 
-        val inApp10s_low = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 100)
+        val inApp10s_low =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 100)
 
-        val inApp20s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 200)
+        val inApp20s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 200)
 
         val allInApps: List<JSONObject> = listOf(inApp10s_high, inApp10s_low, inApp20s)
         every { evaluationManager.evaluate(any(), any()) } returns allInApps
 
         // Act
-        val result = evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-            allInApps,
-            emptyMap(),
-            null
-        )
+        val result =
+            evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
+                allInApps,
+                emptyMap(),
+                null,
+            )
 
         // Assert
         assertEquals(2, result.size)
-        val resultIds = (0 until result.size).map {
-            result[it].getString(Constants.INAPP_ID_IN_PAYLOAD)
-        }
+        val resultIds = (0 until result.size).map { result[it].getString(Constants.INAPP_ID_IN_PAYLOAD) }
         assertTrue(resultIds.contains("10s_high"))
         assertTrue(resultIds.contains("20s"))
         assertFalse(resultIds.contains("10s_low"))
@@ -2322,17 +2306,19 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide suppresses and adds to suppression list`() {
         // Arrange
-        val suppressedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, true)
-            .put(Constants.INAPP_PRIORITY, 300)
+        val suppressedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, true)
+                .put(Constants.INAPP_PRIORITY, 300)
 
-        val normalInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 200)
+        val normalInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 200)
 
         val allInApps: List<JSONObject> = listOf(suppressedInApp, normalInApp)
         every { evaluationManager.evaluate(any(), any()) } returns allInApps
@@ -2340,11 +2326,12 @@ class EvaluationManagerTest : BaseTestCase() {
 
         // Act
         evaluationManager.suppressedClientSideInApps.clear()
-        val result = evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-            allInApps,
-            emptyMap(),
-            null
-        )
+        val result =
+            evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
+                allInApps,
+                emptyMap(),
+                null,
+            )
 
         // Assert
         assertEquals(1, result.size)
@@ -2355,15 +2342,17 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide returns empty when all suppressed`() {
         // Arrange
-        val suppressedInApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed1")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp1 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed1")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
-        val suppressedInApp2 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed2")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp2 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed2")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
         val allInApps: List<JSONObject> = listOf(suppressedInApp1, suppressedInApp2)
         every { evaluationManager.evaluate(any(), any()) } returns allInApps
@@ -2371,11 +2360,12 @@ class EvaluationManagerTest : BaseTestCase() {
 
         // Act
         evaluationManager.suppressedClientSideInApps.clear()
-        val result = evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-            allInApps,
-            emptyMap(),
-            null
-        )
+        val result =
+            evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
+                allInApps,
+                emptyMap(),
+                null,
+            )
 
         // Assert
         assertEquals(0, result.size)
@@ -2385,10 +2375,11 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide saves suppressed IDs when updated`() {
         // Arrange
-        val suppressedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         every { storeRegistry.inAppStore } returns mockInAppStore
@@ -2399,7 +2390,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
             listOf(suppressedInApp),
             emptyMap(),
-            null
+            null,
         )
 
         // Assert
@@ -2411,10 +2402,11 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val eventProperties = mapOf("key" to "value")
         val userLocation = mockk<Location>()
-        val delayedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val delayedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "delayed123")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val eventAdapterSlot = slot<EventAdapter>()
         every { evaluationManager.evaluate(capture(eventAdapterSlot), any()) } returns listOf(delayedInApp)
@@ -2423,7 +2415,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
             listOf(delayedInApp),
             eventProperties,
-            userLocation
+            userLocation,
         )
 
         // Assert
@@ -2436,36 +2428,38 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnAppLaunchedDelayedServerSide handles multiple delay groups correctly`() {
         // Arrange
-        val inApp5s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "5s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 5)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp5s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "5s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 5)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp10s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp10s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp15s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "15s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 15)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp15s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "15s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 15)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val allInApps: List<JSONObject> = listOf(inApp5s, inApp10s, inApp15s)
         every { evaluationManager.evaluate(any(), any()) } returns allInApps
 
         // Act
-        val result = evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
-            allInApps,
-            emptyMap(),
-            null
-        )
+        val result =
+            evaluationManager.evaluateOnAppLaunchedDelayedServerSide(
+                allInApps,
+                emptyMap(),
+                null,
+            )
 
         // Assert - Should return 3 in-apps, one from each delay group
         assertEquals(3, result.size)
-        val resultIds = (0 until result.size).map {
-            result[it].getString(Constants.INAPP_ID_IN_PAYLOAD)
-        }
+        val resultIds = (0 until result.size).map { result[it].getString(Constants.INAPP_ID_IN_PAYLOAD) }
         assertTrue(resultIds.contains("5s"))
         assertTrue(resultIds.contains("10s"))
         assertTrue(resultIds.contains("15s"))
@@ -2476,25 +2470,28 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val suppressedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
-        val normalInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
-            .put(Constants.INAPP_PRIORITY, 200)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val normalInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
+                .put(Constants.INAPP_PRIORITY, 200)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
         val eligibleInApps: List<JSONObject> = listOf(suppressedInApp, normalInApp)
 
         // Act
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert
         assertEquals(1, result.size)
@@ -2507,42 +2504,44 @@ class EvaluationManagerTest : BaseTestCase() {
         val strategy = InAppSelectionStrategy.Delayed
 
         // Delay group 10s
-        val inApp10s_high = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val inApp10s_high =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
-        val inApp10s_low = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_PRIORITY, 200)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val inApp10s_low =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_PRIORITY, 200)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
         // Delay group 20s
-        val inApp20s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_PRIORITY, 100)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val inApp20s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_PRIORITY, 100)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp10s_high, inApp10s_low, inApp20s)
 
         // Act
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert - Should return 2 in-apps: highest priority from each delay group
         assertEquals(2, result.size)
-        val resultIds = (0 until result.size).map {
-            result[it].getString(Constants.INAPP_ID_IN_PAYLOAD)
-        }
+        val resultIds = (0 until result.size).map { result[it].getString(Constants.INAPP_ID_IN_PAYLOAD) }
         assertTrue(resultIds.contains("10s_high"))
         assertTrue(resultIds.contains("20s"))
         assertFalse(resultIds.contains("10s_low"))
@@ -2553,26 +2552,29 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val lowPriority = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "low")
-            .put(Constants.INAPP_PRIORITY, 100)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val lowPriority =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "low")
+                .put(Constants.INAPP_PRIORITY, 100)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val highPriority = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "high")
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val highPriority =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "high")
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         // Intentionally pass in wrong order
         val eligibleInApps: List<JSONObject> = listOf(lowPriority, highPriority)
         every { evaluationManager.sortByPriority(any()) } answers { callOriginal() }
 
         // Act
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert - Should select high priority even though it was second in the list
         assertEquals(1, result.size)
@@ -2585,15 +2587,17 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val suppressedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
-        val normalInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
-            .put(Constants.INAPP_PRIORITY, 200)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val normalInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
+                .put(Constants.INAPP_PRIORITY, 200)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val eligibleInApps: List<JSONObject> = listOf(suppressedInApp, normalInApp)
         every { evaluationManager.suppress(any()) } just Runs
@@ -2602,7 +2606,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.selectAndProcessEligibleInApps(
             eligibleInApps,
             strategy,
-            shouldUpdateTTLForThisContext = true
+            shouldUpdateTTLForThisContext = true,
         )
 
         // Assert
@@ -2614,10 +2618,11 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate // Immediate strategy should update TTL
 
-        val inApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val inApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp)
         every { evaluationManager.updateTTL(any(), any()) } just Runs
@@ -2626,7 +2631,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.selectAndProcessEligibleInApps(
             eligibleInApps,
             strategy,
-            shouldUpdateTTLForThisContext = true
+            shouldUpdateTTLForThisContext = true,
         )
 
         // Assert
@@ -2638,9 +2643,7 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val inApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1").put(Constants.INAPP_SUPPRESSED, false)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp)
         every { evaluationManager.updateTTL(any(), any()) } just Runs
@@ -2649,7 +2652,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.selectAndProcessEligibleInApps(
             eligibleInApps,
             strategy,
-            shouldUpdateTTLForThisContext = false // SS context: no TTL update
+            shouldUpdateTTLForThisContext = false, // SS context: no TTL update
         )
 
         // Assert
@@ -2661,26 +2664,27 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val suppressedInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
-            .put(Constants.INAPP_SUPPRESSED, true)
-            .put(Constants.INAPP_PRIORITY, 100)
+        val suppressedInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed")
+                .put(Constants.INAPP_SUPPRESSED, true)
+                .put(Constants.INAPP_PRIORITY, 100)
 
-        val normalInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.INAPP_PRIORITY, 99)
+        val normalInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.INAPP_PRIORITY, 99)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         every { storeRegistry.inAppStore } returns mockInAppStore
         val eligibleInApps: List<JSONObject> = listOf(suppressedInApp, normalInApp)
 
-
         // Act
         evaluationManager.selectAndProcessEligibleInApps(
             eligibleInApps,
             strategy,
-            shouldUpdateTTLForThisContext = true
+            shouldUpdateTTLForThisContext = true,
         )
 
         // Assert
@@ -2692,10 +2696,11 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val normalInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val normalInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "normal")
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val eligibleInApps: List<JSONObject> = listOf(normalInApp)
@@ -2706,7 +2711,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.selectAndProcessEligibleInApps(
             eligibleInApps,
             strategy,
-            shouldUpdateTTLForThisContext = true
+            shouldUpdateTTLForThisContext = true,
         )
 
         // Assert
@@ -2718,24 +2723,23 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val suppressed1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed1")
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressed1 =
+            JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed1").put(Constants.INAPP_SUPPRESSED, true)
 
-        val suppressed2 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed2")
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val suppressed2 =
+            JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "suppressed2").put(Constants.INAPP_SUPPRESSED, true)
 
         val eligibleInApps: List<JSONObject> = listOf(suppressed1, suppressed2)
         every { evaluationManager.generateWzrkId(any(), any()) } returns "wzrk_id"
 
         // Act
         evaluationManager.suppressedClientSideInApps.clear()
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert
         assertEquals(0, result.size)
@@ -2747,32 +2751,36 @@ class EvaluationManagerTest : BaseTestCase() {
         val strategy = InAppSelectionStrategy.Delayed
 
         // Create 3 different delay groups
-        val inApp5s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "5s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 5)
-            .put(Constants.INAPP_PRIORITY, 100)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp5s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "5s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 5)
+                .put(Constants.INAPP_PRIORITY, 100)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp10s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_PRIORITY, 200)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp10s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_PRIORITY, 200)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp15s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "15s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 15)
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp15s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "15s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 15)
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp5s, inApp10s, inApp15s)
 
         // Act
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert - Should return all 3 (one per delay group)
         assertEquals(3, result.size)
@@ -2783,34 +2791,38 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Delayed
 
-        val inApp10s_suppressed = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_suppressed")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, true)
+        val inApp10s_suppressed =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_suppressed")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, true)
 
-        val inApp10s_high = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_PRIORITY, 200)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp10s_high =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_high")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_PRIORITY, 200)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp10s_low = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_PRIORITY, 100)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp10s_low =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s_low")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_PRIORITY, 100)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp10s_suppressed, inApp10s_high, inApp10s_low)
         every { evaluationManager.generateWzrkId(any(), any()) } returns "wzrk_id"
 
         // Act
         evaluationManager.suppressedClientSideInApps.clear()
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert
         assertEquals(1, result.size)
@@ -2825,24 +2837,27 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Delayed
 
-        val inApp10s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp10s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp20s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp20s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp10s, inApp20s)
 
         // Act
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert
         assertEquals(2, result.size)
@@ -2856,17 +2871,19 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Delayed
 
-        val inApp10s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 10)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val inApp10s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "10s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 10)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
-        val inApp20s = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 20)
-            .put(Constants.INAPP_SUPPRESSED, false)
-            .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
+        val inApp20s =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "20s")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 20)
+                .put(Constants.INAPP_SUPPRESSED, false)
+                .put(Constants.WZRK_TIME_TO_LIVE_OFFSET, 60L)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp10s, inApp20s)
         every { evaluationManager.updateTTL(any(), any()) } just Runs
@@ -2875,7 +2892,7 @@ class EvaluationManagerTest : BaseTestCase() {
         evaluationManager.selectAndProcessEligibleInApps(
             eligibleInApps,
             strategy,
-            shouldUpdateTTLForThisContext = true
+            shouldUpdateTTLForThisContext = true,
         )
 
         // Assert - TTL should not be updated for both selected in-apps
@@ -2888,30 +2905,34 @@ class EvaluationManagerTest : BaseTestCase() {
         // Arrange
         val strategy = InAppSelectionStrategy.Immediate
 
-        val inApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
-            .put(Constants.INAPP_PRIORITY, 300)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp1 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp1")
+                .put(Constants.INAPP_PRIORITY, 300)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp2 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp2")
-            .put(Constants.INAPP_PRIORITY, 200)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp2 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp2")
+                .put(Constants.INAPP_PRIORITY, 200)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
-        val inApp3 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp3")
-            .put(Constants.INAPP_PRIORITY, 100)
-            .put(Constants.INAPP_SUPPRESSED, false)
+        val inApp3 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "inapp3")
+                .put(Constants.INAPP_PRIORITY, 100)
+                .put(Constants.INAPP_SUPPRESSED, false)
 
         val eligibleInApps: List<JSONObject> = listOf(inApp1, inApp2, inApp3)
         every { evaluationManager.updateTTL(any(), any()) } just Runs
 
         // Act
-        val result = evaluationManager.selectAndProcessEligibleInApps(
-            eligibleInApps,
-            strategy,
-            shouldUpdateTTLForThisContext = true
-        )
+        val result =
+            evaluationManager.selectAndProcessEligibleInApps(
+                eligibleInApps,
+                strategy,
+                shouldUpdateTTLForThisContext = true,
+            )
 
         // Assert - Should return only first one
         assertEquals(1, result.size)
@@ -2922,6 +2943,7 @@ class EvaluationManagerTest : BaseTestCase() {
         verify(exactly = 0) { evaluationManager.updateTTL(inApp2, any()) }
         verify(exactly = 0) { evaluationManager.updateTTL(inApp3, any()) }
     }
+
     // ==================== EVALUATE SERVER SIDE IN-ACTION TESTS ====================
 
     @Test
@@ -2956,9 +2978,10 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateServerSideInAction returns eligible in-apps when event matches`() {
         // Arrange
-        val inActionInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
+        val inActionInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
+                .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inActionInApps: List<JSONObject> = listOf(inActionInApp)
@@ -2979,9 +3002,10 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateServerSideInAction tracks evaluated campaign IDs`() {
         // Arrange
-        val inActionInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
+        val inActionInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
+                .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inActionInApps: List<JSONObject> = listOf(inActionInApp)
@@ -3003,9 +3027,8 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateServerSideInAction does not track campaign ID when it is 0`() {
         // Arrange
-        val inActionInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 0L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
+        val inActionInApp =
+            JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, 0L).put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inActionInApps: List<JSONObject> = listOf(inActionInApp)
@@ -3026,13 +3049,15 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateServerSideInAction handles multiple events`() {
         // Arrange
-        val inActionInApp1 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 111L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
+        val inActionInApp1 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, 111L)
+                .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
 
-        val inActionInApp2 = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 222L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 120)
+        val inActionInApp2 =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, 222L)
+                .put(InAppInActionConstants.INAPP_INACTION_DURATION, 120)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inActionInApps: List<JSONObject> = listOf(inActionInApp1, inActionInApp2)
@@ -3055,9 +3080,10 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateServerSideInAction returns empty when no events match`() {
         // Arrange
-        val inActionInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
+        val inActionInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
+                .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inActionInApps: List<JSONObject> = listOf(inActionInApp)
@@ -3151,9 +3177,10 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateOnUserAttributeChange returns Triple with in-action in-apps`() {
         // Arrange
-        val eventProperties = mapOf(
-            "attribute1" to mapOf("oldValue" to "old", "newValue" to "new")
-        )
+        val eventProperties =
+            mapOf(
+                "attribute1" to mapOf("oldValue" to "old", "newValue" to "new"),
+            )
         val userLocation = mockk<Location>()
         val appFields = mapOf("appField" to "value")
 
@@ -3201,9 +3228,10 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `test evaluateServerSideInAction adds duplicate IDs for multiple matching events`() {
         // Arrange
-        val inActionInApp = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
-            .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
+        val inActionInApp =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, 12345L)
+                .put(InAppInActionConstants.INAPP_INACTION_DURATION, 60)
 
         val mockInAppStore = mockk<InAppStore>(relaxed = true)
         val inActionInApps: List<JSONObject> = listOf(inActionInApp)
@@ -3233,9 +3261,7 @@ class EvaluationManagerTest : BaseTestCase() {
     @Test
     fun `evaluateDryRun returns eligible candidates without recording a trigger`() {
         val event = EventAdapter(Constants.APP_LAUNCHED_EVENT, emptyMap())
-        val synthetic = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "123")
-            .put(Constants.INAPP_PRIORITY, 10)
+        val synthetic = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "123").put(Constants.INAPP_PRIORITY, 10)
 
         // Dry run matches limits against an offset view of the counter, not the live matcher.
         val dryRunLimits = mockk<LimitsMatcher>()
@@ -3251,7 +3277,6 @@ class EvaluationManagerTest : BaseTestCase() {
         verify(exactly = 0) { triggersManager.increment(any()) }
     }
 
-
     class FakeClock : Clock {
 
         override fun currentTimeMillis(): Long {
@@ -3260,7 +3285,7 @@ class EvaluationManagerTest : BaseTestCase() {
 
         override fun newDate(): Date {
             val dateFormatter = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
-            return dateFormatter.parse("20230126")!!// January 26, 2023
+            return dateFormatter.parse("20230126")!! // January 26, 2023
         }
     }
 }

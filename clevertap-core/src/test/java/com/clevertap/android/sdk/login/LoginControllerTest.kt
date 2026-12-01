@@ -16,8 +16,8 @@ import com.clevertap.android.sdk.db.DBManager
 import com.clevertap.android.sdk.events.BaseEventQueueManager
 import com.clevertap.android.sdk.events.EventGroup
 import com.clevertap.android.sdk.inbox.InboxV2Bridge
-import com.clevertap.android.sdk.network.fetch.FetchTrigger
 import com.clevertap.android.sdk.network.ContentFetchManager
+import com.clevertap.android.sdk.network.fetch.FetchTrigger
 import com.clevertap.android.sdk.pushnotification.PushProviders
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.task.MockCTExecutors
@@ -30,10 +30,10 @@ import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
-import org.junit.Ignore
-import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import kotlin.test.assertTrue
+import org.junit.Ignore
+import org.junit.Test
 
 class LoginControllerTest : BaseTestCase() {
 
@@ -79,27 +79,30 @@ class LoginControllerTest : BaseTestCase() {
 
         every { controllerManager.pushProviders } returns pushProviders
 
-        loginInfoProvider = LoginInfoProvider(
-            context, config
-        )
-        loginController = LoginController(
-            context,
-            config,
-            deviceInfo,
-            validationResultStack,
-            baseEventQueueManager,
-            analyticsManager,
-            coreMetaData,
-            controllerManager,
-            sessionManager,
-            localDataStore,
-            callbackManager,
-            dbManager,
-            ctLockManager,
-            loginInfoProvider,
-            contentFetchManager,
-            inboxV2Bridge
-        )
+        loginInfoProvider =
+            LoginInfoProvider(
+                context,
+                config,
+            )
+        loginController =
+            LoginController(
+                context,
+                config,
+                deviceInfo,
+                validationResultStack,
+                baseEventQueueManager,
+                analyticsManager,
+                coreMetaData,
+                controllerManager,
+                sessionManager,
+                localDataStore,
+                callbackManager,
+                dbManager,
+                ctLockManager,
+                loginInfoProvider,
+                contentFetchManager,
+                inboxV2Bridge,
+            )
     }
 
     @Test
@@ -109,9 +112,10 @@ class LoginControllerTest : BaseTestCase() {
         val cleverTapID = "54321"
 
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(any()) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
 
             loginController.asyncProfileSwitchUser(profile, cacheGuid, cleverTapID)
         }
@@ -150,9 +154,10 @@ class LoginControllerTest : BaseTestCase() {
         every { deviceInfo.forceNewDeviceID() } just runs
 
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(any()) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
 
             loginController.asyncProfileSwitchUser(profile, cacheGuid, cleverTapID)
         }
@@ -188,9 +193,10 @@ class LoginControllerTest : BaseTestCase() {
         val cleverTapID = "54321"
 
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(any()) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
 
             loginController.asyncProfileSwitchUser(profile, cacheGuid, cleverTapID)
         }
@@ -259,9 +265,10 @@ class LoginControllerTest : BaseTestCase() {
         every { config.enableCustomCleverTapId } returns true
 
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(any()) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
 
             loginController.asyncProfileSwitchUser(profile, cacheGuid, cleverTapID)
         }
@@ -298,39 +305,34 @@ class LoginControllerTest : BaseTestCase() {
         val expectedChangeUserCallbackList = ArrayList<ChangeUserCallback>()
 
         (1..10).forEach { _ ->
-            expectedChangeUserCallbackList.add(mockk<ChangeUserCallback> {
-                every { onChangeUser(any(), any()) } just runs
-            })
+            expectedChangeUserCallbackList.add(
+                mockk<ChangeUserCallback> { every { onChangeUser(any(), any()) } just runs },
+            )
         }
-        expectedChangeUserCallbackList.forEach {
-            cm.addChangeUserCallback(it)
-        }
-        val loginController = LoginController(
-            context,
-            config,
-            deviceInfo,
-            validationResultStack,
-            baseEventQueueManager,
-            analyticsManager,
-            coreMetaData,
-            controllerManager,
-            sessionManager,
-            localDataStore,
-            cm,
-            dbManager,
-            ctLockManager,
-            loginInfoProvider,
-            contentFetchManager,
-            inboxV2Bridge
-        )
-        //Act
+        expectedChangeUserCallbackList.forEach { cm.addChangeUserCallback(it) }
+        val loginController =
+            LoginController(
+                context,
+                config,
+                deviceInfo,
+                validationResultStack,
+                baseEventQueueManager,
+                analyticsManager,
+                coreMetaData,
+                controllerManager,
+                sessionManager,
+                localDataStore,
+                cm,
+                dbManager,
+                ctLockManager,
+                loginInfoProvider,
+                contentFetchManager,
+                inboxV2Bridge,
+            )
+        // Act
         loginController.notifyChangeUserCallback()
-        //Assert
-        expectedChangeUserCallbackList.forEach {
-            verifyOrder {
-                it.onChangeUser(any(), any())
-            }
-        }
+        // Assert
+        expectedChangeUserCallbackList.forEach { verifyOrder { it.onChangeUser(any(), any()) } }
     }
 
     @Ignore("Run this test locally")
@@ -338,48 +340,45 @@ class LoginControllerTest : BaseTestCase() {
     fun `test notifyChangeUserCallback thread safety`() {
         // Arrange
         val cm = CallbackManager(cleverTapInstanceConfig, deviceInfo)
-        val mockChangeUserCallback = mockk<ChangeUserCallback> {
-            every { onChangeUser(any(), any()) } just runs
-        }
-        val loginController = LoginController(
-            context,
-            config,
-            deviceInfo,
-            validationResultStack,
-            baseEventQueueManager,
-            analyticsManager,
-            coreMetaData,
-            controllerManager,
-            sessionManager,
-            localDataStore,
-            cm,
-            dbManager,
-            ctLockManager,
-            loginInfoProvider,
-            contentFetchManager,
-            inboxV2Bridge
-        )
+        val mockChangeUserCallback = mockk<ChangeUserCallback> { every { onChangeUser(any(), any()) } just runs }
+        val loginController =
+            LoginController(
+                context,
+                config,
+                deviceInfo,
+                validationResultStack,
+                baseEventQueueManager,
+                analyticsManager,
+                coreMetaData,
+                controllerManager,
+                sessionManager,
+                localDataStore,
+                cm,
+                dbManager,
+                ctLockManager,
+                loginInfoProvider,
+                contentFetchManager,
+                inboxV2Bridge,
+            )
 
         var isPassed = true
         var ex: Exception? = null
         // CountDownLatch to wait for all threads to finish
         val latch = CountDownLatch(50)
 
-        //Act
+        // Act
         (1..50).forEach { _ ->
             Thread {
                 try {
-                    (1..100000).forEach { _ ->
-                        cm.addChangeUserCallback(mockChangeUserCallback)
-                    }
-
+                    (1..100000).forEach { _ -> cm.addChangeUserCallback(mockChangeUserCallback) }
                 } catch (e: ArrayIndexOutOfBoundsException) {
                     ex = e
                     isPassed = false
                 } finally {
                     latch.countDown()
                 }
-            }.start()
+            }
+                .start()
         }
         Thread {
             try {
@@ -388,10 +387,11 @@ class LoginControllerTest : BaseTestCase() {
                 ex = e
                 isPassed = false
             }
-        }.start()
+        }
+            .start()
         latch.await()
 
-        //Assert
+        // Assert
         assertTrue(isPassed, "Exceptions must not be thrown but this is thrown $ex")
     }
 }

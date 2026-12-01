@@ -47,7 +47,7 @@ public interface INotificationRenderer {
      * {@link Number} is used as is; a {@link String} is parsed as an integer, or its hash code is used.
      *
      * @param extras the push payload; never null
-     * @return the collapse key, or {@code null} to let the SDK pick a random id
+     * @return the collapse key, or {@code null} to let the SDK pick a random id between 0 and 99
      */
     @Nullable
     Object getCollapseKey(final Bundle extras);

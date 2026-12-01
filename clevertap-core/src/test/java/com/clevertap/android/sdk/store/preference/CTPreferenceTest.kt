@@ -2,14 +2,15 @@ package com.clevertap.android.sdk.store.preference
 
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.*
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.*
 
 class CTPreferenceTest : BaseTestCase() {
 
     private lateinit var ctPreference: CTPreference
+
     override fun setUp() {
         super.setUp()
         ctPreference = spyk(CTPreference(application, "ct_pref"))
@@ -189,8 +190,9 @@ class CTPreferenceTest : BaseTestCase() {
                 "intKey" to 42,
                 "longKey" to 123L,
                 "floatKey" to 3.14f,
-                "setKey" to setOf("value1", "value2")
-            ), result
+                "setKey" to setOf("value1", "value2"),
+            ),
+            result,
         )
     }
 
@@ -360,14 +362,15 @@ class CTPreferenceTest : BaseTestCase() {
     @Test
     fun `writeMapImmediate writes only primitive types`() {
         ctPreference.writeMapImmediate(
-            "mapKey", mapOf(
+            "mapKey",
+            mapOf(
                 "stringKey" to "stringValue",
                 "booleanKey" to true,
                 "intKey" to 42,
                 "longKey" to 123L,
                 "floatKey" to 3.14f,
-                "setKey" to setOf("value1", "value2")
-            )
+                "setKey" to setOf("value1", "value2"),
+            ),
         )
         assertEquals(
             mapOf(
@@ -375,8 +378,9 @@ class CTPreferenceTest : BaseTestCase() {
                 "booleanKey" to true,
                 "intKey" to 42,
                 "longKey" to 123L,
-                "floatKey" to 3.14f
-            ), ctPreference.readAll()
+                "floatKey" to 3.14f,
+            ),
+            ctPreference.readAll(),
         )
     }
 

@@ -2,12 +2,12 @@ package com.clevertap.android.sdk.profile.traversal
 
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.utils.DataProcessingUtils
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
 class ProfileOperationUtilsTest {
 
@@ -68,7 +68,6 @@ class ProfileOperationUtilsTest {
         assertEquals(input, result)
     }
 
-
     @Test
     fun `processDatePrefixes handles large timestamp`() {
         val input = "${Constants.DATE_PREFIX}9999999999999"
@@ -103,12 +102,13 @@ class ProfileOperationUtilsTest {
 
     @Test
     fun `processDatePrefixes processes array with mixed types`() {
-        val input = JSONArray().apply {
-            put("${Constants.DATE_PREFIX}1000")
-            put(123)
-            put(true)
-            put("string")
-        }
+        val input =
+            JSONArray().apply {
+                put("${Constants.DATE_PREFIX}1000")
+                put(123)
+                put(true)
+                put("string")
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONArray
 
@@ -121,13 +121,16 @@ class ProfileOperationUtilsTest {
 
     @Test
     fun `processDatePrefixes processes nested arrays`() {
-        val input = JSONArray().apply {
-            put(JSONArray().apply {
-                put("${Constants.DATE_PREFIX}1000")
-                put("${Constants.DATE_PREFIX}2000")
-            })
-            put("outer")
-        }
+        val input =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply {
+                        put("${Constants.DATE_PREFIX}1000")
+                        put("${Constants.DATE_PREFIX}2000")
+                    },
+                )
+                put("outer")
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONArray
         val nested = result.getJSONArray(0)
@@ -149,12 +152,13 @@ class ProfileOperationUtilsTest {
 
     @Test
     fun `processDatePrefixes processes object with mixed value types`() {
-        val input = JSONObject().apply {
-            put("date", "${Constants.DATE_PREFIX}1000")
-            put("number", 123)
-            put("boolean", true)
-            put("string", "value")
-        }
+        val input =
+            JSONObject().apply {
+                put("date", "${Constants.DATE_PREFIX}1000")
+                put("number", 123)
+                put("boolean", true)
+                put("string", "value")
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONObject
 
@@ -167,13 +171,17 @@ class ProfileOperationUtilsTest {
 
     @Test
     fun `processDatePrefixes processes nested objects`() {
-        val input = JSONObject().apply {
-            put("outer", JSONObject().apply {
-                put("innerDate", "${Constants.DATE_PREFIX}1000")
-                put("innerString", "value")
-            })
-            put("date", "${Constants.DATE_PREFIX}2000")
-        }
+        val input =
+            JSONObject().apply {
+                put(
+                    "outer",
+                    JSONObject().apply {
+                        put("innerDate", "${Constants.DATE_PREFIX}1000")
+                        put("innerString", "value")
+                    },
+                )
+                put("date", "${Constants.DATE_PREFIX}2000")
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONObject
         val nested = result.getJSONObject("outer")
@@ -185,13 +193,17 @@ class ProfileOperationUtilsTest {
 
     @Test
     fun `processDatePrefixes processes object with array values`() {
-        val input = JSONObject().apply {
-            put("dates", JSONArray().apply {
-                put("${Constants.DATE_PREFIX}1000")
-                put("${Constants.DATE_PREFIX}2000")
-            })
-            put("normalField", "value")
-        }
+        val input =
+            JSONObject().apply {
+                put(
+                    "dates",
+                    JSONArray().apply {
+                        put("${Constants.DATE_PREFIX}1000")
+                        put("${Constants.DATE_PREFIX}2000")
+                    },
+                )
+                put("normalField", "value")
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONObject
         val datesArray = result.getJSONArray("dates")
@@ -204,16 +216,25 @@ class ProfileOperationUtilsTest {
     // Complex nested structure tests
     @Test
     fun `processDatePrefixes handles deeply nested structures`() {
-        val input = JSONObject().apply {
-            put("level1", JSONObject().apply {
-                put("level2", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("level3Date", "${Constants.DATE_PREFIX}1000")
-                        put("level3String", "value")
-                    })
-                })
-            })
-        }
+        val input =
+            JSONObject().apply {
+                put(
+                    "level1",
+                    JSONObject().apply {
+                        put(
+                            "level2",
+                            JSONArray().apply {
+                                put(
+                                    JSONObject().apply {
+                                        put("level3Date", "${Constants.DATE_PREFIX}1000")
+                                        put("level3String", "value")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONObject
         val level1 = result.getJSONObject("level1")
@@ -226,10 +247,11 @@ class ProfileOperationUtilsTest {
 
     @Test
     fun `processDatePrefixes with delete marker string`() {
-        val input = JSONArray().apply {
-            put(Constants.DELETE_MARKER)
-            put("${Constants.DATE_PREFIX}1000")
-        }
+        val input =
+            JSONArray().apply {
+                put(Constants.DELETE_MARKER)
+                put("${Constants.DATE_PREFIX}1000")
+            }
 
         val result = DataProcessingUtils.processDatePrefixes(input) as JSONArray
 

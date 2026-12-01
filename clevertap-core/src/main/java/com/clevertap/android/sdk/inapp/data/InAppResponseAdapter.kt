@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.data
 
 import android.content.res.Configuration
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.CTInAppNotificationMedia
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData.CREATOR.createFromJson
@@ -13,19 +14,16 @@ import com.clevertap.android.sdk.safeGetJSONObjectListOrEmpty
 import com.clevertap.android.sdk.toList
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal object InAppDelayConstants{
+internal object InAppDelayConstants {
     const val INAPP_DELAY_AFTER_TRIGGER = "delayAfterTrigger"
     const val INAPP_DEFAULT_DELAY_SECONDS = 0
     const val INAPP_MIN_DELAY_SECONDS = 1
     const val INAPP_MAX_DELAY_SECONDS = 1200
 }
 
-/**
- * Constants for in-action in-apps feature
- */
+/** Constants for in-action in-apps feature */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object InAppInActionConstants {
     const val INAPP_INACTION_DURATION = "inactionDuration"
@@ -34,13 +32,11 @@ internal object InAppInActionConstants {
     const val INAPP_MAX_INACTION_SECONDS = 1200
 }
 
-/**
- * Class that wraps functionality for response and return relevant methods to get data
- */
+/** Class that wraps functionality for response and return relevant methods to get data */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppResponseAdapter(
     responseJson: JSONObject,
-    templatesManager: TemplatesManager
+    templatesManager: TemplatesManager,
 ) {
 
     companion object {
@@ -102,7 +98,7 @@ internal class InAppResponseAdapter(
         responseJson.safeGetJSONObjectListOrEmpty(Constants.INAPP_NOTIFS_APP_LAUNCHED_META_KEY)
     val partitionedAppLaunchServerSideMetaInApps: DurationPartitionedInApps.InActionOnly =
         InAppDurationPartitioner.partitionAppLaunchServerSideMetaInApps(
-            appLaunchServerSideMetaInApps.second
+            appLaunchServerSideMetaInApps.second,
         )
 
     private val preloadImages: List<String>
@@ -118,11 +114,11 @@ internal class InAppResponseAdapter(
 
         fetchMediaUrls(
             imageList = imageList,
-            gifList = gifList
+            gifList = gifList,
         )
         fetchFilesUrlsForTemplates(
             filesList = filesList,
-            templatesManager = templatesManager
+            templatesManager = templatesManager,
         )
 
         preloadImages = imageList
@@ -130,16 +126,16 @@ internal class InAppResponseAdapter(
         preloadFiles = filesList
 
         preloadAssets = imageList + gifList + filesList
-        preloadAssetsMeta = (imageList.map { Pair(it, CtCacheType.IMAGE) } +
-                gifList.map { Pair(it, CtCacheType.GIF) } +
-                filesList.map {
-                    Pair(it, CtCacheType.FILES)
-                }).distinctBy { it.first }
+        preloadAssetsMeta =
+            (imageList.map { Pair(it, CtCacheType.IMAGE) } +
+                    gifList.map { Pair(it, CtCacheType.GIF) } +
+                    filesList.map { Pair(it, CtCacheType.FILES) })
+                .distinctBy { it.first }
     }
 
     private fun fetchMediaUrls(
         imageList: MutableList<String>,
-        gifList: MutableList<String>
+        gifList: MutableList<String>,
     ) {
         if (clientSideInApps.first) {
             clientSideInApps.second.forEach { jsonObject ->
@@ -147,13 +143,13 @@ internal class InAppResponseAdapter(
                     mediaJson = jsonObject.optJSONObject(Constants.KEY_MEDIA),
                     orientation = Configuration.ORIENTATION_PORTRAIT,
                     imageList = imageList,
-                    gifList = gifList
+                    gifList = gifList,
                 )
                 addMediaUrl(
                     mediaJson = jsonObject.optJSONObject(Constants.KEY_MEDIA_LANDSCAPE),
                     orientation = Configuration.ORIENTATION_LANDSCAPE,
                     imageList = imageList,
-                    gifList = gifList
+                    gifList = gifList,
                 )
             }
         }
@@ -164,7 +160,7 @@ internal class InAppResponseAdapter(
         mediaJson: JSONObject?,
         orientation: Int,
         imageList: MutableList<String>,
-        gifList: MutableList<String>
+        gifList: MutableList<String>,
     ) {
         val media = mediaJson?.let { CTInAppNotificationMedia.create(it, orientation) }
         if (media == null || media.mediaUrl.isBlank()) {
@@ -179,7 +175,7 @@ internal class InAppResponseAdapter(
 
     private fun fetchFilesUrlsForTemplates(
         filesList: MutableList<String>,
-        templatesManager: TemplatesManager
+        templatesManager: TemplatesManager,
     ) {
         if (clientSideInApps.first) {
             clientSideInApps.second.forEach { inApp ->
@@ -200,13 +196,15 @@ internal class InAppResponseAdapter(
     // content_fetch directives on this response, parsed to typed items (empty if absent). Downstream
     // (arbitration) consumes these instead of re-reading the raw JSON by key.
     val contentFetchItems: List<ContentFetchItem> =
-        responseJson.optJSONArray(Constants.CONTENT_FETCH_JSON_RESPONSE_KEY)
-            ?.let { ContentFetchItem.listFrom(it) }.orEmpty()
+        responseJson
+            .optJSONArray(Constants.CONTENT_FETCH_JSON_RESPONSE_KEY)
+            ?.let { ContentFetchItem.listFrom(it) }
+            .orEmpty()
 }
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal enum class CtCacheType {
-    IMAGE, GIF, FILES
+    IMAGE,
+    GIF,
+    FILES,
 }
-
-

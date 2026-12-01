@@ -6,10 +6,10 @@ import com.clevertap.android.shared.test.BaseTestCase
 import com.google.firebase.messaging.RemoteMessage
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class FcmNotificationBundleManipulationTest : BaseTestCase() {
@@ -59,6 +59,7 @@ class FcmNotificationBundleManipulationTest : BaseTestCase() {
 
         assertEquals(strPriority, messageBundle.getString(Constants.WZRK_PN_PRT))
     }
+
     @Test
     fun addPriority_withDifferentOriginalPriority_shouldAddUnknownPriorityToBundle() {
         val priority = RemoteMessage.PRIORITY_UNKNOWN

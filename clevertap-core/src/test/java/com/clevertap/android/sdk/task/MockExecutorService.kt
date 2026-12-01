@@ -6,7 +6,7 @@ import java.util.concurrent.Future
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
-class MockExecutorService:ExecutorService {
+class MockExecutorService : ExecutorService {
 
     override fun execute(command: Runnable?) {
         command?.run()
@@ -57,7 +57,7 @@ class MockExecutorService:ExecutorService {
     override fun <T : Any?> invokeAll(
         tasks: MutableCollection<out Callable<T>>?,
         timeout: Long,
-        unit: TimeUnit?
+        unit: TimeUnit?,
     ): MutableList<Future<T>> {
         throw java.lang.UnsupportedOperationException("Not Supported")
     }

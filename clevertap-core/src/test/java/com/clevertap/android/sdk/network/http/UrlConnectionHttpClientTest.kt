@@ -5,20 +5,21 @@ import com.clevertap.android.sdk.network.http.UrlConnectionHttpClient.Companion.
 import io.mockk.mockk
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 class UrlConnectionHttpClientTest {
 
-    private val client = UrlConnectionHttpClient(
-        isSslPinningEnabled = true,
-        logger = mockk(relaxed = true),
-        logTag = "test"
-    )
+    private val client =
+        UrlConnectionHttpClient(
+            isSslPinningEnabled = true,
+            logger = mockk(relaxed = true),
+            logTag = "test",
+        )
 
     @Test
     fun `createSslContext builds a TLS context from the bundled certificates`() {
@@ -36,17 +37,21 @@ class UrlConnectionHttpClientTest {
             assertNotNull(stream, "Certificate missing at $path")
             stream!!.use {
                 (CertificateFactory.getInstance("X.509").generateCertificate(it) as X509Certificate)
-                    .subjectX500Principal.name
+                    .subjectX500Principal
+                    .name
             }
         }
 
-        assertEquals(listOf(
+        assertEquals(
+            listOf(
                 "CN=Amazon Root CA 1,O=Amazon,C=US",
                 "CN=Amazon Root CA 2,O=Amazon,C=US",
                 "CN=Amazon Root CA 3,O=Amazon,C=US",
                 "CN=Amazon Root CA 4,O=Amazon,C=US",
                 "CN=Starfield Services Root Certificate Authority - G2,O=Starfield Technologies\\, Inc.," +
-                    "L=Scottsdale,ST=Arizona,C=US"
-            ), subjects)
+                    "L=Scottsdale,ST=Arizona,C=US",
+            ),
+            subjects,
+        )
     }
 }

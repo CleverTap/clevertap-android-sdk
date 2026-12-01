@@ -1,24 +1,23 @@
 package com.clevertap.android.sdk.db.dao
 
 import TestCryptHandler
+import android.content.ContentValues
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.TestLogger
 import com.clevertap.android.sdk.cryption.EncryptionLevel
+import com.clevertap.android.sdk.db.Column
 import com.clevertap.android.sdk.db.DBEncryptionHandler
 import com.clevertap.android.sdk.db.DatabaseHelper
-import com.clevertap.android.sdk.db.Column
 import com.clevertap.android.sdk.db.Table
 import com.clevertap.android.sdk.inbox.CTMessageDAO
 import com.clevertap.android.sdk.inbox.InboxIndexState
 import com.clevertap.android.sdk.inbox.InboxMessageSource
 import com.clevertap.android.shared.test.BaseTestCase
-import android.content.ContentValues
-import io.mockk.mockk
+import kotlin.test.*
 import org.json.JSONObject
 import org.junit.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.*
 
 @RunWith(RobolectricTestRunner::class)
 class InboxMessageDAOImplTest : BaseTestCase() {
@@ -36,17 +35,19 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         super.setUp()
         instanceConfig = CleverTapInstanceConfig.createInstance(appCtx, accID, accToken, accRegion)!!
         dbEncryptionHandler = DBEncryptionHandler(TestCryptHandler(), TestLogger(), EncryptionLevel.NONE)
-        dbHelper = DatabaseHelper(
-            context = appCtx,
-            accountId = instanceConfig.accountId,
-            dbName = "test_db",
-            logger = instanceConfig.logger
-        )
-        inboxMessageDAO = InboxMessageDAOImpl(
-            dbHelper = dbHelper,
-            logger = instanceConfig.logger,
-            dbEncryptionHandler = dbEncryptionHandler
-        )
+        dbHelper =
+            DatabaseHelper(
+                context = appCtx,
+                accountId = instanceConfig.accountId,
+                dbName = "test_db",
+                logger = instanceConfig.logger,
+            )
+        inboxMessageDAO =
+            InboxMessageDAOImpl(
+                dbHelper = dbHelper,
+                logger = instanceConfig.logger,
+                dbEncryptionHandler = dbEncryptionHandler,
+            )
     }
 
     @After
@@ -87,8 +88,8 @@ class InboxMessageDAOImplTest : BaseTestCase() {
             arrayListOf(
                 getCtMsgDao(msgIds[0], userId, false),
                 getCtMsgDao(msgIds[1], userId, false),
-                getCtMsgDao(msgIds[2], userId, false)
-            )
+                getCtMsgDao(msgIds[2], userId, false),
+            ),
         )
         var msgList = inboxMessageDAO.getMessages(userId)
         assertEquals(3, msgList.size)
@@ -103,16 +104,17 @@ class InboxMessageDAOImplTest : BaseTestCase() {
             arrayListOf(
                 getCtMsgDao(msgIds[0], userId, false),
                 getCtMsgDao(msgIds[1], userId, false),
-                getCtMsgDao(msgIds[2], userId, false)
-            )
+                getCtMsgDao(msgIds[2], userId, false),
+            ),
         )
         msgList = inboxMessageDAO.getMessages(userId)
         assertEquals(3, msgList.size)
 
-        val updatedMsgIds = msgIds.toMutableList().apply {
-            removeAt(lastIndex)
-            add("msg_4")
-        }
+        val updatedMsgIds =
+            msgIds.toMutableList().apply {
+                removeAt(lastIndex)
+                add("msg_4")
+            }
         val result2 = inboxMessageDAO.deleteMessages(updatedMsgIds, userId)
         msgList = inboxMessageDAO.getMessages(userId)
         assertTrue(result2)
@@ -161,14 +163,13 @@ class InboxMessageDAOImplTest : BaseTestCase() {
             arrayListOf(
                 getCtMsgDao(msgIds[0], userId, read = false),
                 getCtMsgDao(msgIds[1], userId, read = false),
-                getCtMsgDao(msgIds[2], userId, read = false)
-            )
+                getCtMsgDao(msgIds[2], userId, read = false),
+            ),
         )
         val result = inboxMessageDAO.markMessagesAsRead(msgIds, userId)
         var msgList = inboxMessageDAO.getMessages(userId)
         assertTrue(result)
-        for (msg in msgList)
-            assertTrue(msg.isRead == 1)
+        for (msg in msgList) assertTrue(msg.isRead == 1)
 
         // When some msgId from msgIds is not found, it is skipped and remaining are marked as read
         val userId2 = "user_12"
@@ -176,32 +177,34 @@ class InboxMessageDAOImplTest : BaseTestCase() {
             arrayListOf(
                 getCtMsgDao(msgIds[0], userId2, read = false),
                 getCtMsgDao(msgIds[1], userId2, read = false),
-                getCtMsgDao(msgIds[2], userId2, read = false)
-            )
+                getCtMsgDao(msgIds[2], userId2, read = false),
+            ),
         )
-        val updatedMsgIds = msgIds.toMutableList().apply {
-            removeAt(lastIndex)
-            add("msg_4")
-        }
+        val updatedMsgIds =
+            msgIds.toMutableList().apply {
+                removeAt(lastIndex)
+                add("msg_4")
+            }
         val result2 = inboxMessageDAO.markMessagesAsRead(updatedMsgIds, userId2)
         msgList = inboxMessageDAO.getMessages(userId2)
         assertTrue(result2)
         for (msg in msgList) {
-            if (msg.id in updatedMsgIds)
-                assertTrue(msg.isRead == 1)
-            else
-                assertFalse(msg.isRead == 1)
+            if (msg.id in updatedMsgIds) assertTrue(msg.isRead == 1) else assertFalse(msg.isRead == 1)
         }
     }
 
     @Test
     fun test_upsertMessages_when_Called_should_InsertORUpsertAMessage() {
         // When a message is not present it will insert the message
-        inboxMessageDAO.upsertMessages(arrayListOf(getCtMsgDao("msg_1234", "user_11", read = false, campaignId = "cp1234")))
+        inboxMessageDAO.upsertMessages(
+            arrayListOf(getCtMsgDao("msg_1234", "user_11", read = false, campaignId = "cp1234")),
+        )
         assertNotNull(inboxMessageDAO.getMessages("user_11")[0])
 
         // When a message is present it will update the message
-        inboxMessageDAO.upsertMessages(arrayListOf(getCtMsgDao("msg_1234", "user_11", read = true, campaignId = "cp4321")))
+        inboxMessageDAO.upsertMessages(
+            arrayListOf(getCtMsgDao("msg_1234", "user_11", read = true, campaignId = "cp4321")),
+        )
         val messages = inboxMessageDAO.getMessages("user_11")
         assertEquals(1, messages.size)
         assertEquals(true, messages[0].isRead == 1)
@@ -293,7 +296,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
     fun `upsert writes every message in a batch`() {
         val userId = "user_11"
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", userId), getCtMsgDao("m2", userId), getCtMsgDao("m3", userId))
+            listOf(getCtMsgDao("m1", userId), getCtMsgDao("m2", userId), getCtMsgDao("m3", userId)),
         )
         assertEquals(3, inboxMessageDAO.getMessages(userId).size)
     }
@@ -325,7 +328,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         val bad = getCtMsgDao("m2", userId).also { it.campaignId = null }
 
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", userId), bad, getCtMsgDao("m3", userId))
+            listOf(getCtMsgDao("m1", userId), bad, getCtMsgDao("m3", userId)),
         )
 
         val savedIds = inboxMessageDAO.getMessages(userId).map { it.id }.toSet()
@@ -352,8 +355,8 @@ class InboxMessageDAOImplTest : BaseTestCase() {
             listOf(
                 getCtMsgDao("m1", userId, source = InboxMessageSource.V2),
                 getCtMsgDao("m2", userId, source = InboxMessageSource.V2),
-                getCtMsgDao("m3", userId, source = InboxMessageSource.V2)
-            )
+                getCtMsgDao("m3", userId, source = InboxMessageSource.V2),
+            ),
         )
 
         val ok = inboxMessageDAO.markIndexed(listOf("m1", "m3"), userId)
@@ -369,14 +372,14 @@ class InboxMessageDAOImplTest : BaseTestCase() {
     fun `markIndexed with empty ids is a no-op and returns true`() {
         val userId = "user_11"
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", userId, source = InboxMessageSource.V2))
+            listOf(getCtMsgDao("m1", userId, source = InboxMessageSource.V2)),
         )
 
         val ok = inboxMessageDAO.markIndexed(emptyList(), userId)
         assertTrue(ok)
         assertEquals(
             InboxIndexState.PENDING_INDEXING,
-            inboxMessageDAO.getMessages(userId).single().indexState
+            inboxMessageDAO.getMessages(userId).single().indexState,
         )
     }
 
@@ -385,19 +388,19 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         inboxMessageDAO.upsertMessages(
             listOf(
                 getCtMsgDao("m1", "user_11", source = InboxMessageSource.V2),
-                getCtMsgDao("m1", "user_12", source = InboxMessageSource.V2)
-            )
+                getCtMsgDao("m1", "user_12", source = InboxMessageSource.V2),
+            ),
         )
 
         inboxMessageDAO.markIndexed(listOf("m1"), "user_11")
 
         assertEquals(
             InboxIndexState.INDEXED,
-            inboxMessageDAO.getMessages("user_11").single().indexState
+            inboxMessageDAO.getMessages("user_11").single().indexState,
         )
         assertEquals(
             InboxIndexState.PENDING_INDEXING,
-            inboxMessageDAO.getMessages("user_12").single().indexState
+            inboxMessageDAO.getMessages("user_12").single().indexState,
         )
     }
 
@@ -405,19 +408,20 @@ class InboxMessageDAOImplTest : BaseTestCase() {
     fun `unrecognised indexState value falls back to PENDING_INDEXING`() {
         // Insert a row directly with an invalid index_state value to simulate
         // schema skew or a future enum constant the current SDK doesn't know.
-        val cv = ContentValues().apply {
-            put(Column.ID, "m1")
-            put(Column.DATA, dbEncryptionHandler.wrapDbData(JSONObject().toString()))
-            put(Column.WZRKPARAMS, JSONObject().toString())
-            put(Column.CAMPAIGN, "cp1")
-            put(Column.TAGS, "")
-            put(Column.IS_READ, 0)
-            put(Column.EXPIRES, Long.MAX_VALUE)
-            put(Column.CREATED_AT, 1L)
-            put(Column.USER_ID, "user_11")
-            put(Column.SOURCE, "V2")
-            put(Column.INDEX_STATE, "ALIEN")
-        }
+        val cv =
+            ContentValues().apply {
+                put(Column.ID, "m1")
+                put(Column.DATA, dbEncryptionHandler.wrapDbData(JSONObject().toString()))
+                put(Column.WZRKPARAMS, JSONObject().toString())
+                put(Column.CAMPAIGN, "cp1")
+                put(Column.TAGS, "")
+                put(Column.IS_READ, 0)
+                put(Column.EXPIRES, Long.MAX_VALUE)
+                put(Column.CREATED_AT, 1L)
+                put(Column.USER_ID, "user_11")
+                put(Column.SOURCE, "V2")
+                put(Column.INDEX_STATE, "ALIEN")
+            }
         dbHelper.writableDatabase.insert(Table.INBOX_MESSAGES.tableName, null, cv)
 
         val loaded = inboxMessageDAO.getMessages("user_11").single()
@@ -429,18 +433,19 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         // Insert a row directly via SQL using an invalid source value so we
         // simulate either a schema-skew or a future enum constant the current
         // SDK doesn't know about. Read should not throw; loaded source is V1.
-        val cv = ContentValues().apply {
-            put(Column.ID, "m1")
-            put(Column.DATA, dbEncryptionHandler.wrapDbData(JSONObject().toString()))
-            put(Column.WZRKPARAMS, JSONObject().toString())
-            put(Column.CAMPAIGN, "cp1")
-            put(Column.TAGS, "")
-            put(Column.IS_READ, 0)
-            put(Column.EXPIRES, Long.MAX_VALUE)
-            put(Column.CREATED_AT, 1L)
-            put(Column.USER_ID, "user_11")
-            put(Column.SOURCE, "ALIEN")
-        }
+        val cv =
+            ContentValues().apply {
+                put(Column.ID, "m1")
+                put(Column.DATA, dbEncryptionHandler.wrapDbData(JSONObject().toString()))
+                put(Column.WZRKPARAMS, JSONObject().toString())
+                put(Column.CAMPAIGN, "cp1")
+                put(Column.TAGS, "")
+                put(Column.IS_READ, 0)
+                put(Column.EXPIRES, Long.MAX_VALUE)
+                put(Column.CREATED_AT, 1L)
+                put(Column.USER_ID, "user_11")
+                put(Column.SOURCE, "ALIEN")
+            }
         dbHelper.writableDatabase.insert(Table.INBOX_MESSAGES.tableName, null, cv)
 
         val loaded = inboxMessageDAO.getMessages("user_11").single()
@@ -457,7 +462,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         tags: List<String> = listOf(),
         campaignId: String = "campaignID",
         wzrkParams: JSONObject = JSONObject(),
-        source: InboxMessageSource = InboxMessageSource.V1
+        source: InboxMessageSource = InboxMessageSource.V1,
     ): CTMessageDAO {
         return CTMessageDAO().also {
             it.id = id
@@ -478,7 +483,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
     @Test
     fun `findSweepableV2Ids returns empty when table has no V2 rows`() {
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", "user_11", source = InboxMessageSource.V1))
+            listOf(getCtMsgDao("m1", "user_11", source = InboxMessageSource.V1)),
         )
         val result = inboxMessageDAO.findSweepableV2Ids("user_11", Long.MAX_VALUE)
         assertTrue(result.isEmpty())
@@ -489,7 +494,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         val userId = "user_11"
         // Insert as PENDING_INDEXING, then flip to INDEXED
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", userId, source = InboxMessageSource.V2))
+            listOf(getCtMsgDao("m1", userId, source = InboxMessageSource.V2)),
         )
         inboxMessageDAO.markIndexed(listOf("m1"), userId)
 
@@ -504,7 +509,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         // Use a fixed old timestamp so the row is definitely before any cutoff
         val oldDate = 1_000L // epoch seconds
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", userId, date = oldDate, source = InboxMessageSource.V2))
+            listOf(getCtMsgDao("m1", userId, date = oldDate, source = InboxMessageSource.V2)),
         )
 
         // cutoff = oldDate + 1 → row qualifies as stale
@@ -517,7 +522,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         val userId = "user_11"
         val recentDate = 9_000_000L
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m1", userId, date = recentDate, source = InboxMessageSource.V2))
+            listOf(getCtMsgDao("m1", userId, date = recentDate, source = InboxMessageSource.V2)),
         )
 
         // cutoff = recentDate → NOT less than cutoff, so row must be excluded
@@ -529,7 +534,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
     fun `findSweepableV2Ids excludes V1 messages`() {
         val userId = "user_11"
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("m_v1", userId, source = InboxMessageSource.V1))
+            listOf(getCtMsgDao("m_v1", userId, source = InboxMessageSource.V1)),
         )
         // Even if we somehow flip it to INDEXED the source filter keeps it out
         inboxMessageDAO.markIndexed(listOf("m_v1"), userId)
@@ -543,8 +548,8 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         inboxMessageDAO.upsertMessages(
             listOf(
                 getCtMsgDao("m1", "user_11", source = InboxMessageSource.V2),
-                getCtMsgDao("m2", "user_12", source = InboxMessageSource.V2)
-            )
+                getCtMsgDao("m2", "user_12", source = InboxMessageSource.V2),
+            ),
         )
         inboxMessageDAO.markIndexed(listOf("m1"), "user_11")
         inboxMessageDAO.markIndexed(listOf("m2"), "user_12")
@@ -562,8 +567,8 @@ class InboxMessageDAOImplTest : BaseTestCase() {
             listOf(
                 getCtMsgDao("indexed", userId, source = InboxMessageSource.V2),
                 getCtMsgDao("stale_pending", userId, date = oldDate, source = InboxMessageSource.V2),
-                getCtMsgDao("fresh_pending", userId, date = 9_000_000L, source = InboxMessageSource.V2)
-            )
+                getCtMsgDao("fresh_pending", userId, date = 9_000_000L, source = InboxMessageSource.V2),
+            ),
         )
         inboxMessageDAO.markIndexed(listOf("indexed"), userId)
         // stale_pending and fresh_pending remain PENDING_INDEXING
@@ -579,7 +584,7 @@ class InboxMessageDAOImplTest : BaseTestCase() {
         // An INDEXED V2 row with expires=0 is a fire-and-forget message — its absence
         // from a FETCH response is NOT a cross-device delete signal.
         inboxMessageDAO.upsertMessages(
-            listOf(getCtMsgDao("infinite", userId, expires = 0L, source = InboxMessageSource.V2))
+            listOf(getCtMsgDao("infinite", userId, expires = 0L, source = InboxMessageSource.V2)),
         )
         inboxMessageDAO.markIndexed(listOf("infinite"), userId)
 

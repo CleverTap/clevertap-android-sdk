@@ -11,11 +11,10 @@ import com.clevertap.android.sdk.pushnotification.PushConstants.LOG_TAG
 import com.clevertap.android.sdk.pushnotification.PushNotificationHandler
 import com.google.firebase.messaging.RemoteMessage
 
-/**
- * implementation of [IFcmMessageHandler] and [IPushAmpHandler] for Firebase notification message
- */
-public open class CTFcmMessageHandler internal constructor(
-    private val parser: INotificationParser<RemoteMessage>
+/** implementation of [IFcmMessageHandler] and [IPushAmpHandler] for Firebase notification message */
+public open class CTFcmMessageHandler
+internal constructor(
+    private val parser: INotificationParser<RemoteMessage>,
 ) : IFcmMessageHandler, IPushAmpHandler<RemoteMessage?> {
 
     public constructor() : this(FcmNotificationParser())
@@ -26,8 +25,8 @@ public open class CTFcmMessageHandler internal constructor(
      * Use this method if you have custom implementation of messaging service and wants to create push-template
      * notification/non push-template notification using CleverTap
      *
-     * **Note: Starting from v5.1.0, this method runs on the caller's thread. Make sure to call it
-     * in onMessageReceive() of messaging service.**
+     * **Note: Starting from v5.1.0, this method runs on the caller's thread. Make sure to call it in onMessageReceive()
+     * of messaging service.**
      */
     override fun createNotification(applicationContext: Context?, message: RemoteMessage?): Boolean {
         /*
@@ -49,21 +48,19 @@ public open class CTFcmMessageHandler internal constructor(
             .onMessageReceived(applicationContext, prioritisedBundle, PushConstants.FCM_PUSH_TYPE)
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    override fun onNewToken(applicationContext: Context?, token: String?): Boolean = try {
-        PushNotificationHandler
-            .getPushNotificationHandler()
-            .onNewToken(applicationContext, token, PushConstants.FCM)
+    /** {@inheritDoc} */
+    override fun onNewToken(applicationContext: Context?, token: String?): Boolean =
+        try {
+            PushNotificationHandler.getPushNotificationHandler()
+                .onNewToken(applicationContext, token, PushConstants.FCM)
 
-        Logger.d(LOG_TAG, "${FCM_LOG_TAG}New token received from FCM - $token")
-        true
-    } catch (t: Throwable) {
-        // do nothing
-        Logger.d(LOG_TAG, "${FCM_LOG_TAG}Error onNewToken", t)
-        false
-    }
+            Logger.d(LOG_TAG, "${FCM_LOG_TAG}New token received from FCM - $token")
+            true
+        } catch (t: Throwable) {
+            // do nothing
+            Logger.d(LOG_TAG, "${FCM_LOG_TAG}Error onNewToken", t)
+            false
+        }
 
     /**
      * {@inheritDoc}

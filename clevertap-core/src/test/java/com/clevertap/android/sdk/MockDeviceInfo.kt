@@ -4,12 +4,18 @@ import android.content.Context
 import org.json.JSONObject
 
 internal class MockDeviceInfo(
-    context: Context?, config: CleverTapInstanceConfig?, cleverTapID: String?,
-    coreMetaData: CoreMetaData?
-) : DeviceInfo(
-    context!!, config!!,
-    cleverTapID, coreMetaData!!, null
-) {
+    context: Context?,
+    config: CleverTapInstanceConfig?,
+    cleverTapID: String?,
+    coreMetaData: CoreMetaData?,
+) :
+    DeviceInfo(
+        context!!,
+        config!!,
+        cleverTapID,
+        coreMetaData!!,
+        null,
+    ) {
 
     val ctId: String?
 
@@ -20,8 +26,7 @@ internal class MockDeviceInfo(
     override val deviceID: String?
         get() = ctId
 
-    override fun cacheDeviceInfoAsync() {
-    }
+    override fun cacheDeviceInfoAsync() {}
 
     override val attributionID: String
         get() = "some-att-id"
@@ -34,7 +39,6 @@ internal class MockDeviceInfo(
 
     override val carrier: String
         get() = "Android"
-
 
     override val countryCode: String
         get() = "us"

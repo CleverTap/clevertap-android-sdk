@@ -24,6 +24,8 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
@@ -31,8 +33,6 @@ import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Ignore("Disabled in SDK-5255: InAppController companion object mocking issue, see todo in setUp")
@@ -63,10 +63,11 @@ class CTInAppBaseFragmentTest {
         every { mockFragmentManager.beginTransaction() } returns mockFragmentTransaction
         every { mockActivity.supportFragmentManager } returns mockFragmentManager
 
-        val inApp = CTInAppNotification(
-            JSONObject(InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA),
-            true
-        )
+        val inApp =
+            CTInAppNotification(
+                JSONObject(InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA),
+                true,
+            )
         val mockConfig = configMock()
         assertTrue(
             CTInAppBaseFragment.showOnActivity(
@@ -74,8 +75,8 @@ class CTInAppBaseFragmentTest {
                 mockActivity,
                 inApp,
                 mockConfig,
-                "Test"
-            )
+                "Test",
+            ),
         )
 
         verify(exactly = 1) { mockFragmentTransaction.commitNow() }
@@ -96,7 +97,7 @@ class CTInAppBaseFragmentTest {
                 mockk(relaxed = true),
                 mockk(relaxed = true),
                 "Test",
-            )
+            ),
         )
     }
 
@@ -111,10 +112,11 @@ class CTInAppBaseFragmentTest {
         every { mockFragmentManager.beginTransaction() } returns mockFragmentTransaction
         every { mockActivity.supportFragmentManager } returns mockFragmentManager
 
-        val inApp = CTInAppNotification(
-            JSONObject(InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA),
-            true
-        )
+        val inApp =
+            CTInAppNotification(
+                JSONObject(InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA),
+                true,
+            )
         val mockConfig = configMock()
         assertFalse(
             CTInAppBaseFragment.showOnActivity(
@@ -122,21 +124,22 @@ class CTInAppBaseFragmentTest {
                 mockActivity,
                 inApp,
                 mockConfig,
-                "Test"
-            )
+                "Test",
+            ),
         )
     }
 
     @Test
     fun `handleButtonClickAtIndex should trigger permission listener for localInApps and dismiss the inApp`() {
-        val localInAppJson = CTLocalInApp.Companion.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Title")
-            .setMessageText("Message")
-            .followDeviceOrientation(false)
-            .setPositiveBtnText("Positive Button")
-            .setNegativeBtnText("Negative Button")
-            .build()
+        val localInAppJson =
+            CTLocalInApp.Companion.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Title")
+                .setMessageText("Message")
+                .followDeviceOrientation(false)
+                .setPositiveBtnText("Positive Button")
+                .setNegativeBtnText("Negative Button")
+                .build()
         val inApp = CTInAppNotification(localInAppJson, true)
         val mockConfig = configMock()
         val contextMock =
@@ -149,7 +152,7 @@ class CTInAppBaseFragmentTest {
 
         verify(exactly = 1) {
             (contextMock as DidClickForHardPermissionListener).didClickForHardPermissionWithFallbackSettings(
-                inApp.fallBackToNotificationSettings
+                inApp.fallBackToNotificationSettings,
             )
         }
 
@@ -158,14 +161,15 @@ class CTInAppBaseFragmentTest {
 
     @Test
     fun `handleButtonClickAtIndex should trigger cancel permission request for localInApps and dismiss the inApp`() {
-        val localInAppJson = CTLocalInApp.Companion.builder()
-            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-            .setTitleText("Title")
-            .setMessageText("Message")
-            .followDeviceOrientation(false)
-            .setPositiveBtnText("Positive Button")
-            .setNegativeBtnText("Negative Button")
-            .build()
+        val localInAppJson =
+            CTLocalInApp.Companion.builder()
+                .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+                .setTitleText("Title")
+                .setMessageText("Message")
+                .followDeviceOrientation(false)
+                .setPositiveBtnText("Positive Button")
+                .setNegativeBtnText("Negative Button")
+                .build()
         val inApp = CTInAppNotification(localInAppJson, true)
         val mockConfig = configMock()
         val contextMock =
@@ -176,29 +180,27 @@ class CTInAppBaseFragmentTest {
         // should trigger cancel listener
         fragment.handleButtonClickAtIndex(1)
 
-        verify(exactly = 1) {
-            (contextMock as DidClickForHardPermissionListener).didCancelPermissionRequest()
-        }
+        verify(exactly = 1) { (contextMock as DidClickForHardPermissionListener).didCancelPermissionRequest() }
 
         verify(exactly = 1) { fragment.didDismiss(any()) }
     }
 
     @Test
     fun `handleButtonClickAtIndex should trigger permission listener for rfp actions and dismiss the inApp`() {
-        val inApp = CTInAppNotification(
-            JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL_WITH_BUTTON_ACTION_RFP),
-            true
-        )
+        val inApp =
+            CTInAppNotification(
+                JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL_WITH_BUTTON_ACTION_RFP),
+                true,
+            )
         val mockConfig = configMock()
-        val contextMock =
-            mockk<Context>(moreInterfaces = arrayOf(DidClickForHardPermissionListener::class))
+        val contextMock = mockk<Context>(moreInterfaces = arrayOf(DidClickForHardPermissionListener::class))
 
         val fragment = createAndAttachFragmentSpy(inApp, mockConfig, contextMock)
         fragment.handleButtonClickAtIndex(0)
 
         verify(exactly = 1) {
             (contextMock as DidClickForHardPermissionListener).didClickForHardPermissionWithFallbackSettings(
-                true
+                true,
             )
         }
 
@@ -212,29 +214,29 @@ class CTInAppBaseFragmentTest {
         val param1 = "value"
         val param2 = "value 2"
         val param3 = "5"
-        val url = Uri.parse("https://clevertap.com")
-            .buildUpon()
-            .appendQueryParameter("param1", param1)
-            .appendQueryParameter("param2", param2)
-            .appendQueryParameter("param3", param3)
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter("param1", param1)
+                .appendQueryParameter("param2", param2)
+                .appendQueryParameter("param3", param3)
+                .build()
+                .toString()
 
         fragment.triggerAction(CTInAppAction.CREATOR.createOpenUrlAction(url), null, null)
 
         verify(exactly = 1) {
             mockInAppListener.inAppNotificationActionTriggered(
                 inAppNotification = any(),
-                action = match { action ->
-                    action.type == InAppActionType.OPEN_URL
-                            && action.actionUrl == url
-                },
+                action = match { action -> action.type == InAppActionType.OPEN_URL && action.actionUrl == url },
                 callToAction = any(),
-                additionalData = match { data ->
-                    param1 == data.getString("param1")
-                            && param2 == data.getString("param2")
-                            && param3 == data.getString("param3")
-                },
-                activityContext = any()
+                additionalData =
+                    match { data ->
+                        param1 == data.getString("param1") &&
+                            param2 == data.getString("param2") &&
+                            param3 == data.getString("param3")
+                    },
+                activityContext = any(),
             )
         }
     }
@@ -246,19 +248,22 @@ class CTInAppBaseFragmentTest {
         val urlParam1 = "value"
         val urlParam2 = "value 2"
         val urlParam3 = "5"
-        val url = Uri.parse("https://clevertap.com")
-            .buildUpon()
-            .appendQueryParameter("param1", urlParam1)
-            .appendQueryParameter("param2", urlParam2)
-            .appendQueryParameter("param3", urlParam3)
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter("param1", urlParam1)
+                .appendQueryParameter("param2", urlParam2)
+                .appendQueryParameter("param3", urlParam3)
+                .build()
+                .toString()
 
         val dataParam1 = "dataValue"
         val dataParam2 = "data value 2"
-        val data = Bundle().apply {
-            putString("param1", dataParam1)
-            putString("param2", dataParam2)
-        }
+        val data =
+            Bundle().apply {
+                putString("param1", dataParam1)
+                putString("param2", dataParam2)
+            }
 
         fragment.triggerAction(CTInAppAction.CREATOR.createOpenUrlAction(url), null, data)
 
@@ -267,12 +272,13 @@ class CTInAppBaseFragmentTest {
                 inAppNotification = any(),
                 action = any(),
                 callToAction = any(),
-                additionalData = match { data ->
-                    dataParam1 == data.getString("param1")
-                            && dataParam2 == data.getString("param2")
-                            && urlParam3 == data.getString("param3")
-                },
-                activityContext = any()
+                additionalData =
+                    match { data ->
+                        dataParam1 == data.getString("param1") &&
+                            dataParam2 == data.getString("param2") &&
+                            urlParam3 == data.getString("param3")
+                    },
+                activityContext = any(),
             )
         }
     }
@@ -282,10 +288,12 @@ class CTInAppBaseFragmentTest {
         val fragment = createAndAttachFragmentSpy()
 
         val callToActionParam = "c2aParam"
-        val url = Uri.parse("https://clevertap.com")
-            .buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, callToActionParam)
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, callToActionParam)
+                .build()
+                .toString()
 
         fragment.triggerAction(CTInAppAction.CREATOR.createOpenUrlAction(url), null, null)
 
@@ -295,7 +303,7 @@ class CTInAppBaseFragmentTest {
                 action = any(),
                 callToAction = callToActionParam,
                 additionalData = any(),
-                activityContext = any()
+                activityContext = any(),
             )
         }
     }
@@ -305,10 +313,12 @@ class CTInAppBaseFragmentTest {
         val fragment = createAndAttachFragmentSpy()
 
         val callToActionParam = "c2aParam"
-        val url = Uri.parse("https://clevertap.com")
-            .buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, callToActionParam)
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, callToActionParam)
+                .build()
+                .toString()
 
         val callToActionArgument = "argument"
         fragment.triggerAction(CTInAppAction.CREATOR.createOpenUrlAction(url), callToActionArgument, null)
@@ -319,7 +329,7 @@ class CTInAppBaseFragmentTest {
                 action = any(),
                 callToAction = callToActionArgument,
                 additionalData = any(),
-                activityContext = any()
+                activityContext = any(),
             )
         }
     }
@@ -331,28 +341,31 @@ class CTInAppBaseFragmentTest {
         val dl = "https://deeplink.com?param1=asd&param2=value2"
         val callToActionParam = "c2aParam"
         val param1 = "value"
-        val url = Uri.parse("https://clevertap.com")
-            .buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, "${callToActionParam}__dl__$dl")
-            .appendQueryParameter("param1", param1)
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, "${callToActionParam}__dl__$dl")
+                .appendQueryParameter("param1", param1)
+                .build()
+                .toString()
 
         fragment.triggerAction(CTInAppAction.CREATOR.createOpenUrlAction(url), null, null)
 
         verify(exactly = 1) {
             mockInAppListener.inAppNotificationActionTriggered(
                 inAppNotification = any(),
-                action = match { action ->
-                    // the open-url action should be performed with the url after __dl__
-                    dl == action.actionUrl
-                },
+                action =
+                    match { action ->
+                        // the open-url action should be performed with the url after __dl__
+                        dl == action.actionUrl
+                    },
                 callToAction = callToActionParam,
-                additionalData = match { data ->
-                    // only the params of the original url should be tracked
-                    data.size() == 1
-                            && param1 == data.getString("param1")
-                },
-                activityContext = any()
+                additionalData =
+                    match { data ->
+                        // only the params of the original url should be tracked
+                        data.size() == 1 && param1 == data.getString("param1")
+                    },
+                activityContext = any(),
             )
         }
     }
@@ -364,11 +377,13 @@ class CTInAppBaseFragmentTest {
         val dl = "https://deeplink.com?param1=asd&param2=value2"
         val callToActionParam = "c2aParam"
         val param1 = "value"
-        val url = Uri.parse("https://clevertap.com")
-            .buildUpon()
-            .appendQueryParameter(Constants.KEY_C2A, "${callToActionParam}__dl__$dl")
-            .appendQueryParameter("param1", param1)
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com")
+                .buildUpon()
+                .appendQueryParameter(Constants.KEY_C2A, "${callToActionParam}__dl__$dl")
+                .appendQueryParameter("param1", param1)
+                .build()
+                .toString()
 
         val callToActionArgument = "argument"
         fragment.triggerAction(CTInAppAction.CREATOR.createOpenUrlAction(url), callToActionArgument, null)
@@ -376,17 +391,18 @@ class CTInAppBaseFragmentTest {
         verify(exactly = 1) {
             mockInAppListener.inAppNotificationActionTriggered(
                 inAppNotification = any(),
-                action = match { action ->
-                    // the open-url action should be performed with the url after __dl__
-                    dl == action.actionUrl
-                },
+                action =
+                    match { action ->
+                        // the open-url action should be performed with the url after __dl__
+                        dl == action.actionUrl
+                    },
                 callToAction = callToActionArgument,
-                additionalData = match { data ->
-                    // only the params of the original url should be tracked
-                    data.size() == 1
-                            && param1 == data.getString("param1")
-                },
-                activityContext = any()
+                additionalData =
+                    match { data ->
+                        // only the params of the original url should be tracked
+                        data.size() == 1 && param1 == data.getString("param1")
+                    },
+                activityContext = any(),
             )
         }
     }
@@ -403,7 +419,7 @@ class CTInAppBaseFragmentTest {
     private fun createAndAttachFragmentSpy(
         inAppNotification: CTInAppNotification = mockk(),
         config: CleverTapInstanceConfig = mockk(),
-        context: Context = mockk()
+        context: Context = mockk(),
     ): CTInAppBaseFragment {
         val fragmentSpy = createFragmentSpy()
         fragmentSpy.setArguments(inAppNotification, config)

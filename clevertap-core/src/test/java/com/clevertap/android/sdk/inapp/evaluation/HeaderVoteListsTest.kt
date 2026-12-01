@@ -1,16 +1,14 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
 import com.clevertap.android.sdk.Constants
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
-/**
- * Shared `/a1` header vote-list logic used by both the in-app and ND evaluators (SDK-6055).
- */
+/** Shared `/a1` header vote-list logic used by both the in-app and ND evaluators (SDK-6055). */
 class HeaderVoteListsTest {
 
     private val evalKey = Constants.INAPP_SS_EVAL_META
@@ -60,14 +58,17 @@ class HeaderVoteListsTest {
 
     @Test
     fun `removeSentSuppressed removes entries whose id appears in the sent header`() {
-        val list = mutableListOf<Map<String, Any?>>(
-            mapOf(Constants.NOTIFICATION_ID_TAG to "70003_20260810"),
-            mapOf(Constants.NOTIFICATION_ID_TAG to "70004_20260810"),
-        )
-        val sent = JSONObject().put(
-            suppressedKey,
-            JSONArray().put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "70003_20260810")),
-        )
+        val list =
+            mutableListOf<Map<String, Any?>>(
+                mapOf(Constants.NOTIFICATION_ID_TAG to "70003_20260810"),
+                mapOf(Constants.NOTIFICATION_ID_TAG to "70004_20260810"),
+            )
+        val sent =
+            JSONObject()
+                .put(
+                    suppressedKey,
+                    JSONArray().put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "70003_20260810")),
+                )
 
         val updated = HeaderVoteLists.removeSentSuppressed(sent, suppressedKey, list)
 
@@ -79,13 +80,16 @@ class HeaderVoteListsTest {
     @Test
     fun `removeSentSuppressed matches on exact id, not substring`() {
         // "234_20260915" is a substring of the sent "1234_20260915"; it must NOT be removed.
-        val list = mutableListOf<Map<String, Any?>>(
-            mapOf(Constants.NOTIFICATION_ID_TAG to "234_20260915"),
-        )
-        val sent = JSONObject().put(
-            suppressedKey,
-            JSONArray().put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "1234_20260915")),
-        )
+        val list =
+            mutableListOf<Map<String, Any?>>(
+                mapOf(Constants.NOTIFICATION_ID_TAG to "234_20260915"),
+            )
+        val sent =
+            JSONObject()
+                .put(
+                    suppressedKey,
+                    JSONArray().put(JSONObject().put(Constants.NOTIFICATION_ID_TAG, "1234_20260915")),
+                )
 
         val updated = HeaderVoteLists.removeSentSuppressed(sent, suppressedKey, list)
 

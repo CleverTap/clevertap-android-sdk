@@ -1,9 +1,10 @@
 package com.clevertap.android.sdk.inapp.images.memory
 
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.ILogger
 import java.io.File
-import androidx.annotation.RestrictTo
+
 /**
  * A factory class for creating different types of memory objects for storage purposes.
  *
@@ -25,12 +26,13 @@ internal object MemoryCreator {
      * @return An instance of [InAppGifMemoryV1].
      */
     fun createInAppGifMemoryV1(diskMemoryLocation: File, logger: ILogger?): Memory<ByteArray> {
-        val defaultGifConfig = MemoryConfig(
-            minInMemorySizeKB = GIF_CACHE_MIN_KB,
-            optimistic = Runtime.getRuntime().maxMemory() / (1024 * 32),
-            maxDiskSizeKB = IMAGE_SIZE_MAX_DISK,
-            diskDirectory = diskMemoryLocation
-        )
+        val defaultGifConfig =
+            MemoryConfig(
+                minInMemorySizeKB = GIF_CACHE_MIN_KB,
+                optimistic = Runtime.getRuntime().maxMemory() / (1024 * 32),
+                maxDiskSizeKB = IMAGE_SIZE_MAX_DISK,
+                diskDirectory = diskMemoryLocation,
+            )
         return InAppGifMemoryV1(config = defaultGifConfig, logger = logger)
     }
 
@@ -42,12 +44,13 @@ internal object MemoryCreator {
      * @return An instance of [InAppImageMemoryV1].
      */
     fun createInAppImageMemoryV1(diskMemoryLocation: File, logger: ILogger?): Memory<Bitmap> {
-        val defaultImageConfig = MemoryConfig(
-            minInMemorySizeKB = IMAGE_CACHE_MIN_KB,
-            optimistic = Runtime.getRuntime().maxMemory() / (1024 * 32),
-            maxDiskSizeKB = IMAGE_SIZE_MAX_DISK,
-            diskDirectory = diskMemoryLocation
-        )
+        val defaultImageConfig =
+            MemoryConfig(
+                minInMemorySizeKB = IMAGE_CACHE_MIN_KB,
+                optimistic = Runtime.getRuntime().maxMemory() / (1024 * 32),
+                maxDiskSizeKB = IMAGE_SIZE_MAX_DISK,
+                diskDirectory = diskMemoryLocation,
+            )
         return InAppImageMemoryV1(config = defaultImageConfig, logger = logger)
     }
 
@@ -59,12 +62,13 @@ internal object MemoryCreator {
      * @return An instance of [FileMemoryV2].
      */
     fun createFileMemoryV2(diskMemoryLocation: File, logger: ILogger?): Memory<ByteArray> {
-        val defaultFileConfig = MemoryConfig(
-            minInMemorySizeKB = FILE_CACHE_MIN_KB,
-            optimistic = Runtime.getRuntime().maxMemory() / (1024 * 32),
-            maxDiskSizeKB = FILE_SIZE_MAX_DISK,
-            diskDirectory = diskMemoryLocation
-        )
+        val defaultFileConfig =
+            MemoryConfig(
+                minInMemorySizeKB = FILE_CACHE_MIN_KB,
+                optimistic = Runtime.getRuntime().maxMemory() / (1024 * 32),
+                maxDiskSizeKB = FILE_SIZE_MAX_DISK,
+                diskDirectory = diskMemoryLocation,
+            )
         return FileMemoryV2(config = defaultFileConfig, logger = logger)
     }
 }

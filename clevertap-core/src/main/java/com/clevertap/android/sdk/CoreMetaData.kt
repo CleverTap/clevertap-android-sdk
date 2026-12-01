@@ -9,9 +9,7 @@ import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONObject
 
-/**
- * This class stores run time state of CleverTap's instance
- */
+/** This class stores run time state of CleverTap's instance */
 @RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
 public open class CoreMetaData : CleverTapMetaData() {
 
@@ -31,7 +29,7 @@ public open class CoreMetaData : CleverTapMetaData() {
 
     public var isFirstRequestInSession: Boolean = false
 
-    //Session
+    // Session
     public var isFirstSession: Boolean = false
 
     public var geofenceSDKVersion: Int = 0
@@ -44,7 +42,7 @@ public open class CoreMetaData : CleverTapMetaData() {
 
     public var isProductConfigRequested: Boolean = false
 
-    //Session
+    // Session
     public var lastSessionLength: Int = 0
 
     public var locationFromUser: Location? = null
@@ -54,14 +52,14 @@ public open class CoreMetaData : CleverTapMetaData() {
     /**
      * Flag indicating whether the [CTWebInterface] is initialized from outside of the SDK.
      *
-     * When this flag is true, it means that the [CTWebInterface] has been initialized externally, typically by the application.
+     * When this flag is true, it means that the [CTWebInterface] has been initialized externally, typically by the
+     * application.
      */
     public var isWebInterfaceInitializedExternally: Boolean = false
 
     /**
      * Last notification received on device from CleverTap in an active session of a process(before process is killed)
      */
-
     private val optOutFlagLock = Any()
 
     // Concurrent because modules register from their own threads while the network thread reads it
@@ -147,7 +145,7 @@ public open class CoreMetaData : CleverTapMetaData() {
             }
         }
 
-    //UTM
+    // UTM
     // only set if not already set during the session
     @get:Synchronized
     @set:Synchronized
@@ -185,23 +183,16 @@ public open class CoreMetaData : CleverTapMetaData() {
         set(enable) = synchronized(optOutFlagLock) { allowSystemEvents = enable }
 
     /**
-     * Checks if CT instance should send fresh app launch flag (fl: true).
-     * Returns true only if:
+     * Checks if CT instance should send fresh app launch flag (fl: true). Returns true only if:
      * 1. App has been foregrounded (initialAppEnteredForegroundTime > 0)
      * 2. This instance has NOT yet sent fl:true
      */
     public val isFreshAppLaunch: Boolean
-        get() = synchronized(freshAppLaunchLock) {
-            getInitialAppEnteredForegroundTime() > 0 && !freshAppLaunchSent
-        }
+        get() = synchronized(freshAppLaunchLock) { getInitialAppEnteredForegroundTime() > 0 && !freshAppLaunchSent }
 
-    /**
-     * Marks that this instance has sent the fresh app launch flag.
-     */
+    /** Marks that this instance has sent the fresh app launch flag. */
     public fun setFreshAppLaunchSent() {
-        synchronized(freshAppLaunchLock) {
-            freshAppLaunchSent = true
-        }
+        synchronized(freshAppLaunchLock) { freshAppLaunchSent = true }
     }
 
     @RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
@@ -218,11 +209,9 @@ public open class CoreMetaData : CleverTapMetaData() {
 
         private var initialAppEnteredForegroundTime = 0
 
-        @JvmStatic
-        public fun getCurrentActivity(): Activity? = currentActivity?.get()
+        @JvmStatic public fun getCurrentActivity(): Activity? = currentActivity?.get()
 
-        @JvmStatic
-        public fun getInitialAppEnteredForegroundTime(): Int = initialAppEnteredForegroundTime
+        @JvmStatic public fun getInitialAppEnteredForegroundTime(): Int = initialAppEnteredForegroundTime
 
         @JvmStatic
         public fun setCurrentActivity(activity: Activity?) {
@@ -233,11 +222,9 @@ public open class CoreMetaData : CleverTapMetaData() {
             }
         }
 
-        @JvmStatic
-        public fun getCurrentActivityName(): String? = getCurrentActivity()?.localClassName
+        @JvmStatic public fun getCurrentActivityName(): String? = getCurrentActivity()?.localClassName
 
-        @JvmStatic
-        public fun isAppForeground(): Boolean = appForeground
+        @JvmStatic public fun isAppForeground(): Boolean = appForeground
 
         @JvmStatic
         public fun setAppForeground(isForeground: Boolean) {
@@ -249,8 +236,7 @@ public open class CoreMetaData : CleverTapMetaData() {
             initialAppEnteredForegroundTime = time
         }
 
-        @JvmStatic
-        public fun getActivityCount(): Int = activityCount
+        @JvmStatic public fun getActivityCount(): Int = activityCount
 
         @JvmStatic
         public fun setSharedCustomSdkVersion(customSdkName: String, customSdkVersion: Int) {

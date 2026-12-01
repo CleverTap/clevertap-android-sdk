@@ -8,7 +8,7 @@ class CleverTapFixtures {
 
         /**
          * Creates a ManifestInfo instance with default parameters for testing.
-         * 
+         *
          * @param accountId Account ID (default: Constant.ACC_ID)
          * @param accountToken Account token (default: Constant.ACC_TOKEN)
          * @param accountRegion Account region (default: null)
@@ -54,9 +54,10 @@ class CleverTapFixtures {
             devDefaultPushChannelId: String = "push-channel-id",
             profileKeys: Array<String> = emptyArray(),
             encryptionLevel: Int = 0,
-            provider1: String = "hps,hps_token,com.clevertap.android.hms.HmsPushProvider,com.huawei.hms.push.HmsMessageService",
+            provider1: String =
+                "hps,hps_token,com.clevertap.android.hms.HmsPushProvider,com.huawei.hms.push.HmsMessageService",
             provider2: String? = null,
-            encryptionInTransit: String? = "0"
+            encryptionInTransit: String? = "0",
         ): ManifestInfo {
             return ManifestInfo(
                 accountId,
@@ -81,7 +82,7 @@ class CleverTapFixtures {
                 encryptionLevel,
                 provider1,
                 provider2,
-                encryptionInTransit
+                encryptionInTransit,
             )
         }
 
@@ -93,7 +94,7 @@ class CleverTapFixtures {
                 Constant.ACC_ID,
                 Constant.ACC_TOKEN,
                 null,
-                true
+                true,
             )
     }
 }

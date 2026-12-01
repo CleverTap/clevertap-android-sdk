@@ -53,9 +53,7 @@ internal class GifHeader {
     // Pixel aspect ratio.
     var pixelAspect = 0
 
-    /**
-     * Global status code of GIF data parsing.
-     */
+    /** Global status code of GIF data parsing. */
     var status = GifDecoder.STATUS_OK
 
     // Logical screen size.

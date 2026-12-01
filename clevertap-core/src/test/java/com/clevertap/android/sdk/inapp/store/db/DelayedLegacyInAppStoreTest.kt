@@ -9,17 +9,17 @@ import com.clevertap.android.sdk.toList
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class DelayedLegacyInAppStoreTest {
@@ -48,12 +48,13 @@ class DelayedLegacyInAppStoreTest {
         mockCryptHandler = mockk(relaxed = true)
         mockLogger = mockk(relaxed = true)
 
-        store = DelayedLegacyInAppStore(
-            mockDAO,
-            mockCryptHandler,
-            mockLogger,
-            accountId
-        )
+        store =
+            DelayedLegacyInAppStore(
+                mockDAO,
+                mockCryptHandler,
+                mockLogger,
+                accountId,
+            )
     }
 
     // ============================================
@@ -89,12 +90,14 @@ class DelayedLegacyInAppStoreTest {
         assertTrue(result)
         verify(exactly = 1) { mockCryptHandler.encrypt(inApp.toString()) }
         verify(exactly = 1) {
-            mockDAO.insertBatch(match { list ->
-                list.size == 1 &&
+            mockDAO.insertBatch(
+                match { list ->
+                    list.size == 1 &&
                         list[0].inAppId == testInAppId &&
                         list[0].delay == testDelay &&
                         list[0].inAppData == encryptedData
-            })
+                },
+            )
         }
     }
 
@@ -104,11 +107,12 @@ class DelayedLegacyInAppStoreTest {
         val inApp1 = createTestInApp("inapp_1", 300)
         val inApp2 = createTestInApp("inapp_2", 600)
         val inApp3 = createTestInApp("inapp_3", 900)
-        val inAppsArray = JSONArray().apply {
-            put(inApp1)
-            put(inApp2)
-            put(inApp3)
-        }
+        val inAppsArray =
+            JSONArray().apply {
+                put(inApp1)
+                put(inApp2)
+                put(inApp3)
+            }
 
         every { mockCryptHandler.encrypt(any()) } returns "encrypted_data"
         every { mockDAO.insertBatch(any()) } returns true
@@ -119,9 +123,7 @@ class DelayedLegacyInAppStoreTest {
         // Then
         assertTrue(result)
         verify(exactly = 3) { mockCryptHandler.encrypt(any()) }
-        verify(exactly = 1) {
-            mockDAO.insertBatch(match { list -> list.size == 3 })
-        }
+        verify(exactly = 1) { mockDAO.insertBatch(match { list -> list.size == 3 }) }
     }
 
     @Test
@@ -130,11 +132,12 @@ class DelayedLegacyInAppStoreTest {
         val inApp1 = createTestInApp("inapp_1", 300)
         val inApp2 = createTestInApp("inapp_2", 600)
         val inApp3 = createTestInApp("inapp_3", 900)
-        val inAppsArray = JSONArray().apply {
-            put(inApp1)
-            put(inApp2)
-            put(inApp3)
-        }
+        val inAppsArray =
+            JSONArray().apply {
+                put(inApp1)
+                put(inApp2)
+                put(inApp3)
+            }
 
         // Encrypt first and third successfully, fail second
         every { mockCryptHandler.encrypt(inApp1.toString()) } returns "encrypted_1"
@@ -149,11 +152,9 @@ class DelayedLegacyInAppStoreTest {
         assertTrue(result)
         verify(exactly = 3) { mockCryptHandler.encrypt(any()) }
         verify(exactly = 1) {
-            mockDAO.insertBatch(match { list ->
-                list.size == 2 &&
-                        list[0].inAppId == "inapp_1" &&
-                        list[1].inAppId == "inapp_3"
-            })
+            mockDAO.insertBatch(
+                match { list -> list.size == 2 && list[0].inAppId == "inapp_1" && list[1].inAppId == "inapp_3" },
+            )
         }
     }
 
@@ -162,10 +163,11 @@ class DelayedLegacyInAppStoreTest {
         // Given
         val inApp1 = createTestInApp("inapp_1", 300)
         val inApp2 = createTestInApp("inapp_2", 600)
-        val inAppsArray = JSONArray().apply {
-            put(inApp1)
-            put(inApp2)
-        }
+        val inAppsArray =
+            JSONArray().apply {
+                put(inApp1)
+                put(inApp2)
+            }
 
         every { mockCryptHandler.encrypt(any()) } returns null
 
@@ -199,11 +201,12 @@ class DelayedLegacyInAppStoreTest {
     @Test
     fun `test saveDelayedInAppsBatch extracts correct fields from JSON`() {
         // Given
-        val inAppJson = JSONObject().apply {
-            put(Constants.INAPP_ID_IN_PAYLOAD, "test_id_123")
-            put(INAPP_DELAY_AFTER_TRIGGER, 450)
-            put("type", "alert")
-        }
+        val inAppJson =
+            JSONObject().apply {
+                put(Constants.INAPP_ID_IN_PAYLOAD, "test_id_123")
+                put(INAPP_DELAY_AFTER_TRIGGER, 450)
+                put("type", "alert")
+            }
         val inAppsArray = JSONArray().apply { put(inAppJson) }
 
         every { mockCryptHandler.encrypt(any()) } returns "encrypted"
@@ -214,11 +217,9 @@ class DelayedLegacyInAppStoreTest {
 
         // Then
         verify {
-            mockDAO.insertBatch(match { list ->
-                list.size == 1 &&
-                        list[0].inAppId == "test_id_123" &&
-                        list[0].delay == 450
-            })
+            mockDAO.insertBatch(
+                match { list -> list.size == 1 && list[0].inAppId == "test_id_123" && list[0].delay == 450 },
+            )
         }
     }
 
@@ -226,9 +227,7 @@ class DelayedLegacyInAppStoreTest {
     fun `test saveDelayedInAppsBatch with large batch size`() {
         // Given
         val inAppsArray = JSONArray()
-        repeat(100) { index ->
-            inAppsArray.put(createTestInApp("inapp_$index", index * 10))
-        }
+        repeat(100) { index -> inAppsArray.put(createTestInApp("inapp_$index", index * 10)) }
 
         every { mockCryptHandler.encrypt(any()) } returns "encrypted"
         every { mockDAO.insertBatch(any()) } returns true
@@ -239,11 +238,8 @@ class DelayedLegacyInAppStoreTest {
         // Then
         assertTrue(result)
         verify(exactly = 100) { mockCryptHandler.encrypt(any()) }
-        verify(exactly = 1) {
-            mockDAO.insertBatch(match { list -> list.size == 100 })
-        }
+        verify(exactly = 1) { mockDAO.insertBatch(match { list -> list.size == 100 }) }
     }
-
 
     // ============================================
     // GET DELAYED INAPP TESTS

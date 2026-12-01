@@ -1,11 +1,11 @@
 package com.clevertap.android.sdk.inapp
 
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.inapp.pipsdk.PIPCallbacks
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPInAppCallbacksBridge(
@@ -30,45 +30,38 @@ internal class PIPInAppCallbacksBridge(
     }
 
     /**
-     * Close (X) button tap. Raises a "Notification Clicked" event with close descriptors
-     *  (`wzrk_element_id = closeButton`, `wzrk_c2a = Dismiss Button`,
-     * `wzrk_action = close`, `wzrk_data = close`), matching every other in-app type's close button.
-     * The dismiss itself is reported separately via the [onClose] that follows.
+     * Close (X) button tap. Raises a "Notification Clicked" event with close descriptors (`wzrk_element_id =
+     * closeButton`, `wzrk_c2a = Dismiss Button`, `wzrk_action = close`, `wzrk_data = close`), matching every other
+     * in-app type's close button. The dismiss itself is reported separately via the [onClose] that follows.
      */
     override fun onCloseButtonClick() {
         logger.debug(LOG_TAG, "PIP onCloseButtonClick for campaign: ${inAppNotification.campaignId}")
-        val extras = Bundle().apply {
-            putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE)
-        }
+        val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE) }
         inAppListener.inAppNotificationActionTriggered(
             inAppNotification,
             CTInAppAction.createCloseAction(),
             Constants.INAPP_CTA_DISMISS_BUTTON,
             extras,
-            null
+            null,
         )
     }
 
     /**
-     * Programmatic dismiss via the public dismissPipInApp() API.
-     * Raises a "Notification Clicked" event with the API-dismiss descriptors
-     * (`wzrk_element_id = dismissApi`, `wzrk_c2a = Dismiss PiP API`,
-     * `wzrk_action = close`, `wzrk_data = close`).
-     * The event records the API call itself and fires even when the PIP was still
-     * loading (never visible) — it may therefore precede or lack a Viewed event.
-     * The dismiss itself is reported separately via the [onClose] that follows.
+     * Programmatic dismiss via the public dismissPipInApp() API. Raises a "Notification Clicked" event with the
+     * API-dismiss descriptors (`wzrk_element_id = dismissApi`, `wzrk_c2a = Dismiss PiP API`, `wzrk_action = close`,
+     * `wzrk_data = close`). The event records the API call itself and fires even when the PIP was still loading (never
+     * visible) — it may therefore precede or lack a Viewed event. The dismiss itself is reported separately via the
+     * [onClose] that follows.
      */
     override fun onApiDismiss() {
         logger.debug(LOG_TAG, "PIP onApiDismiss for campaign: ${inAppNotification.campaignId}")
-        val extras = Bundle().apply {
-            putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_DISMISS_API)
-        }
+        val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_DISMISS_API) }
         inAppListener.inAppNotificationActionTriggered(
             inAppNotification,
             CTInAppAction.createCloseAction(),
             Constants.INAPP_CTA_DISMISS_PIP_API,
             extras,
-            null
+            null,
         )
     }
 
@@ -100,11 +93,13 @@ internal class PIPInAppCallbacksBridge(
         // because it was never reduced to an empty/background state.
         //
         // PIP exposes a single CTA surface, so its element id is the fixed literal "button-cta"
-        val extras = Bundle().apply {
-            putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_PIP_CTA)
-        }
+        val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_PIP_CTA) }
         inAppListener.inAppNotificationActionTriggered(
-            inAppNotification, action, callToAction, extras, null
+            inAppNotification,
+            action,
+            callToAction,
+            extras,
+            null,
         )
     }
 
@@ -129,7 +124,10 @@ internal class PIPInAppCallbacksBridge(
     }
 
     override fun onMediaError(url: String, error: String) {
-        logger.debug(LOG_TAG, "PIP onMediaError for campaign: ${inAppNotification.campaignId}, url: $url, error: $error")
+        logger.debug(
+            LOG_TAG,
+            "PIP onMediaError for campaign: ${inAppNotification.campaignId}, url: $url, error: $error",
+        )
     }
 
     override fun onShowFailed(mediaType: PIPMediaType) {

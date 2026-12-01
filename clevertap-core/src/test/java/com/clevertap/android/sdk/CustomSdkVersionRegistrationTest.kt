@@ -4,12 +4,12 @@ import android.location.Location
 import android.os.Bundle
 import com.clevertap.android.sdk.utils.CTJsonConverter
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
 
 class CustomSdkVersionRegistrationTest : BaseTestCase() {
 
@@ -57,10 +57,11 @@ class CustomSdkVersionRegistrationTest : BaseTestCase() {
 
     @Test
     fun test_registerModuleSdkVersions_registersIntegerAndNumericStringValues() {
-        val metaData = Bundle().apply {
-            putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestIntModule", 10400)
-            putString(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestStringModule", "10500")
-        }
+        val metaData =
+            Bundle().apply {
+                putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestIntModule", 10400)
+                putString(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestStringModule", "10500")
+            }
 
         ManifestInfo.registerModuleSdkVersions(metaData)
 
@@ -71,12 +72,13 @@ class CustomSdkVersionRegistrationTest : BaseTestCase() {
 
     @Test
     fun test_registerModuleSdkVersions_skipsInvalidAndUnrelatedKeys() {
-        val metaData = Bundle().apply {
-            putString(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestBadModule", "1.4.0")
-            putString(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestNullModule", null)
-            putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX, 1)
-            putInt("ManifestUnrelatedModule", 1)
-        }
+        val metaData =
+            Bundle().apply {
+                putString(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestBadModule", "1.4.0")
+                putString(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "ManifestNullModule", null)
+                putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX, 1)
+                putInt("ManifestUnrelatedModule", 1)
+            }
 
         ManifestInfo.registerModuleSdkVersions(metaData)
 
@@ -99,10 +101,11 @@ class CustomSdkVersionRegistrationTest : BaseTestCase() {
 
     @Test
     fun test_registerModuleSdkVersions_whenReservedAfKey_keepsBuiltInAfValue() {
-        val metaData = Bundle().apply {
-            putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "Build", 10400)
-            putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "gfSDKVersion", 10400)
-        }
+        val metaData =
+            Bundle().apply {
+                putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "Build", 10400)
+                putInt(ManifestInfo.LABEL_MODULE_SDK_VERSION_PREFIX + "gfSDKVersion", 10400)
+            }
 
         ManifestInfo.registerModuleSdkVersions(metaData)
 
@@ -124,9 +127,12 @@ class CustomSdkVersionRegistrationTest : BaseTestCase() {
             val af = CTJsonConverter.from(deviceInfo, coreMetaData, true, multiUser)
             // from() swallows errors, so make sure it got to the end
             assertTrue(af.has("LIAMC"))
-            af.keys().asSequence().filterNot { it in customKeys }.forEach {
-                assertTrue(it in CTJsonConverter.RESERVED_AF_KEYS, "af key $it missing from RESERVED_AF_KEYS")
-            }
+            af.keys()
+                .asSequence()
+                .filterNot { it in customKeys }
+                .forEach {
+                    assertTrue(it in CTJsonConverter.RESERVED_AF_KEYS, "af key $it missing from RESERVED_AF_KEYS")
+                }
         }
     }
 }

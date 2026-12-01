@@ -11,15 +11,15 @@ import com.clevertap.android.sdk.db.DBEncryptionHandler
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.sdk.db.Table
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.After
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PushPreviewDAOImplTest : BaseTestCase() {
@@ -130,15 +130,23 @@ class PushPreviewDAOImplTest : BaseTestCase() {
 
     @Test
     fun `data is written through the encryption handler and read back through it`() {
-        val reversing = object : ICryptHandler {
-            override fun encryptSafe(plainText: String): String = plainText.reversed()
-            override fun decryptSafe(cipherText: String): String = cipherText.reversed()
-            override fun encrypt(plainText: String): String = plainText.reversed()
-            override fun decrypt(cipherText: String): String = cipherText.reversed()
-            override fun updateMigrationFailureCount(migrationSuccessful: Boolean) = Unit
-            override fun decryptWithAlgorithm(cipherText: String, algorithm: CryptHandler.EncryptionAlgorithm): String =
-                cipherText.reversed()
-        }
+        val reversing =
+            object : ICryptHandler {
+                override fun encryptSafe(plainText: String): String = plainText.reversed()
+
+                override fun decryptSafe(cipherText: String): String = cipherText.reversed()
+
+                override fun encrypt(plainText: String): String = plainText.reversed()
+
+                override fun decrypt(cipherText: String): String = cipherText.reversed()
+
+                override fun updateMigrationFailureCount(migrationSuccessful: Boolean) = Unit
+
+                override fun decryptWithAlgorithm(
+                    cipherText: String,
+                    algorithm: CryptHandler.EncryptionAlgorithm,
+                ): String = cipherText.reversed()
+            }
         val encryptingDao = buildDao(DBEncryptionHandler(reversing, TestLogger(), EncryptionLevel.FULL_DATA))
 
         encryptingDao.save("k1", """{"a":1}""", nowSeconds + 60, null)

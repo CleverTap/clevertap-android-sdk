@@ -9,23 +9,23 @@ import com.clevertap.android.sdk.product_config.CTProductConfigConstants.PRODUCT
 import com.clevertap.android.sdk.product_config.CTProductConfigConstants.PRODUCT_CONFIG_JSON_KEY_FOR_VALUE
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.utils.FileUtils
-import org.json.JSONException
-import org.json.JSONObject
 import java.util.Collections
 import java.util.concurrent.Callable
+import org.json.JSONException
+import org.json.JSONObject
 
-/**
- * Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
- */
+/** Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
 @Deprecated("This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-public open class CTFeatureFlagsController @Deprecated(
-    "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK."
-) internal constructor(
+public open class CTFeatureFlagsController
+@Deprecated(
+    "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.",
+)
+internal constructor(
     private var guidValue: String?,
     internal val config: CleverTapInstanceConfig,
     internal val callbackManager: BaseCallbackManager,
     internal val analyticsManager: BaseAnalyticsManager,
-    internal val fileUtils: FileUtils
+    internal val fileUtils: FileUtils,
 ) {
 
     internal var initialized = false
@@ -36,9 +36,7 @@ public open class CTFeatureFlagsController @Deprecated(
         init()
     }
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun getGuid(): String? = guidValue
 
@@ -53,8 +51,7 @@ public open class CTFeatureFlagsController @Deprecated(
     // -----------------------------------------------------------------------//
 
     /**
-     * This method is internal to the CleverTap SDK.
-     * Developers should not use this method
+     * This method is internal to the CleverTap SDK. Developers should not use this method
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -74,7 +71,7 @@ public open class CTFeatureFlagsController @Deprecated(
     /**
      * Getter to return the feature flag configured at the dashboard
      *
-     * @param key          - Key of the Feature flag
+     * @param key - Key of the Feature flag
      * @param defaultValue - default value of the Key, in case we don't find any Feature Flag with the Key.
      * @return boolean- Value of the Feature flag.
      *
@@ -87,9 +84,10 @@ public open class CTFeatureFlagsController @Deprecated(
             return defaultValue
         }
         logger.verbose(logTag, "Getting feature flag with key - $key and default value - $defaultValue")
-        return store[key] ?: defaultValue.also {
-            logger.verbose(logTag, "Feature flag not found, returning default value - $defaultValue")
-        }
+        return store[key]
+            ?: defaultValue.also {
+                logger.verbose(logTag, "Feature flag not found, returning default value - $defaultValue")
+            }
     }
 
     // -----------------------------------------------------------------------//
@@ -113,8 +111,7 @@ public open class CTFeatureFlagsController @Deprecated(
         @JvmSynthetic @JvmName("ktIsInitialized") inline get() = isInitialized()
 
     /**
-     * This method is internal to the CleverTap SDK.
-     * Developers should not use this method
+     * This method is internal to the CleverTap SDK. Developers should not use this method
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -125,8 +122,7 @@ public open class CTFeatureFlagsController @Deprecated(
     }
 
     /**
-     * This method is internal to the CleverTap SDK.
-     * Developers should not use this method
+     * This method is internal to the CleverTap SDK. Developers should not use this method
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -140,8 +136,7 @@ public open class CTFeatureFlagsController @Deprecated(
     }
 
     /**
-     * This method is internal to the CleverTap SDK.
-     * Developers should not use this method
+     * This method is internal to the CleverTap SDK. Developers should not use this method
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -178,37 +173,40 @@ public open class CTFeatureFlagsController @Deprecated(
         }
         val task = CTExecutorFactory.executors(config).ioTask<Boolean>()
         task.addOnSuccessListener { init -> initialized = init }
-        task.execute("initFeatureFlags", object : Callable<Boolean> {
-            override fun call(): Boolean {
-                // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                synchronized(this) {
-                    logger.verbose(logTag, "Feature flags init is called")
-                    val fileName = cachedFullPath
-                    try {
-                        store.clear()
-                        val content = fileUtils.readFromFile(fileName)
-                        if (content.isEmpty()) {
-                            logger.verbose(logTag, "Feature flags file is empty-$fileName")
-                            return true
-                        }
-                        val kvArray = JSONObject(content).getJSONArray(Constants.KEY_KV)
-                        for (i in 0 until kvArray.length()) {
-                            val kv = kvArray.get(i) as JSONObject? ?: continue
-                            val key = kv.getString(PRODUCT_CONFIG_JSON_KEY_FOR_KEY)
-                            val value = kv.getString(PRODUCT_CONFIG_JSON_KEY_FOR_VALUE)
-                            if (!key.isNullOrEmpty()) {
-                                store[key] = value.toBoolean()
+        task.execute(
+            "initFeatureFlags",
+            object : Callable<Boolean> {
+                override fun call(): Boolean {
+                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                    synchronized(this) {
+                        logger.verbose(logTag, "Feature flags init is called")
+                        val fileName = cachedFullPath
+                        try {
+                            store.clear()
+                            val content = fileUtils.readFromFile(fileName)
+                            if (content.isEmpty()) {
+                                logger.verbose(logTag, "Feature flags file is empty-$fileName")
+                                return true
                             }
+                            val kvArray = JSONObject(content).getJSONArray(Constants.KEY_KV)
+                            for (i in 0 until kvArray.length()) {
+                                val kv = kvArray.get(i) as JSONObject? ?: continue
+                                val key = kv.getString(PRODUCT_CONFIG_JSON_KEY_FOR_KEY)
+                                val value = kv.getString(PRODUCT_CONFIG_JSON_KEY_FOR_VALUE)
+                                if (!key.isNullOrEmpty()) {
+                                    store[key] = value.toBoolean()
+                                }
+                            }
+                            logger.verbose(logTag, "Feature flags initialized from file $fileName with configs  $store")
+                        } catch (e: Exception) {
+                            logger.verbose(logTag, "UnArchiveData failed file- $fileName", e)
+                            return false
                         }
-                        logger.verbose(logTag, "Feature flags initialized from file $fileName with configs  $store")
-                    } catch (e: Exception) {
-                        logger.verbose(logTag, "UnArchiveData failed file- $fileName", e)
-                        return false
+                        return true
                     }
-                    return true
                 }
-            }
-        })
+            },
+        )
     }
 
     @Synchronized

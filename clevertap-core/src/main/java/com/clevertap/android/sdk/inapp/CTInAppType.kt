@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk.inapp
 
 /**
- * The in-app notification templates. [toString] returns the template identifier used in the in-app
- * payload, for example `interstitial`.
+ * The in-app notification templates. [toString] returns the template identifier used in the in-app payload, for example
+ * `interstitial`.
  *
  * @see CTInAppNotification.inAppType
  */

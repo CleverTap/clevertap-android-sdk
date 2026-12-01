@@ -43,13 +43,14 @@ class ClevertapResponseHandlerTest {
     @Test
     fun `handleResponse with isUserSwitching false processes all responses`() {
         // Given
-        val responses = listOf(
-            mockInAppResponse,
-            mockInboxResponse,
-            mockDisplayUnitResponse,
-            mockFetchVariablesResponse,
-            mockGenericResponse
-        )
+        val responses =
+            listOf(
+                mockInAppResponse,
+                mockInboxResponse,
+                mockDisplayUnitResponse,
+                mockFetchVariablesResponse,
+                mockGenericResponse,
+            )
         responseHandler = ClevertapResponseHandler(mockContext, responses)
 
         // When
@@ -57,7 +58,7 @@ class ClevertapResponseHandlerTest {
             isFullResponse = true,
             bodyJson = mockBodyJson,
             bodyString = bodyString,
-            isUserSwitching = false
+            isUserSwitching = false,
         )
 
         // Then
@@ -70,13 +71,14 @@ class ClevertapResponseHandlerTest {
     @Test
     fun `handleResponse with isUserSwitching true excludes InboxResponse and FetchVariablesResponse but runs DisplayUnitResponse`() {
         // Given
-        val responses = listOf(
-            mockInAppResponse,
-            mockInboxResponse,
-            mockDisplayUnitResponse,
-            mockFetchVariablesResponse,
-            mockGenericResponse
-        )
+        val responses =
+            listOf(
+                mockInAppResponse,
+                mockInboxResponse,
+                mockDisplayUnitResponse,
+                mockFetchVariablesResponse,
+                mockGenericResponse,
+            )
         responseHandler = ClevertapResponseHandler(mockContext, responses)
 
         // When
@@ -84,7 +86,7 @@ class ClevertapResponseHandlerTest {
             isFullResponse = false,
             bodyJson = mockBodyJson,
             bodyString = bodyString,
-            isUserSwitching = true
+            isUserSwitching = true,
         )
 
         // Then
@@ -112,14 +114,16 @@ class ClevertapResponseHandlerTest {
             isFullResponse = true,
             bodyJson = mockBodyJson,
             bodyString = bodyString,
-            isUserSwitching = true
+            isUserSwitching = true,
         )
 
         // Then
         verify {
             mockInAppResponse.processResponse(
-                mockBodyJson, bodyString, mockContext,
-                ResponseContext(isFullResponse = true, isUserSwitching = true, source = CTResponseSource.A1)
+                mockBodyJson,
+                bodyString,
+                mockContext,
+                ResponseContext(isFullResponse = true, isUserSwitching = true, source = CTResponseSource.A1),
             )
         }
     }
@@ -135,18 +139,19 @@ class ClevertapResponseHandlerTest {
             isFullResponse = true,
             bodyJson = mockBodyJson,
             bodyString = bodyString,
-            isUserSwitching = true
+            isUserSwitching = true,
         )
 
         // Then
         verify {
             mockGenericResponse.processResponse(
-                mockBodyJson, bodyString, mockContext,
-                ResponseContext(isFullResponse = true, isUserSwitching = true, source = CTResponseSource.A1)
+                mockBodyJson,
+                bodyString,
+                mockContext,
+                ResponseContext(isFullResponse = true, isUserSwitching = true, source = CTResponseSource.A1),
             )
         }
     }
-
 
     @Test
     fun `handleResponse with mixed response types and isUserSwitching true processes correctly`() {
@@ -155,14 +160,15 @@ class ClevertapResponseHandlerTest {
         val mockOtherResponse2 = mockk<CleverTapResponse>(relaxed = true)
         every { mockOtherResponse1.runsDuringUserSwitch() } returns true
         every { mockOtherResponse2.runsDuringUserSwitch() } returns true
-        val responses = listOf(
-            mockInAppResponse,
-            mockInboxResponse,      // Should be excluded
-            mockOtherResponse1,
-            mockDisplayUnitResponse, // Runs on user switch (4-arg), like InAppResponse
-            mockOtherResponse2,
-            mockFetchVariablesResponse // Should be excluded
-        )
+        val responses =
+            listOf(
+                mockInAppResponse,
+                mockInboxResponse, // Should be excluded
+                mockOtherResponse1,
+                mockDisplayUnitResponse, // Runs on user switch (4-arg), like InAppResponse
+                mockOtherResponse2,
+                mockFetchVariablesResponse, // Should be excluded
+            )
         responseHandler = ClevertapResponseHandler(mockContext, responses)
 
         // When
@@ -170,7 +176,7 @@ class ClevertapResponseHandlerTest {
             isFullResponse = false,
             bodyJson = mockBodyJson,
             bodyString = bodyString,
-            isUserSwitching = true
+            isUserSwitching = true,
         )
 
         // Then
@@ -188,15 +194,15 @@ class ClevertapResponseHandlerTest {
         verify { mockOtherResponse2.processResponse(mockBodyJson, bodyString, mockContext, ctx) }
     }
 
-
     @Test
     fun `handleResponse with isUserSwitching true skips Inbox and FetchVariables but still runs DisplayUnitResponse`() {
         // Given
-        val responses = listOf(
-            mockInboxResponse,
-            mockDisplayUnitResponse,
-            mockFetchVariablesResponse
-        )
+        val responses =
+            listOf(
+                mockInboxResponse,
+                mockDisplayUnitResponse,
+                mockFetchVariablesResponse,
+            )
         responseHandler = ClevertapResponseHandler(mockContext, responses)
 
         // When
@@ -204,7 +210,7 @@ class ClevertapResponseHandlerTest {
             isFullResponse = true,
             bodyJson = mockBodyJson,
             bodyString = bodyString,
-            isUserSwitching = true
+            isUserSwitching = true,
         )
 
         // Then

@@ -1,25 +1,24 @@
 package com.clevertap.android.sdk
 
+import androidx.annotation.RestrictTo
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
-import androidx.annotation.RestrictTo
 
 /**
  * Notifies [onAppBackground] when the whole app moves to background.
  *
- * Backed by [ProcessLifecycleOwner] (same owner used by the in-app delay schedulers), whose ON_STOP
- * is dispatched only when no activity is started, so activity transitions and configuration changes
- * do not trigger it.
+ * Backed by [ProcessLifecycleOwner] (same owner used by the in-app delay schedulers), whose ON_STOP is dispatched only
+ * when no activity is started, so activity transitions and configuration changes do not trigger it.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class AppBackgroundObserver(
     private val lifecycleOwner: LifecycleOwner,
     private val accountId: String,
     private val logger: ILogger,
-    private val onAppBackground: () -> Unit
+    private val onAppBackground: () -> Unit,
 ) : DefaultLifecycleObserver {
 
     fun register() {
