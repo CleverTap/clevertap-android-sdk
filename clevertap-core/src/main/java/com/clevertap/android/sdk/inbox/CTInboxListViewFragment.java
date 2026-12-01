@@ -379,7 +379,7 @@ public class CTInboxListViewFragment extends Fragment {
         }
         inboxMessageAdapter.notifyDataSetChanged();
         if (mediaRecyclerView != null) {
-            // Post so findBestVisibleMediaHolder() sees the re-laid-out children.
+            // Post so playVideo() sees the re-laid-out children.
             mediaRecyclerView.post(mediaRecyclerView::playVideo);
         }
     }

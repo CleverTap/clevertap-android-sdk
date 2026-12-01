@@ -190,14 +190,14 @@ class MediaPlayerRecyclerView : RecyclerView {
      * the middle of its media is not on screen yet.
      */
     private fun playVideo(justPicked: Boolean) {
-        val pickedHolder = findPickedHolder(justPicked)
-        val targetHolder = pickedHolder ?: findBestVisibleMediaHolder()
+        val target = findTargetHolder(justPicked)
 
         // Case 1 : No viewholder has video item in it
-        if (targetHolder == null) {
+        if (target == null) {
             stopVideo()
             return
         }
+        val targetHolder = target.holder
 
         val messageId = targetHolder.messageId
         val mediaUrl = targetHolder.mediaUrl
@@ -213,7 +213,7 @@ class MediaPlayerRecyclerView : RecyclerView {
                 } else {
                     0
                 }
-                val play = pickedHolder != null || visibleHeight >= MIN_VISIBLE_HEIGHT
+                val play = target.isChosen || visibleHeight >= MIN_VISIBLE_HEIGHT
                 if (play && ph.shouldAutoPlay()) {
                     handle.setPlayWhenReady(true)
                 } else {
@@ -302,7 +302,17 @@ class MediaPlayerRecyclerView : RecyclerView {
         }
     }
 
-    private fun findBestVisibleMediaHolder(): CTInboxBaseMessageViewHolder? {
+    /** The row to play, and whether it is the row that the user chose. */
+    private class Target(val holder: CTInboxBaseMessageViewHolder, val isChosen: Boolean)
+
+    /**
+     * Finds the row to play in one pass over the rows on screen: the row that the user chose, while the middle of
+     * its media is on screen or [justPicked] says that the user has just pressed it, else the most visible video
+     * row. The chosen row is found again by its message and media, because the row that was pressed can show
+     * another message or be recycled by the time the video starts.
+     */
+    private fun findTargetHolder(justPicked: Boolean): Target? {
+        val picked = pickedVideo
         var bestHolder: CTInboxBaseMessageViewHolder? = null
         var bestHeight = 0
         for (i in 0 until childCount) {
@@ -310,6 +320,12 @@ class MediaPlayerRecyclerView : RecyclerView {
             // A row that is animating out of the list has no adapter position any more
             if (holder.bindingAdapterPosition == NO_POSITION || !holder.needsMediaPlayer()) {
                 continue
+            }
+            if (picked != null && holder.messageId == picked.messageId && holder.mediaUrl == picked.mediaUrl) {
+                pickedSeenHere = picked
+                if (justPicked || holder.isMediaVisible()) {
+                    return Target(holder, isChosen = true)
+                }
             }
             val measured = holder.itemView.getGlobalVisibleRect(rect)
             val height = if (measured) {
@@ -322,27 +338,7 @@ class MediaPlayerRecyclerView : RecyclerView {
                 bestHolder = holder
             }
         }
-        return bestHolder
-    }
-
-    /** The row the user chose, while the middle of its media is on screen or the user has just pressed it. */
-    private fun findPickedHolder(justPicked: Boolean): CTInboxBaseMessageViewHolder? {
-        val picked = pickedVideo ?: return null
-        val holder = findHolder(picked) ?: return null
-        return if (justPicked || holder.isMediaVisible()) holder else null
-    }
-
-    private fun findHolder(picked: InboxVideoStates.PickedVideo): CTInboxBaseMessageViewHolder? {
-        for (i in 0 until childCount) {
-            val holder = getChildViewHolder(getChildAt(i)) as? CTInboxBaseMessageViewHolder ?: continue
-            if (holder.bindingAdapterPosition != NO_POSITION && holder.needsMediaPlayer()
-                && holder.messageId == picked.messageId && holder.mediaUrl == picked.mediaUrl
-            ) {
-                pickedSeenHere = picked
-                return holder
-            }
-        }
-        return null
+        return bestHolder?.let { Target(it, isChosen = false) }
     }
 
     /**
@@ -354,11 +350,9 @@ class MediaPlayerRecyclerView : RecyclerView {
         if (released) {
             return
         }
-        val holder = findHolder(picked)
-        if (holder == null && pickedSeenHere !== picked) {
-            return // the choice belongs to another tab: this list never showed its row
-        }
-        if (holder?.isMediaVisible() != true) {
+        val chosenIsOnScreen = findTargetHolder(justPicked = false)?.isChosen == true
+        // A choice that this list never found a row for belongs to another tab, so it is kept
+        if (!chosenIsOnScreen && pickedSeenHere === picked) {
             pickedVideo = null
         }
     }

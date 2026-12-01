@@ -106,7 +106,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     /** Every row is a video row unless [videoPositions] names the ones that are. */
     private class VideoRowsAdapter(
         private val context: Context,
-        private val rows: Int,
+        var rows: Int,
         private val videoPositions: Set<Int>?
     ) : RecyclerView.Adapter<VideoRowHolder>() {
 
@@ -194,6 +194,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     private fun scrollPastTwoRows() = list.scrollBy(0, SCROLL_PAST_TWO_ROWS)
+
+    /** Leaves 350 px of the second row: less than a video needs, but its middle is still on screen. */
+    private fun scrollBy850() = list.scrollBy(0, 850)
 
     private fun scrollBackPastTwoRows() = list.scrollBy(0, -SCROLL_PAST_TWO_ROWS)
 
@@ -1189,6 +1192,39 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         listStopsScrolling()
 
         assertEquals("message9", states.picked?.messageId)
+    }
+
+    @Test
+    fun `the chosen row keeps playing while less than a video needs shows of it`() {
+        showList(rows = 6)
+        list.playRow(rowAt(1)) // the row is fully on screen, so it starts at once
+        scrollBy850()
+
+        list.playVideo()
+
+        assertTrue("the middle of the chosen row is still on screen", rowAt(1).isMediaVisible)
+        verify(atLeast = 1) { handle.setPlayWhenReady(true) }
+        verify(exactly = 0) { handle.setPlayWhenReady(false) }
+    }
+
+    @Test
+    fun `a row that is animating out of the list does not get the player`() {
+        showList(rows = 4, videoPositions = setOf(0)) // the leaving row is the only video row
+        val leaving = rowAt(0)
+        adapter.rows -= 1
+        adapter.notifyItemRemoved(0)
+        list.measure(
+            MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+        )
+        list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
+        assertEquals("the removed row is still on screen but has no position", RecyclerView.NO_POSITION, leaving.bindingAdapterPosition)
+        assertTrue(leaving.itemView.parent === list)
+
+        list.playVideo()
+
+        assertEquals(0, leaving.attachCount)
+        assertEquals(0, rowsShowingVideo())
     }
 
     @Test
