@@ -75,6 +75,8 @@ public open class CTGeofenceBootReceiver : BroadcastReceiver() {
      * Runs on the boot worker thread: re-registers stored geofences and location updates, waiting up to
      * [BROADCAST_INTENT_TIME_MS] for each task, and finishes the pending broadcast [result].
      */
+    // Nullable on purpose: a non-null parameter would null-check the platform-typed context before the try.
+    @Suppress("CanBeNonNullable")
     private fun registerGeofencesAndLocationUpdates(context: Context?, result: PendingResult?) {
         try {
             // Checked inside the try, as before the method was extracted: a null context is logged by the catch
