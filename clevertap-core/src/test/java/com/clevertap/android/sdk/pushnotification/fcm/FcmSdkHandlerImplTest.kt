@@ -13,13 +13,13 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class FcmSdkHandlerImplTest : BaseTestCase() {
@@ -81,9 +81,10 @@ class FcmSdkHandlerImplTest : BaseTestCase() {
     @Test
     fun isAvailable_Exception_Returns_False() {
         mockkStatic(PackageUtils::class) {
-            every { PackageUtils.isGooglePlayServicesAvailable(application) } throws RuntimeException(
-                "Something Went Wrong"
-            )
+            every { PackageUtils.isGooglePlayServicesAvailable(application) } throws
+                RuntimeException(
+                    "Something Went Wrong",
+                )
             assertFalse(handler.isAvailable)
         }
     }

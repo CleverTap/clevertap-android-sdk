@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.inapp.images
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.inapp.data.CtCacheType
 import com.clevertap.android.sdk.inapp.data.CtCacheType.FILES
@@ -10,9 +11,9 @@ import com.clevertap.android.sdk.inapp.data.CtCacheType.IMAGE
 import com.clevertap.android.sdk.inapp.images.memory.FileMemoryAccessObject
 import com.clevertap.android.sdk.inapp.images.memory.InAppGifMemoryAccessObjectV1
 import com.clevertap.android.sdk.inapp.images.memory.InAppImageMemoryAccessObjectV1
-import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType
 import com.clevertap.android.sdk.inapp.images.memory.MemoryAccessObject
 import com.clevertap.android.sdk.inapp.images.memory.MemoryCreator
+import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType
 import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType.ToBitmap
 import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType.ToByteArray
 import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType.ToFile
@@ -21,7 +22,6 @@ import com.clevertap.android.sdk.network.DownloadedBitmap
 import com.clevertap.android.sdk.network.NetworkMonitor
 import com.clevertap.android.sdk.utils.CTCaches
 import java.io.File
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class FileResourceProvider(
@@ -30,36 +30,40 @@ internal class FileResourceProvider(
     allFileTypesDir: File,
     private val logger: ILogger? = null,
     private val inAppRemoteSource: FileFetchApiContract = FileFetchApi(),
-    ctCaches: CTCaches = CTCaches.instance(
-        inAppImageMemoryV1 = MemoryCreator.createInAppImageMemoryV1(images, logger),
-        inAppGifMemoryV1 = MemoryCreator.createInAppGifMemoryV1(gifs, logger),
-        fileMemory = MemoryCreator.createFileMemoryV2(allFileTypesDir, logger)
-    ),
-    private val imageMAO: InAppImageMemoryAccessObjectV1 = InAppImageMemoryAccessObjectV1(
-        ctCaches,
-        logger
-    ),
-    private val gifMAO: InAppGifMemoryAccessObjectV1 = InAppGifMemoryAccessObjectV1(
-        ctCaches,
-        logger
-    ),
+    ctCaches: CTCaches =
+        CTCaches.instance(
+            inAppImageMemoryV1 = MemoryCreator.createInAppImageMemoryV1(images, logger),
+            inAppGifMemoryV1 = MemoryCreator.createInAppGifMemoryV1(gifs, logger),
+            fileMemory = MemoryCreator.createFileMemoryV2(allFileTypesDir, logger),
+        ),
+    private val imageMAO: InAppImageMemoryAccessObjectV1 =
+        InAppImageMemoryAccessObjectV1(
+            ctCaches,
+            logger,
+        ),
+    private val gifMAO: InAppGifMemoryAccessObjectV1 =
+        InAppGifMemoryAccessObjectV1(
+            ctCaches,
+            logger,
+        ),
     private val fileMAO: FileMemoryAccessObject = FileMemoryAccessObject(ctCaches, logger),
-    private val deepLogging: Boolean = false
+    private val deepLogging: Boolean = false,
 ) {
     private val mapOfMAO: Map<CtCacheType, List<MemoryAccessObject<*>>> =
         mapOf<CtCacheType, List<MemoryAccessObject<*>>>(
             IMAGE to listOf(imageMAO, fileMAO, gifMAO),
             GIF to listOf(gifMAO, fileMAO, imageMAO),
-            FILES to listOf(fileMAO, imageMAO, gifMAO)
+            FILES to listOf(fileMAO, imageMAO, gifMAO),
         )
+
     constructor(
         context: Context,
-        logger: ILogger? = null
+        logger: ILogger? = null,
     ) : this(
         images = context.getDir(IMAGE_DIRECTORY_NAME, Context.MODE_PRIVATE),
         gifs = context.getDir(GIF_DIRECTORY_NAME, Context.MODE_PRIVATE),
         allFileTypesDir = context.getDir(ALL_FILE_TYPES_DIRECTORY_NAME, Context.MODE_PRIVATE),
-        logger = logger
+        logger = logger,
     )
 
     companion object {
@@ -67,46 +71,48 @@ internal class FileResourceProvider(
         private const val GIF_DIRECTORY_NAME = "CleverTap.Gif."
         private const val ALL_FILE_TYPES_DIRECTORY_NAME = "CleverTap.Files."
 
-        @Volatile
-        private var instance: FileResourceProvider? = null
+        @Volatile private var instance: FileResourceProvider? = null
 
         /**
-         * Initializes the singleton with a NetworkMonitor for network-aware downloads.
-         * Must be called by CleverTapFactory during SDK initialization before any other call.
+         * Initializes the singleton with a NetworkMonitor for network-aware downloads. Must be called by
+         * CleverTapFactory during SDK initialization before any other call.
          */
         @JvmStatic
         fun initInstance(
             context: Context,
             logger: ILogger? = null,
-            networkMonitor: NetworkMonitor
+            networkMonitor: NetworkMonitor,
         ): FileResourceProvider {
-            return instance ?: synchronized(this) {
-                instance ?: FileResourceProvider(
-                    images = context.getDir(IMAGE_DIRECTORY_NAME, Context.MODE_PRIVATE),
-                    gifs = context.getDir(GIF_DIRECTORY_NAME, Context.MODE_PRIVATE),
-                    allFileTypesDir = context.getDir(
-                        ALL_FILE_TYPES_DIRECTORY_NAME,
-                        Context.MODE_PRIVATE
-                    ),
-                    logger = logger,
-                    inAppRemoteSource = FileFetchApi(networkMonitor)
-                ).also { instance = it }
-            }
+            return instance
+                ?: synchronized(this) {
+                    instance
+                        ?: FileResourceProvider(
+                                images = context.getDir(IMAGE_DIRECTORY_NAME, Context.MODE_PRIVATE),
+                                gifs = context.getDir(GIF_DIRECTORY_NAME, Context.MODE_PRIVATE),
+                                allFileTypesDir =
+                                    context.getDir(
+                                        ALL_FILE_TYPES_DIRECTORY_NAME,
+                                        Context.MODE_PRIVATE,
+                                    ),
+                                logger = logger,
+                                inAppRemoteSource = FileFetchApi(networkMonitor),
+                            )
+                            .also { instance = it }
+                }
         }
 
         @JvmStatic
         @JvmOverloads
         fun getInstance(context: Context, logger: ILogger? = null): FileResourceProvider {
-            return instance ?: synchronized(this) {
-                instance ?: FileResourceProvider(context, logger).also { instance = it }
-            }
+            return instance
+                ?: synchronized(this) { instance ?: FileResourceProvider(context, logger).also { instance = it } }
         }
     }
 
     private fun <T> saveData(
         cacheKey: String,
         data: Pair<T, ByteArray>,
-        mao: MemoryAccessObject<T>
+        mao: MemoryAccessObject<T>,
     ) {
         val savedFile = mao.saveDiskMemory(cacheKey, data.second)
         mao.saveInMemory(cacheKey, Pair(data.first, savedFile))
@@ -114,36 +120,34 @@ internal class FileResourceProvider(
 
     fun isFileCached(url: String): Boolean {
         return (mapOfMAO[FILES]?.run {
-            firstNotNullOfOrNull {// Try in memory
+            firstNotNullOfOrNull { // Try in memory
                 it.fetchInMemory(url)
-            } ?: firstNotNullOfOrNull {/* Try disk */
-                it.fetchDiskMemory(url)
             }
+                ?: firstNotNullOfOrNull { /* Try disk */
+                    it.fetchDiskMemory(url)
+                }
         }) != null
     }
 
-    fun cachedInAppImageV1(cacheKey: String?): Bitmap? =
-        fetchCachedData(Pair(cacheKey, IMAGE), ToBitmap)
+    fun cachedInAppImageV1(cacheKey: String?): Bitmap? = fetchCachedData(Pair(cacheKey, IMAGE), ToBitmap)
 
-    fun cachedInAppGifV1(cacheKey: String?): ByteArray? =
-        fetchCachedData(Pair(cacheKey, GIF), ToByteArray)
+    fun cachedInAppGifV1(cacheKey: String?): ByteArray? = fetchCachedData(Pair(cacheKey, GIF), ToByteArray)
 
-    fun cachedFileInBytes(cacheKey: String?): ByteArray? =
-        fetchCachedData(Pair(cacheKey, FILES), ToByteArray)
+    fun cachedFileInBytes(cacheKey: String?): ByteArray? = fetchCachedData(Pair(cacheKey, FILES), ToByteArray)
 
     fun cachedFilePath(cacheKey: String?): String? = cachedFileInstance(cacheKey)?.absolutePath
-    fun cachedFileInstance(cacheKey: String?): File? =
-        fetchCachedData(Pair(cacheKey, FILES), ToFile)
+
+    fun cachedFileInstance(cacheKey: String?): File? = fetchCachedData(Pair(cacheKey, FILES), ToFile)
 
     /**
-     * Function that would fetch and cache bitmap image into Memory and File cache and return it.
-     * If image is found in cache, the cached image is returned.
+     * Function that would fetch and cache bitmap image into Memory and File cache and return it. If image is found in
+     * cache, the cached image is returned.
      */
     fun fetchInAppImageV1(url: String): Bitmap? {
         return fetchData(
             urlMeta = Pair(url, IMAGE),
             mao = imageMAO,
-            cachedDataFetcherBlock = ::cachedInAppImageV1
+            cachedDataFetcherBlock = ::cachedInAppImageV1,
         ) { downloadedBitmap ->
             when (downloadedBitmap.status) {
                 DownloadedBitmap.Status.SUCCESS -> {
@@ -162,7 +166,7 @@ internal class FileResourceProvider(
             urlMeta = Pair(url, GIF),
             mao = gifMAO,
             cachedDataFetcherBlock = ::cachedInAppGifV1,
-            dataToSaveBlock = ::downloadedBytesFromApi
+            dataToSaveBlock = ::downloadedBytesFromApi,
         )
     }
 
@@ -171,7 +175,7 @@ internal class FileResourceProvider(
             urlMeta = Pair(url, FILES),
             mao = fileMAO,
             cachedDataFetcherBlock = ::cachedFileInBytes,
-            dataToSaveBlock = ::downloadedBytesFromApi
+            dataToSaveBlock = ::downloadedBytesFromApi,
         )
     }
 
@@ -189,12 +193,13 @@ internal class FileResourceProvider(
 
     fun deleteData(cacheKey: String) {
         mapOfMAO[IMAGE]?.forEach { mao ->
-            val cacheType = when (mao) {
-                is InAppImageMemoryAccessObjectV1 -> IMAGE
-                is InAppGifMemoryAccessObjectV1 -> GIF
-                is FileMemoryAccessObject -> FILES
-                else -> ""
-            }
+            val cacheType =
+                when (mao) {
+                    is InAppImageMemoryAccessObjectV1 -> IMAGE
+                    is InAppGifMemoryAccessObjectV1 -> GIF
+                    is FileMemoryAccessObject -> FILES
+                    else -> ""
+                }
             val pair = mao.removeInMemory(cacheKey)
             if (pair != null) {
                 log("$cacheKey was present in $cacheType in-memory cache is successfully removed")
@@ -207,10 +212,9 @@ internal class FileResourceProvider(
         }
     }
 
-
     private fun <T> fetchCachedData(
-        cacheKeyAndType: Pair<String?,CtCacheType>,
-        transformationType: MemoryDataTransformationType<T>
+        cacheKeyAndType: Pair<String?, CtCacheType>,
+        transformationType: MemoryDataTransformationType<T>,
     ): T? {
         val cacheKey = cacheKeyAndType.first
         val cacheType = cacheKeyAndType.second
@@ -222,11 +226,12 @@ internal class FileResourceProvider(
         }
 
         return mapOfMAO[cacheType]?.run {
-            firstNotNullOfOrNull {// Try in memory
+            firstNotNullOfOrNull { // Try in memory
                 it.fetchInMemoryAndTransform(cacheKey, transformationType)
-            } ?: firstNotNullOfOrNull {/* Try disk */
-                it.fetchDiskMemoryAndTransform(cacheKey, transformationType)
             }
+                ?: firstNotNullOfOrNull { /* Try disk */
+                    it.fetchDiskMemoryAndTransform(cacheKey, transformationType)
+                }
         }
     }
 
@@ -234,7 +239,7 @@ internal class FileResourceProvider(
         urlMeta: Pair<String, CtCacheType>,
         mao: MemoryAccessObject<T>,
         cachedDataFetcherBlock: (String) -> T?,
-        dataToSaveBlock: (DownloadedBitmap) -> Pair<T, ByteArray>?
+        dataToSaveBlock: (DownloadedBitmap) -> Pair<T, ByteArray>?,
     ): T? {
         val cachedData = cachedDataFetcherBlock(urlMeta.first)
 
@@ -251,7 +256,7 @@ internal class FileResourceProvider(
                 saveData(
                     cacheKey = urlMeta.first,
                     data = dataToSave,
-                    mao = mao
+                    mao = mao,
                 )
                 log("Returning requested ${urlMeta.first} ${urlMeta.second.name} with network, saved in cache")
                 dataToSave.first

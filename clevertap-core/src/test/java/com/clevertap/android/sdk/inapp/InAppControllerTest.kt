@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.inapp
 
 import android.app.Activity
 import android.os.Bundle
+import androidx.fragment.app.FragmentActivity
 import com.clevertap.android.sdk.AnalyticsManager
 import com.clevertap.android.sdk.CallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -27,26 +28,29 @@ import com.clevertap.android.sdk.inapp.evaluation.EvaluationManager
 import com.clevertap.android.sdk.inapp.fragment.CTInAppBaseFragment
 import com.clevertap.android.sdk.inapp.pipsdk.PIPManager
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
-import com.clevertap.android.sdk.network.NetworkMonitor
-import com.clevertap.android.sdk.validation.ValidationResult
-import com.clevertap.android.sdk.validation.ValidationResultStack
 import com.clevertap.android.sdk.inapp.store.db.DisplayedInApp
 import com.clevertap.android.sdk.inapp.store.db.DisplayedInAppStore
+import com.clevertap.android.sdk.network.NetworkMonitor
 import com.clevertap.android.sdk.task.MockCTExecutors
 import com.clevertap.android.sdk.toList
 import com.clevertap.android.sdk.utils.FakeClock
 import com.clevertap.android.sdk.utils.configMock
-import androidx.fragment.app.FragmentActivity
+import com.clevertap.android.sdk.validation.ValidationResult
+import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -54,11 +58,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 private const val SAVED_INAPP_ID = "1742963524_20250326"
 
@@ -96,7 +95,7 @@ class InAppControllerTest {
             InAppNotificationActivity.launchForInAppNotification(
                 any(),
                 any(),
-                any()
+                any(),
             )
         } just runs
 
@@ -107,7 +106,6 @@ class InAppControllerTest {
         every { mockNetworkMonitor.isNetworkOnline() } returns true
 
         mockValidationResultStack = mockk(relaxed = true)
-
 
         mockInAppActionHandler = mockk(relaxed = true)
 
@@ -133,7 +131,9 @@ class InAppControllerTest {
         mockAnalyticsManager = mockk()
         every {
             mockAnalyticsManager.pushInAppNotificationStateEvent(
-                any(), any(), any()
+                any(),
+                any(),
+                any(),
             )
         } just runs
 
@@ -141,11 +141,12 @@ class InAppControllerTest {
         mockTemplatesManager = mockk(relaxed = true)
 
         mockInAppInflater = mockk()
-        every { mockInAppInflater.inflate(any(), any(), any()) } answers {
-            (args[2] as InAppNotificationReadyListener).onNotificationReady(
-                CTInAppNotification(args[0] as JSONObject, true)
-            )
-        }
+        every { mockInAppInflater.inflate(any(), any(), any()) } answers
+            {
+                (args[2] as InAppNotificationReadyListener).onNotificationReady(
+                    CTInAppNotification(args[0] as JSONObject, true),
+                )
+            }
 
         mockInAppDelayManager = mockk()
         mockInAppInActionManager = mockk()
@@ -168,7 +169,7 @@ class InAppControllerTest {
             mockInAppActionHandler.launchPushPermissionPrompt(
                 fallbackToSettings = true,
                 alwaysRequestIfNotGranted = true,
-                any()
+                any(),
             )
         }
     }
@@ -190,69 +191,98 @@ class InAppControllerTest {
     fun `inAppActionTriggered should raise notification clicked event for non-local inapp`() {
         val inAppController = createInAppController()
         val campaignId = "test-campaign"
-        val inApp = CTInAppNotification(
-            JSONObject(
-                """{
+        val inApp =
+            CTInAppNotification(
+                JSONObject(
+                    """{
             "${Constants.KEY_TYPE}": "${CTInAppType.CTInAppTypeInterstitial}",
             "${Constants.NOTIFICATION_ID_TAG}": "$campaignId"
-            }""".trimIndent()
-            ), false
-        )
+            }"""
+                        .trimIndent(),
+                ),
+                false,
+            )
         val callToAction = "test-c2a"
         val additionalDataEntry = Pair("testKey", "testData")
-        val additionalData = Bundle().apply {
-            putString(additionalDataEntry.first, additionalDataEntry.second)
-        }
+        val additionalData = Bundle().apply { putString(additionalDataEntry.first, additionalDataEntry.second) }
         inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), callToAction, additionalData, null
+            inApp,
+            CTInAppAction.createCloseAction(),
+            callToAction,
+            additionalData,
+            null,
         )
 
         verify(exactly = 1) {
             mockAnalyticsManager.pushInAppNotificationStateEvent(
-                true, inApp, match { data ->
-                    data.getString(Constants.NOTIFICATION_ID_TAG) == campaignId && data.getString(
-                        Constants.KEY_C2A
-                    ) == callToAction && data.getString(additionalDataEntry.first) == additionalDataEntry.second
-                })
+                true,
+                inApp,
+                match { data ->
+                    data.getString(Constants.NOTIFICATION_ID_TAG) == campaignId &&
+                        data.getString(
+                            Constants.KEY_C2A,
+                        ) == callToAction &&
+                        data.getString(additionalDataEntry.first) == additionalDataEntry.second
+                },
+            )
         }
     }
 
     @Test
     fun `inAppActionTriggered should not raise notification clicked event`() {
         val inAppController = createInAppController()
-        val inApp = CTInAppNotification(
-            CTLocalInApp.builder().setInAppType(ALERT).setTitleText("titleText").setMessageText("messageText")
-                .followDeviceOrientation(true).setPositiveBtnText("Agree").setNegativeBtnText("Decline")
-                .build(), false
-        )
+        val inApp =
+            CTInAppNotification(
+                CTLocalInApp.builder()
+                    .setInAppType(ALERT)
+                    .setTitleText("titleText")
+                    .setMessageText("messageText")
+                    .followDeviceOrientation(true)
+                    .setPositiveBtnText("Agree")
+                    .setNegativeBtnText("Decline")
+                    .build(),
+                false,
+            )
         val callToAction = "test-c2a"
         val additionalDataEntry = Pair("testKey", "testData")
-        val additionalData = Bundle().apply {
-            putString(additionalDataEntry.first, additionalDataEntry.second)
-        }
+        val additionalData = Bundle().apply { putString(additionalDataEntry.first, additionalDataEntry.second) }
         inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), callToAction, additionalData, null
+            inApp,
+            CTInAppAction.createCloseAction(),
+            callToAction,
+            additionalData,
+            null,
         )
 
-        verify(exactly = 0) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent( any(), any(), any())
-        }
+        verify(exactly = 0) { mockAnalyticsManager.pushInAppNotificationStateEvent(any(), any(), any()) }
     }
 
     @Test
     fun `inAppActionTriggered returns correct data for local inapp`() {
         val inAppController = createInAppController()
-        val inApp = CTInAppNotification(
-            CTLocalInApp.builder().setInAppType(ALERT).setTitleText("titleText").setMessageText("messageText")
-                .followDeviceOrientation(true).setPositiveBtnText("Agree").setNegativeBtnText("Decline")
-                .build(), false
-        )
+        val inApp =
+            CTInAppNotification(
+                CTLocalInApp.builder()
+                    .setInAppType(ALERT)
+                    .setTitleText("titleText")
+                    .setMessageText("messageText")
+                    .followDeviceOrientation(true)
+                    .setPositiveBtnText("Agree")
+                    .setNegativeBtnText("Decline")
+                    .build(),
+                false,
+            )
         val callToAction = "Allow"
         val additionalData = null
 
-        val result = inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), callToAction, additionalData, null
-        )
+        val result =
+            inAppController.inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createCloseAction(),
+                callToAction,
+                additionalData,
+                null,
+            )
 
         assertEquals(callToAction, result.getString(Constants.KEY_C2A))
         assert(result.getString(Constants.NOTIFICATION_ID_TAG)!!.isEmpty())
@@ -283,7 +313,11 @@ class InAppControllerTest {
 
         val inAppController = createInAppController()
         inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), "", null, null
+            inApp,
+            CTInAppAction.createCloseAction(),
+            "",
+            null,
+            null,
         )
 
         verify(exactly = 1) { mockTemplatesManager.closeTemplate(inApp) }
@@ -292,17 +326,23 @@ class InAppControllerTest {
     @Test
     fun `triggerInAppAction should delegate open url actions to inAppActionHandler`() {
         val url = "https://clevertap.com"
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.OPEN_URL}",
             "${Constants.KEY_ANDROID}": "$url"
         }
-        """.trimIndent()
+        """
+                .trimIndent()
         val inApp = getInAppWithAction(actionJsonString)
 
         val inAppController = createInAppController()
         inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createFromJson(JSONObject(actionJsonString))!!, "", null, null
+            inApp,
+            CTInAppAction.createFromJson(JSONObject(actionJsonString))!!,
+            "",
+            null,
+            null,
         )
 
         verify(exactly = 1) { mockInAppActionHandler.openUrl(url, null) }
@@ -313,21 +353,28 @@ class InAppControllerTest {
         val mockInAppButtonListener = mockk<InAppNotificationButtonListener>(relaxed = true)
         every { mockCallbackManager.inAppNotificationButtonListener } returns mockInAppButtonListener
 
-        val keyValues = hashMapOf(
-            "key1" to "value1",
-            "key2" to "value2"
-        )
-        val actionJsonString = """
+        val keyValues =
+            hashMapOf(
+                "key1" to "value1",
+                "key2" to "value2",
+            )
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.KEY_VALUES}",
             "${Constants.KEY_KV}": ${JSONObject((keyValues as Map<*, *>?)!!)}
         }
-        """.trimIndent()
+        """
+                .trimIndent()
         val inApp = getInAppWithAction(actionJsonString)
 
         val inAppController = createInAppController()
         inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createFromJson(JSONObject(actionJsonString))!!, "", null, null
+            inApp,
+            CTInAppAction.createFromJson(JSONObject(actionJsonString))!!,
+            "",
+            null,
+            null,
         )
 
         verify(exactly = 1) { mockInAppButtonListener.onInAppButtonClick(keyValues) }
@@ -336,23 +383,34 @@ class InAppControllerTest {
     @Test
     fun `inAppActionTriggered adds url action descriptors to clicked event`() {
         val url = "https://clevertap.com"
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.OPEN_URL}",
             "${Constants.KEY_ANDROID}": "$url"
         }
-        """.trimIndent()
+        """
+                .trimIndent()
         val inApp = getInAppWithAction(actionJsonString)
 
-        createInAppController().inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createFromJson(JSONObject(actionJsonString))!!, "cta", null, null
-        )
+        createInAppController()
+            .inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createFromJson(JSONObject(actionJsonString))!!,
+                "cta",
+                null,
+                null,
+            )
 
         verify(exactly = 1) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, match { data ->
-                data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.OPEN_URL.toString() &&
+            mockAnalyticsManager.pushInAppNotificationStateEvent(
+                true,
+                inApp,
+                match { data ->
+                    data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.OPEN_URL.toString() &&
                         data.getString(Constants.KEY_WZRK_DATA) == url
-            })
+                },
+            )
         }
     }
 
@@ -360,20 +418,25 @@ class InAppControllerTest {
     fun `inAppActionTriggered adds close action descriptors to clicked event`() {
         val inApp = getInAppWithAction("""{"${Constants.KEY_TYPE}": "${InAppActionType.CLOSE}"}""")
 
-        createInAppController().inAppNotificationActionTriggered(
-            inApp,
-            CTInAppAction.createCloseAction(),
-            Constants.INAPP_CTA_DISMISS_BUTTON,
-            Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE) },
-            null
-        )
+        createInAppController()
+            .inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createCloseAction(),
+                Constants.INAPP_CTA_DISMISS_BUTTON,
+                Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE) },
+                null,
+            )
 
         verify(exactly = 1) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, match { data ->
-                data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.CLOSE.toString() &&
+            mockAnalyticsManager.pushInAppNotificationStateEvent(
+                true,
+                inApp,
+                match { data ->
+                    data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.CLOSE.toString() &&
                         data.getString(Constants.KEY_WZRK_DATA) == Constants.INAPP_WZRK_DATA_CLOSE &&
                         data.getString(Constants.KEY_WZRK_ELEMENT_ID) == Constants.INAPP_ELEMENT_ID_CLOSE
-            })
+                },
+            )
         }
     }
 
@@ -381,25 +444,37 @@ class InAppControllerTest {
     fun `inAppActionTriggered adds kv action descriptors as a nested payload`() {
         every { mockCallbackManager.inAppNotificationButtonListener } returns null
         val keyValues = hashMapOf("key1" to "value1", "key2" to "value2")
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.KEY_VALUES}",
             "${Constants.KEY_KV}": ${JSONObject((keyValues as Map<*, *>?)!!)}
         }
-        """.trimIndent()
+        """
+                .trimIndent()
         val inApp = getInAppWithAction(actionJsonString)
 
-        createInAppController().inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createFromJson(JSONObject(actionJsonString))!!, "cta", null, null
-        )
+        createInAppController()
+            .inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createFromJson(JSONObject(actionJsonString))!!,
+                "cta",
+                null,
+                null,
+            )
 
         verify(exactly = 1) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, match { data ->
-                @Suppress("UNCHECKED_CAST")
-                val kv = data.getSerializable(Constants.KEY_WZRK_DATA) as? Map<String, String>
-                data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.KEY_VALUES.toString() &&
-                        kv?.get("key1") == "value1" && kv?.get("key2") == "value2"
-            })
+            mockAnalyticsManager.pushInAppNotificationStateEvent(
+                true,
+                inApp,
+                match { data ->
+                    @Suppress("UNCHECKED_CAST")
+                    val kv = data.getSerializable(Constants.KEY_WZRK_DATA) as? Map<String, String>
+                    data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.KEY_VALUES.toString() &&
+                        kv?.get("key1") == "value1" &&
+                        kv?.get("key2") == "value2"
+                },
+            )
         }
     }
 
@@ -407,43 +482,51 @@ class InAppControllerTest {
     fun `media error on html inapp reports wzrk_error and raises no clicked event`() {
         val inApp = CTInAppNotification(JSONObject(InAppFixtures.TYPE_ADVANCED_BUILDER_HEADER), true)
 
-        createInAppController().inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), Constants.INAPP_CTA_IMAGE_ERROR_DISMISS, null, null
-        )
+        createInAppController()
+            .inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createCloseAction(),
+                Constants.INAPP_CTA_IMAGE_ERROR_DISMISS,
+                null,
+                null,
+            )
 
         verify(exactly = 1) {
-            mockValidationResultStack.pushValidationResult(match<ValidationResult> {
-                it.errorCode == Constants.INAPP_IMAGE_LOAD_FAILED_ERROR_CODE
-            })
+            mockValidationResultStack.pushValidationResult(
+                match<ValidationResult> { it.errorCode == Constants.INAPP_IMAGE_LOAD_FAILED_ERROR_CODE },
+            )
         }
-        verify(exactly = 0) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(any(), any(), any())
-        }
+        verify(exactly = 0) { mockAnalyticsManager.pushInAppNotificationStateEvent(any(), any(), any()) }
     }
 
     @Test
     fun `media error c2a on native inapp is treated as a normal click`() {
         val inApp = getInAppWithAction("""{"${Constants.KEY_TYPE}": "${InAppActionType.CLOSE}"}""")
 
-        createInAppController().inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), Constants.INAPP_CTA_IMAGE_ERROR_DISMISS, null, null
-        )
+        createInAppController()
+            .inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createCloseAction(),
+                Constants.INAPP_CTA_IMAGE_ERROR_DISMISS,
+                null,
+                null,
+            )
 
         verify(exactly = 0) { mockValidationResultStack.pushValidationResult(any<ValidationResult>()) }
-        verify(exactly = 1) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, any())
-        }
+        verify(exactly = 1) { mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, any()) }
     }
 
     @Test
     fun `inAppNotificationDidClick should trigger the InAppButton's action`() {
         val url = "https://clevertap.com"
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.OPEN_URL}",
             "${Constants.KEY_ANDROID}": "$url"
         }
-        """.trimIndent()
+        """
+                .trimIndent()
         val inApp = getInAppWithAction(actionJsonString)
         val inAppController = createInAppController()
         inAppController.inAppNotificationDidClick(inApp, inApp.buttons[0], 0, null)
@@ -458,11 +541,15 @@ class InAppControllerTest {
         createInAppController().inAppNotificationDidClick(inApp, inApp.buttons[0], 0, null)
 
         verify(exactly = 1) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, match { data ->
-                data.getString(Constants.KEY_WZRK_ELEMENT_ID) == "${Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX}1" &&
+            mockAnalyticsManager.pushInAppNotificationStateEvent(
+                true,
+                inApp,
+                match { data ->
+                    data.getString(Constants.KEY_WZRK_ELEMENT_ID) == "${Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX}1" &&
                         data.getString(Constants.KEY_WZRK_ACTION) == InAppActionType.CLOSE.toString() &&
                         data.getString(Constants.KEY_WZRK_DATA) == Constants.INAPP_WZRK_DATA_CLOSE
-            })
+                },
+            )
         }
     }
 
@@ -470,28 +557,36 @@ class InAppControllerTest {
     fun `inAppNotificationDidClick uses the passed index for duplicate button payloads`() {
         // Two identical button payloads: CTInAppNotificationButton.equals is value-based, so indexOf
         // would resolve buttons[1] back to slot 0 and mis-tag it button-1.
-        val buttonJson = """{
+        val buttonJson =
+            """{
             "${Constants.KEY_TEXT}": "OK",
             "${Constants.KEY_ACTIONS}": {"${Constants.KEY_TYPE}": "${InAppActionType.CLOSE}"}
         }"""
-        val inApp = CTInAppNotification(
-            JSONObject(
-                """{
+        val inApp =
+            CTInAppNotification(
+                JSONObject(
+                    """{
             "${Constants.KEY_TYPE}": "${CTInAppType.CTInAppTypeCover}",
             "${Constants.NOTIFICATION_ID_TAG}": "test-campaign",
             "${Constants.KEY_BUTTONS}": [$buttonJson, $buttonJson]
-            }""".trimIndent()
-            ), false
-        )
+            }"""
+                        .trimIndent(),
+                ),
+                false,
+            )
         // Sanity: the two buttons really are equal, so indexOf(buttons[1]) == 0 (the bug).
         assertEquals(inApp.buttons[0], inApp.buttons[1])
 
         createInAppController().inAppNotificationDidClick(inApp, inApp.buttons[1], 1, null)
 
         verify(exactly = 1) {
-            mockAnalyticsManager.pushInAppNotificationStateEvent(true, inApp, match { data ->
-                data.getString(Constants.KEY_WZRK_ELEMENT_ID) == "${Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX}2"
-            })
+            mockAnalyticsManager.pushInAppNotificationStateEvent(
+                true,
+                inApp,
+                match { data ->
+                    data.getString(Constants.KEY_WZRK_ELEMENT_ID) == "${Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX}2"
+                },
+            )
         }
     }
 
@@ -500,7 +595,7 @@ class InAppControllerTest {
         val inApp =
             CTInAppNotification(
                 JSONObject(InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV),
-                false
+                false,
             )
         val inAppController = createInAppController()
         inAppController.inAppNotificationDidDismiss(inApp, null)
@@ -513,7 +608,7 @@ class InAppControllerTest {
         val inApp =
             CTInAppNotification(
                 JSONObject(InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV),
-                false
+                false,
             )
         val inAppController = createInAppController()
         inAppController.inAppNotificationDidShow(inApp, null)
@@ -523,7 +618,7 @@ class InAppControllerTest {
             mockAnalyticsManager.pushInAppNotificationStateEvent(
                 false,
                 inApp,
-                null
+                null,
             )
         }
         verify(exactly = 1) { mockInAppListener.onShow(inApp) }
@@ -533,7 +628,7 @@ class InAppControllerTest {
     fun `getDisplayingInApp returns the in-app on screen when the id matches`() {
         val inAppController = createInAppController()
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
 
         val currentInApp = InAppController.currentlyDisplayingInApp!!
@@ -545,7 +640,7 @@ class InAppControllerTest {
     fun `getDisplayingInApp returns null when the id does not match`() {
         val inAppController = createInAppController()
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
 
         assertNull(InAppController.getDisplayingInApp("another_campaign"))
@@ -561,13 +656,11 @@ class InAppControllerTest {
     fun `full screen in-app is launched with the in-app it keeps in memory`() {
         val inAppController = createInAppController()
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
 
         val currentInApp = InAppController.currentlyDisplayingInApp!!
-        verify(exactly = 1) {
-            InAppNotificationActivity.launchForInAppNotification(any(), currentInApp, any())
-        }
+        verify(exactly = 1) { InAppNotificationActivity.launchForInAppNotification(any(), currentInApp, any()) }
         assertSame(currentInApp, InAppController.getDisplayingInApp(currentInApp.campaignId))
     }
 
@@ -581,7 +674,7 @@ class InAppControllerTest {
         val inAppController = createInAppController(displayedInAppStore = mockStore)
 
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
 
         val currentInApp = InAppController.currentlyDisplayingInApp!!
@@ -596,7 +689,7 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore()
         val inAppController = createInAppController(displayedInAppStore = mockStore)
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         val inApp = InAppController.currentlyDisplayingInApp!!
 
@@ -668,7 +761,7 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore(savedInApp)
         val inAppController = createInAppController(displayedInAppStore = mockStore)
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         val onScreen = InAppController.currentlyDisplayingInApp
 
@@ -698,7 +791,7 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore(savedInApp)
         val inAppController = createInAppController(displayedInAppStore = mockStore)
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         val onScreen = InAppController.currentlyDisplayingInApp!!
         inAppController.restoreDisplayedInApp("saved_campaign") { false }
@@ -722,12 +815,13 @@ class InAppControllerTest {
     fun `queued restored in-app is shown through the main thread when the in-app on screen closes`() {
         val savedInApp = savedInApp(ttlSeconds = fakeClock.currentTimeSeconds() + 60, inAppId = "saved_campaign")
         val executors = MockCTExecutors()
-        val inAppController = createInAppController(
-            displayedInAppStore = displayedInAppStore(savedInApp),
-            executors = executors
-        )
+        val inAppController =
+            createInAppController(
+                displayedInAppStore = displayedInAppStore(savedInApp),
+                executors = executors,
+            )
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         val onScreen = InAppController.currentlyDisplayingInApp!!
         inAppController.restoreDisplayedInApp("saved_campaign") { false }
@@ -779,16 +873,23 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore(savedInApp(ttlSeconds = fakeClock.currentTimeSeconds() + 60))
         // The inflater does not answer right away, so the two restores can finish out of order.
         val pending = mutableListOf<Pair<JSONObject, InAppNotificationReadyListener>>()
-        every { mockInAppInflater.inflate(any(), any(), any()) } answers {
-            pending.add(args[0] as JSONObject to args[2] as InAppNotificationReadyListener)
-        }
+        every { mockInAppInflater.inflate(any(), any(), any()) } answers
+            {
+                pending.add(args[0] as JSONObject to args[2] as InAppNotificationReadyListener)
+            }
         val inAppController = createInAppController(displayedInAppStore = mockStore)
 
         // Screen A starts the restore, is recreated (rotation), and screen B starts it again.
         var shownOnA: CTInAppNotification? = null
-        inAppController.restoreDisplayedInApp(SAVED_INAPP_ID) { shownOnA = it; false }
+        inAppController.restoreDisplayedInApp(SAVED_INAPP_ID) {
+            shownOnA = it
+            false
+        }
         var shownOnB: CTInAppNotification? = null
-        inAppController.restoreDisplayedInApp(SAVED_INAPP_ID) { shownOnB = it; true }
+        inAppController.restoreDisplayedInApp(SAVED_INAPP_ID) {
+            shownOnB = it
+            true
+        }
         assertEquals(2, pending.size)
 
         // B's inflate finishes first and shows the in-app; A's finishes late.
@@ -838,10 +939,11 @@ class InAppControllerTest {
     @Test
     fun `restoreDisplayedInApp gives null for an HTML in-app when there is no internet`() {
         every { mockNetworkMonitor.isNetworkOnline() } returns false
-        val htmlInApp = JSONObject(
-            """{"ti":1,"wzrk_id":"html_campaign","type":"custom-html",""" +
-                """"w":{"dk":true,"sc":true,"pos":"c","xp":90,"yp":85},"d":{"html":"<html></html>"}}"""
-        )
+        val htmlInApp =
+            JSONObject(
+                """{"ti":1,"wzrk_id":"html_campaign","type":"custom-html",""" +
+                    """"w":{"dk":true,"sc":true,"pos":"c","xp":90,"yp":85},"d":{"html":"<html></html>"}}""",
+            )
         val mockStore = displayedInAppStore(DisplayedInApp(htmlInApp, fakeClock.currentTimeSeconds() + 60))
         val inAppController = createInAppController(displayedInAppStore = mockStore)
 
@@ -860,7 +962,7 @@ class InAppControllerTest {
         val inAppController = createInAppController(displayedInAppStore = null)
 
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
 
         assertNotNull(InAppController.currentlyDisplayingInApp)
@@ -872,7 +974,7 @@ class InAppControllerTest {
         val inAppController = createInAppController(displayedInAppStore = mockStore)
 
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList(),
         )
 
         assertNotNull(InAppController.currentlyDisplayingInApp)
@@ -885,10 +987,11 @@ class InAppControllerTest {
         val savedIds = mutableListOf<String>()
         every { mockStore.save(capture(savedIds), any(), any()) } returns true
         val inAppController = createInAppController(displayedInAppStore = mockStore)
-        val second = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).put(Constants.NOTIFICATION_ID_TAG, "second_campaign")
+        val second =
+            JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).put(Constants.NOTIFICATION_ID_TAG, "second_campaign")
 
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         inAppController.inAppNotificationDidDismiss(InAppController.currentlyDisplayingInApp!!, null)
         inAppController.addInAppNotificationsToQueue(listOf(second))
@@ -902,12 +1005,14 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore()
         val inAppController = createInAppController(displayedInAppStore = mockStore)
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         val onScreen = InAppController.currentlyDisplayingInApp!!
-        val other = CTInAppNotification(
-            JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).put(Constants.NOTIFICATION_ID_TAG, "other_campaign"), true
-        )
+        val other =
+            CTInAppNotification(
+                JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).put(Constants.NOTIFICATION_ID_TAG, "other_campaign"),
+                true,
+            )
 
         inAppController.inAppNotificationDidDismiss(other, null)
 
@@ -920,7 +1025,7 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore()
         val inAppController = createInAppController(displayedInAppStore = mockStore)
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
         val inApp = InAppController.currentlyDisplayingInApp!!
 
@@ -979,13 +1084,15 @@ class InAppControllerTest {
     @Test
     fun `restoreDisplayedInApp gives null when the saved in-app cannot be built`() {
         val mockStore = displayedInAppStore(savedInApp(ttlSeconds = fakeClock.currentTimeSeconds() + 60))
-        val broken = mockk<CTInAppNotification>(relaxed = true) {
-            every { error } returns "bad in-app"
-            every { campaignId } returns SAVED_INAPP_ID
-        }
-        every { mockInAppInflater.inflate(any(), any(), any()) } answers {
-            (args[2] as InAppNotificationReadyListener).onNotificationReady(broken)
-        }
+        val broken =
+            mockk<CTInAppNotification>(relaxed = true) {
+                every { error } returns "bad in-app"
+                every { campaignId } returns SAVED_INAPP_ID
+            }
+        every { mockInAppInflater.inflate(any(), any(), any()) } answers
+            {
+                (args[2] as InAppNotificationReadyListener).onNotificationReady(broken)
+            }
         val inAppController = createInAppController(displayedInAppStore = mockStore)
 
         var result: CTInAppNotification? = mockk()
@@ -1005,7 +1112,7 @@ class InAppControllerTest {
         val mockStore = displayedInAppStore()
         val inAppController = createInAppController(displayedInAppStore = mockStore)
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_HALF_INTERSTITIAL}]").toList(),
         )
 
         inAppController.onChangeUser("new_device_id", "account_id")
@@ -1016,9 +1123,10 @@ class InAppControllerTest {
     @Test
     fun `restoreDisplayedInApp gives null for a push permission in-app when permission is already granted`() {
         every { mockInAppActionHandler.arePushNotificationsEnabled() } returns true
-        val pushPermissionInApp = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL)
-            .put(Constants.NOTIFICATION_ID_TAG, "push_primer")
-            .put(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION, true)
+        val pushPermissionInApp =
+            JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL)
+                .put(Constants.NOTIFICATION_ID_TAG, "push_primer")
+                .put(Constants.KEY_REQUEST_FOR_NOTIFICATION_PERMISSION, true)
         val mockStore = displayedInAppStore(DisplayedInApp(pushPermissionInApp, fakeClock.currentTimeSeconds() + 60))
         val inAppController = createInAppController(displayedInAppStore = mockStore)
 
@@ -1063,7 +1171,7 @@ class InAppControllerTest {
         var currentInApp = InAppController.currentlyDisplayingInApp!!
         assertEquals(
             CTInAppType.CTInAppTypeHalfInterstitial.toString(),
-            currentInApp.type
+            currentInApp.type,
         )
         inAppController.inAppNotificationDidDismiss(currentInApp, null)
 
@@ -1080,12 +1188,10 @@ class InAppControllerTest {
         val inAppController = createInAppController()
 
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList(),
         )
 
-        verify(exactly = 1) {
-            CTInAppBaseFragment.showOnActivity(any(), any(), any(), any(), any())
-        }
+        verify(exactly = 1) { CTInAppBaseFragment.showOnActivity(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1095,12 +1201,10 @@ class InAppControllerTest {
         val inAppController = createInAppController()
 
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList(),
         )
 
-        verify(exactly = 0) {
-            CTInAppBaseFragment.showOnActivity(any(), any(), any(), any(), any())
-        }
+        verify(exactly = 0) { CTInAppBaseFragment.showOnActivity(any(), any(), any(), any(), any()) }
         assertNull(InAppController.currentlyDisplayingInApp)
     }
 
@@ -1113,13 +1217,11 @@ class InAppControllerTest {
 
         val inAppController = createInAppController()
         inAppController.addInAppNotificationsToQueue(
-            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList()
+            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]").toList(),
         )
 
         verify(exactly = 1) { anyConstructed<CTInAppHtmlBannerOverlay>().show() }
-        verify(exactly = 0) {
-            CTInAppBaseFragment.showOnActivity(any(), any(), any(), any(), any())
-        }
+        verify(exactly = 0) { CTInAppBaseFragment.showOnActivity(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -1128,7 +1230,9 @@ class InAppControllerTest {
         inAppController.suspendInApps()
 
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         inAppController.addInAppNotificationsToQueue(inApps.toList())
         assertNull(InAppController.currentlyDisplayingInApp)
 
@@ -1137,7 +1241,7 @@ class InAppControllerTest {
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            CTInAppType.CTInAppTypeCover.toString()
+            CTInAppType.CTInAppTypeCover.toString(),
         )
     }
 
@@ -1147,8 +1251,9 @@ class InAppControllerTest {
         inAppController.discardInApps(false)
 
         // TODO verify when multiple inApps are added to the queue only the first is discarded
-//        val inApps =
-//            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+        //        val inApps =
+        //
+        // JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
         val inApps = JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]")
         inAppController.addInAppNotificationsToQueue(inApps.toList())
         assertNull(InAppController.currentlyDisplayingInApp)
@@ -1159,7 +1264,7 @@ class InAppControllerTest {
 
     @Test
     fun `discardInApps should not hideInApp when nothing is displayed`() {
-        val mockDisplayListener =  mockk<InAppDisplayListener>(relaxed = true)
+        val mockDisplayListener = mockk<InAppDisplayListener>(relaxed = true)
         val inAppController = createInAppController()
         inAppController.registerInAppDisplayListener(mockDisplayListener)
 
@@ -1172,7 +1277,7 @@ class InAppControllerTest {
 
     @Test
     fun `discardInApps should hideInApp when inapp is displayed`() {
-        val mockDisplayListener =  mockk<InAppDisplayListener>(relaxed = true)
+        val mockDisplayListener = mockk<InAppDisplayListener>(relaxed = true)
         val inAppController = createInAppController()
         inAppController.registerInAppDisplayListener(mockDisplayListener)
         val inApps = JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]")
@@ -1185,7 +1290,7 @@ class InAppControllerTest {
 
     @Test
     fun `discardInApps should not hideInApp when inapp is displayed and listener is not set`() {
-        val mockDisplayListener =  mockk<InAppDisplayListener>(relaxed = true)
+        val mockDisplayListener = mockk<InAppDisplayListener>(relaxed = true)
         val inAppController = createInAppController()
         inAppController.registerInAppDisplayListener(mockDisplayListener)
         val inApps = JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]")
@@ -1200,84 +1305,94 @@ class InAppControllerTest {
     @Test
     fun `onQueueEvent should evaluate and display all matching client-side in-apps`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         val delayedInApps = JSONArray().toList<JSONObject>()
         val inactionInApps = JSONArray().toList<JSONObject>()
-        every { mockEvaluationManager.evaluateOnEvent(any(), any(), any()) } returns EvaluatedInAppsResult(
-            inApps.toList(),
-            delayedInApps,
-            inactionInApps
-        )
+        every { mockEvaluationManager.evaluateOnEvent(any(), any(), any()) } returns
+            EvaluatedInAppsResult(
+                inApps.toList(),
+                delayedInApps,
+                inactionInApps,
+            )
 
         val inAppController = createInAppController()
         inAppController.onQueueEvent("event", emptyMap(), mockk())
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            CTInAppType.CTInAppTypeCover.toString()
+            CTInAppType.CTInAppTypeCover.toString(),
         )
     }
 
     @Test
     fun `onQueueChargedEvent should evaluate and display all matching client-side in-apps`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         val delayedInApps = JSONArray().toList<JSONObject>()
         val inactionInApps = JSONArray().toList<JSONObject>()
-        every { mockEvaluationManager.evaluateOnChargedEvent(any(), any(), any()) } returns EvaluatedInAppsResult(
-            inApps.toList(),
-            delayedInApps,
-            inactionInApps
-        )
+        every { mockEvaluationManager.evaluateOnChargedEvent(any(), any(), any()) } returns
+            EvaluatedInAppsResult(
+                inApps.toList(),
+                delayedInApps,
+                inactionInApps,
+            )
 
         val inAppController = createInAppController()
         inAppController.onQueueChargedEvent(
             emptyMap(),
             emptyList(),
-            mockk()
+            mockk(),
         )
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            CTInAppType.CTInAppTypeCover.toString()
+            CTInAppType.CTInAppTypeCover.toString(),
         )
     }
 
     @Test
     fun `onQueueProfileEvent should evaluate and display all matching client-side in-apps`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         val delayedInApps = JSONArray().toList<JSONObject>()
         val inactionInApps = JSONArray().toList<JSONObject>()
         every {
             mockEvaluationManager.evaluateOnUserAttributeChange(
                 any(),
                 any(),
-                any()
+                any(),
             )
-        } returns EvaluatedInAppsResult(inApps.toList(), delayedInApps.toList(),inactionInApps)
+        } returns EvaluatedInAppsResult(inApps.toList(), delayedInApps.toList(), inactionInApps)
 
         val inAppController = createInAppController()
         inAppController.onQueueProfileEvent(
             emptyMap(),
-            mockk()
+            mockk(),
         )
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            CTInAppType.CTInAppTypeCover.toString()
+            CTInAppType.CTInAppTypeCover.toString(),
         )
     }
 
     @Test
     fun `onAppLaunchServerSideInAppsResponse should evaluate and display all matching server-side in-apps`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         every {
             mockEvaluationManager.evaluateOnAppLaunchedServerSide(
                 any(),
                 any(),
-                any()
+                any(),
             )
         } returns inApps.toList()
 
@@ -1286,21 +1401,23 @@ class InAppControllerTest {
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            CTInAppType.CTInAppTypeCover.toString()
+            CTInAppType.CTInAppTypeCover.toString(),
         )
     }
 
     @Test
     fun `showNotificationIfAvailable should display the next queued in-apps`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
         val inAppController = createInAppController()
         inAppController.showNotificationIfAvailable()
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            CTInAppType.CTInAppTypeCover.toString()
+            CTInAppType.CTInAppTypeCover.toString(),
         )
     }
 
@@ -1308,7 +1425,9 @@ class InAppControllerTest {
     fun `showNotificationIfAvailable should not display any in-apps in analytics only mode`() {
         every { mockConfig.isAnalyticsOnly } returns true
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
         val inAppController = createInAppController()
         inAppController.showNotificationIfAvailable()
@@ -1319,22 +1438,26 @@ class InAppControllerTest {
     @Test
     fun `showNotificationIfAvailable should not display in-apps rejected by InAppListener`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]")
-        //reject inApps without extras (kv)
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]",
+            )
+        // reject inApps without extras (kv)
         every { mockInAppListener.beforeShow(match { extras -> extras.isEmpty() }) } returns false
         fakeInAppQueue.enqueueAll(inApps.toList())
 
         val inAppController = createInAppController()
         inAppController.showNotificationIfAvailable()
 
-        //verify only the custom html with kv is displayed
+        // verify only the custom html with kv is displayed
         verifyInAppsDisplayed(inAppController, Constants.KEY_CUSTOM_HTML)
     }
 
     @Test
     fun `showNotificationIfAvailable should not display in-apps while the app is in background`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
 
         every { CoreMetaData.isAppForeground() } returns false
@@ -1349,35 +1472,39 @@ class InAppControllerTest {
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            Constants.KEY_CUSTOM_HTML
+            Constants.KEY_CUSTOM_HTML,
         )
     }
 
     @Test
     fun `showNotificationIfAvailable should not display in-apps rejected by FCManager`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
 
         // reject interstitial type
         every {
             mockInAppFCManager.canShow(
                 match { inApp -> inApp.type == CTInAppType.CTInAppTypeInterstitial.toString() },
-                any()
+                any(),
             )
         } returns false
 
         val inAppController = createInAppController()
         inAppController.showNotificationIfAvailable()
 
-        //verify only the custom-html in-app is shown
+        // verify only the custom-html in-app is shown
         verifyInAppsDisplayed(inAppController, Constants.KEY_CUSTOM_HTML)
     }
 
     @Test
     fun `showNotificationIfAvailable should queue in-apps if there is a currently displayed in-app`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
 
         val inAppController = createInAppController()
@@ -1390,14 +1517,16 @@ class InAppControllerTest {
         assertEquals(CTInAppType.CTInAppTypeInterstitial.toString(), currentInApp.type)
 
         inAppController.inAppNotificationDidDismiss(currentInApp, null)
-        //verify the custom-html in-app is shown
+        // verify the custom-html in-app is shown
         verifyInAppsDisplayed(inAppController, Constants.KEY_CUSTOM_HTML)
     }
 
     @Test
     fun `showNotificationIfAvailable should not display in-apps on excluded activities`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
 
         val mockActivity = mockk<FragmentActivity>()
@@ -1415,18 +1544,20 @@ class InAppControllerTest {
         verifyInAppsDisplayed(
             inAppController,
             CTInAppType.CTInAppTypeInterstitial.toString(),
-            Constants.KEY_CUSTOM_HTML
+            Constants.KEY_CUSTOM_HTML,
         )
     }
 
     @Test
     fun `showNotificationIfAvailable should drop expired in-apps`() {
-        //TODO verify next in-apps will not be shown after a ttl expired in-app
+        // TODO verify next in-apps will not be shown after a ttl expired in-app
         val inApps = JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]")
-        val ttl = CTInAppNotification(
-            JSONObject(InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA),
-            false
-        ).timeToLive
+        val ttl =
+            CTInAppNotification(
+                    JSONObject(InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA),
+                    false,
+                )
+                .timeToLive
         // set the clock past the ttl of the in-app. ttl is in seconds
         fakeClock.timeMillis = (ttl + 1) * 1000
         fakeInAppQueue.enqueueAll(inApps.toList())
@@ -1439,7 +1570,9 @@ class InAppControllerTest {
     @Test
     fun `showNotificationIfAvailable should drop html in-apps when there is no internet`() {
         val inApps =
-            JSONArray("[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV},${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]")
+            JSONArray(
+                "[${InAppFixtures.TYPE_CUSTOM_HTML_HEADER_WITH_KV},${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]",
+            )
         fakeInAppQueue.enqueueAll(inApps.toList())
         every { mockNetworkMonitor.isNetworkOnline() } returns false
 
@@ -1477,10 +1610,11 @@ class InAppControllerTest {
     }
 
     private fun verifyCustomFunctionActionTriggered(isVisual: Boolean) {
-        val testTemplate = function(isVisual) {
-            name("test-template")
-            presenter(mockk())
-        }
+        val testTemplate =
+            function(isVisual) {
+                name("test-template")
+                presenter(mockk())
+            }
         every { mockTemplatesManager.getTemplate(testTemplate.name) } returns testTemplate
         every { mockTemplatesManager.isTemplateRegistered(testTemplate.name) } returns true
 
@@ -1489,13 +1623,19 @@ class InAppControllerTest {
 
         val inAppController = createInAppController()
         inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createFromJson(JSONObject(actionJsonString))!!, "", null, null
+            inApp,
+            CTInAppAction.createFromJson(JSONObject(actionJsonString))!!,
+            "",
+            null,
+            null,
         )
 
         verify(exactly = 1) {
-            mockTemplatesManager.presentTemplate(match { inApp ->
-                inApp.customTemplateData?.templateName == testTemplate.name
-            }, any(), any())
+            mockTemplatesManager.presentTemplate(
+                match { inApp -> inApp.customTemplateData?.templateName == testTemplate.name },
+                any(),
+                any(),
+            )
         }
 
         val currentInApp = InAppController.currentlyDisplayingInApp
@@ -1516,13 +1656,16 @@ class InAppControllerTest {
                 "${Constants.KEY_TEXT}": "Button",
                 "${Constants.KEY_ACTIONS}": $actionJsonString
             }]
-            }""".trimIndent()
-            ), false
+            }"""
+                    .trimIndent(),
+            ),
+            false,
         )
     }
 
     private fun getCustomTemplateInAppJson(
-        templateName: String, varsJsonString: String = "{}"
+        templateName: String,
+        varsJsonString: String = "{}",
     ): String {
         return """
         {
@@ -1530,14 +1673,14 @@ class InAppControllerTest {
             "${CustomTemplateInAppData.KEY_TEMPLATE_NAME}": "$templateName",
             "${CustomTemplateInAppData.KEY_VARS}": $varsJsonString
         }
-        """.trimIndent()
+        """
+            .trimIndent()
     }
-
 
     private fun createInAppController(
         pipManager: PIPManager = mockk(relaxed = true),
         displayedInAppStore: DisplayedInAppStore? = null,
-        executors: MockCTExecutors = MockCTExecutors()
+        executors: MockCTExecutors = MockCTExecutors(),
     ): InAppController {
         return InAppController(
             context = mockk(relaxed = true),
@@ -1578,51 +1721,51 @@ class InAppControllerTest {
     @Test
     fun `onPIPShowFailed with VIDEO pushes the PIP video error onto the validation stack`() {
         val inAppController = createInAppController()
-        val notification = mockk<CTInAppNotification>(relaxed = true) {
-            every { campaignId } returns "pip_campaign"
-        }
+        val notification = mockk<CTInAppNotification>(relaxed = true) { every { campaignId } returns "pip_campaign" }
 
         inAppController.onPIPShowFailed(notification, PIPMediaType.VIDEO)
 
         verify(exactly = 1) {
-            mockValidationResultStack.pushValidationResult(match<ValidationResult> {
-                it.errorCode == Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_CODE &&
+            mockValidationResultStack.pushValidationResult(
+                match<ValidationResult> {
+                    it.errorCode == Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_CODE &&
                         it.errorDesc == Constants.INAPP_PIP_VIDEO_LOAD_FAILED_ERROR_MSG
-            })
+                },
+            )
         }
     }
 
     @Test
     fun `onPIPShowFailed with IMAGE pushes the PIP image error onto the validation stack`() {
         val inAppController = createInAppController()
-        val notification = mockk<CTInAppNotification>(relaxed = true) {
-            every { campaignId } returns "pip_campaign"
-        }
+        val notification = mockk<CTInAppNotification>(relaxed = true) { every { campaignId } returns "pip_campaign" }
 
         inAppController.onPIPShowFailed(notification, PIPMediaType.IMAGE)
 
         verify(exactly = 1) {
-            mockValidationResultStack.pushValidationResult(match<ValidationResult> {
-                it.errorCode == Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_CODE &&
+            mockValidationResultStack.pushValidationResult(
+                match<ValidationResult> {
+                    it.errorCode == Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_CODE &&
                         it.errorDesc == Constants.INAPP_PIP_IMAGE_LOAD_FAILED_ERROR_MSG
-            })
+                },
+            )
         }
     }
 
     @Test
     fun `onPIPShowFailed with GIF pushes the PIP GIF error onto the validation stack`() {
         val inAppController = createInAppController()
-        val notification = mockk<CTInAppNotification>(relaxed = true) {
-            every { campaignId } returns "pip_campaign"
-        }
+        val notification = mockk<CTInAppNotification>(relaxed = true) { every { campaignId } returns "pip_campaign" }
 
         inAppController.onPIPShowFailed(notification, PIPMediaType.GIF)
 
         verify(exactly = 1) {
-            mockValidationResultStack.pushValidationResult(match<ValidationResult> {
-                it.errorCode == Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_CODE &&
+            mockValidationResultStack.pushValidationResult(
+                match<ValidationResult> {
+                    it.errorCode == Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_CODE &&
                         it.errorDesc == Constants.INAPP_PIP_GIF_LOAD_FAILED_ERROR_MSG
-            })
+                },
+            )
         }
     }
 
@@ -1634,19 +1777,26 @@ class InAppControllerTest {
         val deepLinkUrl = "https://example.com/deep-link"
         val callToAction = "Click Here"
 
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.OPEN_URL}",
             "${Constants.KEY_ANDROID}": "$deepLinkUrl"
         }
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val inApp = getInAppWithAction(actionJsonString)
         val action = CTInAppAction.createFromJson(JSONObject(actionJsonString))!!
 
-        val result = inAppController.inAppNotificationActionTriggered(
-            inApp, action, callToAction, null, null
-        )
+        val result =
+            inAppController.inAppNotificationActionTriggered(
+                inApp,
+                action,
+                callToAction,
+                null,
+                null,
+            )
 
         assertEquals(deepLinkUrl, result.getString(Constants.DEEP_LINK_KEY))
         assertEquals(callToAction, result.getString(Constants.KEY_C2A))
@@ -1659,9 +1809,14 @@ class InAppControllerTest {
 
         val inApp = getInAppWithAction("""{"${Constants.KEY_TYPE}": "close"}""")
 
-        val result = inAppController.inAppNotificationActionTriggered(
-            inApp, CTInAppAction.createCloseAction(), callToAction, null, null
-        )
+        val result =
+            inAppController.inAppNotificationActionTriggered(
+                inApp,
+                CTInAppAction.createCloseAction(),
+                callToAction,
+                null,
+                null,
+            )
 
         assertNull(result.getString(Constants.DEEP_LINK_KEY))
         assertEquals(callToAction, result.getString(Constants.KEY_C2A))
@@ -1673,19 +1828,26 @@ class InAppControllerTest {
         val inAppController = createInAppController()
         val callToAction = "Submit"
 
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.KEY_VALUES}",
             "${Constants.KEY_KV}": {"key1": "value1"}
         }
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val inApp = getInAppWithAction(actionJsonString)
         val action = CTInAppAction.createFromJson(JSONObject(actionJsonString))!!
 
-        val result = inAppController.inAppNotificationActionTriggered(
-            inApp, action, callToAction, null, null
-        )
+        val result =
+            inAppController.inAppNotificationActionTriggered(
+                inApp,
+                action,
+                callToAction,
+                null,
+                null,
+            )
 
         assertNull(result.getString(Constants.DEEP_LINK_KEY))
         assertEquals(callToAction, result.getString(Constants.KEY_C2A))
@@ -1696,19 +1858,26 @@ class InAppControllerTest {
         val inAppController = createInAppController()
         val callToAction = "Click"
 
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.OPEN_URL}",
             "${Constants.KEY_ANDROID}": ""
         }
-        """.trimIndent()
+        """
+                .trimIndent()
 
         val inApp = getInAppWithAction(actionJsonString)
         val action = CTInAppAction.createFromJson(JSONObject(actionJsonString))!!
 
-        val result = inAppController.inAppNotificationActionTriggered(
-            inApp, action, callToAction, null, null
-        )
+        val result =
+            inAppController.inAppNotificationActionTriggered(
+                inApp,
+                action,
+                callToAction,
+                null,
+                null,
+            )
 
         assertNull(result.getString(Constants.DEEP_LINK_KEY))
         assertEquals(callToAction, result.getString(Constants.KEY_C2A))
@@ -1720,14 +1889,18 @@ class InAppControllerTest {
         val deepLinkUrl = "https://example.com/deep-link"
         val callToAction = "Click Here"
 
-        val actionJsonString = """
+        val actionJsonString =
+            """
         {
             "${Constants.KEY_TYPE}": "${InAppActionType.OPEN_URL}",
             "${Constants.KEY_ANDROID}": "$deepLinkUrl"
         }
-        """.trimIndent()
+        """
+                .trimIndent()
 
-        val inAppJson = JSONObject("""
+        val inAppJson =
+            JSONObject(
+                """
         {
             "${Constants.KEY_TYPE}": "${CTInAppType.CTInAppTypeCover}",
             "${Constants.NOTIFICATION_ID_TAG}": "test-campaign-123",
@@ -1736,13 +1909,19 @@ class InAppControllerTest {
                 "${Constants.KEY_ACTIONS}": $actionJsonString
             }]
         }
-        """.trimIndent())
+        """
+                    .trimIndent(),
+            )
 
         val inApp = CTInAppNotification(inAppJson, false)
         val action = CTInAppAction.createFromJson(JSONObject(actionJsonString))!!
 
         inAppController.inAppNotificationActionTriggered(
-            inApp, action, callToAction, null, null
+            inApp,
+            action,
+            callToAction,
+            null,
+            null,
         )
 
         // Verify analytics manager was called with Bundle containing wzrk_dl
@@ -1752,9 +1931,9 @@ class InAppControllerTest {
                 eq(inApp),
                 match { bundle ->
                     bundle.getString(Constants.DEEP_LINK_KEY) == deepLinkUrl &&
-                    bundle.getString(Constants.KEY_C2A) == callToAction &&
-                    bundle.getString(Constants.NOTIFICATION_ID_TAG) == "test-campaign-123"
-                }
+                        bundle.getString(Constants.KEY_C2A) == callToAction &&
+                        bundle.getString(Constants.NOTIFICATION_ID_TAG) == "test-campaign-123"
+                },
             )
         }
     }

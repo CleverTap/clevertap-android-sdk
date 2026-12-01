@@ -6,10 +6,15 @@ import android.content.Context
 import android.location.Location
 import android.os.Build.VERSION
 import com.clevertap.android.shared.test.BaseTestCase
-import io.mockk.mockkObject
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
@@ -17,13 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.util.ReflectionHelpers
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
-
 
 @RunWith(RobolectricTestRunner::class)
 class CTXtensionsTest : BaseTestCase() {
@@ -112,16 +110,16 @@ class CTXtensionsTest : BaseTestCase() {
         assertTrue { actual }
     }
 
-    //given = registered
+    // given = registered
     @Test
     fun test_getOrCreateChannel_when_given_channel_registered_then_return_its_channelID() {
         configureTestNotificationChannel(NotificationManager.IMPORTANCE_MAX, true, 30)
         val nm = application.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val actual = nm.getOrCreateChannel("BlockedBRTesting",application)
-        assertEquals("BlockedBRTesting",actual)
+        val actual = nm.getOrCreateChannel("BlockedBRTesting", application)
+        assertEquals("BlockedBRTesting", actual)
     }
 
-    //given = null | manifest = registered
+    // given = null | manifest = registered
     @Test
     fun test_getOrCreateChannel_when_given_channel_is_null_and_manifestChannel_is_registered_then_return_manifestChannel() {
         mockkObject(ManifestInfo.Companion) {
@@ -132,8 +130,11 @@ class CTXtensionsTest : BaseTestCase() {
             every { manifestInfo.devDefaultPushChannelId } returns "ManifestChannelId"
 
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_MAX, true, 30,
-                "ManifestChannelId", "ManifestChannelName"
+                NotificationManager.IMPORTANCE_MAX,
+                true,
+                30,
+                "ManifestChannelId",
+                "ManifestChannelName",
             )
 
             val actual = nm.getOrCreateChannel(null, application)
@@ -141,7 +142,7 @@ class CTXtensionsTest : BaseTestCase() {
         }
     }
 
-    //given = null | manifest = null | default = not registered
+    // given = null | manifest = null | default = not registered
     @Test
     fun test_getOrCreateChannel_when_given_channel_null_and_manifestChannel_null_then_return_default_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -156,7 +157,7 @@ class CTXtensionsTest : BaseTestCase() {
         }
     }
 
-    //given = null | manifest = null | default = registered
+    // given = null | manifest = null | default = registered
     @Test
     fun test_getOrCreateChannel_when_given_channel_is_null_and_manifestChannel_is_null_and_fallback_channel_exists_then_return_fallback_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -168,8 +169,10 @@ class CTXtensionsTest : BaseTestCase() {
 
             // Configure the test notification channel with an existing fallback channel
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_DEFAULT, true, 30,
-                channelID = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID
+                NotificationManager.IMPORTANCE_DEFAULT,
+                true,
+                30,
+                channelID = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID,
             )
 
             val actual = nm.getOrCreateChannel(null, application)
@@ -177,7 +180,7 @@ class CTXtensionsTest : BaseTestCase() {
         }
     }
 
-    //given = not registered | manifest = null | default = not registered
+    // given = not registered | manifest = null | default = not registered
     @Test
     fun test_getOrCreateChannel_when_channel_not_registered_and_manifestChannel_not_available_then_return_default_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -191,7 +194,8 @@ class CTXtensionsTest : BaseTestCase() {
             assertEquals(Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID, actual)
         }
     }
-    //given = not registered | manifest = not registered | default
+
+    // given = not registered | manifest = not registered | default
     @Test
     fun test_getOrCreateChannel_when_channel_not_registered_and_manifestChannel_not_registered_then_return_default_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -206,7 +210,7 @@ class CTXtensionsTest : BaseTestCase() {
         }
     }
 
-    //given = not registered | manifest = null | default = registered
+    // given = not registered | manifest = null | default = registered
     @Test
     fun test_getOrCreateChannel_when_channel_not_registered_and_manifestChannel_not_available_and_fallback_channel_exists_then_return_fallback_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -218,8 +222,10 @@ class CTXtensionsTest : BaseTestCase() {
 
             // Configure the test notification channel with an existing fallback channel
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_DEFAULT, true, 30,
-                channelID = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID
+                NotificationManager.IMPORTANCE_DEFAULT,
+                true,
+                30,
+                channelID = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID,
             )
 
             val actual = nm.getOrCreateChannel("NonExistentChannel", application)
@@ -227,7 +233,7 @@ class CTXtensionsTest : BaseTestCase() {
         }
     }
 
-    //given = null | manifest = not registered | default = not registered
+    // given = null | manifest = not registered | default = not registered
     @Test
     fun test_getOrCreateChannel_when_given_channel_null_and_manifestChannel_not_registered_and_default_not_registered_then_return_default_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -242,7 +248,7 @@ class CTXtensionsTest : BaseTestCase() {
         }
     }
 
-    //given = null | manifest = not registered | default = registered
+    // given = null | manifest = not registered | default = registered
     @Test
     fun test_getOrCreateChannel_when_given_channel_null_and_manifestChannel_not_registered_and_default_is_registered_then_return_default_channel() {
         mockkObject(ManifestInfo.Companion) {
@@ -254,15 +260,16 @@ class CTXtensionsTest : BaseTestCase() {
 
             // Configure the test notification channel with an existing fallback channel
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_DEFAULT, true, 30,
-                channelID = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID
+                NotificationManager.IMPORTANCE_DEFAULT,
+                true,
+                30,
+                channelID = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID,
             )
 
             val actual = nm.getOrCreateChannel(null, application)
             assertEquals(Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID, actual)
         }
     }
-
 
     @Test
     fun test_getOrCreateChannel_when_getNotificationChannel_throws_exception_return_null() {
@@ -274,8 +281,11 @@ class CTXtensionsTest : BaseTestCase() {
             every { manifestInfo.devDefaultPushChannelId } returns "ManifestChannelId"
 
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_MAX, true, 30,
-                "ManifestChannelId", "ManifestChannelName"
+                NotificationManager.IMPORTANCE_MAX,
+                true,
+                30,
+                "ManifestChannelId",
+                "ManifestChannelName",
             )
 
             // Throw an exception from the `getNotificationChannel()` method.
@@ -329,8 +339,11 @@ class CTXtensionsTest : BaseTestCase() {
             every { manifestInfo.devDefaultPushChannelId } returns "ManifestLowImportanceChannel"
 
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_LOW, true, 30,
-                "ManifestLowImportanceChannel", "ManifestLowImportanceChannel"
+                NotificationManager.IMPORTANCE_LOW,
+                true,
+                30,
+                "ManifestLowImportanceChannel",
+                "ManifestLowImportanceChannel",
             )
 
             val actual = nm.getOrCreateChannel(null, application, hideHeadsUp = true)
@@ -348,8 +361,11 @@ class CTXtensionsTest : BaseTestCase() {
             every { manifestInfo.devDefaultPushChannelId } returns "ManifestHighImportanceChannel"
 
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_HIGH, true, 30,
-                "ManifestHighImportanceChannel", "ManifestHighImportanceChannel"
+                NotificationManager.IMPORTANCE_HIGH,
+                true,
+                30,
+                "ManifestHighImportanceChannel",
+                "ManifestHighImportanceChannel",
             )
 
             val actual = nm.getOrCreateChannel(null, application, hideHeadsUp = true)
@@ -410,8 +426,10 @@ class CTXtensionsTest : BaseTestCase() {
 
             // Create the low importance fallback channel first
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_LOW, true, 30,
-                channelID = Constants.CT_FALLBACK_NOTIFICATION_CHANNEL_ID_LOW
+                NotificationManager.IMPORTANCE_LOW,
+                true,
+                30,
+                channelID = Constants.CT_FALLBACK_NOTIFICATION_CHANNEL_ID_LOW,
             )
 
             val actual = nm.getOrCreateChannel("NonExistentChannel", application, hideHeadsUp = true)
@@ -454,8 +472,11 @@ class CTXtensionsTest : BaseTestCase() {
             every { manifestInfo.devDefaultPushChannelId } returns "ManifestChannelId"
 
             configureTestNotificationChannel(
-                NotificationManager.IMPORTANCE_DEFAULT, true, 30,
-                "ManifestChannelId", "ManifestChannelName"
+                NotificationManager.IMPORTANCE_DEFAULT,
+                true,
+                30,
+                "ManifestChannelId",
+                "ManifestChannelName",
             )
 
             val actual = nm.getOrCreateChannel(null, application, hideHeadsUp = false)
@@ -793,13 +814,11 @@ class CTXtensionsTest : BaseTestCase() {
 
         val result = mutableListOf<JSONObject>()
 
-        jsonArray.iterator<JSONObject> { jsonObject ->
-            result.add(jsonObject)
-        }
+        jsonArray.iterator<JSONObject> { jsonObject -> result.add(jsonObject) }
 
         assertEquals(
             emptyList(),
-            result
+            result,
         )
     }
 
@@ -811,9 +830,7 @@ class CTXtensionsTest : BaseTestCase() {
 
         val result = mutableListOf<String>()
 
-        jsonArray.iterator<String> { stringValue ->
-            result.add(stringValue)
-        }
+        jsonArray.iterator<String> { stringValue -> result.add(stringValue) }
 
         assertEquals(listOf("value1", "value2"), result)
     }
@@ -826,9 +843,7 @@ class CTXtensionsTest : BaseTestCase() {
 
         val result = mutableListOf<Int>()
 
-        jsonArray.iterator<Int> { intValue ->
-            result.add(intValue)
-        }
+        jsonArray.iterator<Int> { intValue -> result.add(intValue) }
 
         assertEquals(listOf(42, 100), result)
     }
@@ -844,9 +859,7 @@ class CTXtensionsTest : BaseTestCase() {
 
         val result = mutableListOf<JSONObject>()
 
-        jsonArray.iterator<JSONObject> { jsonObject ->
-            result.add(jsonObject)
-        }
+        jsonArray.iterator<JSONObject> { jsonObject -> result.add(jsonObject) }
 
         assertEquals(listOf(jsonObject1, jsonObject2), result)
     }
@@ -866,13 +879,11 @@ class CTXtensionsTest : BaseTestCase() {
 
         val result = mutableListOf<JSONObject>()
 
-        jsonArray.iterator<JSONObject> { jsonObject ->
-            result.add(jsonObject)
-        }
+        jsonArray.iterator<JSONObject> { jsonObject -> result.add(jsonObject) }
 
         assertEquals(
             listOf(jsonObject1, jsonObject2),
-            result
+            result,
         )
     }
 
@@ -901,13 +912,11 @@ class CTXtensionsTest : BaseTestCase() {
 
         val result = mutableListOf<Any>()
 
-        jsonArray.iterator<Any> { element ->
-            result.add(element)
-        }
+        jsonArray.iterator<Any> { element -> result.add(element) }
 
         assertEquals(
             listOf(jsonObject1, 42, 3.14, true, "string value", jsonObject2, innerArray1, innerArray2),
-            result
+            result,
         )
     }
 
@@ -1319,11 +1328,12 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should put all elements in first array when predicate is always true`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("id", 1))
-            put(JSONObject().put("id", 2))
-            put(JSONObject().put("id", 3))
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(JSONObject().put("id", 1))
+                put(JSONObject().put("id", 2))
+                put(JSONObject().put("id", 3))
+            }
 
         // Act
         val (first, second) = jsonArray.partition<JSONObject> { true }
@@ -1336,11 +1346,12 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should put all elements in second array when predicate is always false`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("id", 1))
-            put(JSONObject().put("id", 2))
-            put(JSONObject().put("id", 3))
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(JSONObject().put("id", 1))
+                put(JSONObject().put("id", 2))
+                put(JSONObject().put("id", 3))
+            }
 
         // Act
         val (first, second) = jsonArray.partition<JSONObject> { false }
@@ -1353,18 +1364,17 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should correctly split array based on predicate`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("value", 10))
-            put(JSONObject().put("value", 25))
-            put(JSONObject().put("value", 5))
-            put(JSONObject().put("value", 30))
-            put(JSONObject().put("value", 15))
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(JSONObject().put("value", 10))
+                put(JSONObject().put("value", 25))
+                put(JSONObject().put("value", 5))
+                put(JSONObject().put("value", 30))
+                put(JSONObject().put("value", 15))
+            }
 
         // Act - partition based on value > 15
-        val (first, second) = jsonArray.partition<JSONObject> {
-            it.getInt("value") > 15
-        }
+        val (first, second) = jsonArray.partition<JSONObject> { it.getInt("value") > 15 }
 
         // Assert
         assertEquals(2, first.length())
@@ -1383,18 +1393,17 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should handle mixed types and only process matching type`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("type", "A"))
-            put("string_value") // Different type
-            put(JSONObject().put("type", "B"))
-            put(123) // Different type
-            put(JSONObject().put("type", "A"))
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(JSONObject().put("type", "A"))
+                put("string_value") // Different type
+                put(JSONObject().put("type", "B"))
+                put(123) // Different type
+                put(JSONObject().put("type", "A"))
+            }
 
         // Act - partition JSONObjects by type == "A"
-        val (first, second) = jsonArray.partition<JSONObject> {
-            it.getString("type") == "A"
-        }
+        val (first, second) = jsonArray.partition<JSONObject> { it.getString("type") == "A" }
 
         // Assert - only JSONObjects should be processed
         assertEquals(2, first.length())
@@ -1404,30 +1413,40 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should work with delayAfterTrigger field for InApp use case`() {
         // Arrange - simulating InApp notifications with delay field
-        val inApps = JSONArray().apply {
-            put(JSONObject().apply {
-                put("ti", 1001)
-                put("delayAfterTrigger", 0) // immediate
-            })
-            put(JSONObject().apply {
-                put("ti", 1002)
-                put("delayAfterTrigger", 5) // delayed
-            })
-            put(JSONObject().apply {
-                put("ti", 1003)
-                // no delayAfterTrigger field - treat as immediate
-            })
-            put(JSONObject().apply {
-                put("ti", 1004)
-                put("delayAfterTrigger", 10) // delayed
-            })
-        }
+        val inApps =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply {
+                        put("ti", 1001)
+                        put("delayAfterTrigger", 0) // immediate
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1002)
+                        put("delayAfterTrigger", 5) // delayed
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1003)
+                        // no delayAfterTrigger field - treat as immediate
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1004)
+                        put("delayAfterTrigger", 10) // delayed
+                    },
+                )
+            }
 
         // Act - partition based on delay (immediate vs delayed)
-        val (immediate, delayed) = inApps.partition<JSONObject> { inApp ->
-            val delay = inApp.optInt("delayAfterTrigger", 0)
-            delay == 0 || delay < 1 || delay > 1000
-        }
+        val (immediate, delayed) =
+            inApps.partition<JSONObject> { inApp ->
+                val delay = inApp.optInt("delayAfterTrigger", 0)
+                delay == 0 || delay < 1 || delay > 1000
+            }
 
         // Assert
         assertEquals(2, immediate.length())
@@ -1445,34 +1464,46 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should handle invalid delay values correctly`() {
         // Arrange - simulating InApp notifications with various delay values
-        val inApps = JSONArray().apply {
-            put(JSONObject().apply {
-                put("ti", 1001)
-                put("delayAfterTrigger", -5) // invalid - negative
-            })
-            put(JSONObject().apply {
-                put("ti", 1002)
-                put("delayAfterTrigger", 1500) // invalid - exceeds 1000
-            })
-            put(JSONObject().apply {
-                put("ti", 1003)
-                put("delayAfterTrigger", 500) // valid
-            })
-            put(JSONObject().apply {
-                put("ti", 1004)
-                put("delayAfterTrigger", 1) // valid - minimum
-            })
-            put(JSONObject().apply {
-                put("ti", 1005)
-                put("delayAfterTrigger", 1000) // valid - maximum
-            })
-        }
+        val inApps =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply {
+                        put("ti", 1001)
+                        put("delayAfterTrigger", -5) // invalid - negative
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1002)
+                        put("delayAfterTrigger", 1500) // invalid - exceeds 1000
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1003)
+                        put("delayAfterTrigger", 500) // valid
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1004)
+                        put("delayAfterTrigger", 1) // valid - minimum
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1005)
+                        put("delayAfterTrigger", 1000) // valid - maximum
+                    },
+                )
+            }
 
         // Act - partition based on valid delay range (1-1000)
-        val (immediate, delayed) = inApps.partition<JSONObject> { inApp ->
-            val delay = inApp.optInt("delayAfterTrigger", 0)
-            delay < 1 || delay > 1000
-        }
+        val (immediate, delayed) =
+            inApps.partition<JSONObject> { inApp ->
+                val delay = inApp.optInt("delayAfterTrigger", 0)
+                delay < 1 || delay > 1000
+            }
 
         // Assert
         assertEquals(2, immediate.length()) // invalid delays treated as immediate
@@ -1486,19 +1517,18 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should maintain order of elements in both arrays`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("id", 1).put("even", false))
-            put(JSONObject().put("id", 2).put("even", true))
-            put(JSONObject().put("id", 3).put("even", false))
-            put(JSONObject().put("id", 4).put("even", true))
-            put(JSONObject().put("id", 5).put("even", false))
-            put(JSONObject().put("id", 6).put("even", true))
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(JSONObject().put("id", 1).put("even", false))
+                put(JSONObject().put("id", 2).put("even", true))
+                put(JSONObject().put("id", 3).put("even", false))
+                put(JSONObject().put("id", 4).put("even", true))
+                put(JSONObject().put("id", 5).put("even", false))
+                put(JSONObject().put("id", 6).put("even", true))
+            }
 
         // Act - partition by even property
-        val (evenNumbers, oddNumbers) = jsonArray.partition<JSONObject> {
-            it.getBoolean("even")
-        }
+        val (evenNumbers, oddNumbers) = jsonArray.partition<JSONObject> { it.getBoolean("even") }
 
         // Assert - verify order is maintained
         assertEquals(3, evenNumbers.length())
@@ -1515,14 +1545,10 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should handle array with single element matching predicate`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("match", true))
-        }
+        val jsonArray = JSONArray().apply { put(JSONObject().put("match", true)) }
 
         // Act
-        val (first, second) = jsonArray.partition<JSONObject> {
-            it.getBoolean("match")
-        }
+        val (first, second) = jsonArray.partition<JSONObject> { it.getBoolean("match") }
 
         // Assert
         assertEquals(1, first.length())
@@ -1532,14 +1558,10 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should handle array with single element not matching predicate`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("match", false))
-        }
+        val jsonArray = JSONArray().apply { put(JSONObject().put("match", false)) }
 
         // Act
-        val (first, second) = jsonArray.partition<JSONObject> {
-            it.getBoolean("match")
-        }
+        val (first, second) = jsonArray.partition<JSONObject> { it.getBoolean("match") }
 
         // Assert
         assertEquals(0, first.length())
@@ -1549,18 +1571,17 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should work with String type elements`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put("apple")
-            put("banana")
-            put("apricot")
-            put("blueberry")
-            put("avocado")
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put("apple")
+                put("banana")
+                put("apricot")
+                put("blueberry")
+                put("avocado")
+            }
 
         // Act - partition strings starting with 'a'
-        val (startsWithA, others) = jsonArray.partition<String> {
-            it.startsWith("a", ignoreCase = true)
-        }
+        val (startsWithA, others) = jsonArray.partition<String> { it.startsWith("a", ignoreCase = true) }
 
         // Assert
         assertEquals(3, startsWithA.length())
@@ -1573,14 +1594,15 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should work with Integer type elements`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(1)
-            put(2)
-            put(3)
-            put(4)
-            put(5)
-            put(6)
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(1)
+                put(2)
+                put(3)
+                put(4)
+                put(5)
+                put(6)
+            }
 
         // Act - partition even numbers
         val (even, odd) = jsonArray.partition<Int> { it % 2 == 0 }
@@ -1596,30 +1618,38 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should handle complex predicate with multiple conditions`() {
         // Arrange - simulating InApp notifications
-        val inApps = JSONArray().apply {
-            put(JSONObject().apply {
-                put("ti", 1001)
-                put("priority", 1)
-                put("delayAfterTrigger", 5)
-            })
-            put(JSONObject().apply {
-                put("ti", 1002)
-                put("priority", 2)
-                put("delayAfterTrigger", 0)
-            })
-            put(JSONObject().apply {
-                put("ti", 1003)
-                put("priority", 1)
-                put("delayAfterTrigger", 10)
-            })
-        }
+        val inApps =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply {
+                        put("ti", 1001)
+                        put("priority", 1)
+                        put("delayAfterTrigger", 5)
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1002)
+                        put("priority", 2)
+                        put("delayAfterTrigger", 0)
+                    },
+                )
+                put(
+                    JSONObject().apply {
+                        put("ti", 1003)
+                        put("priority", 1)
+                        put("delayAfterTrigger", 10)
+                    },
+                )
+            }
 
         // Act - partition high priority (priority >= 2) OR immediate (delay == 0)
-        val (highPriorityOrImmediate, others) = inApps.partition<JSONObject> { inApp ->
-            val priority = inApp.getInt("priority")
-            val delay = inApp.getInt("delayAfterTrigger")
-            priority >= 2 || delay == 0
-        }
+        val (highPriorityOrImmediate, others) =
+            inApps.partition<JSONObject> { inApp ->
+                val priority = inApp.getInt("priority")
+                val delay = inApp.getInt("delayAfterTrigger")
+                priority >= 2 || delay == 0
+            }
 
         // Assert
         assertEquals(1, highPriorityOrImmediate.length())
@@ -1630,17 +1660,16 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should not modify original array`() {
         // Arrange
-        val originalArray = JSONArray().apply {
-            put(JSONObject().put("id", 1))
-            put(JSONObject().put("id", 2))
-            put(JSONObject().put("id", 3))
-        }
+        val originalArray =
+            JSONArray().apply {
+                put(JSONObject().put("id", 1))
+                put(JSONObject().put("id", 2))
+                put(JSONObject().put("id", 3))
+            }
         val originalLength = originalArray.length()
 
         // Act
-        val (first, second) = originalArray.partition<JSONObject> {
-            it.getInt("id") > 1
-        }
+        val (first, second) = originalArray.partition<JSONObject> { it.getInt("id") > 1 }
 
         // Assert - original array unchanged
         assertEquals(originalLength, originalArray.length())
@@ -1650,16 +1679,15 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `partition should handle null values in predicate gracefully`() {
         // Arrange
-        val jsonArray = JSONArray().apply {
-            put(JSONObject().put("name", "test"))
-            put(JSONObject()) // no "name" field
-            put(JSONObject().put("name", "example"))
-        }
+        val jsonArray =
+            JSONArray().apply {
+                put(JSONObject().put("name", "test"))
+                put(JSONObject()) // no "name" field
+                put(JSONObject().put("name", "example"))
+            }
 
         // Act - using optString to handle missing fields
-        val (hasName, noName) = jsonArray.partition<JSONObject> {
-            it.optString("name", "").isNotEmpty()
-        }
+        val (hasName, noName) = jsonArray.partition<JSONObject> { it.optString("name", "").isNotEmpty() }
 
         // Assert
         assertEquals(2, hasName.length())
@@ -1671,12 +1699,16 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty returns true and list when key exists with non-empty JSONArray`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put(JSONObject().put("id", 1))
-                put(JSONObject().put("id", 2))
-            })
-        }
+        val jsonObject =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put(JSONObject().put("id", 1))
+                        put(JSONObject().put("id", 2))
+                    },
+                )
+            }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1691,9 +1723,7 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty returns true and empty list when key exists with empty JSONArray`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("items", JSONArray())
-        }
+        val jsonObject = JSONObject().apply { put("items", JSONArray()) }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1706,9 +1736,7 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty returns false and empty list when key does not exist`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("other", "value")
-        }
+        val jsonObject = JSONObject().apply { put("other", "value") }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1721,9 +1749,7 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty returns false and empty list when key value is not JSONArray`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("items", "not an array")
-        }
+        val jsonObject = JSONObject().apply { put("items", "not an array") }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1736,9 +1762,7 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty returns false and empty list when key value is null`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("items", JSONObject.NULL)
-        }
+        val jsonObject = JSONObject().apply { put("items", JSONObject.NULL) }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1751,16 +1775,20 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty filters out non-JSONObject elements from array`() {
         // Arrange - Mixed array with JSONObjects and other types
-        val jsonObject = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put(JSONObject().put("id", 1))
-                put("string value")
-                put(JSONObject().put("id", 2))
-                put(123)
-                put(JSONObject().put("id", 3))
-                put(true)
-            })
-        }
+        val jsonObject =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put(JSONObject().put("id", 1))
+                        put("string value")
+                        put(JSONObject().put("id", 2))
+                        put(123)
+                        put(JSONObject().put("id", 3))
+                        put(true)
+                    },
+                )
+            }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1776,14 +1804,18 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty returns true and empty list when array has only non-JSONObject elements`() {
         // Arrange - Array with no JSONObjects
-        val jsonObject = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("string1")
-                put("string2")
-                put(123)
-                put(true)
-            })
-        }
+        val jsonObject =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("string1")
+                        put("string2")
+                        put(123)
+                        put(true)
+                    },
+                )
+            }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1796,13 +1828,17 @@ class CTXtensionsTest : BaseTestCase() {
     @Test
     fun `safeGetJSONObjectListOrEmpty preserves order of JSONObjects`() {
         // Arrange
-        val jsonObject = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put(JSONObject().put("order", "first"))
-                put(JSONObject().put("order", "second"))
-                put(JSONObject().put("order", "third"))
-            })
-        }
+        val jsonObject =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put(JSONObject().put("order", "first"))
+                        put(JSONObject().put("order", "second"))
+                        put(JSONObject().put("order", "third"))
+                    },
+                )
+            }
 
         // Act
         val result = jsonObject.safeGetJSONObjectListOrEmpty("items")
@@ -1828,24 +1864,28 @@ class CTXtensionsTest : BaseTestCase() {
 
         // Assert
         // Both have empty second list, but first value differs
-        assertTrue(resultWithEmptyArray.first)  // Array exists (even if empty)
-        assertFalse(resultWithoutKey.first)     // No array at all
+        assertTrue(resultWithEmptyArray.first) // Array exists (even if empty)
+        assertFalse(resultWithoutKey.first) // No array at all
 
         assertEquals(resultWithEmptyArray.second, resultWithoutKey.second) // Both empty lists
     }
 
     private fun configureTestNotificationChannel(
-        importance: Int, areChannelsEnabled: Boolean, SDK_INT: Int, channelID: String = "BlockedBRTesting",
+        importance: Int,
+        areChannelsEnabled: Boolean,
+        SDK_INT: Int,
+        channelID: String = "BlockedBRTesting",
         channelName: String = "BlockedBRTesting",
     ) {
         val nm = application.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val shadowNotificationManager = shadowOf(nm)
         shadowNotificationManager.setNotificationsEnabled(areChannelsEnabled)
-        val notificationChannel = NotificationChannel(
-            channelID,
-            channelName,
-            importance
-        )
+        val notificationChannel =
+            NotificationChannel(
+                channelID,
+                channelName,
+                importance,
+            )
         notificationChannel.description = "channelDescription"
         nm.createNotificationChannel(notificationChannel)
         ReflectionHelpers.setStaticField(VERSION::class.java, "SDK_INT", SDK_INT)

@@ -11,30 +11,33 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.customviews.CloseImageView
 import com.clevertap.android.sdk.inapp.media.InAppMediaConfig
 import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
-import com.clevertap.android.sdk.customviews.CloseImageView
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppNativeHalfInterstitialFragment : CTInAppBaseFullNativeFragment() {
 
     private var relativeLayout: RelativeLayout? = null
 
-    override fun createMediaHandler() = InAppMediaHandler.create(
-        fragment = this,
-        inAppNotification = inAppNotification,
-        currentOrientation = currentOrientation,
-        isTablet = inAppNotification.isTablet && isTablet(),
-        resourceProvider = resourceProvider(),
-        lockedMediaUrl = activeMediaUrl
-    )
+    override fun createMediaHandler() =
+        InAppMediaHandler.create(
+            fragment = this,
+            inAppNotification = inAppNotification,
+            currentOrientation = currentOrientation,
+            isTablet = inAppNotification.isTablet && isTablet(),
+            resourceProvider = resourceProvider(),
+            lockedMediaUrl = activeMediaUrl,
+        )
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View? {
         val inAppButtons = mutableListOf<Button>()
         val inAppView: View =
@@ -52,25 +55,32 @@ internal class CTInAppNativeHalfInterstitialFragment : CTInAppBaseFullNativeFrag
         relativeLayout?.setBackgroundColor(inAppNotification.backgroundColor.toColorInt())
 
         when (currentOrientation) {
-            Configuration.ORIENTATION_PORTRAIT -> addHalfInterstitialPortraitLayoutListener(
-                relativeLayout, closeImageView
-            ) { inAppNotification.isTablet || inAppNotification.isLocalInApp }
+            Configuration.ORIENTATION_PORTRAIT ->
+                addHalfInterstitialPortraitLayoutListener(
+                    relativeLayout,
+                    closeImageView,
+                ) {
+                    inAppNotification.isTablet || inAppNotification.isLocalInApp
+                }
 
-            Configuration.ORIENTATION_LANDSCAPE -> addHalfInterstitialLandscapeLayoutListener(
-                relativeLayout, closeImageView
-            ) { inAppNotification.isTablet }
+            Configuration.ORIENTATION_LANDSCAPE ->
+                addHalfInterstitialLandscapeLayoutListener(
+                    relativeLayout,
+                    closeImageView,
+                ) {
+                    inAppNotification.isTablet
+                }
         }
 
         mediaHandler.setup(
             relativeLayout,
-            InAppMediaConfig(imageViewId = R.id.backgroundImage, clickableMedia = false, gifImageId = R.id.gifImage)
+            InAppMediaConfig(imageViewId = R.id.backgroundImage, clickableMedia = false, gifImageId = R.id.gifImage),
         )
 
         relativeLayout?.findViewById<View>(R.id.backgroundImage)?.let { ViewCompat.setScreenReaderFocusable(it, true) }
         relativeLayout?.findViewById<View>(R.id.gifImage)?.let { ViewCompat.setScreenReaderFocusable(it, true) }
 
-        val linearLayout =
-            relativeLayout?.findViewById<LinearLayout>(R.id.half_interstitial_linear_layout)
+        val linearLayout = relativeLayout?.findViewById<LinearLayout>(R.id.half_interstitial_linear_layout)
         val mainButton = linearLayout?.findViewById<Button>(R.id.half_interstitial_button1)
         mainButton?.let { inAppButtons.add(it) }
         val secondaryButton = linearLayout?.findViewById<Button>(R.id.half_interstitial_button2)
@@ -97,7 +107,7 @@ internal class CTInAppNativeHalfInterstitialFragment : CTInAppBaseFullNativeFrag
         } else if (!buttons.isEmpty()) {
             for (i in buttons.indices) {
                 if (i >= 2) {
-                    continue  // only show 2 buttons
+                    continue // only show 2 buttons
                 }
                 val inAppNotificationButton = buttons[i]
                 val button = inAppButtons[i]

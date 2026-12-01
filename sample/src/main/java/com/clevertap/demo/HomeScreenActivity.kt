@@ -1,65 +1,63 @@
 package com.clevertap.demo
 
-
 import android.app.NotificationManager
-
 import android.content.Intent
 import android.os.Build
-
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.fragment.app.commitNow
-import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.activity.viewModels
-import com.clevertap.demo.ui.customtemplates.OverlayScreen
-import com.clevertap.demo.ui.customtemplates.CustomTemplateViewModel
-import com.clevertap.demo.ui.customtemplates.CustomTemplateManager
-import com.clevertap.demo.ui.customtemplates.OpenUrlConfirmDialog
-import com.clevertap.demo.ui.customtemplates.OpenUrlConfirmViewModel
-import com.clevertap.demo.ui.customtemplates.OpenUrlConfirmViewModelProvider
+import androidx.fragment.app.commitNow
+import androidx.lifecycle.lifecycleScope
 import com.clevertap.android.sdk.*
 import com.clevertap.android.sdk.displayunits.DisplayUnitListener
 import com.clevertap.android.sdk.displayunits.model.CleverTapDisplayUnit
 import com.clevertap.android.sdk.inapp.CTInAppNotification
 import com.clevertap.android.sdk.product_config.CTProductConfigListener
+import com.clevertap.demo.ui.customtemplates.CustomTemplateManager
+import com.clevertap.demo.ui.customtemplates.CustomTemplateViewModel
+import com.clevertap.demo.ui.customtemplates.OpenUrlConfirmDialog
+import com.clevertap.demo.ui.customtemplates.OpenUrlConfirmViewModel
+import com.clevertap.demo.ui.customtemplates.OpenUrlConfirmViewModelProvider
+import com.clevertap.demo.ui.customtemplates.OverlayScreen
 import com.clevertap.demo.ui.main.HomeScreenFragment
-
-import dev.shreyaspatil.MaterialDialog.MaterialDialog.Builder
-import net.khirr.android.privacypolicy.PrivacyPolicyDialog
-import net.khirr.android.privacypolicy.PrivacyPolicyDialog.OnClickListener
-
 import com.clevertap.demo.ui.main.NotificationUtils
 import com.google.android.gms.common.wrappers.InstantApps.isInstantApp
+import dev.shreyaspatil.MaterialDialog.MaterialDialog.Builder
+import java.util.HashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
+import net.khirr.android.privacypolicy.PrivacyPolicyDialog
+import net.khirr.android.privacypolicy.PrivacyPolicyDialog.OnClickListener
 import org.json.JSONObject
-import java.util.HashMap
 
 private const val TAG = "HomeScreenActivity"
 
-class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitListener, CTProductConfigListener,
-    CTFeatureFlagsListener, SyncListener, InAppNotificationListener,
+class HomeScreenActivity :
+    AppCompatActivity(),
+    CTInboxListener,
+    DisplayUnitListener,
+    CTProductConfigListener,
+    CTFeatureFlagsListener,
+    SyncListener,
+    InAppNotificationListener,
     PushPermissionResponseListener,
     InAppNotificationButtonListener {
 
     var cleverTapDefaultInstance: CleverTapAPI? = MyApplication.ctInstance // access singleton
 
     // ViewModel for managing dialog state
-    private val customTemplateViewModel by viewModels<CustomTemplateViewModel> {
-        ViewModelFactory(cleverTapDefaultInstance)
-    }
-    
+    private val customTemplateViewModel by
+        viewModels<CustomTemplateViewModel> { ViewModelFactory(cleverTapDefaultInstance) }
+
     // ViewModel for managing OpenURL confirm dialog state
-    private val openUrlConfirmViewModel by viewModels<OpenUrlConfirmViewModel> {
-        ViewModelFactory(cleverTapDefaultInstance)
-    }
-    
+    private val openUrlConfirmViewModel by
+        viewModels<OpenUrlConfirmViewModel> { ViewModelFactory(cleverTapDefaultInstance) }
+
     private lateinit var overlayComposeView: ComposeView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,9 +66,7 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
 
         Log.i(TAG, "is Instant app? - ${isInstantApp(this)}")
         if (savedInstanceState == null) {
-            supportFragmentManager.commitNow {
-                replace(R.id.container, HomeScreenFragment.newInstance())
-            }
+            supportFragmentManager.commitNow { replace(R.id.container, HomeScreenFragment.newInstance()) }
         }
 
         fakeNotification(send = false)
@@ -81,7 +77,7 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
             if (!isReadPolicy) {
                 showPrivacyPolicyDialog()
             } else if (email == null) {
-                //EmailDialogFragment().show(supportFragmentManager, "Email")
+                // EmailDialogFragment().show(supportFragmentManager, "Email")
             }
         }
     }
@@ -95,15 +91,15 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
             setContent {
                 val dialogState = customTemplateViewModel.dialogState
                 val openUrlDialogState = openUrlConfirmViewModel.dialogState
-                
+
                 OverlayScreen(
                     dialogConfig = dialogState.config,
                     showDialog = dialogState.isVisible,
                 )
-                
+
                 // Add the OpenURL confirm dialog
                 OpenUrlConfirmDialog(
-                    state = openUrlDialogState
+                    state = openUrlDialogState,
                 )
             }
         }
@@ -115,46 +111,47 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
             val isReadPolicy = sharedPref.getBoolean("isReadPolicy", false)
             val email = sharedPref.getString("email", null)
 
-            withContext(Dispatchers.Main) {
-                callback(isReadPolicy, email)
-            }
+            withContext(Dispatchers.Main) { callback(isReadPolicy, email) }
         }
     }
 
     private fun showPrivacyPolicyDialog() {
-        val dialog = PrivacyPolicyDialog(
-            this,
-            "https://clevertap.com/terms-service/",
-            "https://clevertap.com/privacy-policy/"
-        ).apply {
-            addPoliceLine(resources.getString(R.string.policy_line_1))
-            addPoliceLine(resources.getString(R.string.policy_line_2))
-            addPoliceLine(resources.getString(R.string.policy_line_3))
-            addPoliceLine(resources.getString(R.string.policy_line_4))
-            addPoliceLine(resources.getString(R.string.policy_line_5))
-            addPoliceLine(resources.getString(R.string.policy_line_6))
-            addPoliceLine(resources.getString(R.string.policy_line_7))
+        val dialog =
+            PrivacyPolicyDialog(
+                    this,
+                    "https://clevertap.com/terms-service/",
+                    "https://clevertap.com/privacy-policy/",
+                )
+                .apply {
+                    addPoliceLine(resources.getString(R.string.policy_line_1))
+                    addPoliceLine(resources.getString(R.string.policy_line_2))
+                    addPoliceLine(resources.getString(R.string.policy_line_3))
+                    addPoliceLine(resources.getString(R.string.policy_line_4))
+                    addPoliceLine(resources.getString(R.string.policy_line_5))
+                    addPoliceLine(resources.getString(R.string.policy_line_6))
+                    addPoliceLine(resources.getString(R.string.policy_line_7))
 
-            onClickListener = object : OnClickListener {
-                override fun onAccept(isFirstTime: Boolean) {
-                    showLocationPermissionPolicyDialog {
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            getPreferences(MODE_PRIVATE).edit().apply {
-                                putBoolean("isReadPolicy", true)
-                                apply()
+                    onClickListener =
+                        object : OnClickListener {
+                            override fun onAccept(isFirstTime: Boolean) {
+                                showLocationPermissionPolicyDialog {
+                                    lifecycleScope.launch(Dispatchers.IO) {
+                                        getPreferences(MODE_PRIVATE).edit().apply {
+                                            putBoolean("isReadPolicy", true)
+                                            apply()
+                                        }
+                                        withContext(Dispatchers.Main) {
+                                            // EmailDialogFragment().show(supportFragmentManager, "Email")
+                                        }
+                                    }
+                                }
                             }
-                            withContext(Dispatchers.Main) {
-                                //EmailDialogFragment().show(supportFragmentManager, "Email")
+
+                            override fun onCancel() {
+                                finish()
                             }
                         }
-                    }
                 }
-
-                override fun onCancel() {
-                    finish()
-                }
-            }
-        }
         dialog.show()
     }
 
@@ -164,35 +161,38 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
             return
         }
 
-        val bundle = Bundle().apply {
-            putString("wzrk_acct_id", "TEST-46W-WWR-R85Z")
-            putString("nm", "Grab 'em on Myntra's Maxessorize Sale")
-            putString("nt", "Ye dil ❤️️ maange more accessories?")
-            putString("pr", "")
-            putString("wzrk_pivot", "")
-            putString("wzrk_sound", "true")
-            putString("wzrk_cid", "BRTesting")
-            putString("wzrk_clr", "#ed732d")
-            putString("wzrk_nms", "Grab 'em on Myntra's Maxessorize Sale")
-            putString("wzrk_pid", (10000_00000..99999_99999).random().toString())
-            putString("wzrk_rnv", "true")
-            putString("wzrk_ttl", "1627731067")
-            putString("wzrk_push_amp", "false")
-            putString("wzrk_bc", "")
-            putString("wzrk_bi", "2")
-            putString("wzrk_bp", "https://imgur.com/6DavQwg.jpg")
-            putString("wzrk_dl", "")
-            putString("wzrk_dt", "FIREBASE")
-            putString("wzrk_id", "1627639375_20210730")
-            putString("wzrk_pn", "true")
-        }
+        val bundle =
+            Bundle().apply {
+                putString("wzrk_acct_id", "TEST-46W-WWR-R85Z")
+                putString("nm", "Grab 'em on Myntra's Maxessorize Sale")
+                putString("nt", "Ye dil ❤️️ maange more accessories?")
+                putString("pr", "")
+                putString("wzrk_pivot", "")
+                putString("wzrk_sound", "true")
+                putString("wzrk_cid", "BRTesting")
+                putString("wzrk_clr", "#ed732d")
+                putString("wzrk_nms", "Grab 'em on Myntra's Maxessorize Sale")
+                putString("wzrk_pid", (10000_00000..99999_99999).random().toString())
+                putString("wzrk_rnv", "true")
+                putString("wzrk_ttl", "1627731067")
+                putString("wzrk_push_amp", "false")
+                putString("wzrk_bc", "")
+                putString("wzrk_bi", "2")
+                putString("wzrk_bp", "https://imgur.com/6DavQwg.jpg")
+                putString("wzrk_dl", "")
+                putString("wzrk_dt", "FIREBASE")
+                putString("wzrk_id", "1627639375_20210730")
+                putString("wzrk_pn", "true")
+            }
 
         Thread {
             CleverTapAPI.createNotification(applicationContext, bundle)
-        }.start()
+        }
+            .start()
         Thread {
             CleverTapAPI.createNotification(applicationContext, bundle)
-        }.start()
+        }
+            .start()
     }
 
     private fun cleverTapListeners() {
@@ -200,15 +200,15 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
         cleverTapDefaultInstance?.apply {
             syncListener = this@HomeScreenActivity
             enableDeviceNetworkInfoReporting(true)
-            //Set the Notification Inbox Listener
+            // Set the Notification Inbox Listener
             ctNotificationInboxListener = this@HomeScreenActivity
-            //Set the Display Unit Listener
+            // Set the Display Unit Listener
             setDisplayUnitListener(this@HomeScreenActivity)
-            //Set the Product Config Listener
+            // Set the Product Config Listener
             setCTProductConfigListener(this@HomeScreenActivity)
-            //Set Feature Flags Listener
+            // Set Feature Flags Listener
             setCTFeatureFlagsListener(this@HomeScreenActivity)
-            //Initialize the inbox and wait for callbacks on overridden methods
+            // Initialize the inbox and wait for callbacks on overridden methods
             initializeInbox()
 
             inAppNotificationListener = this@HomeScreenActivity
@@ -216,14 +216,15 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
             registerPushPermissionNotificationResponseListener(this@HomeScreenActivity)
         }
 
-        //With CleverTap Android SDK v3.2.0 you can create additional instances to send data to multiple CleverTap accounts
-        //Create config object for an additional instance
-        //While using this app, replace the below Account Id and token with your Account Id and token
-//        val config = CleverTapInstanceConfig.createInstance(this, "YOUR_ACCOUNT_ID", "YOUR_ACCOUNT_TOKEN")
+        // With CleverTap Android SDK v3.2.0 you can create additional instances to send data to multiple CleverTap
+        // accounts
+        // Create config object for an additional instance
+        // While using this app, replace the below Account Id and token with your Account Id and token
+        //        val config = CleverTapInstanceConfig.createInstance(this, "YOUR_ACCOUNT_ID", "YOUR_ACCOUNT_TOKEN")
         // configure your clevertap identifiers as mentioned below
-//        config.setIdentityKeys(Constants.TYPE_EMAIL,Constants.TYPE_PHONE, Constants.TYPE_IDENTITY)
-        //Use the config object to create a custom instance
-//        var cleverTapInstanceTwo = CleverTapAPI.instanceWithConfig(this, config)
+        //        config.setIdentityKeys(Constants.TYPE_EMAIL,Constants.TYPE_PHONE, Constants.TYPE_IDENTITY)
+        // Use the config object to create a custom instance
+        //        var cleverTapInstanceTwo = CleverTapAPI.instanceWithConfig(this, config)
     }
 
     override fun inboxDidInitialize() {
@@ -246,16 +247,12 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
         super.onNewIntent(intent)
         Log.i("Playground", "onNewIntent()")
 
-        /**
-         * On Android 12, Raise notification clicked event when Activity is already running in activity backstack
-         */
+        /** On Android 12, Raise notification clicked event when Activity is already running in activity backstack */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             cleverTapDefaultInstance?.pushNotificationClickedEvent(intent.extras)
         }
 
-        /**
-        * On Android 12, clear notification on CTA click when Activity is already running in activity backstack
-        */
+        /** On Android 12, clear notification on CTA click when Activity is already running in activity backstack */
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             NotificationUtils.dismissNotification(intent, applicationContext)
         }
@@ -263,7 +260,7 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
 
     override fun onInit() {
         Log.i(TAG, "onInit() called")
-        //Must Call activate if you want to apply the last fetched values on init every time.
+        // Must Call activate if you want to apply the last fetched values on init every time.
         cleverTapDefaultInstance?.productConfig()?.activate()
     }
 
@@ -287,23 +284,25 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
         Log.i(TAG, "profileDidInitialize() called")
     }
 
-    private fun showLocationPermissionPolicyDialog(success : () -> Unit) {
-        val mDialog = Builder(this)
-            .setTitle("Location Privacy Policy")
-            .setMessage(getString(R.string.location_policy_message))
-            .setCancelable(false)
-            .setPositiveButton("Accept", R.drawable.thumb_up) { dialogInterface, which ->
-                dialogInterface.dismiss()
-                success()
-            }
-            .setNegativeButton(
-                "Deny", R.drawable.thumb_down
-            ) { dialogInterface, which ->
-                dialogInterface.dismiss()
-                finish()
-            }
-            .setAnimation(R.raw.location)
-            .build()
+    private fun showLocationPermissionPolicyDialog(success: () -> Unit) {
+        val mDialog =
+            Builder(this)
+                .setTitle("Location Privacy Policy")
+                .setMessage(getString(R.string.location_policy_message))
+                .setCancelable(false)
+                .setPositiveButton("Accept", R.drawable.thumb_up) { dialogInterface, which ->
+                    dialogInterface.dismiss()
+                    success()
+                }
+                .setNegativeButton(
+                    "Deny",
+                    R.drawable.thumb_down,
+                ) { dialogInterface, which ->
+                    dialogInterface.dismiss()
+                    finish()
+                }
+                .setAnimation(R.raw.location)
+                .build()
 
         // Show Dialog
 
@@ -322,27 +321,35 @@ class HomeScreenActivity : AppCompatActivity(), CTInboxListener, DisplayUnitList
 
     override fun onDismissed(
         extras: MutableMap<String, Any>,
-        actionExtras: MutableMap<String, Any>?
+        actionExtras: MutableMap<String, Any>?,
     ) {
         Log.i(TAG, "InApp---> onDismissed() called")
     }
 
     override fun onPushPermissionResponse(accepted: Boolean) {
         Log.i(TAG, "InApp---> response() called  $accepted")
-        if(accepted){
+        if (accepted) {
             Toast.makeText(this, "Permission granted!", Toast.LENGTH_SHORT).show()
 
-            //For Android 13+ we need to create notification channel after notification permission is accepted
+            // For Android 13+ we need to create notification channel after notification permission is accepted
             CleverTapAPI.createNotificationChannel(
-                this, "BRTesting", "Core",
-                "Core notifications", NotificationManager.IMPORTANCE_MAX, true
+                this,
+                "BRTesting",
+                "Core",
+                "Core notifications",
+                NotificationManager.IMPORTANCE_MAX,
+                true,
             )
 
             CleverTapAPI.createNotificationChannel(
-                this, "PTTesting", "Push templates",
-                "All push templates", NotificationManager.IMPORTANCE_MAX, true
+                this,
+                "PTTesting",
+                "Push templates",
+                "All push templates",
+                NotificationManager.IMPORTANCE_MAX,
+                true,
             )
-        }else{
+        } else {
             Toast.makeText(this, "Permission denied!", Toast.LENGTH_SHORT).show()
         }
     }

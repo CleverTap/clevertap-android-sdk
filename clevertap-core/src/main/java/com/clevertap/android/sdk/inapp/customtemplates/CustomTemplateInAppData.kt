@@ -3,17 +3,17 @@ package com.clevertap.android.sdk.inapp.customtemplates
 import android.os.Parcel
 import android.os.Parcelable
 import android.os.Parcelable.Creator
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.copy
 import com.clevertap.android.sdk.copyFrom
 import com.clevertap.android.sdk.inapp.CTInAppType
-import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.FILE
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.ACTION
+import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.FILE
 import com.clevertap.android.sdk.utils.getStringOrNull
 import com.clevertap.android.sdk.utils.readJson
 import com.clevertap.android.sdk.utils.writeJson
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Parcelable {
@@ -22,8 +22,8 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
         private set
 
     /**
-     * Whether this in-app template was triggered from another template as an action or it was the main template in
-     * the notification.
+     * Whether this in-app template was triggered from another template as an action or it was the main template in the
+     * notification.
      */
     internal var isAction = false
 
@@ -63,7 +63,7 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
                 arg = arg,
                 inAppArguments = inAppArguments,
                 templatesManager = templatesManager,
-                filesList = filesList
+                filesList = filesList,
             )
         }
     }
@@ -73,20 +73,20 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
         arg: TemplateArgument,
         inAppArguments: JSONObject,
         templatesManager: TemplatesManager,
-        filesList: MutableList<String>
+        filesList: MutableList<String>,
     ) {
         when (arg.type) {
             FILE -> {
-                inAppArguments.getStringOrNull(arg.name)?.let { fileUrl ->
-                    filesList.add(fileUrl)
-                }
+                inAppArguments.getStringOrNull(arg.name)?.let { fileUrl -> filesList.add(fileUrl) }
             }
 
             ACTION -> {
                 inAppArguments.optJSONObject(arg.name)?.let { actionJson ->
-                    createFromJson(actionJson)?.getFileArgsUrls(
-                        templatesManager, filesList
-                    )
+                    createFromJson(actionJson)
+                        ?.getFileArgsUrls(
+                            templatesManager,
+                            filesList,
+                        )
                 }
             }
 
@@ -96,7 +96,13 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
         dest.writeString(templateName)
-        dest.writeByte(if (isAction) { 1 } else { 0 })
+        dest.writeByte(
+            if (isAction) {
+                1
+            } else {
+                0
+            },
+        )
         dest.writeString(templateId)
         dest.writeString(templateDescription)
         dest.writeJson(args)
@@ -165,7 +171,6 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
         result = 31 * result + (args?.toString()?.hashCode() ?: 0)
         return result
     }
-
 
     private fun setFieldsFromJson(json: JSONObject) {
         templateName = json.getStringOrNull(KEY_TEMPLATE_NAME)

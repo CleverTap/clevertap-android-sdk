@@ -11,7 +11,7 @@ public open class EventDetail(
     count: Int,
     firstTime: Int,
     lastTime: Int,
-    name: String?
+    name: String?,
 ) {
 
     private val countValue: Int = count

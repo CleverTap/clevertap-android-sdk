@@ -1,13 +1,11 @@
 package com.clevertap.android.sdk.utils
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
-/**
- * Constants used throughout the profile merge system.
- */
+/** Constants used throughout the profile merge system. */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object DataProcessingUtils {
     /**
@@ -29,9 +27,7 @@ internal object DataProcessingUtils {
         }
     }
 
-    /**
-     * Recursively processes date prefixes in any value type.
-     */
+    /** Recursively processes date prefixes in any value type. */
     fun processDatePrefixes(value: Any): Any {
         return when (value) {
             is String -> processDatePrefix(value)
@@ -41,9 +37,7 @@ internal object DataProcessingUtils {
         }
     }
 
-    /**
-     * Creates a new array with date prefixes processed for all elements.
-     */
+    /** Creates a new array with date prefixes processed for all elements. */
     private fun processArrayDatePrefixes(array: JSONArray): JSONArray {
         val result = JSONArray()
         for (i in 0 until array.length()) {
@@ -52,9 +46,7 @@ internal object DataProcessingUtils {
         return result
     }
 
-    /**
-     * Creates a new object with date prefixes processed for all values.
-     */
+    /** Creates a new object with date prefixes processed for all values. */
     private fun processObjectDatePrefixes(obj: JSONObject): JSONObject {
         val result = JSONObject()
         val keys = obj.keys()
@@ -65,9 +57,7 @@ internal object DataProcessingUtils {
         return result
     }
 
-    /**
-     * Checks if a value is the DELETE_MARKER.
-     */
+    /** Checks if a value is the DELETE_MARKER. */
     fun isDeleteMarker(value: Any?): Boolean {
         return value is String && value == Constants.DELETE_MARKER
     }

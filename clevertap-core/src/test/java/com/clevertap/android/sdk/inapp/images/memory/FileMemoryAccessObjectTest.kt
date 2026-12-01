@@ -13,14 +13,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
-import org.junit.Before
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class FileMemoryAccessObjectTest {
 
@@ -65,7 +65,7 @@ class FileMemoryAccessObjectTest {
         // Test transforming to ByteArray
         assertEquals(
             mockByteArray,
-            fileMemoryAccessObject.fetchInMemoryAndTransform(key, ToByteArray)
+            fileMemoryAccessObject.fetchInMemoryAndTransform(key, ToByteArray),
         )
 
         // Test transforming to File
@@ -103,7 +103,7 @@ class FileMemoryAccessObjectTest {
         // Test transforming to ByteArray
         assertEquals(
             mockByteArray,
-            fileMemoryAccessObject.fetchDiskMemoryAndTransform(key, ToByteArray)
+            fileMemoryAccessObject.fetchDiskMemoryAndTransform(key, ToByteArray),
         )
         verify { mockMemoryCache.add(key, mockData) }
 
@@ -117,15 +117,16 @@ class FileMemoryAccessObjectTest {
         assertEquals(mockBitmap, resultBitmap)
     }
 
-    //fetchDiskMemoryAndTransform when data not in disk cache
+    // fetchDiskMemoryAndTransform when data not in disk cache
     @Test
     fun `fetchDiskMemoryAndTransform returns null when data not in disk cache`() {
         every { mockDiskCache.get(key) } returns null
-        assertNull(fileMemoryAccessObject.fetchDiskMemoryAndTransform(key, ToByteArray)
+        assertNull(
+            fileMemoryAccessObject.fetchDiskMemoryAndTransform(key, ToByteArray),
         )
     }
 
-    //fetchDiskMemoryAndTransform when fileToBitmap returns null
+    // fetchDiskMemoryAndTransform when fileToBitmap returns null
     @Test
     fun `fetchDiskMemoryAndTransform returns null when fileToBitmap returns null`() {
         every { mockDiskCache.get(key) } returns mockFile
@@ -136,7 +137,6 @@ class FileMemoryAccessObjectTest {
         assertNull(fileMemoryAccessObject.fetchDiskMemoryAndTransform(key, ToBitmap))
         verify { mockMemoryCache.add(key, Pair(mockByteArray, mockFile)) }
     }
-
 
     // tests for fetchDiskMemory
     @Test
@@ -167,7 +167,7 @@ class FileMemoryAccessObjectTest {
         verify { mockDiskCache.remove(key) }
     }
 
-    //test for removeInMemory
+    // test for removeInMemory
     @Test
     fun `removeInMemory removes data from in-memory cache`() {
         every { mockMemoryCache.remove(key) } returns mockData
@@ -175,14 +175,13 @@ class FileMemoryAccessObjectTest {
         verify { mockMemoryCache.remove(key) }
     }
 
-    //test for removeInMemory when data not in in-memory cache
+    // test for removeInMemory when data not in in-memory cache
     @Test
     fun `removeInMemory returns null when data not in in-memory cache`() {
         every { mockMemoryCache.remove(key) } returns null
         assertNull(fileMemoryAccessObject.removeInMemory(key))
         verify { mockMemoryCache.remove(key) }
     }
-
 
     // test for saveDiskMemory
     @Test
@@ -199,5 +198,4 @@ class FileMemoryAccessObjectTest {
         assertTrue(fileMemoryAccessObject.saveInMemory(key, mockData))
         verify { mockMemoryCache.add(key, mockData) }
     }
-
 }

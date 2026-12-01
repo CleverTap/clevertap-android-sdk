@@ -1,11 +1,9 @@
 package com.clevertap.android.sdk.cryption
 
-/**
- * Encryption levels indicating the degree of security.
- */
+/** Encryption levels indicating the degree of security. */
 public enum class EncryptionLevel(private val value: Int) {
-    NONE(0),    // No encryption
-    MEDIUM(1),  // Medium level encryption
+    NONE(0), // No encryption
+    MEDIUM(1), // Medium level encryption
     FULL_DATA(2); // Encrypts full data rather than partial PII keys
 
     /**
@@ -21,7 +19,7 @@ public enum class EncryptionLevel(private val value: Int) {
      *
      * @return `true` for [MEDIUM] and [FULL_DATA], `false` for [NONE]
      */
-    public fun shouldEncrypt() : Boolean = value > 0
+    public fun shouldEncrypt(): Boolean = value > 0
 
     public companion object {
         /**

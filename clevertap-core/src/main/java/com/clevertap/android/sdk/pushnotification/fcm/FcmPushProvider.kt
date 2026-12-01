@@ -2,12 +2,12 @@ package com.clevertap.android.sdk.pushnotification.fcm
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.pushnotification.CTPushProvider
 import com.clevertap.android.sdk.pushnotification.CTPushProviderListener
 import com.clevertap.android.sdk.pushnotification.PushType
-import androidx.annotation.RestrictTo
 
 /**
  * Clevertap's Firebase Plugin Ref: [CTPushProvider]
@@ -17,14 +17,15 @@ import androidx.annotation.RestrictTo
  */
 @SuppressLint("unused")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class FcmPushProvider @SuppressLint("unused") constructor(
+internal open class FcmPushProvider
+@SuppressLint("unused")
+constructor(
     ctPushListener: CTPushProviderListener,
     context: Context,
-    config: CleverTapInstanceConfig
+    config: CleverTapInstanceConfig,
 ) : CTPushProvider {
 
-    @VisibleForTesting
-    internal var handler: IFcmSdkHandler = FcmSdkHandlerImpl(ctPushListener, context, config)
+    @VisibleForTesting internal var handler: IFcmSdkHandler = FcmSdkHandlerImpl(ctPushListener, context, config)
 
     override val pushType: PushType
         get() = handler.pushType

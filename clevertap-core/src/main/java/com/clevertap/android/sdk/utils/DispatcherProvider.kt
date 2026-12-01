@@ -6,7 +6,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface DispatcherProvider {
 
-    fun io() : CoroutineDispatcher
+    fun io(): CoroutineDispatcher
 
     fun main(): CoroutineDispatcher
 

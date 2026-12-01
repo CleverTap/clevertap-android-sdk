@@ -8,9 +8,9 @@ import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertEquals
 
 class NdFcapGateTest {
 
@@ -54,8 +54,11 @@ class NdFcapGateTest {
         every { ndfc.canShow(any(), any(), any(), any()) } returns true
         // In the regime (isNdFcapEnabled) -> reaches the session gate. No efc/excludeGlobalFCaps -> not exempt;
         // the session-only canShow no longer reads tlc/tdc (server-owned on V2), tlc here is extra decoration.
-        val json = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "70001")
-            .put(Constants.KEY_IS_ND_FCAP_ENABLED, true).put(Constants.KEY_TLC, 5)
+        val json =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "70001")
+                .put(Constants.KEY_IS_ND_FCAP_ENABLED, true)
+                .put(Constants.KEY_TLC, 5)
 
         val out = NdFcapGate.filter(arrayListOf(unit(json)), ndfc, logger, "acc")
 
@@ -84,8 +87,11 @@ class NdFcapGateTest {
     fun `regime unit is dropped when canShow denies`() {
         val ndfc = mockk<NdFCManager>()
         every { ndfc.canShow(any(), any(), any(), any()) } returns false
-        val json = JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, "70002")
-            .put(Constants.KEY_IS_ND_FCAP_ENABLED, true).put(Constants.KEY_TDC, 1)
+        val json =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "70002")
+                .put(Constants.KEY_IS_ND_FCAP_ENABLED, true)
+                .put(Constants.KEY_TDC, 1)
 
         val out = NdFcapGate.filter(arrayListOf(unit(json, wzrkId = "70002_20250101")), ndfc, logger, "acc")
 

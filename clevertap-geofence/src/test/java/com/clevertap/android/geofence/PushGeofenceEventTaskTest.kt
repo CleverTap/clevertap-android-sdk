@@ -10,20 +10,20 @@ import com.clevertap.android.geofence.fakes.GeofenceJSON
 import com.clevertap.android.geofence.interfaces.CTGeofenceTask
 import com.clevertap.android.sdk.CleverTapAPI
 import com.google.android.gms.location.GeofencingEvent
-import io.mockk.unmockkObject
-import io.mockk.mockkObject
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import java.util.concurrent.Future
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Test
 import org.skyscreamer.jsonassert.JSONAssert
-import java.util.concurrent.Future
 
 class PushGeofenceEventTaskTest : BaseTestCase() {
 

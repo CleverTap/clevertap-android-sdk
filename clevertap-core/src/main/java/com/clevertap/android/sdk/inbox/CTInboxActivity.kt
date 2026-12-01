@@ -30,14 +30,18 @@ import java.lang.ref.WeakReference
  * Stays public: [CleverTapAPI] implements the nested [InboxActivityListener].
  */
 @RestrictTo(Scope.LIBRARY)
-public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.InboxListener,
-    DidClickForHardPermissionListener {
+public open class CTInboxActivity :
+    FragmentActivity(), CTInboxListViewFragment.InboxListener, DidClickForHardPermissionListener {
 
     public interface InboxActivityListener {
 
         public fun messageDidClick(
-            ctInboxActivity: CTInboxActivity?, contentPageIndex: Int, inboxMessage: CTInboxMessage, data: Bundle?,
-            keyValue: HashMap<String, String>?, buttonIndex: Int
+            ctInboxActivity: CTInboxActivity?,
+            contentPageIndex: Int,
+            inboxMessage: CTInboxMessage,
+            data: Bundle?,
+            keyValue: HashMap<String, String>?,
+            buttonIndex: Int,
         )
 
         public fun messageDidShow(ctInboxActivity: CTInboxActivity?, inboxMessage: CTInboxMessage?, data: Bundle?)
@@ -51,13 +55,14 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
 
     /** Reading it logs when no listener is attached (or it has been garbage collected). */
     internal var listener: InboxActivityListener?
-        get() = listenerWeakReference.get().also {
-            if (it == null) {
-                // Only the lists read this, and they exist only once onCreate has set the config.
-                val config = checkNotNull(config) { "CTInboxActivity has no config" }
-                config.logger.verbose(config.accountId, "InboxActivityListener is null for notification inbox ")
+        get() =
+            listenerWeakReference.get().also {
+                if (it == null) {
+                    // Only the lists read this, and they exist only once onCreate has set the config.
+                    val config = checkNotNull(config) { "CTInboxActivity has no config" }
+                    config.logger.verbose(config.accountId, "InboxActivityListener is null for notification inbox ")
+                }
             }
-        }
         set(value) {
             listenerWeakReference = WeakReference(value)
         }
@@ -95,10 +100,11 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
             // a non-null instance implies a non-null config
             if (instance != null && config != null) {
                 listener = instance
-                pushPermissionHandler = PushPermissionHandler(
-                    config,
-                    instance.coreState.callbackManager.pushPermissionResponseListenerList
-                )
+                pushPermissionHandler =
+                    PushPermissionHandler(
+                        config,
+                        instance.coreState.callbackManager.pushPermissionResponseListenerList,
+                    )
             }
             orientation = resources.configuration.orientation
         } catch (t: Throwable) {
@@ -129,10 +135,11 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
         linearLayout.setBackgroundColor(Color.parseColor(styleConfig.inboxBackgroundColor))
         val tabLayout = linearLayout.findViewById<TabLayout>(R.id.tab_layout)
         val viewPager = linearLayout.findViewById<ViewPager>(R.id.view_pager)
-        val bundle = Bundle().apply {
-            putParcelable("config", config)
-            putParcelable("styleConfig", styleConfig)
-        }
+        val bundle =
+            Bundle().apply {
+                putParcelable("config", config)
+                putParcelable("styleConfig", styleConfig)
+            }
 
         if (!styleConfig.isUsingTabs) {
             viewPager.visibility = View.GONE
@@ -149,9 +156,7 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
             if (supportFragmentManager.findFragmentByTag(fragmentTag) == null) {
                 val listView = CTInboxListViewFragment()
                 listView.arguments = bundle
-                supportFragmentManager.beginTransaction()
-                    .add(R.id.list_view_fragment, listView, fragmentTag)
-                    .commit()
+                supportFragmentManager.beginTransaction().add(R.id.list_view_fragment, listView, fragmentTag).commit()
             }
             return
         }
@@ -165,7 +170,7 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
         tabLayout.setSelectedTabIndicatorColor(Color.parseColor(styleConfig.selectedTabIndicatorColor))
         tabLayout.setTabTextColors(
             Color.parseColor(styleConfig.unselectedTabColor),
-            Color.parseColor(styleConfig.selectedTabColor)
+            Color.parseColor(styleConfig.selectedTabColor),
         )
         tabLayout.setBackgroundColor(Color.parseColor(styleConfig.tabBackgroundColor))
 
@@ -176,10 +181,11 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
         tabs.forEachIndexed { i, filter ->
             val pos = i + 1
             val frag = CTInboxListViewFragment()
-            frag.arguments = (bundle.clone() as Bundle).apply {
-                putInt("position", pos)
-                putString("filter", filter)
-            }
+            frag.arguments =
+                (bundle.clone() as Bundle).apply {
+                    putInt("position", pos)
+                    putString("filter", filter)
+                }
             inboxTabAdapter.addFragment(frag, filter, pos)
             viewPager.offscreenPageLimit = pos
         }
@@ -206,11 +212,11 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
 
     @Deprecated("Deprecated in Java")
     override fun onRequestPermissionsResult(
-        requestCode: Int, permissions: Array<String>,
-        grantResults: IntArray
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
     ) {
-        @Suppress("DEPRECATION")
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        @Suppress("DEPRECATION") super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         pushPermissionHandler?.onRequestPermissionsResult(this, requestCode, grantResults)
     }
 
@@ -232,10 +238,9 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
     }
 
     /**
-     * Repaints every resident inbox list fragment from the already-committed message
-     * store, so tabs never show contradicting data after a refresh. Called only from
-     * the pull-to-refresh success path (explicit user action) — never from background
-     * updates, so an on-screen list never changes without a user gesture.
+     * Repaints every resident inbox list fragment from the already-committed message store, so tabs never show
+     * contradicting data after a refresh. Called only from the pull-to-refresh success path (explicit user action) —
+     * never from background updates, so an on-screen list never changes without a user gesture.
      */
     internal fun refreshAllInboxListFragments() {
         var refreshed = 0
@@ -249,15 +254,18 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
     }
 
     override fun messageDidClick(
-        contentPageIndex: Int, inboxMessage: CTInboxMessage, data: Bundle?,
-        keyValue: HashMap<String, String>?, buttonIndex: Int
+        contentPageIndex: Int,
+        inboxMessage: CTInboxMessage,
+        data: Bundle?,
+        keyValue: HashMap<String, String>?,
+        buttonIndex: Int,
     ) {
         didClick(data, contentPageIndex, inboxMessage, keyValue, buttonIndex)
     }
 
     override fun messageDidShow(inboxMessage: CTInboxMessage, data: Bundle?) {
         Logger.v(
-            "CTInboxActivity:messageDidShow() called with: data = [$data], inboxMessage = [${inboxMessage.messageId}]"
+            "CTInboxActivity:messageDidShow() called with: data = [$data], inboxMessage = [${inboxMessage.messageId}]",
         )
         didShow(data, inboxMessage)
     }
@@ -267,7 +275,7 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
         contentPageIndex: Int,
         inboxMessage: CTInboxMessage,
         keyValue: HashMap<String, String>?,
-        buttonIndex: Int
+        buttonIndex: Int,
     ) {
         listener?.messageDidClick(this, contentPageIndex, inboxMessage, data, keyValue, buttonIndex)
     }
@@ -280,33 +288,33 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
     public companion object {
 
         // Public static field, as in Java (`CTInboxActivity.orientation`).
-        @JvmField
-        public var orientation: Int = 0
+        @JvmField public var orientation: Int = 0
 
         internal const val VIDEO_STATES_KEY = "videoStates"
 
         /** Hides the other tabs when a tab is chosen, and starts the current tab's video once the pager rests. */
         internal fun createPageSettledListener(
             pager: ViewPager,
-            adapter: CTInboxTabAdapter
-        ): ViewPager.OnPageChangeListener = object : ViewPager.SimpleOnPageChangeListener() {
-            override fun onPageSelected(position: Int) {
-                hideOtherTabs(adapter, position)
-            }
+            adapter: CTInboxTabAdapter,
+        ): ViewPager.OnPageChangeListener =
+            object : ViewPager.SimpleOnPageChangeListener() {
+                override fun onPageSelected(position: Int) {
+                    hideOtherTabs(adapter, position)
+                }
 
-            override fun onPageScrollStateChanged(state: Int) {
-                if (state != ViewPager.SCROLL_STATE_IDLE) {
-                    return
+                override fun onPageScrollStateChanged(state: Int) {
+                    if (state != ViewPager.SCROLL_STATE_IDLE) {
+                        return
+                    }
+                    val position = pager.currentItem
+                    if (position !in 0 until adapter.count) {
+                        return
+                    }
+                    // The other tabs release first, so only one player is alive when the video starts
+                    hideOtherTabs(adapter, position)
+                    (adapter.fragmentAt(position) as? CTInboxListViewFragment)?.onPageSettled()
                 }
-                val position = pager.currentItem
-                if (position !in 0 until adapter.count) {
-                    return
-                }
-                // The other tabs release first, so only one player is alive when the video starts
-                hideOtherTabs(adapter, position)
-                (adapter.fragmentAt(position) as? CTInboxListViewFragment)?.onPageSettled()
             }
-        }
 
         /** Hides every tab except [position], so their players are released. Empty slots are skipped. */
         private fun hideOtherTabs(adapter: CTInboxTabAdapter, position: Int) {
@@ -318,8 +326,8 @@ public open class CTInboxActivity : FragmentActivity(), CTInboxListViewFragment.
         }
 
         /**
-         * [CleverTapAPI.instanceWithConfig] declares a non-null config but answers a null one with
-         * this log line and `null`; keep that for a missing config bundle.
+         * [CleverTapAPI.instanceWithConfig] declares a non-null config but answers a null one with this log line and
+         * `null`; keep that for a missing config bundle.
          */
         internal fun instanceWithConfig(context: Context, config: CleverTapInstanceConfig?): CleverTapAPI? {
             if (config == null) {

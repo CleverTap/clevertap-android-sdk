@@ -6,9 +6,7 @@ import com.clevertap.android.sdk.pushnotification.PushConstants.LOG_TAG
 import com.huawei.hms.push.HmsMessageService
 import com.huawei.hms.push.RemoteMessage
 
-/**
- * Clevertap's Implementation for Huawei Message service
- */
+/** Clevertap's Implementation for Huawei Message service */
 public open class CTHmsMessageService : HmsMessageService() {
 
     private val mHandler: IHmsMessageHandler = CTHmsMessageHandler(HmsNotificationParser())

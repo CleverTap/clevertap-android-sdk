@@ -9,15 +9,13 @@ import android.graphics.Paint
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
+import androidx.annotation.RestrictTo
 import androidx.appcompat.widget.AppCompatImageView
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.R
-import androidx.annotation.RestrictTo
 
-/**
- * Represents the close button.
- */
+/** Represents the close button. */
 @SuppressLint("ResourceType")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CloseImageView : AppCompatImageView {

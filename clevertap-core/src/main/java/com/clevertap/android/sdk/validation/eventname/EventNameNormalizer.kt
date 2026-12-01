@@ -7,8 +7,7 @@ import com.clevertap.android.sdk.validation.pipeline.ModificationReason
 import com.clevertap.android.sdk.validation.pipeline.Normalizer
 
 /**
- * Normalizes event names according to ValidationConfig.
- * Only performs normalization - does not validate.
+ * Normalizes event names according to ValidationConfig. Only performs normalization - does not validate.
  *
  * Normalization includes:
  * - Removing disallowed characters
@@ -23,7 +22,7 @@ internal class EventNameNormalizer : Normalizer<String?, EventNameNormalizationR
             return EventNameNormalizationResult(
                 originalName = null,
                 cleanedName = "",
-                modifications = emptySet()
+                modifications = emptySet(),
             )
         }
 
@@ -53,7 +52,7 @@ internal class EventNameNormalizer : Normalizer<String?, EventNameNormalizationR
         return EventNameNormalizationResult(
             originalName = original,
             cleanedName = result,
-            modifications = modifications
+            modifications = modifications,
         )
     }
 }

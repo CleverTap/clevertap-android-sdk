@@ -3,14 +3,14 @@ package com.clevertap.android.sdk.inapp
 import android.os.Parcel
 import android.os.Parcelable
 import android.os.Parcelable.Creator
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Constants.KEY_FALLBACK_NOTIFICATION_SETTINGS
-import com.clevertap.android.sdk.inapp.InAppActionType.OPEN_URL
 import com.clevertap.android.sdk.inapp.InAppActionType.CLOSE
+import com.clevertap.android.sdk.inapp.InAppActionType.OPEN_URL
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData
 import com.clevertap.android.sdk.utils.getStringOrNull
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppAction private constructor(parcel: Parcel?) : Parcelable {
@@ -48,7 +48,14 @@ internal class CTInAppAction private constructor(parcel: Parcel?) : Parcelable {
         dest.writeString(actionUrl)
         dest.writeMap(keyValues)
         dest.writeParcelable(customTemplateInAppData, flags)
-        dest.writeByte((if (shouldFallbackToSettings) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (shouldFallbackToSettings) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
     }
 
     override fun describeContents(): Int {
@@ -61,8 +68,8 @@ internal class CTInAppAction private constructor(parcel: Parcel?) : Parcelable {
         customTemplateInAppData = CustomTemplateInAppData.createFromJson(json)
         shouldFallbackToSettings = json.optBoolean(KEY_FALLBACK_NOTIFICATION_SETTINGS)
 
-        if (Constants.KEY_KV.equals(json.optString(Constants.KEY_TYPE), ignoreCase = true)
-            && json.has(Constants.KEY_KV)
+        if (
+            Constants.KEY_KV.equals(json.optString(Constants.KEY_TYPE), ignoreCase = true) && json.has(Constants.KEY_KV)
         ) {
             val keyValuesJson = json.optJSONObject(Constants.KEY_KV)
             if (keyValuesJson != null) {
@@ -121,7 +128,6 @@ internal class CTInAppAction private constructor(parcel: Parcel?) : Parcelable {
         return result
     }
 
-
     companion object CREATOR : Creator<CTInAppAction> {
 
         override fun createFromParcel(parcel: Parcel): CTInAppAction {
@@ -150,16 +156,14 @@ internal class CTInAppAction private constructor(parcel: Parcel?) : Parcelable {
 
         @JvmStatic
         fun createCloseAction(): CTInAppAction {
-            return CTInAppAction(null).apply {
-                type = CLOSE
-            }
+            return CTInAppAction(null).apply { type = CLOSE }
         }
     }
 }
 
 /**
- * The kinds of action an in-app button or custom template action can perform. [toString] returns the
- * identifier used in the in-app payload, for example `kv`.
+ * The kinds of action an in-app button or custom template action can perform. [toString] returns the identifier used in
+ * the in-app payload, for example `kv`.
  */
 public enum class InAppActionType(private val stringValue: String) {
     CLOSE("close"),

@@ -1,11 +1,11 @@
 package com.clevertap.android.sdk.pushnotification
 
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 /** Robolectric (for real org.json) tests for flattening the Live Update `data` object. */
 @RunWith(RobolectricTestRunner::class)
@@ -24,9 +24,11 @@ class LiveUpdatePayloadSurfacerTest {
 
     @Test
     fun `primitives are coerced to strings`() {
-        val out = LiveUpdatePayloadSurfacer.flatten(
-            """{"pt_progress":456,"pt_promote":true,"nt":"Pizza"}""", emptySet()
-        )
+        val out =
+            LiveUpdatePayloadSurfacer.flatten(
+                """{"pt_progress":456,"pt_promote":true,"nt":"Pizza"}""",
+                emptySet(),
+            )
         assertEquals("456", out["pt_progress"])
         assertEquals("true", out["pt_promote"])
         assertEquals("Pizza", out["nt"])
@@ -34,18 +36,22 @@ class LiveUpdatePayloadSurfacerTest {
 
     @Test
     fun `nested array and object are kept as compact json strings`() {
-        val out = LiveUpdatePayloadSurfacer.flatten(
-            """{"pt_progress_segments":[{"length":1}],"obj":{"a":1}}""", emptySet()
-        )
+        val out =
+            LiveUpdatePayloadSurfacer.flatten(
+                """{"pt_progress_segments":[{"length":1}],"obj":{"a":1}}""",
+                emptySet(),
+            )
         assertEquals("""[{"length":1}]""", out["pt_progress_segments"])
         assertEquals("""{"a":1}""", out["obj"])
     }
 
     @Test
     fun `root wins - a key already present at top level is not surfaced`() {
-        val out = LiveUpdatePayloadSurfacer.flatten(
-            """{"wzrk_pid":"INNER","nt":"Pizza"}""", setOf("wzrk_pid")
-        )
+        val out =
+            LiveUpdatePayloadSurfacer.flatten(
+                """{"wzrk_pid":"INNER","nt":"Pizza"}""",
+                setOf("wzrk_pid"),
+            )
         assertFalse(out.containsKey("wzrk_pid"))
         assertEquals("Pizza", out["nt"])
     }

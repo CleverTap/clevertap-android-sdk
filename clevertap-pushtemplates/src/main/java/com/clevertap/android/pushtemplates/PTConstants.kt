@@ -1,10 +1,10 @@
 package com.clevertap.android.pushtemplates
 
-//Using common keys from core-sdk constants
+// Using common keys from core-sdk constants
 /**
- * Push Templates payload keys and values (`pt_*`) as sent in the CleverTap push payload, plus
- * template IDs and notification defaults. Most keys are read by the SDK itself; apps reference them
- * mainly when building or inspecting push payloads (e.g. `PT_DISMISS_ON_CLICK`).
+ * Push Templates payload keys and values (`pt_*`) as sent in the CleverTap push payload, plus template IDs and
+ * notification defaults. Most keys are read by the SDK itself; apps reference them mainly when building or inspecting
+ * push payloads (e.g. `PT_DISMISS_ON_CLICK`).
  */
 public object PTConstants {
 
@@ -56,7 +56,7 @@ public object PTConstants {
     public const val PT_PROGRESS_INDETERMINATE: String = "pt_progress_indeterminate"
     public const val PT_STYLED_BY_PROGRESS: String = "pt_styled_by_progress"
     public const val PT_PROGRESS_SEGMENTS: String = "pt_progress_segments" // JSON array
-    public const val PT_PROGRESS_POINTS: String = "pt_progress_points"     // JSON array
+    public const val PT_PROGRESS_POINTS: String = "pt_progress_points" // JSON array
     public const val PT_PROGRESS_TRACKER_ICON: String = "pt_progress_tracker_icon"
     public const val PT_PROGRESS_START_ICON: String = "pt_progress_start_icon"
     public const val PT_PROGRESS_END_ICON: String = "pt_progress_end_icon"
@@ -154,7 +154,6 @@ public object PTConstants {
     public const val PT_CHRONO_BORDER_RADIUS: String = "pt_chrono_border_radius"
     public const val PT_CHRONO_BORDER_WIDTH: String = "pt_chrono_border_width"
 
-
     public const val PT_PRODUCT_DISPLAY_ACTION: String = "pt_product_display_action"
 
     public const val PT_PRODUCT_DISPLAY_ACTION_COLOUR: String = "pt_product_display_action_clr"
@@ -209,8 +208,7 @@ public object PTConstants {
 
     public const val PT_SILENT_CHANNEL_ID: String = "pt_silent_sound_channel"
 
-    @JvmField
-    public val PT_SILENT_CHANNEL_NAME: CharSequence = "Silent Channel"
+    @JvmField public val PT_SILENT_CHANNEL_NAME: CharSequence = "Silent Channel"
 
     public const val PT_SILENT_CHANNEL_DESC: String = "A channel to silently update notifications"
 
@@ -262,30 +260,31 @@ public object PTConstants {
     public const val PT_BTN_GRAD_CLR2_COLLAPSED: String = "pt_btn_grad_clr2_collapsed"
 
     @JvmField
-    public val COLOR_KEYS: Set<String> = java.util.Set.of(
-        PT_TITLE_COLOR,
-        PT_MSG_COLOR,
-        PT_BG,
-        PT_META_CLR,
-        PT_CHRONO_TITLE_COLOUR,
-        PT_CHRONO_BG_CLR,
-        PT_CHRONO_BORDER_CLR,
-        PT_PRODUCT_DISPLAY_ACTION_COLOUR,
-        PT_PRODUCT_DISPLAY_ACTION_TEXT_COLOUR,
-        PT_CHRONO_GRAD_CLR1,
-        PT_CHRONO_GRAD_CLR2,
-        PT_TEXT1_COLOR,
-        PT_TEXT2_COLOR,
-        PT_BTN_CLR,
-        PT_BTN_BORDER_CLR,
-        PT_BTN_TEXT_CLR,
-        PT_BTN_GRAD_CLR1,
-        PT_BTN_GRAD_CLR2,
-        PT_BTN_CLR_COLLAPSED,
-        PT_BTN_BORDER_CLR_COLLAPSED,
-        PT_BTN_TEXT_CLR_COLLAPSED,
-        PT_BTN_GRAD_CLR1_COLLAPSED,
-        PT_BTN_GRAD_CLR2_COLLAPSED,
-        PT_IMG_BORDER_CLR
-    )
+    public val COLOR_KEYS: Set<String> =
+        java.util.Set.of(
+            PT_TITLE_COLOR,
+            PT_MSG_COLOR,
+            PT_BG,
+            PT_META_CLR,
+            PT_CHRONO_TITLE_COLOUR,
+            PT_CHRONO_BG_CLR,
+            PT_CHRONO_BORDER_CLR,
+            PT_PRODUCT_DISPLAY_ACTION_COLOUR,
+            PT_PRODUCT_DISPLAY_ACTION_TEXT_COLOUR,
+            PT_CHRONO_GRAD_CLR1,
+            PT_CHRONO_GRAD_CLR2,
+            PT_TEXT1_COLOR,
+            PT_TEXT2_COLOR,
+            PT_BTN_CLR,
+            PT_BTN_BORDER_CLR,
+            PT_BTN_TEXT_CLR,
+            PT_BTN_GRAD_CLR1,
+            PT_BTN_GRAD_CLR2,
+            PT_BTN_CLR_COLLAPSED,
+            PT_BTN_BORDER_CLR_COLLAPSED,
+            PT_BTN_TEXT_CLR_COLLAPSED,
+            PT_BTN_GRAD_CLR1_COLLAPSED,
+            PT_BTN_GRAD_CLR2_COLLAPSED,
+            PT_IMG_BORDER_CLR,
+        )
 }

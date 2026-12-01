@@ -5,21 +5,28 @@ import com.clevertap.android.geofence.CTGeofenceSettings.Companion.ACCURACY_MEDI
 import com.clevertap.android.geofence.CTGeofenceSettings.Companion.DEFAULT_GEO_MONITOR_COUNT
 import com.clevertap.android.geofence.CTGeofenceSettings.Companion.FETCH_CURRENT_LOCATION_PERIODIC
 import com.clevertap.android.geofence.CTGeofenceSettings.Companion.FETCH_LAST_LOCATION_PERIODIC
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class CTGeofenceSettingsTest : BaseTestCase() {
 
     @Test
     fun testCustomSettings() {
         // when interval, fastestInterval and displacement are valid
-        val customSettings = CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(false)
-            .setLogLevel(Logger.INFO).setLocationAccuracy(ACCURACY_MEDIUM)
-            .setLocationFetchMode(FETCH_CURRENT_LOCATION_PERIODIC).setGeofenceMonitoringCount(98)
-            .setInterval(2000000).setFastestInterval(1900000).setSmallestDisplacement(780f).build()
+        val customSettings =
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(false)
+                .setLogLevel(Logger.INFO)
+                .setLocationAccuracy(ACCURACY_MEDIUM)
+                .setLocationFetchMode(FETCH_CURRENT_LOCATION_PERIODIC)
+                .setGeofenceMonitoringCount(98)
+                .setInterval(2000000)
+                .setFastestInterval(1900000)
+                .setSmallestDisplacement(780f)
+                .build()
 
         assertFalse(customSettings.isBackgroundLocationUpdatesEnabled)
         assertEquals(ACCURACY_MEDIUM, customSettings.locationAccuracy.toByte())
@@ -34,8 +41,11 @@ class CTGeofenceSettingsTest : BaseTestCase() {
         // when interval, fastestInterval and displacement are invalid
 
         val inValidSettings =
-            CTGeofenceSettings.Builder().setInterval(120000).setFastestInterval(120000)
-                .setSmallestDisplacement(100f).build()
+            CTGeofenceSettings.Builder()
+                .setInterval(120000)
+                .setFastestInterval(120000)
+                .setSmallestDisplacement(100f)
+                .build()
 
         assertEquals(1800000, inValidSettings.interval)
         assertEquals(1800000, inValidSettings.fastestInterval)
@@ -55,6 +65,10 @@ class CTGeofenceSettingsTest : BaseTestCase() {
         assertNull(defaultSettings.id)
         assertEquals(GoogleLocationAdapter.INTERVAL_IN_MILLIS, defaultSettings.interval)
         assertEquals(GoogleLocationAdapter.INTERVAL_FASTEST_IN_MILLIS, defaultSettings.fastestInterval)
-        assertEquals(GoogleLocationAdapter.SMALLEST_DISPLACEMENT_IN_METERS, defaultSettings.smallestDisplacement, absoluteTolerance = 0f)
+        assertEquals(
+            GoogleLocationAdapter.SMALLEST_DISPLACEMENT_IN_METERS,
+            defaultSettings.smallestDisplacement,
+            absoluteTolerance = 0f,
+        )
     }
 }

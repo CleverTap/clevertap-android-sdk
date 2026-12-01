@@ -1,12 +1,12 @@
 package com.clevertap.android.sdk.product_config
 
-import org.junit.*
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.*
 
 class ProductConfigUtilTest {
     @Test
-    fun isSupportedDataType(){
+    fun isSupportedDataType() {
         val obj = "1212"
         assertTrue(ProductConfigUtil.isSupportedDataType(obj))
 
@@ -18,6 +18,5 @@ class ProductConfigUtilTest {
 
         val obj3 = Object()
         assertFalse(ProductConfigUtil.isSupportedDataType(obj3))
-
     }
 }

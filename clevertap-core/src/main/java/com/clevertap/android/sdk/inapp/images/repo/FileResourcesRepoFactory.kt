@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.images.repo
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.images.cleanup.FileCleanupStrategy
@@ -10,33 +11,31 @@ import com.clevertap.android.sdk.inapp.images.preload.FilePreloaderCoroutine
 import com.clevertap.android.sdk.inapp.images.preload.FilePreloaderExecutors
 import com.clevertap.android.sdk.inapp.images.preload.FilePreloaderStrategy
 import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
-import androidx.annotation.RestrictTo
+
 /**
  * A factory class for creating [FileResourcesRepoImpl] instances.
  *
- * This factory provides a way to create [FileResourcesRepoImpl] objects with different strategies for file cleanup and preloading,
- * based on the `USE_COROUTINES` flag.
+ * This factory provides a way to create [FileResourcesRepoImpl] objects with different strategies for file cleanup and
+ * preloading, based on the `USE_COROUTINES` flag.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object FileResourcesRepoFactory {
-    /**
-     * Flag indicating whether to use Kotlin Coroutines for file cleanup and preloading or Executors.
-     */
+    /** Flag indicating whether to use Kotlin Coroutines for file cleanup and preloading or Executors. */
     private const val USE_COROUTINES = true
+
     /**
      * Creates a [FileResourcesRepoImpl] instance with the appropriate cleanup and preloading strategies.
      *
      * @param context The application context.
      * @param logger The logger for logging events.
      * @param storeRegistry The registry for accessing various stores.
-     *
      * @return A new instance of [FileResourcesRepoImpl].
      */
     @JvmStatic
     fun createFileResourcesRepo(
         context: Context,
         logger: Logger,
-        storeRegistry: StoreRegistry
+        storeRegistry: StoreRegistry,
     ): FileResourcesRepoImpl {
 
         val inAppAssetStore = storeRegistry.inAppAssetsStore
@@ -49,21 +48,25 @@ internal object FileResourcesRepoFactory {
         val fileResourceProviderLambda = { FileResourceProvider.getInstance(context, logger) }
 
         if (USE_COROUTINES) {
-            cleanupStrategy = FileCleanupStrategyCoroutine(
-                fileResourceProviderLambda,
-            )
-            preloadStrategy = FilePreloaderCoroutine(
-                fileResourceProviderLambda,
-                logger = logger
-            )
+            cleanupStrategy =
+                FileCleanupStrategyCoroutine(
+                    fileResourceProviderLambda,
+                )
+            preloadStrategy =
+                FilePreloaderCoroutine(
+                    fileResourceProviderLambda,
+                    logger = logger,
+                )
         } else {
-            cleanupStrategy = FileCleanupStrategyExecutors(
-                fileResourceProviderLambda,
-            )
-            preloadStrategy = FilePreloaderExecutors(
-                fileResourceProviderLambda,
-                logger = logger
-            )
+            cleanupStrategy =
+                FileCleanupStrategyExecutors(
+                    fileResourceProviderLambda,
+                )
+            preloadStrategy =
+                FilePreloaderExecutors(
+                    fileResourceProviderLambda,
+                    logger = logger,
+                )
         }
 
         return FileResourcesRepoImpl(
@@ -71,7 +74,7 @@ internal object FileResourcesRepoFactory {
             preloaderStrategy = preloadStrategy,
             inAppAssetsStore = inAppAssetStore,
             fileStore = fileStore,
-            legacyInAppsStore = legacyInAppStore
+            legacyInAppsStore = legacyInAppStore,
         )
     }
 }

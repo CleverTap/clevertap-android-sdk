@@ -19,8 +19,15 @@
 * **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
 
 #### Behaviour Changes
-The SDK is now written in Kotlin. Java callers and the binary API are unaffected, except for these
-calls that pass an explicit `null`:
+The SDK is now written in Kotlin. Java callers and the binary API are unaffected, except for the
+SDK-internal classes below and these calls that pass an explicit `null`:
+* About 75 classes that were public only by accident are now SDK-internal, for example `AnalyticsManager`,
+  `CallbackManager`, `DeviceInfo`, `InAppFCManager`, `LoginController`, `CTInboxController`,
+  `CTProductConfigConstants`, `CTFeatureFlagConstants` and `LoginConstants`. They were never part of the
+  documented API. Kotlin code can no longer use them, and Java code that does gets a lint `RestrictedApi`
+  error. Some members also changed shape: an app built against 8.x that reads
+  `CTProductConfigConstants.DEFAULT_VALUE_FOR_BOOLEAN` now fails with `NoSuchFieldError`. The full list is in
+  section F of [KotlinMigrationPublicSurface.md](KotlinMigrationPublicSurface.md).
 * `CleverTapAPI.parseVariables((Object[]) null)` and `parseVariablesForClasses((Class[]) null)` now throw a
   `NullPointerException` (it was logged and ignored before). Passing classes or instances, including null
   elements, is unaffected.

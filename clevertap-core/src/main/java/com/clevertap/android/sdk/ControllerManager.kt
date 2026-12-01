@@ -2,6 +2,7 @@ package com.clevertap.android.sdk
 
 import android.content.Context
 import androidx.annotation.AnyThread
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.db.BaseDatabaseManager
 import com.clevertap.android.sdk.displayunits.CTDisplayUnitController
@@ -17,7 +18,6 @@ import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.variables.CTVariables
 import com.clevertap.android.sdk.video.VideoLibChecker
 import org.json.JSONArray
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ControllerManager(
@@ -26,7 +26,7 @@ internal open class ControllerManager(
     private val ctLockManager: CTLockManager,
     private val callbackManager: BaseCallbackManager,
     private val deviceInfo: DeviceInfo,
-    private val baseDatabaseManager: BaseDatabaseManager
+    private val baseDatabaseManager: BaseDatabaseManager,
 ) {
 
     var inAppFCManager: InAppFCManager? = null
@@ -34,27 +34,23 @@ internal open class ControllerManager(
     var ndFCManager: NdFCManager? = null
 
     /**
-     * The active [DisplayUnitCache]; `null` until the SDK receives its first `adUnit_notifs`
-     * response or a host installs a cache via the setter.
+     * The active [DisplayUnitCache]; `null` until the SDK receives its first `adUnit_notifs` response or a host
+     * installs a cache via the setter.
      *
-     * Replacing it: pass `null` to clear the reference (subsequent server responses will lazily
-     * install a fresh default [CTDisplayUnitController]).
+     * Replacing it: pass `null` to clear the reference (subsequent server responses will lazily install a fresh default
+     * [CTDisplayUnitController]).
      */
     @Volatile
     var displayUnitCache: DisplayUnitCache? = null
         @Synchronized set
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     var ctFeatureFlagsController: CTFeatureFlagsController? = null
 
     var ctInboxController: CTInboxController? = null
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     var ctProductConfigController: CTProductConfigController? = null
 
@@ -69,18 +65,17 @@ internal open class ControllerManager(
     var inboxDeleteCoordinator: InboxDeleteCoordinator? = null
 
     /**
-     * Returns the existing cache, or lazily installs a default
-     * [CTDisplayUnitController] if none is present. The check-and-create
-     * is atomic — prevents a race between the server-response thread and host
-     * code calling the [displayUnitCache] setter.
+     * Returns the existing cache, or lazily installs a default [CTDisplayUnitController] if none is present. The
+     * check-and-create is atomic — prevents a race between the server-response thread and host code calling the
+     * [displayUnitCache] setter.
      */
     @Synchronized
     fun getOrCreateDisplayUnitCache(): DisplayUnitCache =
         displayUnitCache ?: CTDisplayUnitController().also { displayUnitCache = it }
 
     /**
-     * Returns the active cache only when it is the default [CTDisplayUnitController];
-     * returns `null` when a host has installed a custom [DisplayUnitCache].
+     * Returns the active cache only when it is the default [CTDisplayUnitController]; returns `null` when a host has
+     * installed a custom [DisplayUnitCache].
      */
     @Deprecated("since 8.3.0. Use displayUnitCache instead.")
     var ctDisplayUnitController: CTDisplayUnitController?
@@ -92,8 +87,7 @@ internal open class ControllerManager(
     @AnyThread
     fun initializeInbox() {
         if (config.isAnalyticsOnly) {
-            config.logger
-                .debug(config.accountId, "Instance is analytics only, not initializing Notification Inbox")
+            config.logger.debug(config.accountId, "Instance is analytics only, not initializing Notification Inbox")
             return
         }
         CTExecutorFactory.executors(config).postAsyncSafelyTask<Void?>().execute("initializeInbox") {
@@ -105,8 +99,7 @@ internal open class ControllerManager(
     @WorkerThread
     fun initializeInboxSync() {
         if (config.isAnalyticsOnly) {
-            config.logger
-                .debug(config.accountId, "Instance is analytics only, not initializing Notification Inbox")
+            config.logger.debug(config.accountId, "Instance is analytics only, not initializing Notification Inbox")
             return
         }
         initializeInboxLocked()
@@ -126,15 +119,16 @@ internal open class ControllerManager(
                 config.logger.info("CRITICAL : No device ID found!")
                 return
             }
-            ctInboxController = CTInboxController(
-                config,
-                deviceId,
-                baseDatabaseManager.loadDBAdapter(context),
-                ctLockManager,
-                callbackManager,
-                VideoLibChecker.haveVideoPlayerSupport,
-                inboxDeleteCoordinator
-            )
+            ctInboxController =
+                CTInboxController(
+                    config,
+                    deviceId,
+                    baseDatabaseManager.loadDBAdapter(context),
+                    ctLockManager,
+                    callbackManager,
+                    VideoLibChecker.haveVideoPlayerSupport,
+                    inboxDeleteCoordinator,
+                )
             callbackManager.notifyInboxInitialized()
             inboxDeleteCoordinator?.retryPending(deviceId)
         }
@@ -156,8 +150,8 @@ internal open class ControllerManager(
      * Invokes the batch listener callback to notify about the completion of a batch operation.
      *
      * @param requestQueue The JSON array representing the batch request sent to server.
-     * @param success      true when the batch operation was successful, false when no network or CleverTap
-     * instance is set to offline mode or request is failed.
+     * @param success true when the batch operation was successful, false when no network or CleverTap instance is set
+     *   to offline mode or request is failed.
      */
     fun invokeBatchListener(requestQueue: JSONArray, success: Boolean) {
         callbackManager.batchListener?.onBatchSent(requestQueue, success)

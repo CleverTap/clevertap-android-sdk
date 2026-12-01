@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.ACTION
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.BOOLEAN
@@ -8,15 +9,14 @@ import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.NUMB
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.STRING
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
- * A [TemplateProducer] that creates templates based on a json definition. Invalid definitions will
- * throw [CustomTemplateException] when [defineTemplates] is called.
+ * A [TemplateProducer] that creates templates based on a json definition. Invalid definitions will throw
+ * [CustomTemplateException] when [defineTemplates] is called.
  *
  * @param jsonTemplatesDefinition A string with a json definition of templates in the following format:
- *```
- *{
+ * ```
+ * {
  *  "TemplateName": {
  *    "type": "template",
  *    "arguments": {
@@ -49,27 +49,26 @@ import androidx.annotation.RestrictTo
  *      }
  *    }
  *  }
- *}
- *```
+ * }
+ * ```
  *
- * @param templatesPresenter A presenter for all templates in the json definitions. Required if there
- * is at least one template with type "template".
- * @param functionsPresenter A presenter for all functions in the json definitions. Required if there
- * is at least one template with type "function".
+ * @param templatesPresenter A presenter for all templates in the json definitions. Required if there is at least one
+ *   template with type "template".
+ * @param functionsPresenter A presenter for all functions in the json definitions. Required if there is at least one
+ *   template with type "function".
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class JsonTemplatesProducer(
     private val jsonTemplatesDefinition: String,
     private val templatesPresenter: TemplatePresenter?,
-    private val functionsPresenter: FunctionPresenter?
+    private val functionsPresenter: FunctionPresenter?,
 ) : TemplateProducer {
 
     /**
      * Creates [CustomTemplate]s based on the [jsonTemplatesDefinition] of this [JsonTemplatesProducer]
      *
      * @throws CustomTemplateException When an invalid JSON format or values occur while parsing
-     * [jsonTemplatesDefinition]. See "Caused by" in the stacktrace for details why the exception
-     * happened.
+     *   [jsonTemplatesDefinition]. See "Caused by" in the stacktrace for details why the exception happened.
      */
     override fun defineTemplates(ctConfig: CleverTapInstanceConfig): Set<CustomTemplate> {
 
@@ -80,8 +79,8 @@ internal open class JsonTemplatesProducer(
                 templatesSet.add(
                     createTemplateFromJson(
                         templateName,
-                        jsonDefinitions.getJSONObject(templateName)
-                    )
+                        jsonDefinitions.getJSONObject(templateName),
+                    ),
                 )
             }
             templatesSet
@@ -98,13 +97,16 @@ internal open class JsonTemplatesProducer(
      */
     private fun createTemplateFromJson(templateName: String, json: JSONObject): CustomTemplate {
         val stringType = json.getString("type")
-        val type = CustomTemplateType.fromString(stringType)
-            ?: throw CustomTemplateException("Invalid template type: \"$stringType\"")
+        val type =
+            CustomTemplateType.fromString(stringType)
+                ?: throw CustomTemplateException("Invalid template type: \"$stringType\"")
 
         return when (type) {
             CustomTemplateType.TEMPLATE -> {
                 if (templatesPresenter == null) {
-                    throw CustomTemplateException("JSON definition contains a template definition and a templates presenter is required")
+                    throw CustomTemplateException(
+                        "JSON definition contains a template definition and a templates presenter is required",
+                    )
                 }
 
                 val builder = CustomTemplate.TemplateBuilder()
@@ -116,7 +118,9 @@ internal open class JsonTemplatesProducer(
 
             CustomTemplateType.FUNCTION -> {
                 if (functionsPresenter == null) {
-                    throw CustomTemplateException("JSON definition contains a function definition and a function presenter is required")
+                    throw CustomTemplateException(
+                        "JSON definition contains a function definition and a function presenter is required",
+                    )
                 }
 
                 val isVisual = json.getBoolean("isVisual")
@@ -138,7 +142,7 @@ internal open class JsonTemplatesProducer(
      */
     private fun addJsonArgumentsToBuilder(
         builder: CustomTemplate.TemplateBuilder,
-        json: JSONObject
+        json: JSONObject,
     ) {
         for (key in json.keys()) {
             val argumentJson = json.getJSONObject(key)
@@ -161,10 +165,11 @@ internal open class JsonTemplatesProducer(
         builder: CustomTemplate.TemplateBuilder,
         key: String,
         argumentJson: JSONObject,
-        typeString: String
+        typeString: String,
     ) {
-        val argumentType = TemplateArgumentType.fromString(typeString)
-            ?: throw CustomTemplateException("Unsupported argument type: \"$typeString\"")
+        val argumentType =
+            TemplateArgumentType.fromString(typeString)
+                ?: throw CustomTemplateException("Unsupported argument type: \"$typeString\"")
 
         when (argumentType) {
             BOOLEAN -> {
@@ -200,9 +205,7 @@ internal open class JsonTemplatesProducer(
         }
     }
 
-    /**
-     * @throws CustomTemplateException with [message] if [argumentJson] specifies a value
-     */
+    /** @throws CustomTemplateException with [message] if [argumentJson] specifies a value */
     private inline fun requireNoValue(argumentJson: JSONObject, message: () -> String) {
         if (argumentJson.has("value")) {
             throw CustomTemplateException(message())
@@ -217,7 +220,7 @@ internal open class JsonTemplatesProducer(
      */
     private fun addJsonArgumentsToBuilder(
         builder: CustomTemplate.FunctionBuilder,
-        json: JSONObject
+        json: JSONObject,
     ) {
         for (key in json.keys()) {
             val argumentJson = json.getJSONObject(key)
@@ -240,7 +243,7 @@ internal open class JsonTemplatesProducer(
         builder: CustomTemplate.FunctionBuilder,
         key: String,
         argumentJson: JSONObject,
-        typeString: String
+        typeString: String,
     ) {
         val type = argumentTypeFromStringOrThrow(typeString)
         when (type) {
@@ -262,7 +265,7 @@ internal open class JsonTemplatesProducer(
             FILE -> {
                 if (argumentJson.has("value")) {
                     throw CustomTemplateException(
-                        "File arguments should not specify a value. Remove value from argument: \"$key\""
+                        "File arguments should not specify a value. Remove value from argument: \"$key\"",
                     )
                 }
 
@@ -271,7 +274,7 @@ internal open class JsonTemplatesProducer(
 
             ACTION -> {
                 throw CustomTemplateException(
-                    "Function templates cannot have action arguments. Remove argument: \"$key\""
+                    "Function templates cannot have action arguments. Remove argument: \"$key\"",
                 )
             }
         }
@@ -307,10 +310,11 @@ internal open class JsonTemplatesProducer(
                     map[key] = argumentJson.getString("value")
                 }
 
-                FILE, ACTION -> {
+                FILE,
+                ACTION -> {
                     throw CustomTemplateException(
                         "Nesting of file and action arguments within objects is not supported." +
-                                " To define nested file and actions use '.' notation in the argument name."
+                            " To define nested file and actions use '.' notation in the argument name.",
                     )
                 }
             }

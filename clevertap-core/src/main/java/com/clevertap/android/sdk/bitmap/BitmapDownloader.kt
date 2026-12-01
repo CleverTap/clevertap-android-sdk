@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.bitmap
 
-import androidx.annotation.RestrictTo
 import android.net.TrafficStats
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.network.DownloadedBitmap
@@ -15,7 +15,7 @@ import java.net.URL
 public class BitmapDownloader(
     private val httpUrlConnectionParams: HttpUrlConnectionParams,
     private val bitmapInputStreamReader: IBitmapInputStreamReader,
-    private val sizeConstrainedPair: Pair<Boolean, Int> = Pair(false, 0)
+    private val sizeConstrainedPair: Pair<Boolean, Int> = Pair(false, 0),
 ) {
     public companion object {
         public const val NETWORK_TAG_DOWNLOAD_REQUESTS: Int = 21
@@ -59,7 +59,7 @@ public class BitmapDownloader(
                 return bitmapInputStreamReader.readInputStream(
                     inputStream = inputStream,
                     connection = this,
-                    downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds
+                    downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds,
                 )
             }
         } catch (e: Throwable) {
@@ -84,5 +84,4 @@ public class BitmapDownloader(
             doInput = httpUrlConnectionParams.doInput
             httpUrlConnectionParams.requestMap.forEach { (k, v) -> addRequestProperty(k, v) }
         }
-
 }

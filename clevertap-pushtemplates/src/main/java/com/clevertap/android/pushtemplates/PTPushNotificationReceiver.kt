@@ -8,9 +8,9 @@ import com.clevertap.android.sdk.pushnotification.CTPushNotificationReceiver
 import com.clevertap.android.sdk.task.CTExecutorFactory
 
 /**
- * Handles a click on a Push Templates notification: drops a missing deep link from the intent,
- * lets [CTPushNotificationReceiver] handle the click, then deletes the template's downloaded images
- * and its silent notification channel in the background.
+ * Handles a click on a Push Templates notification: drops a missing deep link from the intent, lets
+ * [CTPushNotificationReceiver] handle the click, then deletes the template's downloaded images and its silent
+ * notification channel in the background.
  */
 public open class PTPushNotificationReceiver : CTPushNotificationReceiver() {
 
@@ -19,7 +19,7 @@ public open class PTPushNotificationReceiver : CTPushNotificationReceiver() {
         if (context == null || intent == null) {
             return
         }
-        //Removes the deeplink key from bundle if deepLink is not present and launch activity.
+        // Removes the deeplink key from bundle if deepLink is not present and launch activity.
         if (intent.getStringExtra(Constants.DEEP_LINK_KEY) == null) {
             intent.removeExtra(Constants.DEEP_LINK_KEY)
         }

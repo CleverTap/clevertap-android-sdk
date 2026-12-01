@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk.utils
 
+import androidx.annotation.RestrictTo
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class NestedJsonBuilder {
@@ -43,8 +43,7 @@ internal class NestedJsonBuilder {
     }
 
     /**
-     * Parses a dot notation path into segments.
-     * Handles array indices like "items[0]" -> PathSegment("items", 0)
+     * Parses a dot notation path into segments. Handles array indices like "items[0]" -> PathSegment("items", 0)
      * Handles consecutive indices like "matrix[0][1]" -> PathSegment("matrix", 0), PathSegment("", 1)
      */
     private fun parsePath(path: String): List<PathSegment> {
@@ -98,7 +97,7 @@ internal class NestedJsonBuilder {
         current: Any,
         segments: List<PathSegment>,
         index: Int,
-        value: Any?
+        value: Any?,
     ) {
         if (index >= segments.size) {
             return
@@ -115,7 +114,7 @@ internal class NestedJsonBuilder {
         current: JSONObject,
         segments: List<PathSegment>,
         index: Int,
-        value: Any?
+        value: Any?,
     ) {
         val segment = segments[index]
         val isLastSegment = index == segments.size - 1
@@ -138,7 +137,7 @@ internal class NestedJsonBuilder {
                     arrayIndex = segment.arrayIndex,
                     segments = segments,
                     index = index,
-                    value = value
+                    value = value,
                 )
             }
         } else {
@@ -168,7 +167,7 @@ internal class NestedJsonBuilder {
         current: JSONArray,
         segments: List<PathSegment>,
         index: Int,
-        value: Any?
+        value: Any?,
     ) {
         val segment = segments[index]
         val isLastSegment = index == segments.size - 1
@@ -188,7 +187,7 @@ internal class NestedJsonBuilder {
                 arrayIndex = segment.arrayIndex,
                 segments = segments,
                 index = index,
-                value = value
+                value = value,
             )
         }
     }
@@ -200,7 +199,7 @@ internal class NestedJsonBuilder {
         arrayIndex: Int,
         segments: List<PathSegment>,
         index: Int,
-        value: Any?
+        value: Any?,
     ) {
         val nextSegment = segments[index + 1]
 
@@ -236,7 +235,8 @@ internal class NestedJsonBuilder {
     private fun convertValue(value: Any?): Any {
         return when (value) {
             null -> JSONObject.NULL
-            is JSONObject, is JSONArray -> value
+            is JSONObject,
+            is JSONArray -> value
             is Map<*, *> -> {
                 val json = JSONObject()
                 value.forEach { (k, v) -> json.put(k.toString(), convertValue(v)) }
@@ -256,6 +256,6 @@ internal class NestedJsonBuilder {
     /** Represents a segment in a dot notation path */
     private data class PathSegment(
         val key: String,
-        val arrayIndex: Int?
+        val arrayIndex: Int?,
     )
 }

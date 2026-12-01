@@ -1,14 +1,12 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
 import com.clevertap.android.sdk.Constants
+import kotlin.test.assertEquals
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertEquals
 
-/**
- * Shared whenTriggers/whenLimits parsing used by both the in-app and ND evaluators (SDK-6055).
- */
+/** Shared whenTriggers/whenLimits parsing used by both the in-app and ND evaluators (SDK-6055). */
 class EvalRulesTest {
 
     // ---- whenTriggers ----
@@ -53,10 +51,30 @@ class EvalRulesTest {
 
     @Test
     fun `whenLimits combines frequency and occurrence limits`() {
-        val json = JSONObject().apply {
-            put("frequencyLimits", JSONArray().put(JSONObject().apply { put("type", "minutes"); put("limit", 10); put("frequency", 30) }))
-            put("occurrenceLimits", JSONArray().put(JSONObject().apply { put("type", "onExactly"); put("limit", 1) }))
-        }
+        val json =
+            JSONObject().apply {
+                put(
+                    "frequencyLimits",
+                    JSONArray()
+                        .put(
+                            JSONObject().apply {
+                                put("type", "minutes")
+                                put("limit", 10)
+                                put("frequency", 30)
+                            },
+                        ),
+                )
+                put(
+                    "occurrenceLimits",
+                    JSONArray()
+                        .put(
+                            JSONObject().apply {
+                                put("type", "onExactly")
+                                put("limit", 1)
+                            },
+                        ),
+                )
+            }
 
         val result = EvalRules.whenLimits(json)
 
@@ -67,19 +85,21 @@ class EvalRulesTest {
 
     @Test
     fun `whenLimits returns empty for empty arrays`() {
-        val json = JSONObject().apply {
-            put("frequencyLimits", JSONArray())
-            put("occurrenceLimits", JSONArray())
-        }
+        val json =
+            JSONObject().apply {
+                put("frequencyLimits", JSONArray())
+                put("occurrenceLimits", JSONArray())
+            }
         assertEquals(0, EvalRules.whenLimits(json).size)
     }
 
     @Test
     fun `whenLimits skips empty limit objects`() {
-        val json = JSONObject().apply {
-            put("frequencyLimits", JSONArray().put(JSONObject()))
-            put("occurrenceLimits", JSONArray().put(JSONObject()))
-        }
+        val json =
+            JSONObject().apply {
+                put("frequencyLimits", JSONArray().put(JSONObject()))
+                put("occurrenceLimits", JSONArray().put(JSONObject()))
+            }
         assertEquals(0, EvalRules.whenLimits(json).size)
     }
 }

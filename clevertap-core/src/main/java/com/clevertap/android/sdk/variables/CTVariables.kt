@@ -1,12 +1,12 @@
 package com.clevertap.android.sdk.variables
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.variables.callbacks.FetchVariablesCallback
 import com.clevertap.android.sdk.variables.callbacks.VariablesChangedCallback
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
  * Package Private class to not allow external access to working of Variables
@@ -24,14 +24,11 @@ internal open class CTVariables(internal val varCache: VarCache) {
     private val variablesChangedCallbacks: MutableList<VariablesChangedCallback> = ArrayList()
     private val oneTimeVariablesChangedCallbacks: MutableList<VariablesChangedCallback> = ArrayList()
     private val variablesChangedCallbacksNoDownloadsPending: MutableList<VariablesChangedCallback> = ArrayList()
-    private val oneTimeVariablesChangedCallbacksNoDownloadsPending: MutableList<VariablesChangedCallback> =
-        ArrayList()
+    private val oneTimeVariablesChangedCallbacksNoDownloadsPending: MutableList<VariablesChangedCallback> = ArrayList()
 
     init {
         varCache.setGlobalCallbacksRunnable {
-            synchronized(variablesChangedCallbacks) {
-                variablesChangedCallbacks.forEach { Utils.runOnUiThread(it) }
-            }
+            synchronized(variablesChangedCallbacks) { variablesChangedCallbacks.forEach { Utils.runOnUiThread(it) } }
             synchronized(oneTimeVariablesChangedCallbacks) {
                 oneTimeVariablesChangedCallbacks.forEach { Utils.runOnUiThread(it) }
                 oneTimeVariablesChangedCallbacks.clear()
@@ -41,12 +38,12 @@ internal open class CTVariables(internal val varCache: VarCache) {
 
     open fun init() {
         logD("init() called")
-        varCache.loadDiffs { }
+        varCache.loadDiffs {}
     }
 
     open fun handleVariableResponse(
         response: JSONObject?,
-        fetchCallback: FetchVariablesCallback?
+        fetchCallback: FetchVariablesCallback?,
     ) {
         logD("handleVariableResponse() called with: response = [$response]")
 
@@ -76,7 +73,7 @@ internal open class CTVariables(internal val varCache: VarCache) {
 
     private fun handleVariableResponseSuccess(
         response: JSONObject,
-        fetchCallback: FetchVariablesCallback?
+        fetchCallback: FetchVariablesCallback?,
     ) {
         hasVarsRequestCompleted = true
         val variableDiffs = CTVariableUtils.convertFlatMapToNestedMaps(JsonUtil.mapFromJson<Any?>(response))
@@ -87,9 +84,7 @@ internal open class CTVariables(internal val varCache: VarCache) {
         fetchCallback?.onVariablesFetched(true)
     }
 
-    /**
-     * Triggers global callbacks for file download updates
-     */
+    /** Triggers global callbacks for file download updates */
     private fun triggerGlobalFilesCallbacks() {
         synchronized(variablesChangedCallbacksNoDownloadsPending) {
             variablesChangedCallbacksNoDownloadsPending.forEach { Utils.runOnUiThread(it) }
@@ -100,9 +95,7 @@ internal open class CTVariables(internal val varCache: VarCache) {
         }
     }
 
-    /**
-     * clear current variable data.can be used during profile switch
-     */
+    /** clear current variable data.can be used during profile switch */
     open fun clearUserContent() {
         logD("Clear user content in CTVariables")
         hasVarsRequestCompleted = false // disable callbacks and wait until fetch is finished
@@ -111,17 +104,15 @@ internal open class CTVariables(internal val varCache: VarCache) {
     }
 
     /**
-     * Note: it is necessary to call the listeners immediately after user adds a listener using this function
-     * because there is no guarantee that the newly added listener is going to be called later.
+     * Note: it is necessary to call the listeners immediately after user adds a listener using this function because
+     * there is no guarantee that the newly added listener is going to be called later.
      *
-     * we only receive variable data (and trigger handlers) on certain event calls that happens asynchronously,
-     * so if client registers the listeners after such events have triggered,
-     * they should still be able to get those previously updated values
+     * we only receive variable data (and trigger handlers) on certain event calls that happens asynchronously, so if
+     * client registers the listeners after such events have triggered, they should still be able to get those
+     * previously updated values
      */
     open fun addVariablesChangedCallback(callback: VariablesChangedCallback) {
-        synchronized(variablesChangedCallbacks) {
-            variablesChangedCallbacks.add(callback)
-        }
+        synchronized(variablesChangedCallbacks) { variablesChangedCallbacks.add(callback) }
 
         if (hasVarsRequestCompleted) {
             callback.variablesChanged()
@@ -129,29 +120,26 @@ internal open class CTVariables(internal val varCache: VarCache) {
     }
 
     /**
-     * Note: Following the similar logic as mentioned in the comment on [addVariablesChangedCallback],
-     * if a user adds a OneTimeVariablesChangedHandler using this function AFTER the variable data is received,
-     * (and one time handlers already triggered), the user will not have their newly
-     * added handlers triggered ever. therefore, it is necessary to trigger the user's handlers
-     * immediately once this function is called
+     * Note: Following the similar logic as mentioned in the comment on [addVariablesChangedCallback], if a user adds a
+     * OneTimeVariablesChangedHandler using this function AFTER the variable data is received, (and one time handlers
+     * already triggered), the user will not have their newly added handlers triggered ever. therefore, it is necessary
+     * to trigger the user's handlers immediately once this function is called
      */
     open fun addOneTimeVariablesChangedCallback(callback: VariablesChangedCallback) {
         if (hasVarsRequestCompleted) {
             callback.variablesChanged()
         } else {
-            synchronized(oneTimeVariablesChangedCallbacks) {
-                oneTimeVariablesChangedCallbacks.add(callback)
-            }
+            synchronized(oneTimeVariablesChangedCallbacks) { oneTimeVariablesChangedCallbacks.add(callback) }
         }
     }
 
     /**
-     * Note: it is necessary to call the listeners immediately after user adds a listener using this function
-     * because there is no guarantee that the newly added listener is going to be called later.
+     * Note: it is necessary to call the listeners immediately after user adds a listener using this function because
+     * there is no guarantee that the newly added listener is going to be called later.
      *
-     * we only receive variable data (and trigger handlers) on certain event calls that happens asynchronously,
-     * so if client registers the listeners after such events have triggered,
-     * they should still be able to get those previously updated values
+     * we only receive variable data (and trigger handlers) on certain event calls that happens asynchronously, so if
+     * client registers the listeners after such events have triggered, they should still be able to get those
+     * previously updated values
      */
     open fun onVariablesChangedAndNoDownloadsPending(callback: VariablesChangedCallback) {
         synchronized(variablesChangedCallbacksNoDownloadsPending) {
@@ -164,11 +152,10 @@ internal open class CTVariables(internal val varCache: VarCache) {
     }
 
     /**
-     * Note: Following the similar logic as mentioned in the comment on [addVariablesChangedCallback],
-     * if a user adds a OneTimeVariablesChangedHandler using this function AFTER the variable data is received,
-     * (and one time handlers already triggered), the user will not have their newly
-     * added handlers triggered ever. therefore, it is necessary to trigger the user's handlers
-     * immediately once this function is called
+     * Note: Following the similar logic as mentioned in the comment on [addVariablesChangedCallback], if a user adds a
+     * OneTimeVariablesChangedHandler using this function AFTER the variable data is received, (and one time handlers
+     * already triggered), the user will not have their newly added handlers triggered ever. therefore, it is necessary
+     * to trigger the user's handlers immediately once this function is called
      */
     // change name to oncePreSdkInitRegisteredVariablesChangedAndNoDownloadsPending
     open fun onceVariablesChangedAndNoDownloadsPending(callback: VariablesChangedCallback) {
@@ -183,27 +170,19 @@ internal open class CTVariables(internal val varCache: VarCache) {
 
     // A null callback is a no-op (Java's list.remove(null))
     open fun removeVariablesChangedCallback(callback: VariablesChangedCallback?) {
-        synchronized(variablesChangedCallbacks) {
-            variablesChangedCallbacks.remove(callback)
-        }
+        synchronized(variablesChangedCallbacks) { variablesChangedCallbacks.remove(callback) }
     }
 
     open fun removeOneTimeVariablesChangedHandler(callback: VariablesChangedCallback?) {
-        synchronized(oneTimeVariablesChangedCallbacks) {
-            oneTimeVariablesChangedCallbacks.remove(callback)
-        }
+        synchronized(oneTimeVariablesChangedCallbacks) { oneTimeVariablesChangedCallbacks.remove(callback) }
     }
 
     open fun removeAllVariablesChangedCallbacks() {
-        synchronized(variablesChangedCallbacks) {
-            variablesChangedCallbacks.clear()
-        }
+        synchronized(variablesChangedCallbacks) { variablesChangedCallbacks.clear() }
     }
 
     open fun removeAllOneTimeVariablesChangedCallbacks() {
-        synchronized(oneTimeVariablesChangedCallbacks) {
-            oneTimeVariablesChangedCallbacks.clear()
-        }
+        synchronized(oneTimeVariablesChangedCallbacks) { oneTimeVariablesChangedCallbacks.clear() }
     }
 
     private companion object {

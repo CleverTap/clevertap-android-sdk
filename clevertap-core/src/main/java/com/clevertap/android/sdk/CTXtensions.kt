@@ -22,11 +22,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import com.clevertap.android.sdk.events.EventGroup.PUSH_NOTIFICATION_VIEWED
 import com.clevertap.android.sdk.task.CTExecutorFactory
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.contract
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal fun Context.isPackageAndOsTargetsAbove(apiLevel: Int) =
@@ -39,30 +39,34 @@ internal val Context.targetSdkVersion
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal fun Context.isNotificationChannelEnabled(channelId: String): Boolean =
     if (VERSION.SDK_INT >= VERSION_CODES.O) {
-        areAppNotificationsEnabled() && try {
-            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-            nm.getNotificationChannel(channelId).importance != NotificationManager.IMPORTANCE_NONE
-        } catch (e: Exception) {
-            Logger.d(
-                Constants.CLEVERTAP_LOG_TAG,
-                "Unable to find notification channel with id = $channelId", e
-            )
-            false
-        }
+        areAppNotificationsEnabled() &&
+            try {
+                val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                nm.getNotificationChannel(channelId).importance != NotificationManager.IMPORTANCE_NONE
+            } catch (e: Exception) {
+                Logger.d(
+                    Constants.CLEVERTAP_LOG_TAG,
+                    "Unable to find notification channel with id = $channelId",
+                    e,
+                )
+                false
+            }
     } else {
         areAppNotificationsEnabled()
     }
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal fun Context.areAppNotificationsEnabled() = try {
-    NotificationManagerCompat.from(this).areNotificationsEnabled()
-} catch (e: Exception) {
-    Logger.d(
-        Constants.CLEVERTAP_LOG_TAG,
-        "Unable to query notifications enabled flag, returning true!", e
-    )
-    true
-}
+internal fun Context.areAppNotificationsEnabled() =
+    try {
+        NotificationManagerCompat.from(this).areNotificationsEnabled()
+    } catch (e: Exception) {
+        Logger.d(
+            Constants.CLEVERTAP_LOG_TAG,
+            "Unable to query notifications enabled flag, returning true!",
+            e,
+        )
+        true
+    }
 
 /**
  * Retrieves or creates an appropriate notification channel for displaying push notifications.
@@ -72,17 +76,16 @@ internal fun Context.areAppNotificationsEnabled() = try {
  * 2. Falls back to the channel ID defined in AndroidManifest if available and registered
  * 3. Creates and returns a default fallback channel if neither of the above are available
  *
- * When [hideHeadsUp] is true, the function ensures notifications use a low importance channel
- * to prevent heads-up display. Existing channels with higher importance levels are skipped
- * in favor of creating a dedicated low importance fallback channel.
+ * When [hideHeadsUp] is true, the function ensures notifications use a low importance channel to prevent heads-up
+ * display. Existing channels with higher importance levels are skipped in favor of creating a dedicated low importance
+ * fallback channel.
  *
  * @param msgChannel The channel ID received in the push notification payload. May be null or empty.
  * @param context The application context, used to access manifest metadata and string resources.
- * @param hideHeadsUp When true, ensures the returned channel has [NotificationManager.IMPORTANCE_LOW]
- *                    to suppress heads-up notifications. Defaults to false.
- * @return The channel ID to use for the notification, or null if an unexpected error occurs
- *         during channel retrieval or creation.
- *
+ * @param hideHeadsUp When true, ensures the returned channel has [NotificationManager.IMPORTANCE_LOW] to suppress
+ *   heads-up notifications. Defaults to false.
+ * @return The channel ID to use for the notification, or null if an unexpected error occurs during channel retrieval or
+ *   creation.
  * @see NotificationManager.tryGetChannel
  * @see NotificationManager.createFallbackChannel
  */
@@ -92,15 +95,19 @@ internal fun Context.areAppNotificationsEnabled() = try {
 internal fun NotificationManager.getOrCreateChannel(
     msgChannel: String?,
     context: Context,
-    hideHeadsUp: Boolean = false
+    hideHeadsUp: Boolean = false,
 ): String? {
     return try {
         // Try payload channel first
-        tryGetChannel(msgChannel, hideHeadsUp, "Payload")?.let { return it }
+        tryGetChannel(msgChannel, hideHeadsUp, "Payload")?.let {
+            return it
+        }
 
         // Try manifest channel second
         val manifestChannel = ManifestInfo.getInstance(context).devDefaultPushChannelId
-        tryGetChannel(manifestChannel, hideHeadsUp, "Manifest")?.let { return it }
+        tryGetChannel(manifestChannel, hideHeadsUp, "Manifest")?.let {
+            return it
+        }
 
         // Create appropriate fallback channel
         createFallbackChannel(context, hideHeadsUp)
@@ -121,7 +128,7 @@ internal fun NotificationManager.getOrCreateChannel(
 private fun NotificationManager.tryGetChannel(
     channelId: String?,
     hideHeadsUp: Boolean,
-    channelSource: String
+    channelSource: String,
 ): String? {
     if (channelId.isNullOrEmpty()) {
         Logger.d(Constants.CLEVERTAP_LOG_TAG, "channelID from $channelSource is null or empty")
@@ -136,7 +143,7 @@ private fun NotificationManager.tryGetChannel(
     if (shouldSkip) {
         Logger.d(
             Constants.CLEVERTAP_LOG_TAG,
-            "Skipping channel $channelId because heads-up should be hidden in FG but importance is ${channel.importance}"
+            "Skipping channel $channelId because heads-up should be hidden in FG but importance is ${channel.importance}",
         )
         return null
     }
@@ -153,7 +160,7 @@ private fun NotificationManager.tryGetChannel(
 @RequiresApi(VERSION_CODES.O)
 private fun NotificationManager.createFallbackChannel(
     context: Context,
-    hideHeadsUp: Boolean
+    hideHeadsUp: Boolean,
 ): String {
     if (hideHeadsUp) {
         return createLowImportanceFallback()
@@ -177,8 +184,8 @@ private fun NotificationManager.createLowImportanceFallback(): String {
         NotificationChannel(
             channelId,
             Constants.LOW_IMPORTANCE_FALLBACK_NOTIFICATION_CHANNEL_NAME,
-            NotificationManager.IMPORTANCE_LOW
-        )
+            NotificationManager.IMPORTANCE_LOW,
+        ),
     )
 
     Logger.d(Constants.CLEVERTAP_LOG_TAG, "Created low importance fallback channel: $channelId")
@@ -196,23 +203,24 @@ private fun NotificationManager.createDefaultFallbackChannel(context: Context): 
     val channelId = Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_ID
 
     if (getNotificationChannel(channelId) == null) {
-        val channelName = try {
-            context.getString(R.string.ct_fcm_fallback_notification_channel_label)
-        } catch (e: Exception) {
-            Logger.d(
-                Constants.CLEVERTAP_LOG_TAG,
-                "Failed to fetch fallback channel name from resources",
-                e
-            )
-            Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_NAME
-        }
+        val channelName =
+            try {
+                context.getString(R.string.ct_fcm_fallback_notification_channel_label)
+            } catch (e: Exception) {
+                Logger.d(
+                    Constants.CLEVERTAP_LOG_TAG,
+                    "Failed to fetch fallback channel name from resources",
+                    e,
+                )
+                Constants.FCM_FALLBACK_NOTIFICATION_CHANNEL_NAME
+            }
 
         createNotificationChannel(
             NotificationChannel(
                 channelId,
                 channelName,
-                NotificationManager.IMPORTANCE_DEFAULT
-            )
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
         )
 
         Logger.d(Constants.CLEVERTAP_LOG_TAG, "Created default fallback channel: $channelId")
@@ -224,7 +232,7 @@ private fun NotificationManager.createDefaultFallbackChannel(context: Context): 
 /**
  * Flushes push notification impressions on the CleverTap instance in blocking fashion on a postAsyncSafely executor.
  * postAsyncSafely executor will make sure that multiple flush operations occur in sequence.
-
+ *
  * @param logTag is tag name to identify the task state in logs
  * @param caller The caller.
  * @param context The application context.
@@ -234,26 +242,27 @@ private fun NotificationManager.createDefaultFallbackChannel(context: Context): 
 internal fun CleverTapAPI.flushPushImpressionsOnPostAsyncSafely(
     logTag: String,
     caller: String,
-    context: Context
+    context: Context,
 ) {
     val flushTask = CTExecutorFactory.executors(coreState.config).postAsyncSafelyTask<Void?>()
 
-    val flushFutureResult = flushTask.submit(logTag) {
-        try {
-            coreState.baseEventQueueManager.flushQueueSync(
-                context,
-                PUSH_NOTIFICATION_VIEWED,
-                caller
-            )
-        } catch (e: Exception) {
-            Logger.d(
-                logTag,
-                "Failed to flush push impressions on CT instance = ${coreState.config.accountId}",
-                e
-            )
+    val flushFutureResult =
+        flushTask.submit(logTag) {
+            try {
+                coreState.baseEventQueueManager.flushQueueSync(
+                    context,
+                    PUSH_NOTIFICATION_VIEWED,
+                    caller,
+                )
+            } catch (e: Exception) {
+                Logger.d(
+                    logTag,
+                    "Failed to flush push impressions on CT instance = ${coreState.config.accountId}",
+                    e,
+                )
+            }
+            null
         }
-        null
-    }
     try {
         flushFutureResult.get()
     } catch (e: Exception) {
@@ -274,6 +283,7 @@ internal fun JSONArray?.isInvalidIndex(index: Int): Boolean {
 
 /**
  * Extension function to check if a SharedPreferences file has data.
+ *
  * @return `true` if the SharedPreferences file has data, `false` otherwise.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -329,9 +339,9 @@ internal inline fun <reified T> JSONArray.iterator(foreach: (element: T) -> Unit
  * Safely retrieves a JSONArray from the JSONObject using the specified [key].
  *
  * @param key The key to retrieve the JSONArray.
- * @return A [Pair] indicating success and the retrieved JSONArray.
- *         The first value of the Pair is `true` if the JSONArray is not null and not empty, `false` otherwise.
- *         The second value of the Pair is the non-empty JSONArray if it exists, or `null` otherwise.
+ * @return A [Pair] indicating success and the retrieved JSONArray. The first value of the Pair is `true` if the
+ *   JSONArray is not null and not empty, `false` otherwise. The second value of the Pair is the non-empty JSONArray if
+ *   it exists, or `null` otherwise.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal fun JSONObject.safeGetJSONArrayOrNullIfEmpty(key: String): Pair<Boolean, JSONArray?> {
@@ -353,9 +363,9 @@ internal fun JSONObject.safeGetJSONObjectListOrEmpty(key: String): Pair<Boolean,
  * Safely retrieves a JSONArray from the JSONObject using the specified [key].
  *
  * @param key The key to retrieve the JSONArray.
- * @return A [Pair] indicating success and the retrieved JSONArray.
- *         The first value of the Pair is `true` if the JSONArray is not null, `false` otherwise.
- *         The second value of the Pair is the non-null JSONArray if it exists, or `null` otherwise.
+ * @return A [Pair] indicating success and the retrieved JSONArray. The first value of the Pair is `true` if the
+ *   JSONArray is not null, `false` otherwise. The second value of the Pair is the non-null JSONArray if it exists, or
+ *   `null` otherwise.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal fun JSONObject.safeGetJSONArray(key: String): Pair<Boolean, JSONArray?> {
@@ -375,9 +385,7 @@ internal fun JSONObject.copyFrom(other: JSONObject) {
     }
 }
 
-/**
- * Copies all key-value pairs from this JSONObject to a new JSONObject.
- */
+/** Copies all key-value pairs from this JSONObject to a new JSONObject. */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal fun JSONObject.copy(): JSONObject {
     val json = JSONObject()
@@ -397,8 +405,8 @@ internal fun JSONObject?.isNotNullAndEmpty() = this != null && this.length() > 0
  * Concatenates this String with another String if it is not null.
  *
  * This extension function checks if both the receiver String (denoted by 'this') and the [other] String are not null.
- * If both Strings are not null, they are concatenated using the specified [separator]. If either String is null,
- * it returns the non-null String, or null if both are null.
+ * If both Strings are not null, they are concatenated using the specified [separator]. If either String is null, it
+ * returns the non-null String, or null if both are null.
  *
  * @param other The String to concatenate with the receiver String.
  * @param separator The separator between the two Strings (default is an empty string).
@@ -423,8 +431,8 @@ internal fun String?.concatIfNotNull(other: String?, separator: String = ""): St
 }
 
 /**
- * Checks if the Location is valid, i.e., latitude is in the range [-90.0, 90.0] and
- * longitude is in the range [-180.0, 180.0].
+ * Checks if the Location is valid, i.e., latitude is in the range [-90.0, 90.0] and longitude is in the range
+ * [-180.0, 180.0].
  *
  * @return `true` if the Location is valid, `false` otherwise.
  */
@@ -453,17 +461,17 @@ public fun String?.isNotNullAndBlank(): Boolean {
 }
 
 /**
- * Adjusts the margins of the view based on the system bar insets (such as the status bar, navigation bar,
- * or display cutout) using the provided margin adjustment logic.
+ * Adjusts the margins of the view based on the system bar insets (such as the status bar, navigation bar, or display
+ * cutout) using the provided margin adjustment logic.
  *
- * This function sets a listener on the view to handle window insets and invokes the provided `marginAdjuster`
- * block to allow custom margin adjustments. The `marginAdjuster` lambda receives the system bar insets and
- * the view's margin layout parameters, allowing the caller to modify the margins as needed.
+ * This function sets a listener on the view to handle window insets and invokes the provided `marginAdjuster` block to
+ * allow custom margin adjustments. The `marginAdjuster` lambda receives the system bar insets and the view's margin
+ * layout parameters, allowing the caller to modify the margins as needed.
  *
  * @param marginAdjuster A lambda function that takes two parameters:
- *  - `bars`: The insets for system bars and display cutouts, representing the space occupied by UI elements
- *     such as the status bar or navigation bar.
- *  - `mlp`: The `MarginLayoutParams` of the view, which can be modified to adjust the margins based on the insets.
+ *     - `bars`: The insets for system bars and display cutouts, representing the space occupied by UI elements such as
+ *       the status bar or navigation bar.
+ *     - `mlp`: The `MarginLayoutParams` of the view, which can be modified to adjust the margins based on the insets.
  *
  * Example usage:
  * ```
@@ -478,19 +486,18 @@ public fun String?.isNotNullAndBlank(): Boolean {
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public fun View.applyInsetsWithMarginAdjustment(marginAdjuster: (insets: Insets, mlp: MarginLayoutParams) -> Unit) {
     ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-        val bars: Insets = insets.getInsets(
-            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-        )
-        v.updateLayoutParams<MarginLayoutParams> {
-            marginAdjuster(bars, this)
-        }
+        val bars: Insets =
+            insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+        v.updateLayoutParams<MarginLayoutParams> { marginAdjuster(bars, this) }
         WindowInsetsCompat.CONSUMED
     }
 }
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal inline fun <reified T> JSONArray.partition(
-    predicate: (T) -> Boolean
+    predicate: (T) -> Boolean,
 ): Pair<JSONArray, JSONArray> {
     val first = JSONArray()
     val second = JSONArray()
