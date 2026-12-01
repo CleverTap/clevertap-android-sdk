@@ -42,8 +42,6 @@ import kotlin.jvm.functions.Function3;
 @RestrictTo(Scope.LIBRARY)
 public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
 
-    /** 40% opacity turns the black ct_video_1 circle into the light grey iOS uses. */
-    private static final int VIDEO_PLACEHOLDER_ALPHA = 102;
     private static final int VIDEO_PLACEHOLDER_COLOR = 0xFFDDDDDD;
 
     Context context;
@@ -250,10 +248,6 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int drawableId = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL);
         Drawable icon = drawableId != -1 ? ContextCompat.getDrawable(context, drawableId) : null;
-        if (icon != null) {
-            // Muted grey rather than solid black, matching the iOS inbox placeholder.
-            icon.mutate().setAlpha(VIDEO_PLACEHOLDER_ALPHA);
-        }
         imageView.setImageDrawable(icon);
         // The row binds the background again, so this grey stays with the placeholder only
         imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR);
