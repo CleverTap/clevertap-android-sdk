@@ -11,32 +11,35 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
 import com.clevertap.android.sdk.inapp.media.InAppMediaConfig
 import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
-import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppNativeFooterFragment : CTInAppBasePartialNativeFragment() {
 
-    override fun createMediaHandler() = InAppMediaHandler.create(
-        fragment = this,
-        inAppNotification = inAppNotification,
-        currentOrientation = currentOrientation,
-        isTablet = false,
-        resourceProvider = resourceProvider(),
-        lockedMediaUrl = activeMediaUrl
-    )
+    override fun createMediaHandler() =
+        InAppMediaHandler.create(
+            fragment = this,
+            inAppNotification = inAppNotification,
+            currentOrientation = currentOrientation,
+            isTablet = false,
+            resourceProvider = resourceProvider(),
+            lockedMediaUrl = activeMediaUrl,
+        )
 
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View? {
-        if (isOrphan) return null
+        if (isOrphan) {
+            return null
+        }
         val inAppButtons = mutableListOf<Button>()
         val inAppView = inflater.inflate(R.layout.inapp_footer, container, false)
         this.inAppView = inAppView
@@ -62,7 +65,7 @@ internal class CTInAppNativeFooterFragment : CTInAppBasePartialNativeFragment() 
                 imageViewId = R.id.footer_icon,
                 clickableMedia = false,
                 gifImageId = R.id.gifImage,
-            )
+            ),
         )
 
         ViewCompat.setScreenReaderFocusable(imageView, true)
@@ -82,7 +85,7 @@ internal class CTInAppNativeFooterFragment : CTInAppBasePartialNativeFragment() 
         if (!buttons.isEmpty()) {
             for (i in buttons.indices) {
                 if (i >= 2) {
-                    break  // only show 2 buttons
+                    break // only show 2 buttons
                 }
                 val inAppNotificationButton = buttons[i]
                 val button = inAppButtons[i]
@@ -109,5 +112,4 @@ internal class CTInAppNativeFooterFragment : CTInAppBasePartialNativeFragment() 
         }
         return inAppView
     }
-
 }

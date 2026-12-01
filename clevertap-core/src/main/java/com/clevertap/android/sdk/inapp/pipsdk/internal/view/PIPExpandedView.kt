@@ -9,13 +9,12 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
-import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
-import androidx.annotation.RestrictTo
 
 /**
  * Full-screen expanded PIP overlay.
@@ -23,8 +22,8 @@ import androidx.annotation.RestrictTo
  * Layout (all programmatic):
  * - Dark background (scrim) fills the view
  * - [mediaContainer] fills the view edge-to-edge (video uses FIT mode internally)
- * - [controlsOverlay] fills the view with **no padding**; individual controls use
- *   inset-based margins so centering stays relative to the full screen
+ * - [controlsOverlay] fills the view with **no padding**; individual controls use inset-based margins so centering
+ *   stays relative to the full screen
  *
  * Controls layout:
  * - Close button: top-right
@@ -62,9 +61,7 @@ internal class PIPExpandedView(
         // Media container — fills full expanded view (edge-to-edge).
         // Consume insets here so ExoPlayer's PlayerView doesn't offset exo_content_frame.
         mediaContainer = FrameLayout(context)
-        ViewCompat.setOnApplyWindowInsetsListener(mediaContainer) { _, _ ->
-            WindowInsetsCompat.CONSUMED
-        }
+        ViewCompat.setOnApplyWindowInsetsListener(mediaContainer) { _, _ -> WindowInsetsCompat.CONSUMED }
         addView(mediaContainer, LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
         // Controls overlay — fills full screen with NO padding.
@@ -72,9 +69,10 @@ internal class PIPExpandedView(
         controlsOverlay = PIPControlsOverlay(context)
         controlsOverlay.alpha = 0f
         ViewCompat.setOnApplyWindowInsetsListener(controlsOverlay) { _, windowInsets ->
-            val insets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
+            val insets =
+                windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                )
             if (insets != currentInsets) {
                 currentInsets = insets
                 updateInsetsMargins()
@@ -90,14 +88,20 @@ internal class PIPExpandedView(
         val iconGapPx = ICON_GAP_DP.dpToPx(context)
 
         // Close button — top-right; inset margins keep it clear of status bar / cutout
-        closeBtn = ImageView(context).apply {
-            setImageResource(R.drawable.ct_ic_close_pip)
-            contentDescription = context.getString(R.string.ct_inapp_close_btn)
-            scaleType = ImageView.ScaleType.FIT_CENTER
+        closeBtn =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ct_ic_close_pip)
+                contentDescription = context.getString(R.string.ct_inapp_close_btn)
+                scaleType = ImageView.ScaleType.FIT_CENTER
 
-            visibility = if (showCloseButton) View.VISIBLE else View.GONE
-            setOnClickListener { onClose() }
-        }
+                visibility =
+                    if (showCloseButton) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                setOnClickListener { onClose() }
+            }
         controlsOverlay.addView(
             closeBtn,
             LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
@@ -106,13 +110,14 @@ internal class PIPExpandedView(
         )
 
         // Play/Pause button — center (video-only, initially hidden)
-        val ppBtn = ImageView(context).apply {
-            setImageResource(PIPIcons.playPauseIcon(playing = true))
-            contentDescription = context.getString(PIPIcons.playPauseContentDescription(playing = true))
-            scaleType = ImageView.ScaleType.FIT_CENTER
+        val ppBtn =
+            ImageView(context).apply {
+                setImageResource(PIPIcons.playPauseIcon(playing = true))
+                contentDescription = context.getString(PIPIcons.playPauseContentDescription(playing = true))
+                scaleType = ImageView.ScaleType.FIT_CENTER
 
-            visibility = View.GONE
-        }
+                visibility = View.GONE
+            }
         playPauseBtn = ppBtn
         controlsOverlay.addView(
             ppBtn,
@@ -120,47 +125,63 @@ internal class PIPExpandedView(
         )
 
         // Bottom-right control row: deeplink, mute, collapse
-        bottomRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        bottomRow =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
 
         // Action button (hidden if no action configured)
-        val deeplinkBtn = ImageView(context).apply {
-            setImageResource(R.drawable.ct_ic_deeplink)
-            contentDescription = context.getString(R.string.ct_action_button_content_description)
-            scaleType = ImageView.ScaleType.FIT_CENTER
+        val deeplinkBtn =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ct_ic_deeplink)
+                contentDescription = context.getString(R.string.ct_action_button_content_description)
+                scaleType = ImageView.ScaleType.FIT_CENTER
 
-            visibility = if (hasAction) View.VISIBLE else View.GONE
-            setOnClickListener { onAction() }
-        }
+                visibility =
+                    if (hasAction) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                setOnClickListener { onAction() }
+            }
         bottomRow.addView(deeplinkBtn, LinearLayout.LayoutParams(iconSizePx, iconSizePx))
 
         // Mute button (video only; hidden until bindMedia)
-        val mBtn = ImageView(context).apply {
-            setImageResource(PIPIcons.muteIcon(muted = true))
-            contentDescription = context.getString(PIPIcons.muteContentDescription(muted = true))
-            scaleType = ImageView.ScaleType.FIT_CENTER
+        val mBtn =
+            ImageView(context).apply {
+                setImageResource(PIPIcons.muteIcon(muted = true))
+                contentDescription = context.getString(PIPIcons.muteContentDescription(muted = true))
+                scaleType = ImageView.ScaleType.FIT_CENTER
 
-            visibility = View.GONE
-        }
+                visibility = View.GONE
+            }
         muteBtn = mBtn
-        bottomRow.addView(mBtn, LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply {
-            marginStart = iconGapPx
-        })
+        bottomRow.addView(
+            mBtn,
+            LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply { marginStart = iconGapPx },
+        )
 
         // Collapse button (hidden if expandCollapse control disabled)
-        val collapseBtn = ImageView(context).apply {
-            setImageResource(R.drawable.ct_ic_collapse)
-            contentDescription = context.getString(R.string.ct_pip_collapse_button_content_description)
-            scaleType = ImageView.ScaleType.FIT_CENTER
+        val collapseBtn =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ct_ic_collapse)
+                contentDescription = context.getString(R.string.ct_pip_collapse_button_content_description)
+                scaleType = ImageView.ScaleType.FIT_CENTER
 
-            visibility = if (showExpandCollapseButton) View.VISIBLE else View.GONE
-            setOnClickListener { onCollapse() }
-        }
-        bottomRow.addView(collapseBtn, LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply {
-            marginStart = iconGapPx
-        })
+                visibility =
+                    if (showExpandCollapseButton) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                setOnClickListener { onCollapse() }
+            }
+        bottomRow.addView(
+            collapseBtn,
+            LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply { marginStart = iconGapPx },
+        )
 
         controlsOverlay.addView(
             bottomRow,
@@ -174,12 +195,11 @@ internal class PIPExpandedView(
     }
 
     /**
-     * Inserts [mv] into [mediaContainer] and wires video controls.
-     * [onReady] fires once layout is applied; used to start the entry animation.
+     * Inserts [mv] into [mediaContainer] and wires video controls. [onReady] fires once layout is applied; used to
+     * start the entry animation.
      */
     fun bindMedia(
         mv: PIPMediaView,
-        session: PIPSession,
         onReady: () -> Unit,
     ) {
         mediaContainer.layoutParams = LayoutParams(MATCH_PARENT, MATCH_PARENT)
@@ -189,9 +209,19 @@ internal class PIPExpandedView(
         val isVideo = mv.isVideoType
 
         // Center play/pause — video-only
-        playPauseBtn?.visibility = if (isVideo && showPlayPauseButton) View.VISIBLE else View.GONE
+        playPauseBtn?.visibility =
+            if (isVideo && showPlayPauseButton) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
         // Bottom-right mute — video-only
-        muteBtn?.visibility = if (isVideo && showMuteButton) View.VISIBLE else View.GONE
+        muteBtn?.visibility =
+            if (isVideo && showMuteButton) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
 
         if (isVideo) {
             updatePlayPauseIcon(mv.isPlaying)
@@ -214,6 +244,7 @@ internal class PIPExpandedView(
     }
 
     fun showControls() = controlsOverlay.showControls()
+
     fun detach() = controlsOverlay.detach()
 
     /** Hides video-specific controls (play/pause, mute). Called when video falls back to static image. */
@@ -224,15 +255,17 @@ internal class PIPExpandedView(
         muteBtn?.setOnClickListener(null)
     }
 
-    /** Syncs play/pause icon with current state — called when ExoPlayer's playing state
-     *  changes independently (e.g., buffering → playing after network recovery). */
+    /**
+     * Syncs play/pause icon with current state — called when ExoPlayer's playing state changes independently (e.g.,
+     * buffering → playing after network recovery).
+     */
     fun syncPlayPauseIcon(playing: Boolean) = updatePlayPauseIcon(playing)
 
     // ─── Inset handling ──────────────────────────────────────────────────────────
 
     /**
-     * Updates inset-based margins on the close button and bottom row.
-     * Called when system insets change (initial layout, rotation).
+     * Updates inset-based margins on the close button and bottom row. Called when system insets change (initial layout,
+     * rotation).
      */
     private fun updateInsetsMargins() {
         val iconMarginPx = ICON_MARGIN_DP.dpToPx(context)
@@ -269,8 +302,7 @@ internal class PIPExpandedView(
 
     private fun updateMuteIcon(muted: Boolean) {
         muteBtn?.setImageResource(PIPIcons.muteIcon(muted))
-        muteBtn?.contentDescription =
-            muteBtn?.context?.getString(PIPIcons.muteContentDescription(muted))
+        muteBtn?.contentDescription = muteBtn?.context?.getString(PIPIcons.muteContentDescription(muted))
     }
 
     private companion object {

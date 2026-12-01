@@ -20,6 +20,9 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -30,14 +33,11 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
- * Tests the close button of the half-interstitial, half-interstitial image, interstitial, interstitial image,
- * cover and cover image fragments. The "close" key of the in-app says whether the close button is shown, and
- * it is read into [CTInAppNotification.showCloseButton].
+ * Tests the close button of the half-interstitial, half-interstitial image, interstitial, interstitial image, cover and
+ * cover image fragments. The "close" key of the in-app says whether the close button is shown, and it is read into
+ * [CTInAppNotification.showCloseButton].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-port")
@@ -52,8 +52,7 @@ class CTInAppCloseButtonTest {
         mockkObject(InAppController.Companion)
     }
 
-    @After
-    fun tearDown() = unmockkAll()
+    @After fun tearDown() = unmockkAll()
 
     @Test
     fun `the close button is shown when the in-app has close set to true`() {
@@ -81,9 +80,7 @@ class CTInAppCloseButtonTest {
         for (kind in Kind.values()) {
             val shown = show(kind, close = true)
             val listener = mockk<InAppListener>(relaxed = true)
-            every {
-                listener.inAppNotificationActionTriggered(any(), any(), any(), any(), any())
-            } returns Bundle()
+            every { listener.inAppNotificationActionTriggered(any(), any(), any(), any(), any()) } returns Bundle()
             shown.fragment.setListener(listener)
 
             shown.closeButton.performClick()
@@ -91,7 +88,11 @@ class CTInAppCloseButtonTest {
 
             verify(exactly = 1) {
                 listener.inAppNotificationActionTriggered(
-                    any(), any(), eq(Constants.INAPP_CTA_DISMISS_BUTTON), any(), any()
+                    any(),
+                    any(),
+                    eq(Constants.INAPP_CTA_DISMISS_BUTTON),
+                    any(),
+                    any(),
                 )
             }
             verify(exactly = 1) { listener.inAppNotificationDidDismiss(any(), any()) }
@@ -114,13 +115,18 @@ class CTInAppCloseButtonTest {
     // ---------------------------------------------------------------------------------------
 
     private enum class Kind {
-        HALF_INTERSTITIAL, HALF_INTERSTITIAL_IMAGE, INTERSTITIAL, INTERSTITIAL_IMAGE, COVER, COVER_IMAGE
+        HALF_INTERSTITIAL,
+        HALF_INTERSTITIAL_IMAGE,
+        INTERSTITIAL,
+        INTERSTITIAL_IMAGE,
+        COVER,
+        COVER_IMAGE,
     }
 
     private class Shown(
         val host: FragmentActivity,
         val fragment: CTInAppBaseFullFragment,
-        val closeButton: CloseImageView
+        val closeButton: CloseImageView,
     )
 
     private fun show(kind: Kind, close: Boolean?): Shown {
@@ -130,9 +136,7 @@ class CTInAppCloseButtonTest {
         val fragment = fragmentFor(kind)
         val host = Robolectric.buildActivity(FragmentActivity::class.java).setup().get()
         fragment.setArguments(inApp, config)
-        host.supportFragmentManager.beginTransaction()
-            .add(android.R.id.content, fragment)
-            .commitNow()
+        host.supportFragmentManager.beginTransaction().add(android.R.id.content, fragment).commitNow()
         shadowOf(Looper.getMainLooper()).idle()
 
         val frame = fragment.view!!.findViewById<FrameLayout>(frameIdFor(kind))
@@ -149,33 +153,36 @@ class CTInAppCloseButtonTest {
         return json
     }
 
-    private fun localInAppJson(): JSONObject = CTLocalInApp.builder()
-        .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
-        .setTitleText("Title")
-        .setMessageText("Message")
-        .followDeviceOrientation(true)
-        .setPositiveBtnText("Allow")
-        .setNegativeBtnText("Cancel")
-        .build()
+    private fun localInAppJson(): JSONObject =
+        CTLocalInApp.builder()
+            .setInAppType(CTLocalInApp.InAppType.HALF_INTERSTITIAL)
+            .setTitleText("Title")
+            .setMessageText("Message")
+            .followDeviceOrientation(true)
+            .setPositiveBtnText("Allow")
+            .setNegativeBtnText("Cancel")
+            .build()
 
     private fun mediaInAppJson(kind: Kind): JSONObject {
-        val type = when (kind) {
-            Kind.HALF_INTERSTITIAL_IMAGE -> "half-interstitial-image"
-            Kind.INTERSTITIAL -> "interstitial"
-            Kind.INTERSTITIAL_IMAGE -> "interstitial-image"
-            Kind.COVER -> "cover"
-            else -> "cover-image"
-        }
-        val json = JSONObject()
-            .put("type", type)
-            .put("_id", "close-button-test")
-            .put("ti", 1)
-            .put("d", true)
-            .put("media", JSONObject().put("content_type", "image/png").put("url", "https://example.com/a.png"))
-            .put(
-                "mediaLandscape",
-                JSONObject().put("content_type", "image/png").put("url", "https://example.com/b.png")
-            )
+        val type =
+            when (kind) {
+                Kind.HALF_INTERSTITIAL_IMAGE -> "half-interstitial-image"
+                Kind.INTERSTITIAL -> "interstitial"
+                Kind.INTERSTITIAL_IMAGE -> "interstitial-image"
+                Kind.COVER -> "cover"
+                else -> "cover-image"
+            }
+        val json =
+            JSONObject()
+                .put("type", type)
+                .put("_id", "close-button-test")
+                .put("ti", 1)
+                .put("d", true)
+                .put("media", JSONObject().put("content_type", "image/png").put("url", "https://example.com/a.png"))
+                .put(
+                    "mediaLandscape",
+                    JSONObject().put("content_type", "image/png").put("url", "https://example.com/b.png"),
+                )
         if (kind == Kind.COVER || kind == Kind.INTERSTITIAL) {
             json.put("title", JSONObject().put("text", "Title").put("color", "#000000"))
             json.put("message", JSONObject().put("text", "Message").put("color", "#000000"))
@@ -184,21 +191,23 @@ class CTInAppCloseButtonTest {
         return json
     }
 
-    private fun fragmentFor(kind: Kind): CTInAppBaseFullFragment = when (kind) {
-        Kind.HALF_INTERSTITIAL -> CTInAppNativeHalfInterstitialFragment()
-        Kind.HALF_INTERSTITIAL_IMAGE -> CTInAppNativeHalfInterstitialImageFragment()
-        Kind.INTERSTITIAL -> CTInAppNativeInterstitialFragment()
-        Kind.INTERSTITIAL_IMAGE -> CTInAppNativeInterstitialImageFragment()
-        Kind.COVER -> CTInAppNativeCoverFragment()
-        Kind.COVER_IMAGE -> CTInAppNativeCoverImageFragment()
-    }
+    private fun fragmentFor(kind: Kind): CTInAppBaseFullFragment =
+        when (kind) {
+            Kind.HALF_INTERSTITIAL -> CTInAppNativeHalfInterstitialFragment()
+            Kind.HALF_INTERSTITIAL_IMAGE -> CTInAppNativeHalfInterstitialImageFragment()
+            Kind.INTERSTITIAL -> CTInAppNativeInterstitialFragment()
+            Kind.INTERSTITIAL_IMAGE -> CTInAppNativeInterstitialImageFragment()
+            Kind.COVER -> CTInAppNativeCoverFragment()
+            Kind.COVER_IMAGE -> CTInAppNativeCoverImageFragment()
+        }
 
-    private fun frameIdFor(kind: Kind): Int = when (kind) {
-        Kind.HALF_INTERSTITIAL -> R.id.inapp_half_interstitial_frame_layout
-        Kind.HALF_INTERSTITIAL_IMAGE -> R.id.inapp_half_interstitial_image_frame_layout
-        Kind.INTERSTITIAL -> R.id.inapp_interstitial_frame_layout
-        Kind.INTERSTITIAL_IMAGE -> R.id.inapp_interstitial_image_frame_layout
-        Kind.COVER -> R.id.inapp_cover_frame_layout
-        Kind.COVER_IMAGE -> R.id.inapp_cover_image_frame_layout
-    }
+    private fun frameIdFor(kind: Kind): Int =
+        when (kind) {
+            Kind.HALF_INTERSTITIAL -> R.id.inapp_half_interstitial_frame_layout
+            Kind.HALF_INTERSTITIAL_IMAGE -> R.id.inapp_half_interstitial_image_frame_layout
+            Kind.INTERSTITIAL -> R.id.inapp_interstitial_frame_layout
+            Kind.INTERSTITIAL_IMAGE -> R.id.inapp_interstitial_image_frame_layout
+            Kind.COVER -> R.id.inapp_cover_frame_layout
+            Kind.COVER_IMAGE -> R.id.inapp_cover_image_frame_layout
+        }
 }

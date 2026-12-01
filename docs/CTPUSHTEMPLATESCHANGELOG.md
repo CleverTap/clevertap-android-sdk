@@ -5,6 +5,9 @@
 * Adds support for Android 17, making it compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
 * Supports CleverTap Android SDK v9.0.0.
 
+#### API Changes
+* `PTConstants` is now a Kotlin `object`. `PTConstants.PT_ID` and `import com.clevertap.android.pushtemplates.PTConstants.PT_ID` work as before, but the class can no longer be instantiated or subclassed.
+
 ### Version 2.7.0 (October 15, 2026)
 
 #### New Features

@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CTLockManager
@@ -10,14 +11,13 @@ import com.clevertap.android.sdk.ControllerManager
 import com.clevertap.android.sdk.Logger
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class InboxResponse(
     private val config: CleverTapInstanceConfig,
     ctLockManager: CTLockManager,
     private val callbackManager: BaseCallbackManager,
-    private val controllerManager: ControllerManager
+    private val controllerManager: ControllerManager,
 ) : CleverTapResponseDecorator() {
 
     private val logger: Logger = config.logger
@@ -27,13 +27,13 @@ internal open class InboxResponse(
     // inbox is reset and re-fetched for the new user after the switch
     override fun runsDuringUserSwitch(): Boolean = false
 
-    //NotificationInbox
+    // NotificationInbox
     @WorkerThread
     override fun processResponse(jsonBody: JSONObject?, stringBody: String?, context: Context) {
         if (config.isAnalyticsOnly) {
             logger.verbose(
                 config.accountId,
-                "CleverTap instance is configured to analytics only, not processing inbox messages"
+                "CleverTap instance is configured to analytics only, not processing inbox messages",
             )
             return
         }
@@ -63,7 +63,7 @@ internal open class InboxResponse(
             }
             val updated = controllerManager.ctInboxController?.updateMessages(messages) ?: false
             if (updated) {
-                callbackManager._notifyInboxMessagesDidUpdate()
+                callbackManager.notifyInboxMessagesDidUpdate()
             }
         }
     }

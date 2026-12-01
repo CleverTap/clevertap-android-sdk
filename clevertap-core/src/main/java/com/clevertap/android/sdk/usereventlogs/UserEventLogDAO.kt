@@ -7,8 +7,7 @@ import androidx.annotation.WorkerThread
 internal interface UserEventLogDAO {
 
     // Insert a new event by deviceID
-    @WorkerThread
-    fun insertEvent(deviceID: String, eventName: String, normalizedEventName: String): Long
+    @WorkerThread fun insertEvent(deviceID: String, eventName: String, normalizedEventName: String): Long
 
     // Update an event by deviceID
     @WorkerThread
@@ -17,7 +16,7 @@ internal interface UserEventLogDAO {
     @WorkerThread
     fun upsertEventsByDeviceIdAndNormalizedEventName(
         deviceID: String,
-        setOfActualAndNormalizedEventNamePair: Set<Pair<String, String>>
+        setOfActualAndNormalizedEventNamePair: Set<Pair<String, String>>,
     ): Boolean
 
     // Read an event by deviceID
@@ -25,8 +24,7 @@ internal interface UserEventLogDAO {
     fun readEventByDeviceIdAndNormalizedEventName(deviceID: String, normalizedEventName: String): UserEventLog?
 
     // Read an event count by deviceID
-    @WorkerThread
-    fun readEventCountByDeviceIdAndNormalizedEventName(deviceID: String, normalizedEventName: String): Int
+    @WorkerThread fun readEventCountByDeviceIdAndNormalizedEventName(deviceID: String, normalizedEventName: String): Int
 
     // Check if an event exists by deviceID
     @WorkerThread
@@ -34,16 +32,17 @@ internal interface UserEventLogDAO {
 
     // Check if an event exists by deviceID and count
     @WorkerThread
-    fun eventExistsByDeviceIdAndNormalizedEventNameAndCount(deviceID: String, normalizedEventName: String, count: Int): Boolean
+    fun eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+        deviceID: String,
+        normalizedEventName: String,
+        count: Int,
+    ): Boolean
 
     // Get all events for a particular deviceID
-    @WorkerThread
-    fun allEventsByDeviceID(deviceID: String): List<UserEventLog>
+    @WorkerThread fun allEventsByDeviceID(deviceID: String): List<UserEventLog>
 
     // Get all events
-    @WorkerThread
-    fun allEvents(): List<UserEventLog>
+    @WorkerThread fun allEvents(): List<UserEventLog>
 
-    @WorkerThread
-    fun cleanUpExtraEvents(rowsThreshold: Int, numberOfRowsToCleanup: Int): Boolean
+    @WorkerThread fun cleanUpExtraEvents(rowsThreshold: Int, numberOfRowsToCleanup: Int): Boolean
 }

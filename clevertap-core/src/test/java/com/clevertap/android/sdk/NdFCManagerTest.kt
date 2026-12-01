@@ -8,11 +8,11 @@ import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Test
 
 class NdFCManagerTest : BaseTestCase() {
 
@@ -60,7 +60,7 @@ class NdFCManagerTest : BaseTestCase() {
         fc.updateLimits(10, 10)
         every { impressionManager.perSession("70001") } returns 1
         assertFalse(fc.canShow("70001", false, 1, false)) // 1 >= 1
-        assertTrue(fc.canShow("70001", false, 2, false))  // 1 < 2
+        assertTrue(fc.canShow("70001", false, 2, false)) // 1 < 2
     }
 
     @Test
@@ -140,8 +140,8 @@ class NdFCManagerTest : BaseTestCase() {
     private fun create(deviceId: String = "deviceId"): NdFCManager {
         // Real counts store (its own prefs file); only the registry locator is mocked to hand it back —
         // the manager exercises the real counting logic, matching how NdStoreProvider supplies it in prod.
-        val countsStore = StoreProvider.getInstance()
-            .provideNdCountsStore(appCtx, deviceId, cleverTapInstanceConfig.accountId)
+        val countsStore =
+            StoreProvider.getInstance().provideNdCountsStore(appCtx, deviceId, cleverTapInstanceConfig.accountId)
         val storeRegistry = mockk<StoreRegistry>(relaxed = true)
         every { storeRegistry.ndCountsStore } returns countsStore
         return NdFCManager(

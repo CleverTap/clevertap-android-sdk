@@ -1,19 +1,13 @@
 package com.clevertap.android.sdk.inapp.delay
 
-import com.clevertap.android.sdk.Constants
-import com.clevertap.android.sdk.ILogger
-import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.Constants
+import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
-/**
- * Storage strategy for in-action in-apps (no database needed, metadata only)
- */
+/** Storage strategy for in-action in-apps (no database needed, metadata only) */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class InActionStorageStrategy(
-    private val logger: ILogger,
-    private val accountId: String
-) : InAppSchedulingStrategy {
+internal class InActionStorageStrategy : InAppSchedulingStrategy {
 
     // Cache metadata in memory
     private val inActionCache = ConcurrentHashMap<String, JSONObject>()

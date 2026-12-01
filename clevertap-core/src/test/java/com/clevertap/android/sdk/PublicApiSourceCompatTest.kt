@@ -1,11 +1,11 @@
 package com.clevertap.android.sdk
 
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 /**
- * Compile-time guard: public API types converted from Java must keep accepting both the
- * Java-style accessor calls and Kotlin property syntax that Kotlin callers could use before.
+ * Compile-time guard: public API types converted from Java must keep accepting both the Java-style accessor calls and
+ * Kotlin property syntax that Kotlin callers could use before.
  */
 class PublicApiSourceCompatTest {
 

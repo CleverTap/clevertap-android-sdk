@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.network
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.CoreMetaData
@@ -23,7 +24,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -34,11 +34,12 @@ internal class ContentFetchManager(
     private val ctApiWrapper: CtApiWrapper,
     private val parallelRequests: Int = DEFAULT_PARALLEL_REQUESTS,
     private val clock: Clock = Clock.SYSTEM,
-    private val dispatchers: DispatcherProvider = CtDefaultDispatchers()
+    private val dispatchers: DispatcherProvider = CtDefaultDispatchers(),
 ) {
     companion object {
         private const val DEFAULT_PARALLEL_REQUESTS = 5
         private const val TAG = "ContentFetch"
+        private const val HTTP_TOO_MANY_REQUESTS = 429
     }
 
     var clevertapResponseHandler: ClevertapResponseHandler? = null
@@ -49,15 +50,16 @@ internal class ContentFetchManager(
 
     var parentJob = SupervisorJob()
 
-    private var scope = CoroutineScope(
-        parentJob + dispatchers.io().limitedParallelism(parallelRequests)
-    )
+    private var scope =
+        CoroutineScope(
+            parentJob + dispatchers.io().limitedParallelism(parallelRequests),
+        )
     private val logger = config.logger
 
     fun handleContentFetch(
         contentFetchItems: JSONArray,
         packageName: String,
-        firesArbitrationComplete: Boolean = false
+        firesArbitrationComplete: Boolean = false,
     ) {
         scope.launch {
             try {
@@ -91,16 +93,14 @@ internal class ContentFetchManager(
 
     private fun getContentFetchPayload(
         contentFetchItems: JSONArray,
-        packageName: String
+        packageName: String,
     ): JSONArray {
         val payload = JSONArray()
 
         for (i in 0 until contentFetchItems.length()) {
             val item = contentFetchItems.opt(i) ?: continue
             try {
-                val event = getMetaData(packageName).apply {
-                    put(Constants.KEY_EVT_DATA, item)
-                }
+                val event = buildContentFetchEvent(packageName = packageName, item = item)
                 payload.put(event)
                 logger.verbose(TAG, "Added content fetch item: $item")
             } catch (e: Exception) {
@@ -109,6 +109,10 @@ internal class ContentFetchManager(
         }
 
         return payload
+    }
+
+    private fun buildContentFetchEvent(packageName: String, item: Any): JSONObject {
+        return getMetaData(packageName).apply { put(Constants.KEY_EVT_DATA, item) }
     }
 
     private fun getMetaData(packageName: String): JSONObject {
@@ -140,10 +144,7 @@ internal class ContentFetchManager(
         }
     }
 
-    /**
-     * Handles the response from content fetch requests
-     * Processes through normal ResponseDecorator route
-     */
+    /** Handles the response from content fetch requests Processes through normal ResponseDecorator route */
     private fun handleContentFetchResponse(response: Response, isUserSwitching: Boolean): Boolean {
         if (response.isSuccess()) {
             val bodyString = response.readBody()
@@ -161,13 +162,16 @@ internal class ContentFetchManager(
                 bodyJson = bodyJson,
                 bodyString = bodyString,
                 isUserSwitching = isUserSwitching,
-                source = CTResponseSource.CONTENT_FETCH
+                source = CTResponseSource.CONTENT_FETCH,
             )
             return true
         } else {
             when (response.code) {
-                429 -> {
-                    logger.info(TAG, "Content fetch request was rate limited (429). Consider reducing request frequency.")
+                HTTP_TOO_MANY_REQUESTS -> {
+                    logger.info(
+                        TAG,
+                        "Content fetch request was rate limited (429). Consider reducing request frequency.",
+                    )
                 }
 
                 else -> logger.info(TAG, "Content fetch request failed with response code: ${response.code}")
@@ -179,17 +183,16 @@ internal class ContentFetchManager(
     fun cancelAllResponseJobs() {
         logger.info(TAG, "Cancelling pending content fetch jobs")
         parentJob.cancel()
-        runBlocking {
-            parentJob.children.forEach { it.join() }
-        }
+        runBlocking { parentJob.children.forEach { it.join() } }
         scope.cancel()
         resetScope()
     }
 
     private fun resetScope() {
         parentJob = SupervisorJob()
-        scope = CoroutineScope(
-            parentJob + dispatchers.io().limitedParallelism(parallelRequests)
-        )
+        scope =
+            CoroutineScope(
+                parentJob + dispatchers.io().limitedParallelism(parallelRequests),
+            )
     }
 }

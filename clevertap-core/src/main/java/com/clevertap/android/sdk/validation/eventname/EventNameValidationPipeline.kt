@@ -8,8 +8,8 @@ import com.clevertap.android.sdk.validation.pipeline.EventNameValidationResult
 import com.clevertap.android.sdk.validation.pipeline.ValidationPipeline
 
 /**
- * Pipeline for validating event names.
- * Normalizes and validates event names, checking for restrictions and discard lists.
+ * Pipeline for validating event names. Normalizes and validates event names, checking for restrictions and discard
+ * lists.
  *
  * Steps:
  * 1. Normalize event name (remove invalid chars, truncate)
@@ -17,29 +17,29 @@ import com.clevertap.android.sdk.validation.pipeline.ValidationPipeline
  * 3. Automatically report validation errors to the error reporter
  * 4. Return EventNameValidationResult with cleaned data and validation outcome
  *
- * @property errorReporter Error reporter for pushing errors to stack.
- *                         All validation errors are automatically pushed to this stack.
+ * @property errorReporter Error reporter for pushing errors to stack. All validation errors are automatically pushed to
+ *   this stack.
  * @property logger Logger for logging validation results
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class EventNameValidationPipeline(
     private val errorReporter: ValidationResultStack,
-    private val logger: ILogger
+    private val logger: ILogger,
 ) : ValidationPipeline<String?, EventNameValidationResult> {
-    
+
     private val normalizer = EventNameNormalizer()
     private val validator = EventNameValidator()
-    
+
     override fun execute(input: String?, config: ValidationConfig): EventNameValidationResult {
         // Step 1: Normalize the input
         val normalizationResult = normalizer.normalize(input, config)
-        
+
         // Step 2: Validate the normalized result
         val validationOutcome = validator.validate(normalizationResult, config)
-        
+
         // Step 3: Auto-report validation errors
         errorReporter.pushValidationResult(validationOutcome.errors)
-        
+
         // Step 4: Log validation results
         logValidationOutcome(
             logger = logger,
@@ -50,7 +50,7 @@ internal class EventNameValidationPipeline(
         // Return cleaned data + outcome (caller checks outcome.shouldDrop())
         return EventNameValidationResult(
             cleanedName = normalizationResult.cleanedName,
-            outcome = validationOutcome
+            outcome = validationOutcome,
         )
     }
 }

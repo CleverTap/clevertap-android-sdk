@@ -4,21 +4,23 @@ import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.utils.Clock
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class InboxV2EventBuilderTest {
 
     private val coreMetaData = mockk<CoreMetaData>(relaxed = true)
-    private val fixedClock = object : Clock {
-        override fun currentTimeMillis(): Long = 1_700_000_000_000L
-        override fun newDate(): java.util.Date = java.util.Date(currentTimeMillis())
-    }
+    private val fixedClock =
+        object : Clock {
+            override fun currentTimeMillis(): Long = 1_700_000_000_000L
+
+            override fun newDate(): java.util.Date = java.util.Date(currentTimeMillis())
+        }
 
     @Before
     fun resetActivityCount() {
@@ -37,13 +39,14 @@ class InboxV2EventBuilderTest {
         every { coreMetaData.lastSessionLength } returns 120
         every { coreMetaData.screenName } returns "Home"
 
-        val event = buildInboxV2Event(
-            evtName = "wzrk_fetch",
-            evtData = JSONObject().put("t", 7),
-            coreMetaData = coreMetaData,
-            clock = fixedClock,
-            packageName = "com.example.app"
-        )
+        val event =
+            buildInboxV2Event(
+                evtName = "wzrk_fetch",
+                evtData = JSONObject().put("t", 7),
+                coreMetaData = coreMetaData,
+                clock = fixedClock,
+                packageName = "com.example.app",
+            )
 
         assertEquals("event", event.getString("type"))
         assertEquals("wzrk_fetch", event.getString("evtName"))
@@ -64,13 +67,14 @@ class InboxV2EventBuilderTest {
         every { coreMetaData.lastSessionLength } returns 0
         every { coreMetaData.screenName } returns null
 
-        val event = buildInboxV2Event(
-            evtName = "Message Deleted",
-            evtData = JSONObject(),
-            coreMetaData = coreMetaData,
-            clock = fixedClock,
-            packageName = "com.example.app"
-        )
+        val event =
+            buildInboxV2Event(
+                evtName = "Message Deleted",
+                evtData = JSONObject(),
+                coreMetaData = coreMetaData,
+                clock = fixedClock,
+                packageName = "com.example.app",
+            )
 
         assertFalse(event.has("n"))
         assertEquals("Message Deleted", event.getString("evtName"))

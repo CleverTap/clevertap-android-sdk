@@ -1,19 +1,20 @@
 package com.clevertap.android.sdk.task
 
-import androidx.annotation.RestrictTo
 import android.os.Build
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Factory class to create & cache Executors [CTExecutors]
- * Every account has its dedicated Executor
- * Uses API-level optimized approaches with lifecycle management
+ * Factory class to create & cache Executors [CTExecutors] Every account has its dedicated Executor Uses API-level
+ * optimized approaches with lifecycle management
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public object CTExecutorFactory {
 
     private const val TAG_RESOURCE_DOWNLOADER = "Resource Downloader"
+
+    private const val RESOURCE_DOWNLOADER_THREAD_COUNT = 8
 
     // Use ConcurrentHashMap instead of synchronized HashMap
     private val executorMap = ConcurrentHashMap<String, CTExecutors>()
@@ -34,7 +35,7 @@ public object CTExecutorFactory {
     }
 
     @JvmStatic
-    public fun executorResourceDownloader(): CTExecutors = executorResourceDownloader(8)
+    public fun executorResourceDownloader(): CTExecutors = executorResourceDownloader(RESOURCE_DOWNLOADER_THREAD_COUNT)
 
     @JvmStatic
     public fun executorResourceDownloader(ioPoolSize: Int): CTExecutors {
@@ -47,10 +48,7 @@ public object CTExecutorFactory {
         }
     }
 
-    /**
-     * API 21-23 compatible method using putIfAbsent
-     * Handles the case where computeIfAbsent is not available
-     */
+    /** API 21-23 compatible method using putIfAbsent Handles the case where computeIfAbsent is not available */
     private fun getOrCreateExecutorApi21(key: String, supplier: () -> CTExecutors): CTExecutors {
         // Check if executor already exists (lock-free read)
         var existingExecutor = executorMap[key]
@@ -67,9 +65,7 @@ public object CTExecutorFactory {
         return existingExecutor
     }
 
-    /**
-     * Remove executor for specific account (for cleanup)
-     */
+    /** Remove executor for specific account (for cleanup) */
     @JvmStatic
     public fun removeExecutor(accountId: String): Boolean {
         val removed = executorMap.remove(accountId)

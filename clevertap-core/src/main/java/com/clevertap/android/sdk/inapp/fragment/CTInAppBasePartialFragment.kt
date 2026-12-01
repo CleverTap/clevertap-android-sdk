@@ -1,12 +1,13 @@
 package com.clevertap.android.sdk.inapp.fragment
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Utils
-import com.clevertap.android.sdk.inapp.media.NoOpMediaHandler
 import com.clevertap.android.sdk.inapp.InAppDisplayListener
+import com.clevertap.android.sdk.inapp.media.NoOpMediaHandler
 import java.util.concurrent.atomic.AtomicBoolean
-import androidx.annotation.RestrictTo
 
+@Suppress("UnnecessaryAbstractClass") // shared base of the header/footer in-app fragments
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class CTInAppBasePartialFragment : CTInAppBaseFragment(), InAppDisplayListener {
 
@@ -14,7 +15,9 @@ internal abstract class CTInAppBasePartialFragment : CTInAppBaseFragment(), InAp
 
     override fun onStart() {
         super.onStart()
-        if (isOrphan) return
+        if (isOrphan) {
+            return
+        }
         if (isCleanedUp.get()) {
             cleanup()
         }
@@ -32,9 +35,7 @@ internal abstract class CTInAppBasePartialFragment : CTInAppBaseFragment(), InAp
             mediaHandler.cleanup()
         }
         val activity = getActivity()
-        if (activity != null && !Utils.isActivityDead(activity)
-            && isCleanedUp.compareAndSet(false, true)
-        ) {
+        if (activity != null && !Utils.isActivityDead(activity) && isCleanedUp.compareAndSet(false, true)) {
             val fragmentManager = activity.supportFragmentManager
             val transaction = fragmentManager.beginTransaction()
             try {
@@ -45,19 +46,19 @@ internal abstract class CTInAppBasePartialFragment : CTInAppBaseFragment(), InAp
         }
     }
 
-
     override fun generateListener() {
         setListener(
             // Application context, not requireContext(): instanceWithConfig may retain the Context
             // for the instance's lifetime, which would leak the Activity.
-            CleverTapAPI.instanceWithConfig(requireContext().applicationContext, config)!!.coreState.inAppController
+            CleverTapAPI.instanceWithConfig(requireContext().applicationContext, config)!!.coreState.inAppController,
         )
     }
 
     private fun registerInAppDisplayListener() {
         context?.let {
             CleverTapAPI.instanceWithConfig(it.applicationContext, config)!!
-                .coreState.inAppController
+                .coreState
+                .inAppController
                 .registerInAppDisplayListener(this)
         }
     }
@@ -65,7 +66,8 @@ internal abstract class CTInAppBasePartialFragment : CTInAppBaseFragment(), InAp
     private fun unregisterInAppDisplayListener() {
         context?.let {
             CleverTapAPI.instanceWithConfig(it.applicationContext, config)!!
-                .coreState.inAppController
+                .coreState
+                .inAppController
                 .unregisterInAppDisplayListener()
         }
     }

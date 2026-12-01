@@ -1,18 +1,18 @@
 package com.clevertap.android.sdk.utils
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.CleverTapInstanceConfig
-import org.json.JSONObject
 import java.io.File
 import java.io.FileWriter
-import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
 @WorkerThread
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class FileUtils(
     private val context: Context,
-    private val config: CleverTapInstanceConfig
+    private val config: CleverTapInstanceConfig,
 ) {
 
     open fun deleteDirectory(dirName: String?) {
@@ -56,17 +56,18 @@ internal open class FileUtils(
     }
 
     /**
-     * Reads the file at [fileNameWithPath] (relative to the app's files dir), joining its lines without
-     * separators. Returns "" (and logs) when it can't be read.
+     * Reads the file at [fileNameWithPath] (relative to the app's files dir), joining its lines without separators.
+     * Returns "" (and logs) when it can't be read.
      */
-    open fun readFromFile(fileNameWithPath: String?): String = try {
-        File("${context.filesDir}/$fileNameWithPath").bufferedReader().use { reader ->
-            buildString { reader.forEachLine { append(it) } }
+    open fun readFromFile(fileNameWithPath: String?): String =
+        try {
+            File("${context.filesDir}/$fileNameWithPath").bufferedReader().use { reader ->
+                buildString { reader.forEachLine { append(it) } }
+            }
+        } catch (e: Exception) {
+            config.logger.verbose(config.accountId, "readFromFile: failed for $fileNameWithPath", e)
+            ""
         }
-    } catch (e: Exception) {
-        config.logger.verbose(config.accountId, "readFromFile: failed for $fileNameWithPath", e)
-        ""
-    }
 
     open fun writeJsonToFile(dirName: String?, fileName: String?, jsonObject: JSONObject?) {
         if (jsonObject == null || dirName.isNullOrEmpty() || fileName.isNullOrEmpty()) {

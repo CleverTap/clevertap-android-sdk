@@ -6,22 +6,19 @@ import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.network.NetworkRepo
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.*
 
 class EventMediatorTest {
-    @MockK(relaxed = true)
-    private lateinit var networkRepo: NetworkRepo
+    @MockK(relaxed = true) private lateinit var networkRepo: NetworkRepo
 
-    @MockK(relaxed = true)
-    private lateinit var config: CleverTapInstanceConfig
+    @MockK(relaxed = true) private lateinit var config: CleverTapInstanceConfig
 
-    @MockK(relaxed = true)
-    private lateinit var cleverTapMetaData: CoreMetaData
+    @MockK(relaxed = true) private lateinit var cleverTapMetaData: CoreMetaData
 
     private lateinit var eventMediator: EventMediator
 
@@ -31,17 +28,16 @@ class EventMediatorTest {
         eventMediator = EventMediator(config, cleverTapMetaData, networkRepo)
     }
 
-
-
     @Test
     fun testGetChargedEventItemDetails() {
         val chargedEvtData = JSONObject()
         chargedEvtData.put(
-            Constants.KEY_ITEMS, JSONArray(
+            Constants.KEY_ITEMS,
+            JSONArray(
                 "[{\"product_id\": \"123\", \"product_name\": \"Sample Product 1\", \"quantity\": 2, \"price\": 49.99}," +
-                        "{\"product_id\": \"456\", \"product_name\": \"Sample Product 2\", \"quantity\": 1, \"price\": 29.99}," +
-                        "{\"product_id\": \"789\", \"product_name\": \"Sample Product 3\", \"quantity\": 3, \"price\": 99.99}]"
-            )
+                    "{\"product_id\": \"456\", \"product_name\": \"Sample Product 2\", \"quantity\": 1, \"price\": 29.99}," +
+                    "{\"product_id\": \"789\", \"product_name\": \"Sample Product 3\", \"quantity\": 3, \"price\": 99.99}]",
+            ),
         )
         chargedEvtData.put("property1", "value1")
         chargedEvtData.put("property2", 123)
@@ -81,11 +77,12 @@ class EventMediatorTest {
     fun testGetChargedEventDetails() {
         val chargedEvtData = JSONObject()
         chargedEvtData.put(
-            Constants.KEY_ITEMS, JSONArray(
+            Constants.KEY_ITEMS,
+            JSONArray(
                 "[{\"product_id\": \"123\", \"product_name\": \"Sample Product 1\", \"quantity\": 2, \"price\": 49.99}," +
-                        "{\"product_id\": \"456\", \"product_name\": \"Sample Product 2\", \"quantity\": 1, \"price\": 29.99}," +
-                        "{\"product_id\": \"789\", \"product_name\": \"Sample Product 3\", \"quantity\": 3, \"price\": 99.99}]"
-            )
+                    "{\"product_id\": \"456\", \"product_name\": \"Sample Product 2\", \"quantity\": 1, \"price\": 29.99}," +
+                    "{\"product_id\": \"789\", \"product_name\": \"Sample Product 3\", \"quantity\": 3, \"price\": 99.99}]",
+            ),
         )
         chargedEvtData.put("property1", "value1")
         chargedEvtData.put("property2", 123)
@@ -105,9 +102,9 @@ class EventMediatorTest {
     @Test
     fun `shouldDeferProcessingEvent returns false for DEFINE_VARS_EVENT`() {
         val event = JSONObject()
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.DEFINE_VARS_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -115,9 +112,9 @@ class EventMediatorTest {
     fun `shouldDeferProcessingEvent returns false when config is created post app launch`() {
         val event = JSONObject()
         every { config.isCreatedPostAppLaunch } returns true
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -125,9 +122,9 @@ class EventMediatorTest {
     fun `shouldDeferProcessingEvent returns false for system events when not created post app launch`() {
         val event = JSONObject().put("evtName", Constants.NOTIFICATION_CLICKED_EVENT_NAME)
         every { config.isCreatedPostAppLaunch } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -137,9 +134,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", Constants.APP_LAUNCHED_EVENT)
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -147,9 +144,9 @@ class EventMediatorTest {
     fun `shouldDeferProcessingEvent returns false for Notification Viewed system event`() {
         val event = JSONObject().put("evtName", Constants.NOTIFICATION_VIEWED_EVENT_NAME)
         every { config.isCreatedPostAppLaunch } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -157,9 +154,9 @@ class EventMediatorTest {
     fun `shouldDeferProcessingEvent returns false for Geofence Entered system event`() {
         val event = JSONObject().put("evtName", Constants.GEOFENCE_ENTERED_EVENT_NAME)
         every { config.isCreatedPostAppLaunch } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -167,9 +164,9 @@ class EventMediatorTest {
     fun `shouldDeferProcessingEvent returns false for Geofence Exited system event`() {
         val event = JSONObject().put("evtName", Constants.GEOFENCE_EXITED_EVENT_NAME)
         every { config.isCreatedPostAppLaunch } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -178,9 +175,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", "CustomEvent")
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -189,9 +186,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", "CustomEvent")
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns true
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -199,9 +196,9 @@ class EventMediatorTest {
     fun `shouldDeferProcessingEvent returns false for non-RAISED_EVENT when not created post app launch`() {
         val event = JSONObject()
         every { config.isCreatedPostAppLaunch } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.PROFILE_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -210,9 +207,9 @@ class EventMediatorTest {
         val event = JSONObject()
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -221,9 +218,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", 123) // Invalid evtName type
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -232,9 +229,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", "CustomEvent")
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.PAGE_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -243,9 +240,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", "CustomEvent")
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.PROFILE_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -254,9 +251,9 @@ class EventMediatorTest {
         val event = JSONObject().put("evtName", "CustomEvent")
         every { config.isCreatedPostAppLaunch } returns false
         every { cleverTapMetaData.isAppLaunchPushed } returns false
-        
+
         val result = eventMediator.shouldDeferProcessingEvent(event, Constants.FETCH_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -266,9 +263,9 @@ class EventMediatorTest {
         val event = JSONObject()
         every { networkRepo.isMuted() } returns true
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.FETCH_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -277,9 +274,9 @@ class EventMediatorTest {
         val event = JSONObject()
         every { networkRepo.isMuted() } returns true
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.DEFINE_VARS_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -287,9 +284,9 @@ class EventMediatorTest {
     fun `shouldDropEvent returns true when network is muted`() {
         val event = JSONObject().put(Constants.KEY_EVT_NAME, "CustomEvent")
         every { networkRepo.isMuted() } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -298,9 +295,9 @@ class EventMediatorTest {
         val event = JSONObject().put(Constants.KEY_EVT_NAME, "CustomEvent")
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns false
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -310,9 +307,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns false
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -322,9 +319,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns false
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.NV_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -334,9 +331,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.PROFILE_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -346,9 +343,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.PAGE_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -358,9 +355,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.DATA_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -370,9 +367,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -382,9 +379,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -394,9 +391,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.NV_EVENT)
-        
+
         assertFalse(result)
     }
 
@@ -406,9 +403,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.NV_EVENT)
-        
+
         assertTrue(result)
     }
 
@@ -417,9 +414,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(null, Constants.RAISED_EVENT)
-        
+
         assertTrue(result) // Should drop because event name is null (not a system event)
     }
 
@@ -429,9 +426,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result) // Should drop because event name is null (not a system event)
     }
 
@@ -441,9 +438,9 @@ class EventMediatorTest {
         every { networkRepo.isMuted() } returns false
         every { cleverTapMetaData.isCurrentUserOptedOut } returns true
         every { cleverTapMetaData.enabledSystemEvents } returns true
-        
+
         val result = eventMediator.shouldDropEvent(event, Constants.RAISED_EVENT)
-        
+
         assertTrue(result) // Should drop because event name extraction fails
     }
 

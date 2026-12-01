@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.response
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.ControllerManager
@@ -13,7 +14,6 @@ import com.clevertap.android.sdk.utils.CTJsonConverter.pushIdsToJSONArray
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class PushAmpResponse(
@@ -21,17 +21,17 @@ internal open class PushAmpResponse(
     private val config: CleverTapInstanceConfig,
     private val baseDatabaseManager: BaseDatabaseManager,
     private val callbackManager: BaseCallbackManager,
-    private val controllerManager: ControllerManager
+    private val controllerManager: ControllerManager,
 ) : CleverTapResponseDecorator() {
 
     private val logger: Logger = config.logger
 
     override fun processResponse(jsonBody: JSONObject?, stringBody: String?, context: Context) {
-        //Handle Pull Notifications response
+        // Handle Pull Notifications response
         if (config.isAnalyticsOnly) {
             logger.verbose(
                 config.accountId,
-                "CleverTap instance is configured to analytics only, not processing push amp response"
+                "CleverTap instance is configured to analytics only, not processing push amp response",
             )
             return
         }
@@ -65,11 +65,11 @@ internal open class PushAmpResponse(
                 logger.verbose("Received ACK - false")
             }
         } catch (t: Throwable) {
-            //Ignore
+            // Ignore
         }
     }
 
-    //PN
+    // PN
     private fun handlePushNotificationsInResponse(pushNotifications: JSONArray) {
         try {
             for (i in 0 until pushNotifications.length()) {
@@ -82,8 +82,11 @@ internal open class PushAmpResponse(
                 for (key in pushObject.keys()) {
                     pushBundle.putString(key, pushObject.getString(key))
                 }
-                if (!pushBundle.isEmpty && !baseDatabaseManager.loadDBAdapter(context)
-                        .doesPushNotificationIdExist(pushObject.getString("wzrk_pid"))
+                if (
+                    !pushBundle.isEmpty &&
+                        !baseDatabaseManager
+                            .loadDBAdapter(context)
+                            .doesPushNotificationIdExist(pushObject.getString("wzrk_pid"))
                 ) {
                     logger.verbose("Creating Push Notification locally")
                     val pushAmpListener = callbackManager.pushAmpListener
@@ -96,7 +99,7 @@ internal open class PushAmpResponse(
                 } else {
                     logger.verbose(
                         config.accountId,
-                        "Push Notification already shown, ignoring local notification :${pushObject.getString("wzrk_pid")}"
+                        "Push Notification already shown, ignoring local notification :${pushObject.getString("wzrk_pid")}",
                     )
                 }
             }

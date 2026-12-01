@@ -1,25 +1,23 @@
 /**
- * Copyright (c) 2013 Xcellent Creations, Inc.
- * Copyright 2014 Google, Inc. All rights reserved.
+ * Copyright (c) 2013 Xcellent Creations, Inc. Copyright 2014 Google, Inc. All rights reserved.
  *
- * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
- * associated documentation files (the "Software"), to deal in the Software without restriction,
- * including without limitation the rights to use, copy, modify, merge, publish, distribute,
- * sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+ * documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+ * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to the following conditions:
  *
- * The above copyright notice and this permission notice shall be included in all copies or
- * substantial portions of the Software.
+ * The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+ * Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
- * NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+ * WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+ * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 package com.clevertap.android.sdk.gif
 
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -27,22 +25,21 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Arrays
-import androidx.annotation.RestrictTo
 
 @Suppress("unused", "MemberVisibilityCanBePrivate")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
 
     /**
-     * An interface that can be used to provide reused [android.graphics.Bitmap]s to avoid GCs
-     * from constantly allocating [android.graphics.Bitmap]s for every frame.
+     * An interface that can be used to provide reused [android.graphics.Bitmap]s to avoid GCs from constantly
+     * allocating [android.graphics.Bitmap]s for every frame.
      */
     interface BitmapProvider {
 
         /**
          * Returns an [Bitmap] with exactly the given dimensions and config.
          *
-         * @param width  The width in pixels of the desired [android.graphics.Bitmap].
+         * @param width The width in pixels of the desired [android.graphics.Bitmap].
          * @param height The height in pixels of the desired [android.graphics.Bitmap].
          * @param config The [android.graphics.Bitmap.Config] of the desired [android.graphics.Bitmap].
          */
@@ -55,24 +52,16 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
          */
         fun obtainByteArray(size: Int): ByteArray
 
-        /**
-         * Returns an int array used for decoding/generating the frame bitmaps.
-         */
+        /** Returns an int array used for decoding/generating the frame bitmaps. */
         fun obtainIntArray(size: Int): IntArray
 
-        /**
-         * Releases the given byte array back to the pool.
-         */
+        /** Releases the given byte array back to the pool. */
         fun release(bytes: ByteArray)
 
-        /**
-         * Releases the given Bitmap back to the pool.
-         */
+        /** Releases the given Bitmap back to the pool. */
         fun release(bitmap: Bitmap)
 
-        /**
-         * Release the given array back to the pool.
-         */
+        /** Release the given array back to the pool. */
         fun release(array: IntArray)
     }
 
@@ -127,8 +116,8 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     /**
      * Returns the current status of the decoder.
      *
-     * Status will update per frame to allow the caller to tell whether or not the current frame
-     * was decoded successfully and/or completely. Format and open failures persist across frames.
+     * Status will update per frame to allow the caller to tell whether or not the current frame was decoded
+     * successfully and/or completely. Format and open failures persist across frames.
      */
     var status = 0
         private set
@@ -141,16 +130,22 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
 
     private var workBufferSize = 0
 
-    constructor(provider: BitmapProvider, gifHeader: GifHeader, rawData: ByteBuffer) : this(
+    constructor(
+        provider: BitmapProvider,
+        gifHeader: GifHeader,
+        rawData: ByteBuffer,
+    ) : this(
         provider,
         gifHeader,
         rawData,
-        1 /*sampleSize*/
+        1, /*sampleSize*/
     )
 
     constructor(
-        provider: BitmapProvider, gifHeader: GifHeader, rawData: ByteBuffer,
-        sampleSize: Int
+        provider: BitmapProvider,
+        gifHeader: GifHeader,
+        rawData: ByteBuffer,
+        sampleSize: Int,
     ) : this(provider) {
         setData(gifHeader, rawData, sampleSize)
     }
@@ -202,8 +197,8 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     }
 
     /**
-     * Returns an estimated byte size for this decoder based on the data provided to
-     * [setData], as well as internal buffers.
+     * Returns an estimated byte size for this decoder based on the data provided to [setData], as well as internal
+     * buffers.
      */
     fun getByteSize(): Int {
         return rawData!!.limit() + mainPixels!!.size + (mainScratch!!.size * BYTES_PER_INTEGER)
@@ -258,9 +253,7 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         return header!!.loopCount
     }
 
-    /**
-     * Gets display duration for the upcoming frame in ms.
-     */
+    /** Gets display duration for the upcoming frame in ms. */
     fun getNextDelay(): Int {
         if (header!!.frameCount <= 0 || framePointer < 0) {
             return 0
@@ -277,18 +270,18 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     @Synchronized
     fun getNextFrame(): Bitmap? {
         if (header!!.frameCount <= 0 || framePointer < 0) {
-            //if (Log.isLoggable(TAG, Log.DEBUG)) {
+            // if (Log.isLoggable(TAG, Log.DEBUG)) {
             Logger.d(
-                TAG, "unable to decode frame, frameCount=" + header!!.frameCount + " framePointer="
-                        + framePointer
+                TAG,
+                "unable to decode frame, frameCount=" + header!!.frameCount + " framePointer=" + framePointer,
             )
-            //}
+            // }
             status = STATUS_FORMAT_ERROR
         }
         if (status == STATUS_FORMAT_ERROR || status == STATUS_OPEN_ERROR) {
-            //if (Log.isLoggable(TAG, Log.DEBUG)) {
+            // if (Log.isLoggable(TAG, Log.DEBUG)) {
             Logger.d(TAG, "Unable to decode frame, status=$status")
-            //}
+            // }
             return null
         }
         status = STATUS_OK
@@ -301,11 +294,16 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         }
 
         // Set the appropriate color table.
-        act = if (currentFrame.lct != null) currentFrame.lct else header!!.gct
+        act =
+            if (currentFrame.lct != null) {
+                currentFrame.lct
+            } else {
+                header!!.gct
+            }
         if (act == null) {
-            //if (Log.isLoggable(TAG, Log.DEBUG)) {
+            // if (Log.isLoggable(TAG, Log.DEBUG)) {
             Logger.d(TAG, "No Valid Color Table for frame #$framePointer")
-            //}
+            // }
             // No color table defined.
             status = STATUS_FORMAT_ERROR
             return null
@@ -338,7 +336,12 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     fun read(`is`: InputStream?, contentLength: Int): Int {
         if (`is` != null) {
             try {
-                val capacity = if (contentLength > 0) (contentLength + 4096) else 16384
+                val capacity =
+                    if (contentLength > 0) {
+                        (contentLength + 4096)
+                    } else {
+                        16384
+                    }
                 val buffer = ByteArrayOutputStream(capacity)
                 var nRead: Int
                 val data = ByteArray(16384)
@@ -380,17 +383,12 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         return status
     }
 
-    /**
-     * Resets the frame pointer to before the 0th frame, as if we'd never used this decoder to
-     * decode any frames.
-     */
+    /** Resets the frame pointer to before the 0th frame, as if we'd never used this decoder to decode any frames. */
     fun resetFrameIndex() {
         framePointer = INITIAL_FRAME_POINTER
     }
 
-    /**
-     * Resets the loop index to the first loop.
-     */
+    /** Resets the loop index to the first loop. */
     fun resetLoopIndex() {
         loopIndex = 0
     }
@@ -408,9 +406,7 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     @Synchronized
     fun setData(header: GifHeader, buffer: ByteBuffer, sampleSize: Int) {
         var sampleSize = sampleSize
-        if (sampleSize <= 0) {
-            throw IllegalArgumentException("Sample size must be >=0, not: $sampleSize")
-        }
+        require(sampleSize > 0) { "Sample size must be >=0, not: $sampleSize" }
         // Make sure sample size is a power of 2.
         sampleSize = Integer.highestOneBit(sampleSize)
         this.status = STATUS_OK
@@ -456,8 +452,9 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     }
 
     private fun averageColorsNear(
-        positionInMainPixels: Int, maxPositionInMainPixels: Int,
-        currentFrameIw: Int
+        positionInMainPixels: Int,
+        maxPositionInMainPixels: Int,
+        currentFrameIw: Int,
     ): Int {
         val mainPixels = mainPixels!!
         val act = act!!
@@ -483,7 +480,9 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         }
         // Find the pixels in the next row.
         i = positionInMainPixels + currentFrameIw
-        while (i < positionInMainPixels + currentFrameIw + sampleSize && i < mainPixels.size && i < maxPositionInMainPixels) {
+        while (
+            i < positionInMainPixels + currentFrameIw + sampleSize && i < mainPixels.size && i < maxPositionInMainPixels
+        ) {
             val currentColorIndex = mainPixels[i].toInt() and 0xff
             val currentColor = act[currentColorIndex]
             if (currentColor != 0) {
@@ -499,15 +498,13 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
             0
         } else {
             ((alphaSum / totalAdded) shl 24) or
-                    ((redSum / totalAdded) shl 16) or
-                    ((greenSum / totalAdded) shl 8) or
-                    (blueSum / totalAdded)
+                ((redSum / totalAdded) shl 16) or
+                ((greenSum / totalAdded) shl 8) or
+                (blueSum / totalAdded)
         }
     }
 
-    /**
-     * Decodes LZW image data into pixel array. Adapted from John Cristy's BitmapMagick.
-     */
+    /** Decodes LZW image data into pixel array. Adapted from John Cristy's BitmapMagick. */
     private fun decodeBitmapData(frame: GifFrame?) {
         workBufferSize = 0
         workBufferPosition = 0
@@ -516,7 +513,12 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
             rawData!!.position(frame.bufferFrameStart)
         }
 
-        val npix = if (frame == null) header!!.width * header!!.height else frame.iw * frame.ih
+        val npix =
+            if (frame == null) {
+                header!!.width * header!!.height
+            } else {
+                frame.iw * frame.ih
+            }
         var available: Int
         val clear: Int
         var codeMask: Int
@@ -692,7 +694,12 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
     }
 
     private fun getNextBitmap(): Bitmap {
-        val config = if (isFirstFrameTransparent) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565
+        val config =
+            if (isFirstFrameTransparent) {
+                Bitmap.Config.ARGB_8888
+            } else {
+                Bitmap.Config.RGB_565
+            }
         val result = bitmapProvider.obtain(downsampledWidth, downsampledHeight, config)
         setAlpha(result)
         return result
@@ -734,9 +741,7 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         return blockSize
     }
 
-    /**
-     * Reads a single byte from the input stream.
-     */
+    /** Reads a single byte from the input stream. */
     private fun readByte(): Int {
         return try {
             readChunkIfNeeded()
@@ -747,9 +752,7 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         }
     }
 
-    /**
-     * Reads the next chunk for the intermediate work buffer.
-     */
+    /** Reads the next chunk for the intermediate work buffer. */
     private fun readChunkIfNeeded() {
         if (workBufferSize > workBufferPosition) {
             return
@@ -762,10 +765,7 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         rawData!!.get(workBuffer!!, 0, workBufferSize)
     }
 
-    /**
-     * Creates new frame image from current data (and previous frames as specified by their
-     * disposition codes).
-     */
+    /** Creates new frame image from current data (and previous frames as specified by their disposition codes). */
     private fun setPixels(currentFrame: GifFrame, previousFrame: GifFrame?): Bitmap {
         // Final location of blended pixels.
         val dest = mainScratch!!
@@ -804,8 +804,13 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
                     val downsampledIX = previousFrame.ix / sampleSize
                     val topLeft = downsampledIY * downsampledWidth + downsampledIX
                     previousImage!!.getPixels(
-                        dest, topLeft, downsampledWidth,
-                        downsampledIX, downsampledIY, downsampledIW, downsampledIH
+                        dest,
+                        topLeft,
+                        downsampledWidth,
+                        downsampledIX,
+                        downsampledIY,
+                        downsampledIW,
+                        downsampledIH,
                     )
                 }
             }
@@ -884,15 +889,18 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
         }
 
         // Copy pixels into previous image
-        if (savePrevious && (currentFrame.dispose == DISPOSAL_UNSPECIFIED ||
-                    currentFrame.dispose == DISPOSAL_NONE)
-        ) {
+        if (savePrevious && (currentFrame.dispose == DISPOSAL_UNSPECIFIED || currentFrame.dispose == DISPOSAL_NONE)) {
             if (previousImage == null) {
                 previousImage = getNextBitmap()
             }
             previousImage!!.setPixels(
-                dest, 0, downsampledWidth, 0, 0, downsampledWidth,
-                downsampledHeight
+                dest,
+                0,
+                downsampledWidth,
+                0,
+                0,
+                downsampledWidth,
+                downsampledHeight,
             )
         }
 
@@ -904,53 +912,35 @@ internal class GifDecoder(private val bitmapProvider: BitmapProvider) {
 
     companion object {
 
-        /**
-         * File read status: No errors.
-         */
+        /** File read status: No errors. */
         const val STATUS_OK = 0
 
-        /**
-         * File read status: Error decoding file (may be partially decoded).
-         */
+        /** File read status: Error decoding file (may be partially decoded). */
         const val STATUS_FORMAT_ERROR = 1
 
-        /**
-         * File read status: Unable to open source.
-         */
+        /** File read status: Unable to open source. */
         const val STATUS_OPEN_ERROR = 2
 
-        /**
-         * Unable to fully decode the current frame.
-         */
+        /** Unable to fully decode the current frame. */
         const val STATUS_PARTIAL_DECODE = 3
 
         const val LOOP_FOREVER = -1
 
         private val TAG = GifDecoder::class.java.simpleName
 
-        /**
-         * max decoder pixel stack size.
-         */
+        /** max decoder pixel stack size. */
         private const val MAX_STACK_SIZE = 4096
 
-        /**
-         * GIF Disposal Method meaning take no action.
-         */
+        /** GIF Disposal Method meaning take no action. */
         private const val DISPOSAL_UNSPECIFIED = 0
 
-        /**
-         * GIF Disposal Method meaning leave canvas from previous frame.
-         */
+        /** GIF Disposal Method meaning leave canvas from previous frame. */
         private const val DISPOSAL_NONE = 1
 
-        /**
-         * GIF Disposal Method meaning clear canvas to background color.
-         */
+        /** GIF Disposal Method meaning clear canvas to background color. */
         private const val DISPOSAL_BACKGROUND = 2
 
-        /**
-         * GIF Disposal Method meaning clear canvas to frame before last.
-         */
+        /** GIF Disposal Method meaning clear canvas to frame before last. */
         private const val DISPOSAL_PREVIOUS = 3
 
         private const val NULL_CODE = -1

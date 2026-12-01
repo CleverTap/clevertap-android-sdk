@@ -8,11 +8,11 @@ public final class com/clevertap/android/pushtemplates/BuildConfig {
 	public fun <init> ()V
 }
 
-public class com/clevertap/android/pushtemplates/PTConstants {
+public final class com/clevertap/android/pushtemplates/PTConstants {
 	public static final field ALT_TEXT_SUFFIX Ljava/lang/String;
 	public static final field COLOR_KEYS Ljava/util/Set;
-	public static final field Companion Lcom/clevertap/android/pushtemplates/PTConstants$Companion;
 	public static final field DEFAULT_DL Ljava/lang/String;
+	public static final field INSTANCE Lcom/clevertap/android/pushtemplates/PTConstants;
 	public static final field KEY_CLICKED_STAR Ljava/lang/String;
 	public static final field KEY_REQUEST_CODES Ljava/lang/String;
 	public static final field LOG_TAG Ljava/lang/String;
@@ -156,10 +156,11 @@ public class com/clevertap/android/pushtemplates/PTConstants {
 	public static final field PT_VT_C2A_KEY Ljava/lang/String;
 	public static final field PT_WHEN Ljava/lang/String;
 	public static final field TEXT_ONLY Ljava/lang/String;
-	public fun <init> ()V
 }
 
-public final class com/clevertap/android/pushtemplates/PTConstants$Companion {
+public class com/clevertap/android/pushtemplates/PTPushNotificationReceiver : com/clevertap/android/sdk/pushnotification/CTPushNotificationReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
 }
 
 public class com/clevertap/android/pushtemplates/PushTemplateNotificationHandler : com/clevertap/android/sdk/interfaces/ActionButtonClickHandler {
@@ -167,6 +168,11 @@ public class com/clevertap/android/pushtemplates/PushTemplateNotificationHandler
 	public fun onActionButtonClick (Landroid/content/Context;Landroid/os/Bundle;I)Z
 	public fun onMessageReceived (Landroid/content/Context;Landroid/os/Bundle;Ljava/lang/String;)Z
 	public fun onNewToken (Landroid/content/Context;Ljava/lang/String;Lcom/clevertap/android/sdk/pushnotification/PushType;)Z
+}
+
+public class com/clevertap/android/pushtemplates/PushTemplateReceiver : android/content/BroadcastReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
 }
 
 public final class com/clevertap/android/pushtemplates/TemplateRenderer : com/clevertap/android/sdk/interfaces/AudibleNotification, com/clevertap/android/sdk/pushnotification/INotificationRenderer {

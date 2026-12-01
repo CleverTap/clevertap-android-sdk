@@ -1,21 +1,23 @@
 package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.BasicTemplateData
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class BigImageContentView(
-    context: Context, renderer: TemplateRenderer, data: BasicTemplateData,
+    context: Context,
+    renderer: TemplateRenderer,
+    data: BasicTemplateData,
     layoutId: Int = R.layout.image_only_big,
 ) : ActionButtonsContentView(context, renderer, layoutId) {
 
     init {
         setCustomContentViewBasicKeys(
             data.baseContent.textData.subtitle,
-            data.baseContent.colorData.metaColor
+            data.baseContent.colorData.metaColor,
         )
         setCustomContentViewTitle(data.baseContent.textData.title)
         setCustomContentViewMessage(data.baseContent.textData.message)
@@ -31,7 +33,7 @@ internal open class BigImageContentView(
             data.mediaData.scaleType,
             data.mediaData.bigImage.altText,
             data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData
+            data.mediaData.imageBorderData,
         )
         setCustomContentViewLargeIcon(data.baseContent.iconData.largeIcon)
     }

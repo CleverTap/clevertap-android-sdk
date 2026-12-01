@@ -1,5 +1,6 @@
 package com.clevertap.android.pushtemplates
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.bitmap.BitmapDownloadRequest
 import com.clevertap.android.sdk.bitmap.BitmapDownloadRequestHandler
 import com.clevertap.android.sdk.bitmap.BitmapDownloadRequestHandlerWithTimeLimit
@@ -7,8 +8,6 @@ import com.clevertap.android.sdk.bitmap.BitmapDownloader
 import com.clevertap.android.sdk.bitmap.BitmapInputStreamDecoder
 import com.clevertap.android.sdk.bitmap.HttpUrlConnectionParams
 import com.clevertap.android.sdk.network.DownloadedBitmap
-import androidx.annotation.RestrictTo
-
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object PTHttpBitmapLoader {
@@ -16,41 +15,45 @@ internal object PTHttpBitmapLoader {
     private const val READ_TIMEOUT_MS = 5000
 
     enum class PTHttpBitmapOperation {
-        DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT
+        DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
     }
 
-    private val standardGzipHttpUrlConnectionParams = HttpUrlConnectionParams(
-        connectTimeout = CONNECT_TIMEOUT_MS,
-        readTimeout = READ_TIMEOUT_MS,
-        useCaches = true,
-        doInput = true,
-        requestMap = mapOf(
-            "Accept-Encoding" to "gzip, deflate",
+    private val standardGzipHttpUrlConnectionParams =
+        HttpUrlConnectionParams(
+            connectTimeout = CONNECT_TIMEOUT_MS,
+            readTimeout = READ_TIMEOUT_MS,
+            useCaches = true,
+            doInput = true,
+            requestMap =
+                mapOf(
+                    "Accept-Encoding" to "gzip, deflate",
+                ),
         )
-    )
 
     @JvmStatic
     fun getHttpBitmap(
         bitmapOperation: PTHttpBitmapOperation,
-        bitmapDownloadRequest: BitmapDownloadRequest
+        bitmapDownloadRequest: BitmapDownloadRequest,
     ): DownloadedBitmap {
         return when (bitmapOperation) {
             PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT -> {
                 BitmapDownloadRequestHandlerWithTimeLimit(
-                    BitmapDownloadRequestHandler(
-                        bitmapDownloader = BitmapDownloader(
-                            httpUrlConnectionParams = standardGzipHttpUrlConnectionParams,
-                            bitmapInputStreamReader = BitmapInputStreamDecoder(
-                                saveBitmap = false,
-                                saveBytes = true
-                            )
-                        )
+                        BitmapDownloadRequestHandler(
+                            bitmapDownloader =
+                                BitmapDownloader(
+                                    httpUrlConnectionParams = standardGzipHttpUrlConnectionParams,
+                                    bitmapInputStreamReader =
+                                        BitmapInputStreamDecoder(
+                                            saveBitmap = false,
+                                            saveBytes = true,
+                                        ),
+                                ),
+                        ),
                     )
-                ).handleRequest(
-                    bitmapDownloadRequest = bitmapDownloadRequest
-                )
+                    .handleRequest(
+                        bitmapDownloadRequest = bitmapDownloadRequest,
+                    )
             }
-
         }
     }
 }

@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk.displayunits
 
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import org.junit.*
 
 internal class CTDisplayUnitTypeTest {
 

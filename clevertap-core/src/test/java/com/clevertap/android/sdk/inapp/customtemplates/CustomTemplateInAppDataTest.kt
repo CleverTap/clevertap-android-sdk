@@ -4,24 +4,25 @@ import com.clevertap.android.sdk.copyFrom
 import com.clevertap.android.sdk.inapp.InAppActionType.CUSTOM_CODE
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.TemplateContext
 import io.mockk.*
+import kotlin.test.assertEquals
 import org.json.JSONObject
 import org.junit.*
-import kotlin.test.assertEquals
 
 class CustomTemplateInAppDataTest {
 
     private lateinit var templatesManager: TemplatesManager
     private val keyTemplateName = "templateName"
     private val keyVars = "vars"
-    private val presenter = object : TemplatePresenter {
-        override fun onClose(context: TemplateContext) {
-            // NO OP
-        }
+    private val presenter =
+        object : TemplatePresenter {
+            override fun onClose(context: TemplateContext) {
+                // NO OP
+            }
 
-        override fun onPresent(context: TemplateContext) {
-            // NO OP
+            override fun onPresent(context: TemplateContext) {
+                // NO OP
+            }
         }
-    }
 
     @Before
     fun setUp() {
@@ -101,8 +102,10 @@ class CustomTemplateInAppDataTest {
         val obj = JSONObject()
         obj.copyFrom(inAppDataJson)
         obj.put(keyTemplateName, templateName)
-        obj.put(keyVars, JSONObject().put("arg1", "file_url_1")
-            .put("arg2", "file_url_2"))
+        obj.put(
+            keyVars,
+            JSONObject().put("arg1", "file_url_1").put("arg2", "file_url_2"),
+        )
         val customTemplateInAppData = CustomTemplateInAppData.createFromJson(obj)
         every { templatesManager.getTemplate(templateName) } returns template
 
@@ -119,24 +122,30 @@ class CustomTemplateInAppDataTest {
             fileArgument("arg2")
             stringArgument("arg3", "str1")
             booleanArgument("arg4", true)
-            doubleArgument("arg5",3.1444)
-            intArgument("arg6",100)
+            doubleArgument("arg5", 3.1444)
+            intArgument("arg6", 100)
             presenter(presenter)
         }
 
         val obj = JSONObject()
         obj.copyFrom(inAppDataJson)
         obj.put(keyTemplateName, templateName)
-        obj.put(keyVars, JSONObject().put("arg1", "file_url_1")
-            .put("arg2", "file_url_2").put("arg3","newStr1")
-            .put("arg4",false).put("arg5",0.00001).put("arg6",999))
+        obj.put(
+            keyVars,
+            JSONObject()
+                .put("arg1", "file_url_1")
+                .put("arg2", "file_url_2")
+                .put("arg3", "newStr1")
+                .put("arg4", false)
+                .put("arg5", 0.00001)
+                .put("arg6", 999),
+        )
         val customTemplateInAppData = CustomTemplateInAppData.createFromJson(obj)
         every { templatesManager.getTemplate(templateName) } returns template
 
         val result = customTemplateInAppData!!.getFileArgsUrls(templatesManager)
         assertEquals(listOf("file_url_1", "file_url_2"), result)
     }
-
 
     @Test
     fun `getFileArgsUrls skips arguments not present in args`() {
@@ -165,8 +174,9 @@ class CustomTemplateInAppDataTest {
         val url2 = "url2"
         val mainTemplateName = "templateWithAction"
         val actionTemplateName = "actionTemplate"
-        val inAppDataJson = JSONObject(
-            """
+        val inAppDataJson =
+            JSONObject(
+                """
             {
             "templateName": "$mainTemplateName",
             "templateId": "templateWithActionId",
@@ -185,8 +195,9 @@ class CustomTemplateInAppDataTest {
                 }
             }
             }
-        """.trimIndent()
-        )
+        """
+                    .trimIndent(),
+            )
 
         val mainTemplate = template {
             name(mainTemplateName)
@@ -194,11 +205,12 @@ class CustomTemplateInAppDataTest {
             fileArgument("file")
             actionArgument("action")
         }
-        val actionTemplate = function(false) {
-            name(actionTemplateName)
-            presenter {}
-            fileArgument("file")
-        }
+        val actionTemplate =
+            function(false) {
+                name(actionTemplateName)
+                presenter {}
+                fileArgument("file")
+            }
 
         every { templatesManager.getTemplate(mainTemplateName) } returns mainTemplate
         every { templatesManager.getTemplate(actionTemplateName) } returns actionTemplate
@@ -209,8 +221,9 @@ class CustomTemplateInAppDataTest {
         assertEquals(listOf(url1, url2), fileUrls)
     }
 
-    private val inAppDataJson = JSONObject(
-        """
+    private val inAppDataJson =
+        JSONObject(
+            """
         {
             "templateName": "template",
             "templateId": "templateId",
@@ -222,6 +235,7 @@ class CustomTemplateInAppDataTest {
                 "byte": 1
             }
         }
-    """.trimIndent()
-    )
+    """
+                .trimIndent(),
+        )
 }

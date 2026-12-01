@@ -1,7 +1,8 @@
 package com.clevertap.android.sdk.cryption
 
-import com.clevertap.android.sdk.Constants.PREFS_INAPP_KEY_CS
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants.INAPP_KEY
+import com.clevertap.android.sdk.Constants.PREFS_INAPP_KEY_CS
 import com.clevertap.android.sdk.Constants.piiDBKeys
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.cryption.CryptHandler.EncryptionAlgorithm
@@ -13,7 +14,6 @@ import com.clevertap.android.sdk.db.Table
 import com.clevertap.android.sdk.utils.getStringOrNull
 import com.clevertap.android.sdk.variables.repo.VariablesRepo
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal data class CryptMigrator(
@@ -24,7 +24,7 @@ internal data class CryptMigrator(
     private val cryptRepository: CryptRepository,
     private val dataMigrationRepository: DataMigrationRepository,
     private val variablesRepo: VariablesRepo,
-    private val dbAdapter: DBAdapter
+    private val dbAdapter: DBAdapter,
 ) {
 
     companion object {
@@ -39,37 +39,37 @@ internal data class CryptMigrator(
     /**
      * Handles the migration of encryption levels for stored data.
      *
-     *
      * - Scenarios handled:
-     *   1. **Fresh Install**: If the stored encryption level is unknown and the configured level is
-     *      `EncryptionLevel.NONE`, no migration is needed.
-     *   2. **Encryption Level Upgrade**: If the stored encryption level differs from the configured
-     *      encryption level and migration failures are not recorded, migration is required.
-     *   3. **Existing Failures**: If there are recorded migration failures, the process attempts to
-     *      continue from where it left off.
-     *   4. **SSInApp Key Fix**: v7.3.0- had incorrect migration for SSInApps, hence migration is required.
+     *     1. **Fresh Install**: If the stored encryption level is unknown and the configured level is
+     *        `EncryptionLevel.NONE`, no migration is needed.
+     *     2. **Encryption Level Upgrade**: If the stored encryption level differs from the configured encryption level
+     *        and migration failures are not recorded, migration is required.
+     *     3. **Existing Failures**: If there are recorded migration failures, the process attempts to continue from
+     *        where it left off.
+     *     4. **SSInApp Key Fix**: v7.3.0- had incorrect migration for SSInApps, hence migration is required.
      *
      * - Updates:
-     *   - Updates the stored encryption level to the current configuration.
-     *   - Updates the migration failure count based on the success or failure of the migration.
-     *
+     *     - Updates the stored encryption level to the current configuration.
+     *     - Updates the migration failure count based on the success or failure of the migration.
      */
     fun migrateEncryption() {
         val storedEncryptionLevel = cryptRepository.storedEncryptionLevel()
         val storedFailureCount = cryptRepository.migrationFailureCount()
         val isSSInAppDataMigrated = cryptRepository.isSSInAppDataMigrated()
 
-        val migrationFailureCount = when {
-            !isSSInAppDataMigrated -> MIGRATION_NEEDED // Migration incorrect for for SS InApps
-            storedEncryptionLevel != configEncryptionLevel && storedFailureCount != -1 -> MIGRATION_NEEDED // Encryption level changed and upgrade to v2 already complete
-            else -> storedFailureCount
-        }
+        val migrationFailureCount =
+            when {
+                !isSSInAppDataMigrated -> MIGRATION_NEEDED // Migration incorrect for for SS InApps
+                // Encryption level changed and upgrade to v2 already complete
+                storedEncryptionLevel != configEncryptionLevel && storedFailureCount != -1 -> MIGRATION_NEEDED
+                else -> storedFailureCount
+            }
 
         if (migrationFailureCount == MIGRATION_NOT_NEEDED) {
             logger.verbose(
                 logPrefix,
                 "Migration not required: config-encryption-level $configEncryptionLevel, " +
-                        "stored-encryption-level $storedEncryptionLevel"
+                    "stored-encryption-level $storedEncryptionLevel",
             )
             return
         }
@@ -77,17 +77,18 @@ internal data class CryptMigrator(
         logger.verbose(
             logPrefix,
             "Starting migration from encryption level $storedEncryptionLevel to $configEncryptionLevel " +
-                    "with migrationFailureCount $migrationFailureCount and isSSInAppDataMigrated $isSSInAppDataMigrated"
+                "with migrationFailureCount $migrationFailureCount and isSSInAppDataMigrated $isSSInAppDataMigrated",
         )
 
         val level = EncryptionLevel.fromInt(configEncryptionLevel)
         val storedLevel = EncryptionLevel.fromInt(storedEncryptionLevel)
 
-        val migrationSuccess = handleAllMigrations(
-            level = level,
-            storedLevel = storedLevel,
-            firstUpgrade = migrationFailureCount == -1
-        )
+        val migrationSuccess =
+            handleAllMigrations(
+                level = level,
+                storedLevel = storedLevel,
+                firstUpgrade = migrationFailureCount == -1,
+            )
 
         if (migrationSuccess) {
             cryptRepository.updateEncryptionLevel(configEncryptionLevel)
@@ -102,10 +103,11 @@ internal data class CryptMigrator(
         firstUpgrade: Boolean,
     ): Boolean {
         // Order is imp, do not change.
-        val cgkMigrationSuccess = migrateCachedGuidsKeyPref(
-            level = level,
-            firstUpgrade = firstUpgrade
-        )
+        val cgkMigrationSuccess =
+            migrateCachedGuidsKeyPref(
+                level = level,
+                firstUpgrade = firstUpgrade,
+            )
         val dbMigrationSuccess = migrateDBProfile(level = level)
         val inAppMigrationSuccess = migrateInAppData(level = level)
 
@@ -118,7 +120,7 @@ internal data class CryptMigrator(
         return cgkMigrationSuccess && dbMigrationSuccess && inAppMigrationSuccess
     }
 
-    private fun migrateVariablesData() : Boolean {
+    private fun migrateVariablesData(): Boolean {
         val variablesData = variablesRepo.loadDataFromCache()
         if (variablesData != null) {
             // Automatically internally saved to correct level and state
@@ -129,7 +131,7 @@ internal data class CryptMigrator(
         return true
     }
 
-    private fun migrateInboxData() : Boolean {
+    private fun migrateInboxData(): Boolean {
         for (id in dataMigrationRepository.userProfilesInAccount().map { it.key }) {
             val messages = dbAdapter.getMessages(id)
             // Save function will automatically save it in encrypted form.
@@ -138,9 +140,7 @@ internal data class CryptMigrator(
         return true
     }
 
-    /**
-     * Updates all the rows in events table to correct encryption level.
-     */
+    /** Updates all the rows in events table to correct encryption level. */
     private fun migrateEventsData() {
         dbAdapter.run {
             migrateEventsData(Table.EVENTS)
@@ -152,9 +152,10 @@ internal data class CryptMigrator(
      * This method migrates the encryption level of the value under cachedGUIDsKey stored in the shared preference file
      *
      * If decryption from AES to plain-text fails, this data is deleted
+     *
      * @param level - Level of encryption
-     * @param firstUpgrade - Flag to indicate whether this is the first upgrade to v2
-     * Returns true if migration was successful and false otherwise
+     * @param firstUpgrade - Flag to indicate whether this is the first upgrade to v2 Returns true if migration was
+     *   successful and false otherwise
      */
     private fun migrateCachedGuidsKeyPref(
         level: EncryptionLevel,
@@ -162,38 +163,38 @@ internal data class CryptMigrator(
     ): Boolean {
         logger.verbose(
             logPrefix,
-            "Migrating encryption level for cachedGUIDsKey prefs"
+            "Migrating encryption level for cachedGUIDsKey prefs",
         )
-        val cgkString: String = if (firstUpgrade) {
-            // translate from old format to new format, in new format we encrypt entire string
-            val cgkJson: JSONObject = convertCachedGuidsToPlainText()
-            val cgkLength = cgkJson.length()
-            dataMigrationRepository.saveCachedGuidJsonLength(cgkLength)
-            if (cgkLength == 0) {
-                dataMigrationRepository.removeCachedGuidJson()
-                return true
+        val cgkString: String =
+            if (firstUpgrade) {
+                // translate from old format to new format, in new format we encrypt entire string
+                val cgkJson: JSONObject = convertCachedGuidsToPlainText()
+                val cgkLength = cgkJson.length()
+                dataMigrationRepository.saveCachedGuidJsonLength(cgkLength)
+                if (cgkLength == 0) {
+                    dataMigrationRepository.removeCachedGuidJson()
+                    return true
+                }
+                cgkJson.toString()
+            } else {
+                dataMigrationRepository.cachedGuidString() ?: return true
             }
-            cgkJson.toString()
-        } else {
-            dataMigrationRepository.cachedGuidString() ?: return true
-        }
 
         val migrationResult = performMigrationStep(level = level, data = cgkString)
         dataMigrationRepository.saveCachedGuidJson(migrationResult.data)
         logger.verbose(
             logPrefix,
-            "Cached GUIDs migrated with success = $migrationResult.migrationSuccessful = ${migrationResult.data}"
+            "Cached GUIDs migrated with success = $migrationResult.migrationSuccessful = ${migrationResult.data}",
         )
         return migrationResult.migrationSuccessful
     }
 
-
     /**
-     * This method migrates converts the older format of cgk to an all plain text JSONObject
-     * If decryption for any key-value fails that key is dropped forever
+     * This method migrates converts the older format of cgk to an all plain text JSONObject If decryption for any
+     * key-value fails that key is dropped forever
      *
-     * The older format when encryption level is 1 was {Email_[]:__g... , Name_[]:__i...} -> Only the identifier was encrypted
-     * The migrated format will encrypt the entire JSONObject and not just the identifier
+     * The older format when encryption level is 1 was {Email_[]:__g... , Name_[]:__i...} -> Only the identifier was
+     * encrypted The migrated format will encrypt the entire JSONObject and not just the identifier
      *
      * @return JSONObject with all plain text
      */
@@ -203,35 +204,43 @@ internal data class CryptMigrator(
         try {
             val keysIterator = cachedGuidJsonObj.keys()
             while (keysIterator.hasNext()) {
-                val nextKey = keysIterator.next()
-                val (key, identifier) = nextKey.split("_", limit = 2)
-                val migrationResult = performMigrationStep(EncryptionLevel.NONE, identifier)
-                if (migrationResult.migrationSuccessful) {
-                    val cryptedKey = "${key}_${migrationResult.data}"
-                    migratedGuidJsonObj.put(cryptedKey, cachedGuidJsonObj[nextKey])
-                }
+                migrateCachedGuidKey(
+                    cachedGuidJsonObj = cachedGuidJsonObj,
+                    nextKey = keysIterator.next(),
+                    migratedGuidJsonObj = migratedGuidJsonObj,
+                )
             }
         } catch (t: Throwable) {
             logger.verbose(
                 logPrefix,
-                "Error migrating format for cached GUIDs: Clearing and starting fresh $t"
+                "Error migrating format for cached GUIDs: Clearing and starting fresh $t",
             )
         }
         return migratedGuidJsonObj
     }
 
+    /** Converts the identifier half of one cached-GUID key to plain text and copies the entry. */
+    private fun migrateCachedGuidKey(cachedGuidJsonObj: JSONObject, nextKey: String, migratedGuidJsonObj: JSONObject) {
+        val (key, identifier) = nextKey.split("_", limit = 2)
+        val migrationResult = performMigrationStep(EncryptionLevel.NONE, identifier)
+        if (migrationResult.migrationSuccessful) {
+            val cryptedKey = "${key}_${migrationResult.data}"
+            migratedGuidJsonObj.put(cryptedKey, cachedGuidJsonObj[nextKey])
+        }
+    }
+
     /**
-     * This method migrates the encryption level of the user profiles stored in the local db
-     * Only pii data such as name, phone, email and identity are encrypted from the user profile, remaining are kept as is
+     * This method migrates the encryption level of the user profiles stored in the local db Only pii data such as name,
+     * phone, email and identity are encrypted from the user profile, remaining are kept as is
      *
      * If decryption from AES to plain-text fails, this data point is deleted
-     * @param level - Level of encryption
-     * Returns true if migration was successful and false otherwise
+     *
+     * @param level - Level of encryption Returns true if migration was successful and false otherwise
      */
     private fun migrateDBProfile(level: EncryptionLevel): Boolean {
         logger.verbose(
             logPrefix,
-            "Migrating encryption level for user profiles in DB"
+            "Migrating encryption level for user profiles in DB",
         )
 
         val profiles = dataMigrationRepository.userProfilesInAccount()
@@ -239,30 +248,14 @@ internal data class CryptMigrator(
         var migrationSuccessful = true
         for ((deviceID, profile) in profiles) {
             try {
-                piiDBKeys.forEach { piiKey ->
-                    profile.getStringOrNull(piiKey)?.let { value ->
-                        val moveTo = if (EncryptionLevel.FULL_DATA == level) {
-                            // Lets convert individual keys to plain text in case of FULL
-                            // dataMigrationRepository.saveUserProfile() internally will correctly save the data completely encrypted (entire profile).
-                            EncryptionLevel.NONE
-                        } else {
-                            level
-                        }
-
-                        val migrationResult =
-                            performMigrationStep(level = moveTo, data = value)
-                        migrationSuccessful =
-                            migrationSuccessful && migrationResult.migrationSuccessful
-                        profile.put(piiKey, migrationResult.data)
-                    }
-                }
+                val piiMigrated = migrateProfilePiiValues(profile = profile, level = level)
+                migrationSuccessful = migrationSuccessful && piiMigrated
                 logger.verbose(
                     logPrefix,
-                    "DB migrated with success = $migrationSuccessful = $profile"
+                    "DB migrated with success = $migrationSuccessful = $profile",
                 )
-                if (dataMigrationRepository.saveUserProfile(deviceID, profile) <= -1L) {
-                    migrationSuccessful = false
-                }
+                val saved = dataMigrationRepository.saveUserProfile(deviceID, profile) > -1L
+                migrationSuccessful = migrationSuccessful && saved
             } catch (e: Exception) {
                 logger.verbose(logPrefix, "Error migrating profile $deviceID: $e")
                 migrationSuccessful = false
@@ -272,13 +265,42 @@ internal data class CryptMigrator(
         return migrationSuccessful
     }
 
+    /**
+     * Migrates every PII value present in [profile] in place.
+     *
+     * @return false if any value failed to migrate
+     */
+    private fun migrateProfilePiiValues(profile: JSONObject, level: EncryptionLevel): Boolean {
+        var allMigrated = true
+        piiDBKeys.forEach { piiKey ->
+            profile.getStringOrNull(piiKey)?.let { value ->
+                val moveTo = piiTargetLevel(level)
+
+                val migrationResult = performMigrationStep(level = moveTo, data = value)
+                allMigrated = allMigrated && migrationResult.migrationSuccessful
+                profile.put(piiKey, migrationResult.data)
+            }
+        }
+        return allMigrated
+    }
+
+    private fun piiTargetLevel(level: EncryptionLevel): EncryptionLevel {
+        return if (EncryptionLevel.FULL_DATA == level) {
+            // Lets convert individual keys to plain text in case of FULL
+            // dataMigrationRepository.saveUserProfile() internally will correctly save the data completely encrypted
+            // (entire profile).
+            EncryptionLevel.NONE
+        } else {
+            level
+        }
+    }
 
     /**
-     * This method migrates the encryption level of the inapp data stored in the shared preferences file.
-     * Migration(if needed) is always performed to AES_GCM
+     * This method migrates the encryption level of the inapp data stored in the shared preferences file. Migration(if
+     * needed) is always performed to AES_GCM
      *
-     * If decryption from AES to plain-text fails, this data point is deleted
-     * Returns true if migration was successful and false otherwise
+     * If decryption from AES to plain-text fails, this data point is deleted Returns true if migration was successful
+     * and false otherwise
      */
     private fun migrateInAppData(level: EncryptionLevel): Boolean {
         logger.verbose(logPrefix, "Migrating encryption for InAppData")
@@ -298,7 +320,7 @@ internal data class CryptMigrator(
 
     private fun performMigrationStep(
         level: EncryptionLevel,
-        data: String
+        data: String,
     ): MigrationResult {
         val currentState = getCurrentEncryptionState(data)
         val targetState = getFinalEncryptionState(level.shouldEncrypt())
@@ -327,16 +349,16 @@ internal data class CryptMigrator(
     /**
      * Handles the transition of data encrypted from AES to the specified target state.
      *
-     * This function decrypts the input data using AES encryption and then transitions it to the
-     * target encryption state:
+     * This function decrypts the input data using AES encryption and then transitions it to the target encryption
+     * state:
      * - **AES_GCM**: Re-encrypts the decrypted data using AES-GCM encryption.
      * - **Plain Text**: Returns the decrypted data
      *
-     * This function returns (null, true) when decryption from AES state fails. This indicates that the data must be deleted
+     * This function returns (null, true) when decryption from AES state fails. This indicates that the data must be
+     * deleted
      *
      * @param targetState The target encryption state to which the data should transition.
      * @param data The encrypted input data as a string.
-     *
      * @return A `MigrationResult` containing the transformed data and whether the operation succeeded.
      */
     private fun handleEncryptedAesTransition(
@@ -346,12 +368,10 @@ internal data class CryptMigrator(
         val decrypted = cryptHandler.decryptWithAlgorithm(data, EncryptionAlgorithm.AES)
         return when (targetState) {
             ENCRYPTED_AES_GCM -> {
-                val encrypted = decrypted?.let {
-                    cryptHandler.encrypt(it)
-                }
+                val encrypted = decrypted?.let { cryptHandler.encrypt(it) }
                 MigrationResult(
                     data = encrypted ?: decrypted,
-                    migrationSuccessful = encrypted != null || decrypted == null
+                    migrationSuccessful = encrypted != null || decrypted == null,
                 )
             }
 
@@ -366,14 +386,13 @@ internal data class CryptMigrator(
     }
 
     /**
-     * Handles the transition of data encrypted from AES-GCM to the specified target state.
-     * Target State should will be PLAIN_TEXT
+     * Handles the transition of data encrypted from AES-GCM to the specified target state. Target State should will be
+     * PLAIN_TEXT
      *
      * This function decrypts the input data using AES-GCM algorithm
      *
      * @param targetState The target encryption state to which the data should transition.
      * @param data The encrypted input data as a string.
-     *
      * @return A `MigrationResult` containing the transformed data and whether the operation succeeded.
      */
     private fun handleEncryptedAesGcmTransition(
@@ -400,7 +419,6 @@ internal data class CryptMigrator(
      *
      * @param targetState The target encryption state to which the data should transition.
      * @param data The input plain text data as a string.
-     *
      * @return A `MigrationResult` containing the transformed data and whether the operation succeeded.
      */
     private fun handlePlainTextTransition(
@@ -418,7 +436,6 @@ internal data class CryptMigrator(
             }
         }
     }
-
 
     private fun getFinalEncryptionState(encrypt: Boolean): EncryptionState {
         return if (encrypt) {

@@ -1,7 +1,9 @@
 package com.clevertap.android.sdk.db.dao
 
 import android.content.ContentValues
+import android.database.Cursor
 import android.database.sqlite.SQLiteException
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ILogger
@@ -10,17 +12,15 @@ import com.clevertap.android.sdk.db.DBAdapter.Companion.NOT_ENOUGH_SPACE_LOG
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.sdk.db.Table.PUSH_NOTIFICATIONS
 import com.clevertap.android.sdk.utils.Clock
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PushNotificationDAOImpl(
     private val dbHelper: DatabaseHelper,
     private val logger: ILogger,
-    private val clock: Clock = Clock.SYSTEM
+    private val clock: Clock = Clock.SYSTEM,
 ) : PushNotificationDAO {
 
-    @Volatile
-    private var rtlDirtyFlag = true
+    @Volatile private var rtlDirtyFlag = true
 
     @WorkerThread
     override fun storePushNotificationId(id: String, ttlInSeconds: Long) {
@@ -28,16 +28,22 @@ internal class PushNotificationDAOImpl(
             logger.verbose(NOT_ENOUGH_SPACE_LOG)
             return
         }
-        
+
         val tableName = PUSH_NOTIFICATIONS.tableName
-        val expiresAt = if (ttlInSeconds > 0) ttlInSeconds else clock.currentTimeSeconds() + Constants.DEFAULT_PUSH_TTL_SECONDS
-        
-        val cv = ContentValues().apply {
-            put(Column.DATA, id)
-            put(Column.CREATED_AT, expiresAt)
-            put(Column.IS_READ, 0)
-        }
-        
+        val expiresAt =
+            if (ttlInSeconds > 0) {
+                ttlInSeconds
+            } else {
+                clock.currentTimeSeconds() + Constants.DEFAULT_PUSH_TTL_SECONDS
+            }
+
+        val cv =
+            ContentValues().apply {
+                put(Column.DATA, id)
+                put(Column.CREATED_AT, expiresAt)
+                put(Column.IS_READ, 0)
+            }
+
         try {
             dbHelper.writableDatabase.insert(tableName, null, cv)
             rtlDirtyFlag = true
@@ -53,27 +59,22 @@ internal class PushNotificationDAOImpl(
         if (!rtlDirtyFlag) {
             return emptyArray()
         }
-        
+
         val tName = PUSH_NOTIFICATIONS.tableName
         val pushIds: MutableList<String> = ArrayList()
 
         try {
-            dbHelper.readableDatabase.query(
-                tName, null, "${Column.IS_READ} = 0", 
-                null, null, null, null
-            )?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    val dataIndex = cursor.getColumnIndex(Column.DATA)
-                    if (dataIndex >= 0) {
-                        val data = cursor.getString(dataIndex)
-                        logger.verbose("Fetching PID - $data")
-                        if (data != null) {
-                            // this case is practically not possible since we have null check in store
-                            pushIds.add(data)
-                        }
-                    }
-                }
-            }
+            dbHelper.readableDatabase
+                .query(
+                    tName,
+                    null,
+                    "${Column.IS_READ} = 0",
+                    null,
+                    null,
+                    null,
+                    null,
+                )
+                .use { cursor -> collectPushIds(cursor = cursor, pushIds = pushIds) }
         } catch (e: SQLiteException) {
             logger.verbose("Could not fetch records out of database $tName.", e)
         }
@@ -87,23 +88,25 @@ internal class PushNotificationDAOImpl(
 
     @WorkerThread
     override fun updatePushNotificationIds(ids: Array<String>) {
-        if (ids.isEmpty()) return
-        
+        if (ids.isEmpty()) {
+            return
+        }
+
         if (!dbHelper.belowMemThreshold()) {
             logger.verbose(NOT_ENOUGH_SPACE_LOG)
             return
         }
-        
+
         val tableName = PUSH_NOTIFICATIONS.tableName
-        val cv = ContentValues().apply {
-            put(Column.IS_READ, 1)
-        }
+        val cv = ContentValues().apply { put(Column.IS_READ, 1) }
         val idsTemplateGroup = getTemplateMarkersList(ids.size)
-        
+
         try {
             dbHelper.writableDatabase.update(
-                tableName, cv, 
-                "${Column.DATA} IN ($idsTemplateGroup)", ids
+                tableName,
+                cv,
+                "${Column.DATA} IN ($idsTemplateGroup)",
+                ids,
             )
             rtlDirtyFlag = false
         } catch (e: SQLiteException) {
@@ -117,7 +120,7 @@ internal class PushNotificationDAOImpl(
         // Push notifications store future epoch (currentTime + TTL)
         val time = clock.currentTimeSeconds()
         val tName = PUSH_NOTIFICATIONS.tableName
-        
+
         try {
             dbHelper.writableDatabase.delete(tName, "${Column.CREATED_AT} <= $time", null)
         } catch (e: SQLiteException) {
@@ -129,20 +132,52 @@ internal class PushNotificationDAOImpl(
     private fun fetchPushNotificationId(id: String): String {
         val tName = PUSH_NOTIFICATIONS.tableName
         var pushId = ""
-        
+
         try {
-            dbHelper.readableDatabase.query(
-                tName, null, "${Column.DATA} = ?", arrayOf(id), 
-                null, null, null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    pushId = cursor.getString(cursor.getColumnIndexOrThrow(Column.DATA))
-                }
-                logger.verbose("Fetching PID for check - $pushId")
-            }
+            pushId =
+                dbHelper.readableDatabase
+                    .query(
+                        tName,
+                        null,
+                        "${Column.DATA} = ?",
+                        arrayOf(id),
+                        null,
+                        null,
+                        null,
+                    )
+                    .use { cursor -> readFirstPushId(cursor = cursor, default = pushId) }
         } catch (e: Exception) {
             logger.verbose("Could not fetch records out of database $tName.", e)
         }
+        return pushId
+    }
+
+    private fun collectPushIds(cursor: Cursor, pushIds: MutableList<String>) {
+        while (cursor.moveToNext()) {
+            val data = readPushId(cursor)
+            if (data != null) {
+                // this case is practically not possible since we have null check in store
+                pushIds.add(data)
+            }
+        }
+    }
+
+    private fun readPushId(cursor: Cursor): String? {
+        val dataIndex = cursor.getColumnIndex(Column.DATA)
+        if (dataIndex < 0) {
+            return null
+        }
+        val data = cursor.getString(dataIndex)
+        logger.verbose("Fetching PID - $data")
+        return data
+    }
+
+    private fun readFirstPushId(cursor: Cursor, default: String): String {
+        var pushId = default
+        if (cursor.moveToFirst()) {
+            pushId = cursor.getString(cursor.getColumnIndexOrThrow(Column.DATA))
+        }
+        logger.verbose("Fetching PID for check - $pushId")
         return pushId
     }
 
@@ -150,9 +185,7 @@ internal class PushNotificationDAOImpl(
         return buildString {
             if (count > 0) {
                 append("?")
-                repeat(count - 1) {
-                    append(", ?")
-                }
+                repeat(count - 1) { append(", ?") }
             }
         }
     }

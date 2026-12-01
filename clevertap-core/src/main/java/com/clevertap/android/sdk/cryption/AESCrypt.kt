@@ -12,9 +12,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-/**
- * This class implements the AES Cryption algorithm
- */
+/** This class implements the AES Cryption algorithm */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class AESCrypt(accountID: String) : Crypt() {
     /**
@@ -32,13 +30,11 @@ internal class AESCrypt(accountID: String) : Crypt() {
      */
     override fun encryptInternal(plainText: String): String? {
         return performCryptOperation(
-            mode = Cipher.ENCRYPT_MODE,
-            password = keyPassword,
-            text = plainText.toByteArray(StandardCharsets.UTF_8)
-        )?.let { encryptedBytes ->
-            encryptedBytes.contentToString()
-        }
-
+                mode = Cipher.ENCRYPT_MODE,
+                password = keyPassword,
+                text = plainText.toByteArray(StandardCharsets.UTF_8),
+            )
+            ?.contentToString()
     }
 
     /**
@@ -48,28 +44,29 @@ internal class AESCrypt(accountID: String) : Crypt() {
      * @return decrypted text
      */
     override fun decryptInternal(cipherText: String): String? {
-        return parseCipherText(cipherText)?.let { bytes ->
-            performCryptOperation(
-                mode = Cipher.DECRYPT_MODE,
-                password = keyPassword,
-                text = bytes
-            )
-        }?.let { decryptedBytes ->
-            String(decryptedBytes, StandardCharsets.UTF_8)
-        }
+        return parseCipherText(cipherText)
+            ?.let { bytes ->
+                performCryptOperation(
+                    mode = Cipher.DECRYPT_MODE,
+                    password = keyPassword,
+                    text = bytes,
+                )
+            }
+            ?.let { decryptedBytes -> String(decryptedBytes, StandardCharsets.UTF_8) }
     }
 
     /**
-     * This method is used to parse the cipher text (i.e remove the [] and split the string around commas) and convert it to a byte array
+     * This method is used to parse the cipher text (i.e remove the [] and split the string around commas) and convert
+     * it to a byte array
      *
      * @param cipherText - cipher text to be parsed
      * @return Parsed string in the form of a byte array
      */
     private fun parseCipherText(cipherText: String): ByteArray? {
         return try {
-            // Removes the enclosing brackets, trims any leading or trailing whitespace, and then splits the resulting string based on commas
-            val byteStrings =
-                cipherText.substring(1, cipherText.length - 1).trim().split("\\s*,\\s*".toRegex())
+            // Removes the enclosing brackets, trims any leading or trailing whitespace, and then splits the resulting
+            // string based on commas
+            val byteStrings = cipherText.substring(1, cipherText.length - 1).trim().split("\\s*,\\s*".toRegex())
             val bytes = ByteArray(byteStrings.size)
             for (i in byteStrings.indices) {
                 bytes[i] = byteStrings[i].toByte()
@@ -87,16 +84,16 @@ internal class AESCrypt(accountID: String) : Crypt() {
     /**
      * This method actually performs both the encryption and decryption crypt task.
      *
-     * @param mode     - mode to determine encryption/decryption
+     * @param mode - mode to determine encryption/decryption
      * @param password - password for cryption
-     * @param text     - text to be crypted
+     * @param text - text to be crypted
      * @return Crypted text in the form of a byte array
      */
     private fun performCryptOperation(mode: Int, password: String, text: ByteArray?): ByteArray? {
         return try {
             val salt = Constants.CRYPTION_SALT.toByteArray(StandardCharsets.UTF_8)
             val iv = Constants.CRYPTION_IV.toByteArray(StandardCharsets.UTF_8)
-            val keySpec: KeySpec = PBEKeySpec(password.toCharArray(), salt, 1000, 256)
+            val keySpec: KeySpec = PBEKeySpec(password.toCharArray(), salt, PBE_ITERATION_COUNT, PBE_KEY_LENGTH_BITS)
             val keyFactory = SecretKeyFactory.getInstance("PBEWithMD5And128BitAES-CBC-OpenSSL")
             val keyBytes = keyFactory.generateSecret(keySpec).encoded
             val key: SecretKey = SecretKeySpec(keyBytes, "AES")
@@ -111,11 +108,14 @@ internal class AESCrypt(accountID: String) : Crypt() {
     }
 
     companion object {
+        private const val PBE_ITERATION_COUNT = 1000
+        private const val PBE_KEY_LENGTH_BITS = 256
+
         // Build prefix and suffix strings longhand, to obfuscate them slightly.
         // Probably doesn't matter.
-        private val APP_ID_KEY_PREFIX = StringBuilder()
-            .append("L").append("q").append(3).append("f").append("z").toString()
-        private val APP_ID_KEY_SUFFIX = StringBuilder()
-            .append("b").append("L").append("t").append("i").append(2).toString()
+        private val APP_ID_KEY_PREFIX =
+            StringBuilder().append("L").append("q").append(3).append("f").append("z").toString()
+        private val APP_ID_KEY_SUFFIX =
+            StringBuilder().append("b").append("L").append("t").append("i").append(2).toString()
     }
 }

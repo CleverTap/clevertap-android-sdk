@@ -12,6 +12,6 @@ public fun interface AudibleNotification {
         context: Context,
         extras: Bundle,
         nb: NotificationCompat.Builder,
-        config: CleverTapInstanceConfig
+        config: CleverTapInstanceConfig,
     ): NotificationCompat.Builder
 }

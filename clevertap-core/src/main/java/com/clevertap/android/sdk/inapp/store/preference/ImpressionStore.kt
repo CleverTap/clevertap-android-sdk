@@ -1,18 +1,18 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.STORE_TYPE_IMPRESSION
 import com.clevertap.android.sdk.StoreProvider
 import com.clevertap.android.sdk.login.ChangeUserCallback
 import com.clevertap.android.sdk.store.preference.ICTPreference
-import androidx.annotation.RestrictTo
 
 /**
- * Responsible for storing impressions count for a given campaign ID.
- * It stores impressions in the shared preferences named "WizRocket_counts_per_inapp:<<account_id>>:<<device_id>>"
- * with keys in the format "__impression_<<campaign_id>>".
+ * Responsible for storing impressions count for a given campaign ID. It stores impressions in the shared preferences
+ * named "WizRocket_counts_per_inapp:<<account_id>>:<<device_id>>" with keys in the format
+ * "__impression_<<campaign_id>>".
  *
- * The same implementation backs both in-app and Native Display; [storeType] selects which namespace
- * to reconstruct on user change (in-app counts_per_inapp vs ND nd_counts_per_target).
+ * The same implementation backs both in-app and Native Display; [storeType] selects which namespace to reconstruct on
+ * user change (in-app counts_per_inapp vs ND nd_counts_per_target).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ImpressionStore(
@@ -60,9 +60,9 @@ internal class ImpressionStore(
     /**
      * Saves a list of timestamp values to shared preferences as a serialized string.
      *
-     * @param list   The list of long timestamp values to be stored.
-     * @param prefs  The SharedPreferences instance.
-     * @param key    The key under which to store the data.
+     * @param list The list of long timestamp values to be stored.
+     * @param prefs The SharedPreferences instance.
+     * @param key The key under which to store the data.
      */
     private fun saveLongListToPrefs(key: String, list: List<Long>) {
         val serialized = list.joinToString(",")
@@ -72,19 +72,20 @@ internal class ImpressionStore(
     /**
      * Retrieves a list of timestamp values from shared preferences for a given key.
      *
-     * @param prefs  The SharedPreferences instance.
-     * @param key    The key under which the data is stored.
+     * @param prefs The SharedPreferences instance.
+     * @param key The key under which the data is stored.
      * @return A list of long timestamp values, or an empty list if no data is found.
      */
     private fun getLongListFromPrefs(key: String): List<Long> {
         val serialized = ctPreference.readString(key, "")
-        if (serialized.isNullOrBlank()) return emptyList()
+        if (serialized.isNullOrBlank()) {
+            return emptyList()
+        }
         return serialized.split(",").mapNotNull { it.toLongOrNull() }
     }
 
     override fun onChangeUser(deviceId: String, accountId: String) {
-        val newPrefName =
-            StoreProvider.getInstance().constructStorePreferenceName(storeType, deviceId, accountId)
+        val newPrefName = StoreProvider.getInstance().constructStorePreferenceName(storeType, deviceId, accountId)
         ctPreference.changePreferenceName(newPrefName)
     }
 }

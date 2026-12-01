@@ -8,22 +8,21 @@ import com.clevertap.android.sdk.validation.pipeline.ChargedEventItemsValidation
 import com.clevertap.android.sdk.validation.pipeline.ValidationPipeline
 
 /**
- * Pipeline for validating charged event items.
- * Validates the size of items array in a charged event.
+ * Pipeline for validating charged event items. Validates the size of items array in a charged event.
  *
  * Steps:
  * 1. Normalize items (count items)
  * 2. Validate items count against maximum allowed limit (50)
  * 3. Automatically report validation errors to the error reporter
  *
- * @param errorReporter Error reporter for pushing errors to stack.
- *                      All validation errors are automatically pushed to this stack.
+ * @param errorReporter Error reporter for pushing errors to stack. All validation errors are automatically pushed to
+ *   this stack.
  * @param logger Logger for logging validation results
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ChargedEventItemsValidationPipeline(
     private val errorReporter: ValidationResultStack,
-    private val logger: ILogger
+    private val logger: ILogger,
 ) : ValidationPipeline<List<*>?, ChargedEventItemsValidationResult> {
 
     private val normalizer = ChargedEventItemsNormalizer()
@@ -43,12 +42,12 @@ internal open class ChargedEventItemsValidationPipeline(
         logValidationOutcome(
             logger = logger,
             tag = "ChargedEventItemsValidation",
-            outcome = outcome
+            outcome = outcome,
         )
 
         return ChargedEventItemsValidationResult(
             itemsCount = normalizationResult.itemsCount,
-            outcome = outcome
+            outcome = outcome,
         )
     }
 }

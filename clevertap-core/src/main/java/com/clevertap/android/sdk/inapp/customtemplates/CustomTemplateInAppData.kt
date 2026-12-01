@@ -3,17 +3,17 @@ package com.clevertap.android.sdk.inapp.customtemplates
 import android.os.Parcel
 import android.os.Parcelable
 import android.os.Parcelable.Creator
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.copy
 import com.clevertap.android.sdk.copyFrom
 import com.clevertap.android.sdk.inapp.CTInAppType
-import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.FILE
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.ACTION
+import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.FILE
 import com.clevertap.android.sdk.utils.getStringOrNull
 import com.clevertap.android.sdk.utils.readJson
 import com.clevertap.android.sdk.utils.writeJson
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Parcelable {
@@ -22,8 +22,8 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
         private set
 
     /**
-     * Whether this in-app template was triggered from another template as an action or it was the main template in
-     * the notification.
+     * Whether this in-app template was triggered from another template as an action or it was the main template in the
+     * notification.
      */
     internal var isAction = false
 
@@ -59,29 +59,50 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
         val inAppArguments = args ?: return
 
         for (arg in customTemplate.args) {
-            when (arg.type) {
-                FILE -> {
-                    inAppArguments.getStringOrNull(arg.name)?.let { fileUrl ->
-                        filesList.add(fileUrl)
-                    }
-                }
+            addFileArgUrls(
+                arg = arg,
+                inAppArguments = inAppArguments,
+                templatesManager = templatesManager,
+                filesList = filesList,
+            )
+        }
+    }
 
-                ACTION -> {
-                    inAppArguments.optJSONObject(arg.name)?.let { actionJson ->
-                        createFromJson(actionJson)?.getFileArgsUrls(
-                            templatesManager, filesList
-                        )
-                    }
-                }
-
-                else -> continue
+    /** Adds the url of a file [arg], or (recursively) the file urls of an action [arg], to [filesList]. */
+    private fun addFileArgUrls(
+        arg: TemplateArgument,
+        inAppArguments: JSONObject,
+        templatesManager: TemplatesManager,
+        filesList: MutableList<String>,
+    ) {
+        when (arg.type) {
+            FILE -> {
+                inAppArguments.getStringOrNull(arg.name)?.let { fileUrl -> filesList.add(fileUrl) }
             }
+
+            ACTION -> {
+                inAppArguments.optJSONObject(arg.name)?.let { actionJson ->
+                    createFromJson(actionJson)
+                        ?.getFileArgsUrls(
+                            templatesManager,
+                            filesList,
+                        )
+                }
+            }
+
+            else -> Unit
         }
     }
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
         dest.writeString(templateName)
-        dest.writeByte(if (isAction) 1 else 0)
+        dest.writeByte(
+            if (isAction) {
+                1
+            } else {
+                0
+            },
+        )
         dest.writeString(templateId)
         dest.writeString(templateDescription)
         dest.writeJson(args)
@@ -114,16 +135,30 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
     }
 
     override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
+        if (this === other) {
+            return true
+        }
+        if (javaClass != other?.javaClass) {
+            return false
+        }
 
         other as CustomTemplateInAppData
 
-        if (templateName != other.templateName) return false
-        if (isAction != other.isAction) return false
-        if (templateId != other.templateId) return false
-        if (templateDescription != other.templateDescription) return false
-        if (args?.toString() != other.args?.toString()) return false
+        if (templateName != other.templateName) {
+            return false
+        }
+        if (isAction != other.isAction) {
+            return false
+        }
+        if (templateId != other.templateId) {
+            return false
+        }
+        if (templateDescription != other.templateDescription) {
+            return false
+        }
+        if (args?.toString() != other.args?.toString()) {
+            return false
+        }
 
         return true
     }
@@ -136,7 +171,6 @@ internal class CustomTemplateInAppData private constructor(parcel: Parcel?) : Pa
         result = 31 * result + (args?.toString()?.hashCode() ?: 0)
         return result
     }
-
 
     private fun setFieldsFromJson(json: JSONObject) {
         templateName = json.getStringOrNull(KEY_TEMPLATE_NAME)

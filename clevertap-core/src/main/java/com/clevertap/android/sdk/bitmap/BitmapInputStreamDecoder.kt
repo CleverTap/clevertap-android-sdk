@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.bitmap
 
-import androidx.annotation.RestrictTo
 import android.graphics.BitmapFactory
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.network.DownloadedBitmap
@@ -11,21 +11,24 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 
+/** 16 KiB read buffer for the image stream. */
+private const val STREAM_BUFFER_SIZE = 16384
+
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public open class BitmapInputStreamDecoder(
     public val saveBytes: Boolean = false,
-    public val saveBitmap : Boolean = true,
-    public val logger: Logger? = null
+    public val saveBitmap: Boolean = true,
+    public val logger: Logger? = null,
 ) : IBitmapInputStreamReader {
 
     override fun readInputStream(
         inputStream: InputStream,
         connection: HttpURLConnection,
-        downloadStartTimeInMilliseconds: Long
+        downloadStartTimeInMilliseconds: Long,
     ): DownloadedBitmap {
         logger?.verbose("reading bitmap input stream in BitmapInputStreamDecoder....")
 
-        val bufferForHttpInputStream = ByteArray(16384)
+        val bufferForHttpInputStream = ByteArray(STREAM_BUFFER_SIZE)
         val finalDataFromHttpInputStream = ByteArrayOutputStream()
 
         var totalBytesRead = 0
@@ -51,32 +54,36 @@ public open class BitmapInputStreamDecoder(
         val downloadedBitmap: DownloadedBitmap
         if (saveBitmap) {
             // Decode the bitmap from decompressed data
-            val bitmap = BitmapFactory.decodeByteArray(
-                dataReadFromStreamInByteArray,
-                0,
-                dataReadFromStreamInByteArray.size
-            )
-
-            downloadedBitmap = if (bitmap != null) {
-                DownloadedBitmapFactory.successBitmap(
-                    bitmap = bitmap,
-                    downloadTime = Utils.getNowInMillis() - downloadStartTimeInMilliseconds,
-                    data = if (saveBytes) {
-                        dataReadFromStreamInByteArray
-                    } else {
-                        null
-                    }
+            val bitmap =
+                BitmapFactory.decodeByteArray(
+                    dataReadFromStreamInByteArray,
+                    0,
+                    dataReadFromStreamInByteArray.size,
                 )
-            } else {
-                val reason = "DecodeByteArray error"
-                logger?.debug(reason)
-                DownloadedBitmapFactory.nullBitmapWithStatus(DOWNLOAD_FAILED, reason)
-            }
+
+            downloadedBitmap =
+                if (bitmap != null) {
+                    DownloadedBitmapFactory.successBitmap(
+                        bitmap = bitmap,
+                        downloadTime = Utils.getNowInMillis() - downloadStartTimeInMilliseconds,
+                        data =
+                            if (saveBytes) {
+                                dataReadFromStreamInByteArray
+                            } else {
+                                null
+                            },
+                    )
+                } else {
+                    val reason = "DecodeByteArray error"
+                    logger?.debug(reason)
+                    DownloadedBitmapFactory.nullBitmapWithStatus(DOWNLOAD_FAILED, reason)
+                }
         } else {
-            downloadedBitmap = DownloadedBitmapFactory.successBytes(
-                downloadTime = Utils.getNowInMillis() - downloadStartTimeInMilliseconds,
-                data = dataReadFromStreamInByteArray
-            )
+            downloadedBitmap =
+                DownloadedBitmapFactory.successBytes(
+                    downloadTime = Utils.getNowInMillis() - downloadStartTimeInMilliseconds,
+                    data = dataReadFromStreamInByteArray,
+                )
         }
         return downloadedBitmap
     }

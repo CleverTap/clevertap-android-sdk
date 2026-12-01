@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk.utils
 
+import androidx.annotation.RestrictTo
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object JsonFlattener {
@@ -12,9 +12,9 @@ internal object JsonFlattener {
         return flattenInternal(json, "")
     }
 
-
     /**
      * Flattens a nested JSONObject into a single-level Map with dot-notation keys
+     *
      * @param json The JSONObject to flatten
      * @param prefix Optional prefix for keys (used in recursion)
      * @return Flattened map with dot-notation keys
@@ -24,7 +24,12 @@ internal object JsonFlattener {
 
         json.keys().forEach { key ->
             val value = json.get(key)
-            val newKey = if (prefix.isEmpty()) key else "$prefix.$key"
+            val newKey =
+                if (prefix.isEmpty()) {
+                    key
+                } else {
+                    "$prefix.$key"
+                }
 
             when (value) {
                 is JSONObject -> {

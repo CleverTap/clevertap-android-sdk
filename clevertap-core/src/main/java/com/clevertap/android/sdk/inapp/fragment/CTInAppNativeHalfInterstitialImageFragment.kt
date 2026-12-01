@@ -8,41 +8,49 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.RelativeLayout
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.customviews.CloseImageView
 import com.clevertap.android.sdk.inapp.media.InAppMediaConfig
 import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
-import com.clevertap.android.sdk.customviews.CloseImageView
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppNativeHalfInterstitialImageFragment : CTInAppBaseFullFragment() {
 
     private var relativeLayout: RelativeLayout? = null
 
-    override fun createMediaHandler() = InAppMediaHandler.create(
-        fragment = this,
-        inAppNotification = inAppNotification,
-        currentOrientation = currentOrientation,
-        isTablet = inAppNotification.isTablet && isTablet(),
-        resourceProvider = resourceProvider(),
-        supportsStreamMedia = true,
-        onActionClick = if (inAppNotification.buttons.isNotEmpty()) {{ handleButtonClickAtIndex(0) }} else null,
-        lockedMediaUrl = activeMediaUrl
-    )
+    override fun createMediaHandler() =
+        InAppMediaHandler.create(
+            fragment = this,
+            inAppNotification = inAppNotification,
+            currentOrientation = currentOrientation,
+            isTablet = inAppNotification.isTablet && isTablet(),
+            resourceProvider = resourceProvider(),
+            supportsStreamMedia = true,
+            onActionClick =
+                if (inAppNotification.buttons.isNotEmpty()) {
+                    { handleButtonClickAtIndex(0) }
+                } else {
+                    null
+                },
+            lockedMediaUrl = activeMediaUrl,
+        )
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View? {
-        val inAppView = if (inAppNotification.isTablet && isTablet()) {
-            inflater.inflate(R.layout.tab_inapp_half_interstitial_image, container, false)
-        } else {
-            inflater.inflate(R.layout.inapp_half_interstitial_image, container, false)
-        }
+        val inAppView =
+            if (inAppNotification.isTablet && isTablet()) {
+                inflater.inflate(R.layout.tab_inapp_half_interstitial_image, container, false)
+            } else {
+                inflater.inflate(R.layout.inapp_half_interstitial_image, container, false)
+            }
 
-        val fl =
-            inAppView.findViewById<FrameLayout>(R.id.inapp_half_interstitial_image_frame_layout)
+        val fl = inAppView.findViewById<FrameLayout>(R.id.inapp_half_interstitial_image_frame_layout)
 
         val closeImageView = fl.findViewById<CloseImageView>(CloseImageView.VIEW_ID)
 
@@ -52,19 +60,32 @@ internal class CTInAppNativeHalfInterstitialImageFragment : CTInAppBaseFullFragm
         relativeLayout?.setBackgroundColor(inAppNotification.backgroundColor.toColorInt())
 
         when (currentOrientation) {
-            Configuration.ORIENTATION_PORTRAIT -> addHalfInterstitialPortraitLayoutListener(
-                relativeLayout, closeImageView
-            ) { inAppNotification.isTablet }
+            Configuration.ORIENTATION_PORTRAIT ->
+                addHalfInterstitialPortraitLayoutListener(
+                    relativeLayout,
+                    closeImageView,
+                ) {
+                    inAppNotification.isTablet
+                }
 
-            Configuration.ORIENTATION_LANDSCAPE -> addHalfInterstitialLandscapeLayoutListener(
-                relativeLayout, closeImageView
-            ) { inAppNotification.isTablet }
+            Configuration.ORIENTATION_LANDSCAPE ->
+                addHalfInterstitialLandscapeLayoutListener(
+                    relativeLayout,
+                    closeImageView,
+                ) {
+                    inAppNotification.isTablet
+                }
         }
 
         mediaHandler.setup(
             relativeLayout,
-            InAppMediaConfig(imageViewId = R.id.half_interstitial_image, clickableMedia = true, videoFrameId = R.id.video_frame, gifImageId = R.id.gifImage),
-            CTInAppNativeButtonClickListener()
+            InAppMediaConfig(
+                imageViewId = R.id.half_interstitial_image,
+                clickableMedia = true,
+                videoFrameId = R.id.video_frame,
+                gifImageId = R.id.gifImage,
+            ),
+            CTInAppNativeButtonClickListener(),
         )
 
         relativeLayout?.findViewById<View>(R.id.gifImage)?.let { ViewCompat.setScreenReaderFocusable(it, true) }

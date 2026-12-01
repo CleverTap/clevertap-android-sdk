@@ -7,32 +7,26 @@ import com.clevertap.android.sdk.inbox.CTMessageDAO
 import com.clevertap.android.sdk.variables.repo.VariablesRepo
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class CryptMigratorTest {
 
-    @MockK(relaxed = true)
-    private lateinit var logger: ILogger
+    @MockK(relaxed = true) private lateinit var logger: ILogger
 
-    @MockK(relaxed = true)
-    private lateinit var cryptHandler: CryptHandler
+    @MockK(relaxed = true) private lateinit var cryptHandler: CryptHandler
 
-    @MockK(relaxed = true)
-    private lateinit var cryptRepository: CryptRepository
+    @MockK(relaxed = true) private lateinit var cryptRepository: CryptRepository
 
-    @MockK(relaxed = true)
-    private lateinit var dataMigrationRepository: DataMigrationRepository
+    @MockK(relaxed = true) private lateinit var dataMigrationRepository: DataMigrationRepository
 
-    @MockK(relaxed = true)
-    private lateinit var variablesRepo: VariablesRepo
+    @MockK(relaxed = true) private lateinit var variablesRepo: VariablesRepo
 
-    @MockK(relaxed = true)
-    private lateinit var dbAdapter: DBAdapter
+    @MockK(relaxed = true) private lateinit var dbAdapter: DBAdapter
 
     private lateinit var cryptMigratorMedium: CryptMigrator
 
@@ -44,38 +38,41 @@ class CryptMigratorTest {
     fun setUp() {
         MockKAnnotations.init(this)
 
-        cryptMigratorMedium = CryptMigrator(
-            logPrefix = "[CryptMigratorTest]",
-            configEncryptionLevel = EncryptionLevel.MEDIUM.intValue(),
-            logger = logger,
-            cryptHandler = cryptHandler,
-            cryptRepository = cryptRepository,
-            dataMigrationRepository = dataMigrationRepository,
-            variablesRepo = variablesRepo,
-            dbAdapter = dbAdapter
-        )
+        cryptMigratorMedium =
+            CryptMigrator(
+                logPrefix = "[CryptMigratorTest]",
+                configEncryptionLevel = EncryptionLevel.MEDIUM.intValue(),
+                logger = logger,
+                cryptHandler = cryptHandler,
+                cryptRepository = cryptRepository,
+                dataMigrationRepository = dataMigrationRepository,
+                variablesRepo = variablesRepo,
+                dbAdapter = dbAdapter,
+            )
 
-        cryptMigratorNone = CryptMigrator(
-            logPrefix = "[CryptMigratorTest]",
-            configEncryptionLevel = EncryptionLevel.NONE.intValue(),
-            logger = logger,
-            cryptHandler = cryptHandler,
-            cryptRepository = cryptRepository,
-            dataMigrationRepository = dataMigrationRepository,
-            variablesRepo = variablesRepo,
-            dbAdapter = dbAdapter
-        )
+        cryptMigratorNone =
+            CryptMigrator(
+                logPrefix = "[CryptMigratorTest]",
+                configEncryptionLevel = EncryptionLevel.NONE.intValue(),
+                logger = logger,
+                cryptHandler = cryptHandler,
+                cryptRepository = cryptRepository,
+                dataMigrationRepository = dataMigrationRepository,
+                variablesRepo = variablesRepo,
+                dbAdapter = dbAdapter,
+            )
 
-        cryptMigratorFullData = CryptMigrator(
-            logPrefix = "[CryptMigratorTest]",
-            configEncryptionLevel = EncryptionLevel.FULL_DATA.intValue(),
-            logger = logger,
-            cryptHandler = cryptHandler,
-            cryptRepository = cryptRepository,
-            dataMigrationRepository = dataMigrationRepository,
-            variablesRepo = variablesRepo,
-            dbAdapter = dbAdapter
-        )
+        cryptMigratorFullData =
+            CryptMigrator(
+                logPrefix = "[CryptMigratorTest]",
+                configEncryptionLevel = EncryptionLevel.FULL_DATA.intValue(),
+                logger = logger,
+                cryptHandler = cryptHandler,
+                cryptRepository = cryptRepository,
+                dataMigrationRepository = dataMigrationRepository,
+                variablesRepo = variablesRepo,
+                dbAdapter = dbAdapter,
+            )
     }
 
     @After
@@ -152,9 +149,8 @@ class CryptMigratorTest {
         verify { cryptRepository.updateMigrationFailureCount(true) }
     }
 
-
     // ------------------------------------------------------------------------------------------------------------
-    //. --------------------------------- CGK related migration -----------------------------------------------------'
+    // . --------------------------------- CGK related migration -----------------------------------------------------'
     // ------------------------------------------------------------------------------------------------------------
     @Test
     fun `migrateCachedGuidsKeyPref should migrate encrypted data when encryption level changes from none to medium`() {
@@ -168,7 +164,7 @@ class CryptMigratorTest {
         mockkObject(CryptHandler)
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns false
-        every { cryptHandler.encrypt(decryptedText)} returns encryptedText
+        every { cryptHandler.encrypt(decryptedText) } returns encryptedText
 
         cryptMigratorMedium.migrateEncryption()
 
@@ -187,7 +183,7 @@ class CryptMigratorTest {
         mockkObject(CryptHandler)
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns false
-        every { cryptHandler.encrypt(decryptedText)} returns null
+        every { cryptHandler.encrypt(decryptedText) } returns null
 
         cryptMigratorMedium.migrateEncryption()
 
@@ -207,7 +203,7 @@ class CryptMigratorTest {
         mockkObject(CryptHandler)
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns true
-        every { cryptHandler.decrypt(encryptedText)} returns decryptedText
+        every { cryptHandler.decrypt(encryptedText) } returns decryptedText
 
         cryptMigratorNone.migrateEncryption()
 
@@ -226,8 +222,7 @@ class CryptMigratorTest {
         mockkObject(CryptHandler)
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns true
-        every { cryptHandler.decrypt(encryptedText)} returns null
-
+        every { cryptHandler.decrypt(encryptedText) } returns null
 
         cryptMigratorNone.migrateEncryption()
 
@@ -255,10 +250,11 @@ class CryptMigratorTest {
 
     @Test
     fun `migrateCachedGuidsKeyPref should migrate format and then encrypt for first upgrade`() {
-        val encryptedJson = JSONObject().apply {
-            put("Email_[encrypted1]", "_i123")
-            put("Phone_[encrypted2]", "_i456")
-        }
+        val encryptedJson =
+            JSONObject().apply {
+                put("Email_[encrypted1]", "_i123")
+                put("Phone_[encrypted2]", "_i456")
+            }
 
         val migratedFormatJson = "migratedFormatJson"
         val encryptedText = "encrypted_data"
@@ -269,8 +265,9 @@ class CryptMigratorTest {
 
         every { dataMigrationRepository.cachedGuidJsonObject() } returns encryptedJson
 
-        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES)} returns migratedFormatJson
-        every { cryptHandler.encrypt(any())} returns encryptedText
+        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES) } returns
+            migratedFormatJson
+        every { cryptHandler.encrypt(any()) } returns encryptedText
 
         mockkObject(CryptHandler)
 
@@ -283,17 +280,18 @@ class CryptMigratorTest {
 
     @Test
     fun `migrateCachedGuidsKeyPref should remove cached data and save length 0 when decryption fails from AES during first upgrade`() {
-        val encryptedJson = JSONObject().apply {
-            put("Email_[encrypted1]", "_i123")
-            put("Phone_[encrypted2]", "_i456")
-        }
+        val encryptedJson =
+            JSONObject().apply {
+                put("Email_[encrypted1]", "_i123")
+                put("Phone_[encrypted2]", "_i456")
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.MEDIUM.intValue()
         every { cryptRepository.isSSInAppDataMigrated() } returns true
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_FIRST_UPGRADE
 
         every { dataMigrationRepository.cachedGuidJsonObject() } returns encryptedJson
-        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES)} returns null
+        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES) } returns null
 
         mockkObject(CryptHandler)
 
@@ -306,17 +304,19 @@ class CryptMigratorTest {
 
     @Test
     fun `migrateCachedGuidsKeyPref should save data as plaintext when encryption to AES_GCM fails during first upgrade`() {
-        val encryptedJson = JSONObject().apply {
-            put("Email_[encrypted1]", "_i123")
-            put("Phone_[encrypted2]", "_i456")
-        }
+        val encryptedJson =
+            JSONObject().apply {
+                put("Email_[encrypted1]", "_i123")
+                put("Phone_[encrypted2]", "_i456")
+            }
 
         val migratedFormat = "decrypted"
 
-        val migratedJson = JSONObject().apply {
-            put("Email_$migratedFormat", "_i123")
-            put("Phone_$migratedFormat", "_i456")
-        }
+        val migratedJson =
+            JSONObject().apply {
+                put("Email_$migratedFormat", "_i123")
+                put("Phone_$migratedFormat", "_i456")
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.MEDIUM.intValue()
         every { cryptRepository.isSSInAppDataMigrated() } returns true
@@ -324,8 +324,8 @@ class CryptMigratorTest {
 
         every { dataMigrationRepository.cachedGuidJsonObject() } returns encryptedJson
 
-        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES)} returns migratedFormat
-        every { cryptHandler.encrypt(any())} returns null
+        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES) } returns migratedFormat
+        every { cryptHandler.encrypt(any()) } returns null
 
         mockkObject(CryptHandler)
 
@@ -337,21 +337,23 @@ class CryptMigratorTest {
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    //. --------------------------------- DB related migration -----------------------------------------------------'
+    // . --------------------------------- DB related migration -----------------------------------------------------'
     // ------------------------------------------------------------------------------------------------------------
     @Test
     fun `migrateDBProfile should migrate encrypted data when encryption level changes from none to medium`() {
         val encryptedText = "encrypted_data"
         val decryptedText = "decrypted_data"
 
-        val encryptedJSONObject = JSONObject().apply {
-            put("Email", encryptedText)
-            put("Custom", "no_encrypt")
-        }
-        val decryptedJSONObject = JSONObject().apply {
-            put("Email", decryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val encryptedJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedText)
+                put("Custom", "no_encrypt")
+            }
+        val decryptedJSONObject =
+            JSONObject().apply {
+                put("Email", decryptedText)
+                put("Custom", "no_encrypt")
+            }
 
         val decryptedMap = mapOf("deviceId" to decryptedJSONObject)
 
@@ -363,7 +365,7 @@ class CryptMigratorTest {
         mockkObject(CryptHandler)
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns false
-        every { cryptHandler.encrypt(any())} returns encryptedText
+        every { cryptHandler.encrypt(any()) } returns encryptedText
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorMedium.migrateEncryption()
@@ -377,10 +379,11 @@ class CryptMigratorTest {
 
     @Test
     fun `migrateDBProfile should save data in plain-text when encryption fails and level changes from none to medium`() {
-        val decryptedJSONObject = JSONObject().apply {
-            put("Email", "value1")
-            put("Custom", "no_encrypt")
-        }
+        val decryptedJSONObject =
+            JSONObject().apply {
+                put("Email", "value1")
+                put("Custom", "no_encrypt")
+            }
 
         val decryptedMap = mapOf("deviceId" to decryptedJSONObject)
 
@@ -392,7 +395,7 @@ class CryptMigratorTest {
         mockkObject(CryptHandler)
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns false
-        every { cryptHandler.encrypt(any())} returns null
+        every { cryptHandler.encrypt(any()) } returns null
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorMedium.migrateEncryption()
@@ -408,15 +411,17 @@ class CryptMigratorTest {
     fun `migrateDBProfile should migrate when encryption level changes from medium to none`() {
         val encryptedText = "encrypted_data"
         val decryptedText = "decrypted_data"
-        val encryptedJSONObject = JSONObject().apply {
-            put("Email", encryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val encryptedJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedText)
+                put("Custom", "no_encrypt")
+            }
 
-        val decryptedJSONObject = JSONObject().apply {
-            put("Email", decryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val decryptedJSONObject =
+            JSONObject().apply {
+                put("Email", decryptedText)
+                put("Custom", "no_encrypt")
+            }
 
         val encryptedMap = mapOf("deviceId" to encryptedJSONObject)
 
@@ -429,7 +434,7 @@ class CryptMigratorTest {
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns true
 
-        every { cryptHandler.decrypt(encryptedText)} returns decryptedText
+        every { cryptHandler.decrypt(encryptedText) } returns decryptedText
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorNone.migrateEncryption()
@@ -445,10 +450,11 @@ class CryptMigratorTest {
     @Test
     fun `migrateDBProfile should save encrypted data when decryption fails and level changes from medium to none`() {
         val encryptedText = "encrypted_data"
-        val encryptedJSONObject = JSONObject().apply {
-            put("Email", encryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val encryptedJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedText)
+                put("Custom", "no_encrypt")
+            }
 
         val encryptedMap = mapOf("deviceId" to encryptedJSONObject)
 
@@ -461,7 +467,7 @@ class CryptMigratorTest {
         every { CryptHandler.isTextAESEncrypted(any()) } returns false
         every { CryptHandler.isTextAESGCMEncrypted(any()) } returns true
 
-        every { cryptHandler.decrypt(encryptedText)} returns null
+        every { cryptHandler.decrypt(encryptedText) } returns null
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorNone.migrateEncryption()
@@ -478,15 +484,17 @@ class CryptMigratorTest {
         val encryptedTextV1 = "[encrypted_data]"
         val decryptedText = "decrypted_data"
         val encryptedTextV2 = "<ct<encrypted_data>ct>"
-        val encryptedJSONObject = JSONObject().apply {
-            put("Email", encryptedTextV1)
-            put("Custom", "no_encrypt")
-        }
+        val encryptedJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedTextV1)
+                put("Custom", "no_encrypt")
+            }
 
-        val resultJSONObject = JSONObject().apply {
-            put("Email", encryptedTextV2)
-            put("Custom", "no_encrypt")
-        }
+        val resultJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedTextV2)
+                put("Custom", "no_encrypt")
+            }
 
         val encryptedMap = mapOf("deviceId" to encryptedJSONObject)
 
@@ -497,8 +505,9 @@ class CryptMigratorTest {
 
         mockkObject(CryptHandler)
 
-        every { cryptHandler.decryptWithAlgorithm(encryptedTextV1, CryptHandler.EncryptionAlgorithm.AES)} returns decryptedText
-        every { cryptHandler.encrypt(decryptedText)} returns encryptedTextV2
+        every { cryptHandler.decryptWithAlgorithm(encryptedTextV1, CryptHandler.EncryptionAlgorithm.AES) } returns
+            decryptedText
+        every { cryptHandler.encrypt(decryptedText) } returns encryptedTextV2
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorMedium.migrateEncryption()
@@ -513,14 +522,13 @@ class CryptMigratorTest {
     @Test
     fun `migrateDBProfile should store field in plain text when encryption fails to AES_GCM during first upgrade`() {
         val encryptedText = "[encrypted_data]"
-        val encryptedJSONObject = JSONObject().apply {
-            put("Email", encryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val encryptedJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedText)
+                put("Custom", "no_encrypt")
+            }
 
-        val droppedJSONObject = JSONObject().apply {
-            put("Custom", "no_encrypt")
-        }
+        val droppedJSONObject = JSONObject().apply { put("Custom", "no_encrypt") }
 
         val encryptedMap = mapOf("deviceId" to encryptedJSONObject)
 
@@ -531,7 +539,7 @@ class CryptMigratorTest {
 
         mockkObject(CryptHandler)
 
-        every { cryptHandler.decryptWithAlgorithm(encryptedText, CryptHandler.EncryptionAlgorithm.AES)} returns null
+        every { cryptHandler.decryptWithAlgorithm(encryptedText, CryptHandler.EncryptionAlgorithm.AES) } returns null
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorMedium.migrateEncryption()
@@ -547,15 +555,17 @@ class CryptMigratorTest {
     fun `migrateDBProfile should remove field from profile when decryption fails from AES during first upgrade`() {
         val encryptedText = "[encrypted_data]"
         val decryptedText = "decrypted_data"
-        val encryptedJSONObject = JSONObject().apply {
-            put("Email", encryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val encryptedJSONObject =
+            JSONObject().apply {
+                put("Email", encryptedText)
+                put("Custom", "no_encrypt")
+            }
 
-        val decryptedJSONObject = JSONObject().apply {
-            put("Email", decryptedText)
-            put("Custom", "no_encrypt")
-        }
+        val decryptedJSONObject =
+            JSONObject().apply {
+                put("Email", decryptedText)
+                put("Custom", "no_encrypt")
+            }
 
         val encryptedMap = mapOf("deviceId" to encryptedJSONObject)
 
@@ -566,8 +576,8 @@ class CryptMigratorTest {
 
         mockkObject(CryptHandler)
 
-        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES)} returns decryptedText
-        every { cryptHandler.encrypt(any())} returns null
+        every { cryptHandler.decryptWithAlgorithm(any(), CryptHandler.EncryptionAlgorithm.AES) } returns decryptedText
+        every { cryptHandler.encrypt(any()) } returns null
         every { dataMigrationRepository.saveUserProfile(any(), any()) } returns 1
 
         cryptMigratorMedium.migrateEncryption()
@@ -587,15 +597,16 @@ class CryptMigratorTest {
 
     @Test()
     fun `migrateEncryption should trigger migration when level changes from MEDIUM to FULL_DATA`() {
-        val varsJson = JSONObject(mapOf(
-            "var1" to 10,
-            "group.var2" to 20,
-        ))
+        val varsJson =
+            JSONObject(
+                mapOf(
+                    "var1" to 10,
+                    "group.var2" to 20,
+                ),
+            )
         val userId = "userId"
         val listOfMessages = arrayListOf(CTMessageDAO())
-        val userProfileSample = JSONObject().apply {
-            put("Email", "<ct<email>ct>")
-        }
+        val userProfileSample = JSONObject().apply { put("Email", "<ct<email>ct>") }
         val cachedGuidString = "<ct<some-cached-guid-map>ct>"
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.MEDIUM.intValue()
@@ -645,15 +656,16 @@ class CryptMigratorTest {
 
     @Test
     fun `migrateEncryption should trigger migration when level changes from FULL_DATA to MEDIUM`() {
-        val varsJson = JSONObject(mapOf(
-            "var1" to 10,
-            "group.var2" to 20,
-        ))
+        val varsJson =
+            JSONObject(
+                mapOf(
+                    "var1" to 10,
+                    "group.var2" to 20,
+                ),
+            )
         val userId = "userId"
         val listOfMessages = arrayListOf(CTMessageDAO())
-        val userProfileSample = JSONObject().apply {
-            put("Email", "email@email")
-        }
+        val userProfileSample = JSONObject().apply { put("Email", "email@email") }
         val cachedGuidString = "<ct<some-cached-guid-map>ct>"
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.FULL_DATA.intValue()
@@ -882,12 +894,13 @@ class CryptMigratorTest {
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_NOT_NEEDED
         every { cryptRepository.isSSInAppDataMigrated() } returns true
 
-        val deviceIds = mapOf(
-            "device1" to JSONObject(),
-            "device2" to JSONObject(),
-            "device3" to JSONObject()
-        )
-        
+        val deviceIds =
+            mapOf(
+                "device1" to JSONObject(),
+                "device2" to JSONObject(),
+                "device3" to JSONObject(),
+            )
+
         every { variablesRepo.loadDataFromCache() } returns null
         every { dataMigrationRepository.userProfilesInAccount() } returns deviceIds
         every { dataMigrationRepository.cachedGuidString() } returns null
@@ -944,16 +957,18 @@ class CryptMigratorTest {
         // AES_GCM format: <ct<encrypted_email>ct>
         val encryptedEmail = "<ct<encrypted_email>ct>"
         val decryptedEmail = "test@example.com"
-        
-        val profileJSON = JSONObject().apply {
-            put("Email", encryptedEmail)
-            put("Custom", "no_encrypt")
-        }
-        
-        val expectedJSON = JSONObject().apply {
-            put("Email", decryptedEmail)
-            put("Custom", "no_encrypt")
-        }
+
+        val profileJSON =
+            JSONObject().apply {
+                put("Email", encryptedEmail)
+                put("Custom", "no_encrypt")
+            }
+
+        val expectedJSON =
+            JSONObject().apply {
+                put("Email", decryptedEmail)
+                put("Custom", "no_encrypt")
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.MEDIUM.intValue()
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_NOT_NEEDED
@@ -981,20 +996,22 @@ class CryptMigratorTest {
         // AES_GCM format
         val encryptedEmail = "<ct<encrypted_email>ct>"
         val decryptedEmail = "test@example.com"
-        
-        val profileJSON = JSONObject().apply {
-            put("Email", encryptedEmail)
-            put("CustomField1", "value1")
-            put("CustomField2", 123)
-            put("CustomField3", true)
-        }
-        
-        val expectedJSON = JSONObject().apply {
-            put("Email", decryptedEmail)
-            put("CustomField1", "value1")
-            put("CustomField2", 123)
-            put("CustomField3", true)
-        }
+
+        val profileJSON =
+            JSONObject().apply {
+                put("Email", encryptedEmail)
+                put("CustomField1", "value1")
+                put("CustomField2", 123)
+                put("CustomField3", true)
+            }
+
+        val expectedJSON =
+            JSONObject().apply {
+                put("Email", decryptedEmail)
+                put("CustomField1", "value1")
+                put("CustomField2", 123)
+                put("CustomField3", true)
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.MEDIUM.intValue()
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_NOT_NEEDED
@@ -1014,7 +1031,7 @@ class CryptMigratorTest {
 
         val jsonObjectSlot = slot<JSONObject>()
         verify { dataMigrationRepository.saveUserProfile(eq("device1"), capture(jsonObjectSlot)) }
-        
+
         // Verify all fields are preserved
         assertEquals("value1", jsonObjectSlot.captured.getString("CustomField1"))
         assertEquals(123, jsonObjectSlot.captured.getInt("CustomField2"))
@@ -1025,16 +1042,18 @@ class CryptMigratorTest {
     fun `migrateDBProfile should handle FULL_DATA to MEDIUM transition correctly`() {
         val plainEmail = "test@example.com"
         val encryptedEmail = "<ct<encrypted_email>ct>"
-        
-        val profileJSON = JSONObject().apply {
-            put("Email", plainEmail)
-            put("Custom", "no_encrypt")
-        }
-        
-        val expectedJSON = JSONObject().apply {
-            put("Email", encryptedEmail)
-            put("Custom", "no_encrypt")
-        }
+
+        val profileJSON =
+            JSONObject().apply {
+                put("Email", plainEmail)
+                put("Custom", "no_encrypt")
+            }
+
+        val expectedJSON =
+            JSONObject().apply {
+                put("Email", encryptedEmail)
+                put("Custom", "no_encrypt")
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.FULL_DATA.intValue()
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_NOT_NEEDED
@@ -1060,11 +1079,12 @@ class CryptMigratorTest {
     @Test
     fun `migrateDBProfile should handle FULL_DATA to NONE transition correctly`() {
         val plainEmail = "test@example.com"
-        
-        val profileJSON = JSONObject().apply {
-            put("Email", plainEmail)
-            put("Custom", "no_encrypt")
-        }
+
+        val profileJSON =
+            JSONObject().apply {
+                put("Email", plainEmail)
+                put("Custom", "no_encrypt")
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.FULL_DATA.intValue()
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_NOT_NEEDED
@@ -1082,7 +1102,7 @@ class CryptMigratorTest {
 
         val jsonObjectSlot = slot<JSONObject>()
         verify { dataMigrationRepository.saveUserProfile(eq("device1"), capture(jsonObjectSlot)) }
-        
+
         // Profile should remain plain text
         assertTrue(jsonObjectSlot.captured.getString("Email") == plainEmail)
         assertTrue(jsonObjectSlot.captured.getString("Custom") == "no_encrypt")
@@ -1097,20 +1117,22 @@ class CryptMigratorTest {
         val decryptedEmail = "test@example.com"
         val decryptedPhone = "+1234567890"
         val decryptedName = "John Doe"
-        
-        val profileJSON = JSONObject().apply {
-            put("Email", encryptedEmail)
-            put("Phone", encryptedPhone)
-            put("Name", encryptedName)
-            put("Custom", "no_encrypt")
-        }
-        
-        val expectedJSON = JSONObject().apply {
-            put("Email", decryptedEmail)
-            put("Phone", decryptedPhone)
-            put("Name", decryptedName)
-            put("Custom", "no_encrypt")
-        }
+
+        val profileJSON =
+            JSONObject().apply {
+                put("Email", encryptedEmail)
+                put("Phone", encryptedPhone)
+                put("Name", encryptedName)
+                put("Custom", "no_encrypt")
+            }
+
+        val expectedJSON =
+            JSONObject().apply {
+                put("Email", decryptedEmail)
+                put("Phone", decryptedPhone)
+                put("Name", decryptedName)
+                put("Custom", "no_encrypt")
+            }
 
         every { cryptRepository.storedEncryptionLevel() } returns EncryptionLevel.MEDIUM.intValue()
         every { cryptRepository.migrationFailureCount() } returns CryptMigrator.MIGRATION_NOT_NEEDED

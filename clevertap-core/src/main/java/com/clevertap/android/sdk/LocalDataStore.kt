@@ -25,18 +25,19 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Bucket E: Leanplum-Android-SDK uses this type, so it stays public (restricted) and every
- * formerly public member keeps its JVM signature.
+ * Bucket E: Leanplum-Android-SDK uses this type, so it stays public (restricted) and every formerly public member keeps
+ * its JVM signature.
  */
 @RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
-public open class LocalDataStore internal constructor(
+public open class LocalDataStore
+internal constructor(
     private val context: Context,
     private val config: CleverTapInstanceConfig,
     private val cryptHandler: ICryptHandler,
     private val deviceInfo: DeviceInfo,
     private val baseDatabaseManager: BaseDatabaseManager,
     private val profileStateTraverser: ProfileStateTraverser,
-    private val nestedJsonBuilder: NestedJsonBuilder
+    private val nestedJsonBuilder: NestedJsonBuilder,
 ) {
 
     private val profileFields = JSONObject()
@@ -47,7 +48,12 @@ public open class LocalDataStore internal constructor(
 
     /** Prefs namespace of the deprecated local event store; non-default instances are account scoped. */
     private val accountEventNamespace: String
-        get() = if (config.isDefaultInstance) eventNamespace else "$eventNamespace:${config.accountId}"
+        get() =
+            if (config.isDefaultInstance) {
+                eventNamespace
+            } else {
+                "$eventNamespace:${config.accountId}"
+            }
 
     private val logger: Logger
         get() = config.logger
@@ -61,41 +67,37 @@ public open class LocalDataStore internal constructor(
         resetLocalProfileSync()
     }
 
-    /**
-     * @deprecated since `v7.1.0`. Use [readUserEventLog]
-     */
+    /** @deprecated since `v7.1.0`. Use [readUserEventLog] */
     @Deprecated("since v7.1.0. Use readUserEventLog(String)")
-    public fun getEventDetail(eventName: String?): EventDetail? = try {
-        if (!config.isPersonalizationEnabled) {
+    public fun getEventDetail(eventName: String?): EventDetail? =
+        try {
+            if (!config.isPersonalizationEnabled) {
+                null
+            } else {
+                decodeEventDetails(eventName, getStringFromPrefs(eventName, null, accountEventNamespace))
+            }
+        } catch (t: Throwable) {
+            logger.verbose(config.accountId, "Failed to retrieve local event detail", t)
             null
-        } else {
-            decodeEventDetails(eventName, getStringFromPrefs(eventName, null, accountEventNamespace))
         }
-    } catch (t: Throwable) {
-        logger.verbose(config.accountId, "Failed to retrieve local event detail", t)
-        null
-    }
 
-    /**
-     * @deprecated since `v7.1.0`. Use [readUserEventLogs]
-     */
+    /** @deprecated since `v7.1.0`. Use [readUserEventLogs] */
     @Deprecated("since v7.1.0. Use readUserEventLogs()")
-    public fun getEventHistory(context: Context?): MutableMap<String, EventDetail>? = try {
-        // A null context throws here and is caught below, as in Java.
-        val prefs = StorageHelper.getPreferences(requireNotNull(context), accountEventNamespace)
-        prefs.all.mapValuesTo(HashMap<String, EventDetail>()) { (eventName, value) ->
-            // Java dereferenced the value without a null check; a missing value fails here (caught below).
-            // decodeEventDetails only returns null for a null input.
-            checkNotNull(decodeEventDetails(eventName, checkNotNull(value).toString()))
+    public fun getEventHistory(context: Context?): MutableMap<String, EventDetail>? =
+        try {
+            // A null context throws here and is caught below, as in Java.
+            val prefs = StorageHelper.getPreferences(requireNotNull(context), accountEventNamespace)
+            prefs.all.mapValuesTo(HashMap<String, EventDetail>()) { (eventName, value) ->
+                // Java dereferenced the value without a null check; a missing value fails here (caught below).
+                // decodeEventDetails only returns null for a null input.
+                checkNotNull(decodeEventDetails(eventName, checkNotNull(value).toString()))
+            }
+        } catch (t: Throwable) {
+            logger.verbose(config.accountId, "Failed to retrieve local event history", t)
+            null
         }
-    } catch (t: Throwable) {
-        logger.verbose(config.accountId, "Failed to retrieve local event history", t)
-        null
-    }
 
-    /**
-     * @deprecated since `v7.1.0`. Use [persistUserEventLog]
-     */
+    /** @deprecated since `v7.1.0`. Use [persistUserEventLog] */
     @Deprecated("since v7.1.0. Use persistUserEventLog(String)")
     @WorkerThread
     public fun persistEvent(context: Context, event: JSONObject?, type: Int) {
@@ -114,9 +116,10 @@ public open class LocalDataStore internal constructor(
 
     @WorkerThread
     public fun persistUserEventLogsInBulk(eventNames: Set<String?>): Boolean {
-        val setOfActualAndNormalizedEventNamePair = eventNames.mapTo(HashSet()) { actualEventName ->
-            Pair(actualEventName, getOrPutNormalizedEventName(actualEventName))
-        }
+        val setOfActualAndNormalizedEventNamePair =
+            eventNames.mapTo(HashSet()) { actualEventName ->
+                Pair(actualEventName, getOrPutNormalizedEventName(actualEventName))
+            }
         // Nulls flow through unchanged, exactly as with the former Java generics.
         @Suppress("UNCHECKED_CAST")
         return upsertUserEventLogsInBulk(setOfActualAndNormalizedEventNamePair as Set<Pair<String, String>>)
@@ -153,8 +156,9 @@ public open class LocalDataStore internal constructor(
     public fun updateUserEventLog(eventName: String?): Boolean {
         val deviceID = deviceInfo.deviceID
         val normalizedEventName = getOrPutNormalizedEventName(eventName)
-        val updatedEventByDeviceID = userEventLogDAO()
-            .updateEventByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
+        val updatedEventByDeviceID =
+            userEventLogDAO()
+                .updateEventByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
         logger.verbose("updatedEventByDeviceID = $updatedEventByDeviceID")
         return updatedEventByDeviceID
     }
@@ -162,8 +166,12 @@ public open class LocalDataStore internal constructor(
     @WorkerThread
     private fun upsertUserEventLogsInBulk(setOfActualAndNormalizedEventNamePair: Set<Pair<String, String>>): Boolean {
         val deviceID = deviceInfo.deviceID
-        val upsertEventByDeviceID = userEventLogDAO()
-            .upsertEventsByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), setOfActualAndNormalizedEventNamePair)
+        val upsertEventByDeviceID =
+            userEventLogDAO()
+                .upsertEventsByDeviceIdAndNormalizedEventName(
+                    checkNotNull(deviceID),
+                    setOfActualAndNormalizedEventNamePair,
+                )
         logger.verbose("upsertEventByDeviceID = $upsertEventByDeviceID")
         return upsertEventByDeviceID
     }
@@ -175,11 +183,13 @@ public open class LocalDataStore internal constructor(
     public fun insertUserEventLog(eventName: String?): Boolean {
         val deviceID = deviceInfo.deviceID
         val normalizedEventName = getOrPutNormalizedEventName(eventName)
-        val rowId = userEventLogDAO().insertEvent(
-            checkNotNull(deviceID),
-            checkNotNull(eventName),
-            checkNotNull(normalizedEventName)
-        )
+        val rowId =
+            userEventLogDAO()
+                .insertEvent(
+                    checkNotNull(deviceID),
+                    checkNotNull(eventName),
+                    checkNotNull(normalizedEventName),
+                )
         logger.verbose("inserted rowId = $rowId")
         return rowId >= 0
     }
@@ -188,8 +198,9 @@ public open class LocalDataStore internal constructor(
     public fun isUserEventLogExists(eventName: String?): Boolean {
         val deviceID = deviceInfo.deviceID
         val normalizedEventName = getOrPutNormalizedEventName(eventName)
-        val eventExists = userEventLogDAO()
-            .eventExistsByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
+        val eventExists =
+            userEventLogDAO()
+                .eventExistsByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
         logger.verbose("eventExists = $eventExists")
         return eventExists
     }
@@ -224,8 +235,9 @@ public open class LocalDataStore internal constructor(
     }
 
     @WorkerThread
-    private fun readEventCount(deviceID: String?, normalizedEventName: String?): Int = userEventLogDAO()
-        .readEventCountByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
+    private fun readEventCount(deviceID: String?, normalizedEventName: String?): Int =
+        userEventLogDAO()
+            .readEventCountByDeviceIdAndNormalizedEventName(checkNotNull(deviceID), checkNotNull(normalizedEventName))
 
     @WorkerThread
     public fun readUserEventLogCount(eventName: String?): Int =
@@ -237,8 +249,7 @@ public open class LocalDataStore internal constructor(
         return userEventLogDAO().allEventsByDeviceID(checkNotNull(deviceID))
     }
 
-    @WorkerThread
-    public fun readEventLogsForAllUsers(): List<UserEventLog> = userEventLogDAO().allEvents()
+    @WorkerThread public fun readEventLogsForAllUsers(): List<UserEventLog> = userEventLogDAO().allEvents()
 
     @WorkerThread
     public fun setDataSyncFlag(event: JSONObject) {
@@ -266,7 +277,7 @@ public open class LocalDataStore internal constructor(
 
             // Default to expire in 20 minutes
             val now = (System.currentTimeMillis() / 1000).toInt()
-            val expiresIn = getIntFromPrefs("local_cache_expires_in", 20 * 60)
+            val expiresIn = getIntFromPrefs("local_cache_expires_in", DEFAULT_LOCAL_CACHE_EXPIRY_SECONDS)
             val lastUpdate = getIntFromPrefs("local_cache_last_update", now)
 
             if (lastUpdate + expiresIn < now) {
@@ -282,14 +293,13 @@ public open class LocalDataStore internal constructor(
     }
 
     public val profile: JSONObject
-        get() = try {
-            synchronized(profileFields) {
-                JSONObject(profileFields.toString())
+        get() =
+            try {
+                synchronized(profileFields) { JSONObject(profileFields.toString()) }
+            } catch (e: JSONException) {
+                // Handle exception or return empty object
+                JSONObject()
             }
-        } catch (e: JSONException) {
-            // Handle exception or return empty object
-            JSONObject()
-        }
 
     public fun getProfileProperty(key: String?): Any? {
         if (key == null) {
@@ -301,9 +311,7 @@ public open class LocalDataStore internal constructor(
         }
     }
 
-    /**
-     * @deprecated since `v7.1.0` in favor of DB. See [UserEventLog]
-     */
+    /** @deprecated since `v7.1.0` in favor of DB. See [UserEventLog] */
     @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
     private fun decodeEventDetails(name: String?, encoded: String?): EventDetail? {
         if (encoded == null) {
@@ -315,9 +323,7 @@ public open class LocalDataStore internal constructor(
         return EventDetail(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), name)
     }
 
-    /**
-     * @deprecated since `v7.1.0` in favor of DB. See [UserEventLog]
-     */
+    /** @deprecated since `v7.1.0` in favor of DB. See [UserEventLog] */
     @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
     private fun encodeEventDetails(first: Int, last: Int, count: Int): String = "$count|$first|$last"
 
@@ -325,14 +331,16 @@ public open class LocalDataStore internal constructor(
         if (!config.isDefaultInstance) {
             return StorageHelper.getInt(context, storageKeyWithSuffix(rawKey), defaultValue)
         }
-        val dummy = -1000
+        val dummy = MISSING_INT_SENTINEL
         val stored = StorageHelper.getInt(context, storageKeyWithSuffix(rawKey), dummy)
-        return if (stored != dummy) stored else StorageHelper.getInt(context, rawKey, defaultValue)
+        return if (stored != dummy) {
+            stored
+        } else {
+            StorageHelper.getInt(context, rawKey, defaultValue)
+        }
     }
 
-    /**
-     * @deprecated since `v7.1.0` in favor of DB. See [UserEventLog]
-     */
+    /** @deprecated since `v7.1.0` in favor of DB. See [UserEventLog] */
     @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
     private fun getStringFromPrefs(rawKey: String?, defaultValue: String?, nameSpace: String): String? {
         val suffixed = StorageHelper.getString(context, nameSpace, storageKeyWithSuffix(rawKey), defaultValue)
@@ -351,8 +359,9 @@ public open class LocalDataStore internal constructor(
             val dbAdapter = baseDatabaseManager.loadDBAdapter(context)
             synchronized(profileFields) {
                 try {
-                    val profile = dbAdapter.fetchUserProfileByAccountIdAndDeviceID(accountID, deviceInfo.deviceID)
-                        ?: return@postAsyncSafely
+                    val profile =
+                        dbAdapter.fetchUserProfileByAccountIdAndDeviceID(accountID, deviceInfo.deviceID)
+                            ?: return@postAsyncSafely
 
                     for (key in profile.keys()) {
                         try {
@@ -369,15 +378,13 @@ public open class LocalDataStore internal constructor(
 
                     logger.verbose(config.accountId, "Local Data Store - Inflated local profile $profileFields")
                 } catch (t: Throwable) {
-                    //no-op
+                    // no-op
                 }
             }
         }
     }
 
-    /**
-     * @deprecated since `v7.1.0`. Use [persistUserEventLog]
-     */
+    /** @deprecated since `v7.1.0`. Use [persistUserEventLog] */
     @Deprecated("since v7.1.0. Use persistUserEventLog(String)")
     @SuppressLint("CommitPrefEdits")
     private fun persistEvent(context: Context, event: JSONObject) {
@@ -456,15 +463,17 @@ public open class LocalDataStore internal constructor(
                 runnable.run()
                 return
             }
-            executor.submit(Runnable {
-                executorThreadId = Thread.currentThread().id
-                try {
-                    logger.verbose(config.accountId, "Local Data Store Executor service: Starting task - $name")
-                    runnable.run()
-                } catch (t: Throwable) {
-                    logger.verbose(config.accountId, "Executor service: Failed to complete the scheduled task", t)
-                }
-            })
+            executor.submit(
+                Runnable {
+                    executorThreadId = Thread.currentThread().id
+                    try {
+                        logger.verbose(config.accountId, "Local Data Store Executor service: Starting task - $name")
+                        runnable.run()
+                    } catch (t: Throwable) {
+                        logger.verbose(config.accountId, "Executor service: Failed to complete the scheduled task", t)
+                    }
+                },
+            )
         } catch (t: Throwable) {
             logger.verbose(config.accountId, "Failed to submit task to the executor service", t)
         }
@@ -486,30 +495,37 @@ public open class LocalDataStore internal constructor(
     internal fun processProfileTree(
         dotNotationKey: String,
         value: Any?,
-        operation: ProfileOperation
-    ): Map<String, ProfileChange> = try {
-        processProfileTree(nestedJsonBuilder.buildFromPath(dotNotationKey, value), operation)
-    } catch (e: JSONException) {
-        emptyMap()
-    }
+        operation: ProfileOperation,
+    ): Map<String, ProfileChange> =
+        try {
+            processProfileTree(nestedJsonBuilder.buildFromPath(dotNotationKey, value), operation)
+        } catch (e: JSONException) {
+            emptyMap()
+        }
 
     @WorkerThread
     internal fun processProfileTree(
         newJson: JSONObject,
-        operation: ProfileOperation
-    ): Map<String, ProfileChange> = synchronized(profileFields) {
-        val result = profileStateTraverser.traverse(profileFields, newJson, operation)
+        operation: ProfileOperation,
+    ): Map<String, ProfileChange> =
+        synchronized(profileFields) {
+            val result = profileStateTraverser.traverse(profileFields, newJson, operation)
 
-        if (operation != ProfileOperation.GET) {
-            persistLocalProfileAsync()
+            if (operation != ProfileOperation.GET) {
+                persistLocalProfileAsync()
+            }
+
+            // Return the changes map
+            result.changes
         }
-
-        // Return the changes map
-        result.changes
-    }
 
     @RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
     public companion object {
+        /** Read-default that no stored value uses: tells "not stored under the suffixed key" apart. */
+        private const val MISSING_INT_SENTINEL = -1000
+
+        private const val DEFAULT_LOCAL_CACHE_EXPIRY_SECONDS = 20 * 60
+
         // Written by the executor thread, read by callers; not volatile, exactly as in Java.
         private var executorThreadId: Long = 0
     }

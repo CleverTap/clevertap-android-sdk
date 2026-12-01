@@ -8,23 +8,29 @@ import com.clevertap.android.geofence.CTGeofenceConstants.DEFAULT_LONGITUDE
 import com.clevertap.android.geofence.fakes.GeofenceJSON
 import com.clevertap.android.geofence.interfaces.CTGeofenceAdapter
 import com.clevertap.android.geofence.interfaces.CTGeofenceEventsListener
+import com.clevertap.android.geofence.interfaces.CTGeofenceTask
 import com.clevertap.android.geofence.interfaces.CTLocationAdapter
 import com.clevertap.android.geofence.interfaces.CTLocationUpdatesListener
 import com.clevertap.android.sdk.CleverTapAPI
+import com.clevertap.android.sdk.Utils as SdkUtils
+import io.mockk.Runs
 import io.mockk.confirmVerified
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkConstructor
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.Test
 import java.util.concurrent.ExecutorService
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
+import org.json.JSONObject
+import org.junit.Test
 
 class CTGeofenceAPITest : BaseTestCase() {
 
@@ -75,12 +81,18 @@ class CTGeofenceAPITest : BaseTestCase() {
             val runnableSlot = slot<Runnable>()
             verify { executorService.submit(capture(runnableSlot)) }
 
-            val geofenceMonitoring = PendingIntentFactory.getPendingIntent(
-                application, PendingIntentFactory.PENDING_INTENT_GEOFENCE, FLAG_UPDATE_CURRENT
-            )
-            val locationUpdates = PendingIntentFactory.getPendingIntent(
-                application, PendingIntentFactory.PENDING_INTENT_LOCATION, FLAG_UPDATE_CURRENT
-            )
+            val geofenceMonitoring =
+                PendingIntentFactory.getPendingIntent(
+                    application,
+                    PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                    FLAG_UPDATE_CURRENT,
+                )
+            val locationUpdates =
+                PendingIntentFactory.getPendingIntent(
+                    application,
+                    PendingIntentFactory.PENDING_INTENT_LOCATION,
+                    FLAG_UPDATE_CURRENT,
+                )
 
             runnableSlot.captured.run()
 
@@ -111,9 +123,7 @@ class CTGeofenceAPITest : BaseTestCase() {
     @Test
     fun testHandleGeoFencesTC1() {
         // when location access permission is not granted
-        every {
-            Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        } returns false
+        every { Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION) } returns false
 
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
         CTGeofenceTaskManager.getInstance().setExecutorService(executorService)
@@ -127,7 +137,8 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when background location permission is not granted
         every {
             Utils.hasPermission(
-                application, Manifest.permission.ACCESS_FINE_LOCATION
+                application,
+                Manifest.permission.ACCESS_FINE_LOCATION,
             )
         } returns true
         every { Utils.hasBackgroundLocationPermission(application) } returns false
@@ -140,26 +151,9 @@ class CTGeofenceAPITest : BaseTestCase() {
     }
 
     @Test
-    fun testHandleGeoFencesTC3() {
-        // when geofence list is null
-        every {
-            Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        } returns true
-        every { Utils.hasBackgroundLocationPermission(application) } returns true
-
-        val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
-        CTGeofenceTaskManager.getInstance().setExecutorService(executorService)
-        ctGeofenceAPI.handleGeoFences(null)
-
-        verify(exactly = 0) { executorService.submit(any()) }
-    }
-
-    @Test
     fun testHandleGeoFencesTC4() {
         // when location access permission and background location permission is granted
-        every {
-            Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        } returns true
+        every { Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION) } returns true
         every { Utils.hasBackgroundLocationPermission(application) } returns true
 
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
@@ -174,7 +168,8 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when location access permission is denied
         every {
             Utils.hasPermission(
-                application, Manifest.permission.ACCESS_FINE_LOCATION
+                application,
+                Manifest.permission.ACCESS_FINE_LOCATION,
             )
         } returns false
 
@@ -188,9 +183,7 @@ class CTGeofenceAPITest : BaseTestCase() {
     @Test(expected = IllegalStateException::class)
     fun testInitBackgroundLocationUpdatesTC2() {
         // when geofence init is not called
-        every {
-            Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        } returns true
+        every { Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION) } returns true
 
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
         CTGeofenceTaskManager.getInstance().setExecutorService(executorService)
@@ -202,9 +195,7 @@ class CTGeofenceAPITest : BaseTestCase() {
     @Test
     fun testInitBackgroundLocationUpdatesTC3() {
         // when geofence sdk initialized and location access permission is granted
-        every {
-            Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        } returns true
+        every { Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION) } returns true
 
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
         CTGeofenceTaskManager.getInstance().setExecutorService(executorService)
@@ -216,9 +207,7 @@ class CTGeofenceAPITest : BaseTestCase() {
     @Test
     fun testInitTC1() {
         // when location adapter is null
-        every {
-            CTLocationFactory.createLocationAdapter(application)
-        } returns null
+        every { CTLocationFactory.createLocationAdapter(application) } returns null
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
 
         ctGeofenceAPI.init(null, cleverTapAPI)
@@ -228,9 +217,7 @@ class CTGeofenceAPITest : BaseTestCase() {
     @Test
     fun testInitTC2() {
         // when geofence adapter is null
-        every {
-            CTGeofenceFactory.createGeofenceAdapter(application)
-        } returns null
+        every { CTGeofenceFactory.createGeofenceAdapter(application) } returns null
 
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
 
@@ -243,16 +230,20 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when delta t and delta d both is satisfied
 
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, DEFAULT_LATITUDE
+            application,
+            CTGeofenceConstants.KEY_LATITUDE,
+            DEFAULT_LATITUDE,
         )
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, DEFAULT_LONGITUDE
+            application,
+            CTGeofenceConstants.KEY_LONGITUDE,
+            DEFAULT_LONGITUDE,
         )
         GeofenceStorageHelper.putLong(
             application,
             CTGeofenceConstants.KEY_LAST_LOCATION_EP,
-            System.currentTimeMillis() - 2400000
-        )// move to past by 40 minutes
+            System.currentTimeMillis() - 2400000,
+        ) // move to past by 40 minutes
 
         val location = Location("")
         val lat = 19.23041616
@@ -264,12 +255,18 @@ class CTGeofenceAPITest : BaseTestCase() {
         ctGeofenceAPI.init(null, cleverTapAPI)
         ctGeofenceAPI.processTriggeredLocation(location)
 
-        val actualLat = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, 0.0
-        )
-        val actualLong = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, 0.0
-        )
+        val actualLat =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LATITUDE,
+                0.0,
+            )
+        val actualLong =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LONGITUDE,
+                0.0,
+            )
 
         assertEquals(lat, actualLat, absoluteTolerance = 0.0)
         assertEquals(lng, actualLong, absoluteTolerance = 0.0)
@@ -285,16 +282,20 @@ class CTGeofenceAPITest : BaseTestCase() {
         val lastPingedLng = 72.82425874
 
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, lastPingedLat
+            application,
+            CTGeofenceConstants.KEY_LATITUDE,
+            lastPingedLat,
         )
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, lastPingedLng
+            application,
+            CTGeofenceConstants.KEY_LONGITUDE,
+            lastPingedLng,
         )
         GeofenceStorageHelper.putLong(
             application,
             CTGeofenceConstants.KEY_LAST_LOCATION_EP,
-            System.currentTimeMillis() - 2400000
-        )// move to past by 40 minutes
+            System.currentTimeMillis() - 2400000,
+        ) // move to past by 40 minutes
 
         val location = Location("")
         location.latitude = 19.23041616
@@ -304,12 +305,18 @@ class CTGeofenceAPITest : BaseTestCase() {
         ctGeofenceAPI.init(null, cleverTapAPI)
         ctGeofenceAPI.processTriggeredLocation(location)
 
-        val actualLat = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, 0.0
-        )
-        val actualLong = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, 0.0
-        )
+        val actualLat =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LATITUDE,
+                0.0,
+            )
+        val actualLong =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LONGITUDE,
+                0.0,
+            )
 
         assertEquals(lastPingedLat, actualLat, absoluteTolerance = 0.0)
         assertEquals(lastPingedLng, actualLong, absoluteTolerance = 0.0)
@@ -322,16 +329,20 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when delta d is satisfied
 
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, DEFAULT_LATITUDE
+            application,
+            CTGeofenceConstants.KEY_LATITUDE,
+            DEFAULT_LATITUDE,
         )
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, DEFAULT_LONGITUDE
+            application,
+            CTGeofenceConstants.KEY_LONGITUDE,
+            DEFAULT_LONGITUDE,
         )
         GeofenceStorageHelper.putLong(
             application,
             CTGeofenceConstants.KEY_LAST_LOCATION_EP,
-            System.currentTimeMillis() - 1500000
-        )// move to pas by 25 minutes
+            System.currentTimeMillis() - 1500000,
+        ) // move to pas by 25 minutes
 
         val location = Location("")
         location.latitude = 19.23041616
@@ -341,12 +352,18 @@ class CTGeofenceAPITest : BaseTestCase() {
         ctGeofenceAPI.init(null, cleverTapAPI)
         ctGeofenceAPI.processTriggeredLocation(location)
 
-        val actualLat = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, 0.0
-        )
-        val actualLong = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, 0.0
-        )
+        val actualLat =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LATITUDE,
+                0.0,
+            )
+        val actualLong =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LONGITUDE,
+                0.0,
+            )
 
         assertEquals(DEFAULT_LATITUDE, actualLat, absoluteTolerance = 0.0)
         assertEquals(DEFAULT_LONGITUDE, actualLong, absoluteTolerance = 0.0)
@@ -361,16 +378,20 @@ class CTGeofenceAPITest : BaseTestCase() {
         val lastPingedLng = 72.82425874
 
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, lastPingedLat
+            application,
+            CTGeofenceConstants.KEY_LATITUDE,
+            lastPingedLat,
         )
         GeofenceStorageHelper.putDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, lastPingedLng
+            application,
+            CTGeofenceConstants.KEY_LONGITUDE,
+            lastPingedLng,
         )
         GeofenceStorageHelper.putLong(
             application,
             CTGeofenceConstants.KEY_LAST_LOCATION_EP,
-            System.currentTimeMillis() - 1500000
-        )// move to pas by 25 minutes
+            System.currentTimeMillis() - 1500000,
+        ) // move to pas by 25 minutes
 
         val location = Location("")
         location.latitude = 19.23041616
@@ -380,12 +401,18 @@ class CTGeofenceAPITest : BaseTestCase() {
         ctGeofenceAPI.init(null, cleverTapAPI)
         ctGeofenceAPI.processTriggeredLocation(location)
 
-        val actualLat = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LATITUDE, 0.0
-        )
-        val actualLong = GeofenceStorageHelper.getDouble(
-            application, CTGeofenceConstants.KEY_LONGITUDE, 0.0
-        )
+        val actualLat =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LATITUDE,
+                0.0,
+            )
+        val actualLong =
+            GeofenceStorageHelper.getDouble(
+                application,
+                CTGeofenceConstants.KEY_LONGITUDE,
+                0.0,
+            )
 
         assertEquals(lastPingedLat, actualLat, absoluteTolerance = 0.0)
         assertEquals(lastPingedLng, actualLong, absoluteTolerance = 0.0)
@@ -394,15 +421,12 @@ class CTGeofenceAPITest : BaseTestCase() {
 
     @Test
     fun testSetCtGeofenceEventsListener() {
-        val listener = object : CTGeofenceEventsListener {
-            override fun onGeofenceEnteredEvent(geofenceEnteredEventProperties: JSONObject) {
+        val listener =
+            object : CTGeofenceEventsListener {
+                override fun onGeofenceEnteredEvent(geofenceEnteredEventProperties: JSONObject) {}
 
+                override fun onGeofenceExitedEvent(geofenceExitedEventProperties: JSONObject) {}
             }
-
-            override fun onGeofenceExitedEvent(geofenceExitedEventProperties: JSONObject) {
-
-            }
-        }
 
         val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
         ctGeofenceAPI.setCtGeofenceEventsListener(listener)
@@ -426,7 +450,7 @@ class CTGeofenceAPITest : BaseTestCase() {
         val locationListener = CTLocationUpdatesListener {}
         ctGeofenceAPI.ctLocationUpdatesListener = locationListener
         assertSame(locationListener, ctGeofenceAPI.getCtLocationUpdatesListener())
-        ctGeofenceAPI.setCtLocationUpdatesListener { }
+        ctGeofenceAPI.setCtLocationUpdatesListener {}
         assertSame(ctGeofenceAPI.getCtLocationUpdatesListener(), ctGeofenceAPI.ctLocationUpdatesListener)
 
         val eventsListener = mockk<CTGeofenceEventsListener>()
@@ -447,7 +471,8 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when location access permission is denied
         every {
             Utils.hasPermission(
-                application, Manifest.permission.ACCESS_FINE_LOCATION
+                application,
+                Manifest.permission.ACCESS_FINE_LOCATION,
             )
         } returns false
 
@@ -463,7 +488,8 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when geofence init is not called
         every {
             Utils.hasPermission(
-                application, Manifest.permission.ACCESS_FINE_LOCATION
+                application,
+                Manifest.permission.ACCESS_FINE_LOCATION,
             )
         } returns true
 
@@ -479,7 +505,8 @@ class CTGeofenceAPITest : BaseTestCase() {
         // when geofence sdk initialized and location access permission is granted
         every {
             Utils.hasPermission(
-                application, Manifest.permission.ACCESS_FINE_LOCATION
+                application,
+                Manifest.permission.ACCESS_FINE_LOCATION,
             )
         } returns true
 
@@ -490,5 +517,59 @@ class CTGeofenceAPITest : BaseTestCase() {
         ctGeofenceAPI.triggerLocation()
 
         verify(exactly = 2) { executorService.submit(any()) }
+    }
+
+    @Test
+    fun initBackgroundLocationUpdates_listenerSet_isNotifiedOnTheMainThread() {
+        val listener = mockk<CTGeofenceAPI.OnGeofenceApiInitializedListener>(relaxed = true)
+
+        runInitializedHop(listener) {}
+
+        verify(exactly = 1) { listener.OnGeofenceApiInitialized() }
+    }
+
+    @Test
+    fun initBackgroundLocationUpdates_listenerClearedBeforeTheMainThreadHop_isNotCalledAndDoesNotThrow() {
+        val listener = mockk<CTGeofenceAPI.OnGeofenceApiInitializedListener>(relaxed = true)
+
+        runInitializedHop(listener) { it.setOnGeofenceApiInitializedListener(null) }
+
+        verify(exactly = 0) { listener.OnGeofenceApiInitialized() }
+    }
+
+    /**
+     * Completes the location update task with [listener] registered, runs [beforeHop] between the completion and the
+     * main-thread hop, then runs the posted main-thread callback.
+     */
+    private fun runInitializedHop(
+        listener: CTGeofenceAPI.OnGeofenceApiInitializedListener,
+        beforeHop: (CTGeofenceAPI) -> Unit,
+    ) {
+        every { Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION) } returns true
+        val ctGeofenceAPI = CTGeofenceAPI.getInstance(application)
+        CTGeofenceTaskManager.getInstance().setExecutorService(executorService)
+        // Stands in for a completed init(); activate() itself would also start the location request.
+        CTGeofenceAPI::class
+            .java
+            .getDeclaredField("isActivated")
+            .apply { isAccessible = true }
+            .setBoolean(ctGeofenceAPI, true)
+        ctGeofenceAPI.setOnGeofenceApiInitializedListener(listener)
+        val onComplete = slot<CTGeofenceTask.OnCompleteListener>()
+        val mainThreadCallback = slot<Runnable>()
+        mockkConstructor(LocationUpdateTask::class)
+        mockkStatic(SdkUtils::class)
+        try {
+            every { anyConstructed<LocationUpdateTask>().setOnCompleteListener(capture(onComplete)) } just Runs
+            every { SdkUtils.runOnUiThread(capture(mainThreadCallback)) } just Runs
+
+            ctGeofenceAPI.initBackgroundLocationUpdates()
+            onComplete.captured.onComplete()
+            beforeHop(ctGeofenceAPI)
+            mainThreadCallback.captured.run()
+        } finally {
+            unmockkConstructor(LocationUpdateTask::class)
+            unmockkStatic(SdkUtils::class)
+        }
     }
 }

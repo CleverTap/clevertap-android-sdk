@@ -8,16 +8,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Constants.APP_INBOX_ITEM_INDEX
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.R
-import androidx.annotation.RestrictTo
 
-/**
- * Custom Viewholder for Icon Message type of Inbox template
- */
+/** Custom Viewholder for Icon Message type of Inbox template */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewHolder(itemView) {
 
@@ -31,11 +29,12 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
 
     private val timestamp: TextView = itemView.findViewById(R.id.timestamp)
 
-    private val ctas: Array<Button> = arrayOf(
-        itemView.findViewById(R.id.cta_button_1),
-        itemView.findViewById(R.id.cta_button_2),
-        itemView.findViewById(R.id.cta_button_3)
-    )
+    private val ctas: Array<Button> =
+        arrayOf(
+            itemView.findViewById(R.id.cta_button_1),
+            itemView.findViewById(R.id.cta_button_2),
+            itemView.findViewById(R.id.cta_button_3),
+        )
 
     private val videoFrame: FrameLayout = itemView.findViewById(R.id.icon_message_frame_layout)
 
@@ -64,7 +63,7 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
     override fun configureWithMessage(
         inboxMessage: CTInboxMessage,
         parent: CTInboxListViewFragment,
-        position: Int
+        position: Int,
     ) {
         super.configureWithMessage(inboxMessage, parent, position)
         val content = inboxMessage.inboxMessageContents[0]
@@ -78,18 +77,24 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
         timestamp.setTextColor(Color.parseColor(content.titleColor))
         showReadState(inboxMessage.isRead)
         videoFrame.visibility = View.GONE
-        //Shows the CTA layout only if links are present, also handles the display of the CTAs depending on the number
+        // Shows the CTA layout only if links are present, also handles the display of the CTAs depending on the number
         bindCtas(content, ctaLayout, ctas, inboxMessage, position, parent)
 
         iconImage.contentDescription = null
         ViewCompat.setScreenReaderFocusable(iconImage, false)
         bindMedia(
-            inboxMessage, content, mediaLayout, mediaImage, squareImage, defaultImage, progressFrame,
+            inboxMessage,
+            content,
+            mediaLayout,
+            mediaImage,
+            squareImage,
+            defaultImage,
+            progressFrame,
             squarePosterLogsGlideNotice = true,
-            transparentSquarePlaceholder = true
+            transparentSquarePlaceholder = true,
         )
 
-        //New thread to remove the Read dot, mark message as read and raise Notification Viewed
+        // New thread to remove the Read dot, mark message as read and raise Notification Viewed
         markItemAsRead(inboxMessage, position)
 
         try {
@@ -103,8 +108,8 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
                 position = position,
                 inboxMessage = inboxMessage,
                 fragment = parent,
-                buttonIndex = APP_INBOX_ITEM_INDEX
-            )
+                buttonIndex = APP_INBOX_ITEM_INDEX,
+            ),
         )
     }
 

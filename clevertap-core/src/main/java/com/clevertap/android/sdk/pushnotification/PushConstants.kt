@@ -21,10 +21,11 @@ public object PushConstants {
     public const val FCM_PUSH_TYPE: String = "FCM"
 
     @JvmField
-    public val FCM: PushType = PushType(
-        FCM_DELIVERY_TYPE,
-        FCM_PROPERTY_REG_ID,
-        CT_FIREBASE_PROVIDER_CLASS,
-        FIREBASE_SDK_CLASS
-    )
+    public val FCM: PushType =
+        PushType(
+            FCM_DELIVERY_TYPE,
+            FCM_PROPERTY_REG_ID,
+            CT_FIREBASE_PROVIDER_CLASS,
+            FIREBASE_SDK_CLASS,
+        )
 }

@@ -2,8 +2,8 @@ package com.clevertap.android.sdk.customviews
 
 import android.graphics.Rect
 import android.view.View
-import androidx.recyclerview.widget.RecyclerView
 import androidx.annotation.RestrictTo
+import androidx.recyclerview.widget.RecyclerView
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class VerticalSpaceItemDecoration(private val verticalSpaceHeight: Int) : RecyclerView.ItemDecoration() {

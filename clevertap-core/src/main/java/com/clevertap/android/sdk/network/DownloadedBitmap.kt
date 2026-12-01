@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.network
 
-import androidx.annotation.RestrictTo
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 
 /**
  * Represents a downloaded bitmap with its associated status and download time.
@@ -11,12 +11,13 @@ import android.graphics.Bitmap
  * @property downloadTime The time taken to download the bitmap, in milliseconds.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public data class DownloadedBitmap constructor(
+public data class DownloadedBitmap
+constructor(
     val bitmap: Bitmap?,
     val status: Status,
     val downloadTime: Long,
     val bytes: ByteArray? = null,
-    val failureReason: String? = null
+    val failureReason: String? = null,
 ) {
 
     /**
@@ -31,20 +32,34 @@ public data class DownloadedBitmap constructor(
         NO_NETWORK("NO_NETWORK"),
         INIT_ERROR("INIT_ERROR"),
         SIZE_LIMIT_EXCEEDED("SIZE_LIMIT_EXCEEDED"),
-        GIF_SUCCESS("GIF_SUCCESS")
+        GIF_SUCCESS("GIF_SUCCESS"),
     }
 
     override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
+        if (this === other) {
+            return true
+        }
+        if (javaClass != other?.javaClass) {
+            return false
+        }
 
         other as DownloadedBitmap
 
-        if (bitmap != other.bitmap) return false
-        if (status != other.status) return false
-        if (downloadTime != other.downloadTime) return false
-        if (!bytes.contentEquals(other.bytes)) return false
-        if (failureReason != other.failureReason) return false
+        if (bitmap != other.bitmap) {
+            return false
+        }
+        if (status != other.status) {
+            return false
+        }
+        if (downloadTime != other.downloadTime) {
+            return false
+        }
+        if (!bytes.contentEquals(other.bytes)) {
+            return false
+        }
+        if (failureReason != other.failureReason) {
+            return false
+        }
 
         return true
     }

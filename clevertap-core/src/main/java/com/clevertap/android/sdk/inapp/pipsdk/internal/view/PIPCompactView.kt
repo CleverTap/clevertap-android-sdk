@@ -14,6 +14,7 @@ import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.Insets
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
@@ -22,7 +23,6 @@ import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPDragHandler
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
-import androidx.annotation.RestrictTo
 
 /**
  * Compact draggable PIP window.
@@ -32,8 +32,8 @@ import androidx.annotation.RestrictTo
  * - Play/pause button centered (video-only)
  * - Bottom-right row: deeplink, mute, expand
  *
- * Contains the shared [mediaView] (moved out during expand), a [PIPControlsOverlay]
- * with controls, and a [PIPDragHandler] for drag-to-reposition + snap.
+ * Contains the shared [mediaView] (moved out during expand), a [PIPControlsOverlay] with controls, and a
+ * [PIPDragHandler] for drag-to-reposition + snap.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPCompactView(
@@ -74,13 +74,19 @@ internal class PIPCompactView(
         val iconMarginPx = ICON_MARGIN_DP.dpToPx(context)
 
         // Close button — top-right
-        val clsBtn = ImageView(context).apply {
-            setImageResource(R.drawable.ct_ic_close_pip)
-            contentDescription = context.getString(R.string.ct_inapp_close_btn)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = if (cfg.showCloseButton) View.VISIBLE else View.GONE
-            setOnClickListener { onClose() }
-        }
+        val clsBtn =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ct_ic_close_pip)
+                contentDescription = context.getString(R.string.ct_inapp_close_btn)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                visibility =
+                    if (cfg.showCloseButton) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                setOnClickListener { onClose() }
+            }
         closeBtn = clsBtn
         controlsOverlay.addView(
             clsBtn,
@@ -90,12 +96,13 @@ internal class PIPCompactView(
         )
 
         // Play/Pause button — center (video-only, initially hidden)
-        val ppBtn = ImageView(context).apply {
-            setImageResource(PIPIcons.playPauseIcon(playing = true))
-            contentDescription = context.getString(PIPIcons.playPauseContentDescription(playing = true))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = View.GONE
-        }
+        val ppBtn =
+            ImageView(context).apply {
+                setImageResource(PIPIcons.playPauseIcon(playing = true))
+                contentDescription = context.getString(PIPIcons.playPauseContentDescription(playing = true))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                visibility = View.GONE
+            }
         playPauseBtn = ppBtn
         controlsOverlay.addView(
             ppBtn,
@@ -103,46 +110,62 @@ internal class PIPCompactView(
         )
 
         // Bottom-right row: deeplink, mute, expand
-        val bottomRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        val bottomRow =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
 
         // Deeplink button
-        val dlBtn = ImageView(context).apply {
-            setImageResource(R.drawable.ct_ic_deeplink)
-            contentDescription = context.getString(R.string.ct_action_button_content_description)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = if (cfg.action != null) View.VISIBLE else View.GONE
-            setOnClickListener { onAction() }
-        }
+        val dlBtn =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ct_ic_deeplink)
+                contentDescription = context.getString(R.string.ct_action_button_content_description)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                visibility =
+                    if (cfg.action != null) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                setOnClickListener { onAction() }
+            }
         deeplinkBtn = dlBtn
         bottomRow.addView(dlBtn, LinearLayout.LayoutParams(iconSizePx, iconSizePx))
 
         // Mute button (video-only, initially hidden)
-        val mBtn = ImageView(context).apply {
-            setImageResource(PIPIcons.muteIcon(muted = true))
-            contentDescription = context.getString(PIPIcons.muteContentDescription(muted = true))
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = View.GONE
-        }
+        val mBtn =
+            ImageView(context).apply {
+                setImageResource(PIPIcons.muteIcon(muted = true))
+                contentDescription = context.getString(PIPIcons.muteContentDescription(muted = true))
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                visibility = View.GONE
+            }
         muteBtn = mBtn
-        bottomRow.addView(mBtn, LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply {
-            marginStart = iconGapPx
-        })
+        bottomRow.addView(
+            mBtn,
+            LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply { marginStart = iconGapPx },
+        )
 
         // Expand button
-        val expBtn = ImageView(context).apply {
-            setImageResource(R.drawable.ct_ic_expand)
-            contentDescription = context.getString(R.string.ct_pip_expand_button_content_description)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            visibility = if (cfg.showExpandCollapseButton) View.VISIBLE else View.GONE
-            setOnClickListener { onExpand() }
-        }
+        val expBtn =
+            ImageView(context).apply {
+                setImageResource(R.drawable.ct_ic_expand)
+                contentDescription = context.getString(R.string.ct_pip_expand_button_content_description)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                visibility =
+                    if (cfg.showExpandCollapseButton) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
+                setOnClickListener { onExpand() }
+            }
         expandBtn = expBtn
-        bottomRow.addView(expBtn, LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply {
-            marginStart = iconGapPx
-        })
+        bottomRow.addView(
+            expBtn,
+            LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply { marginStart = iconGapPx },
+        )
 
         controlsOverlay.addView(
             bottomRow,
@@ -154,31 +177,36 @@ internal class PIPCompactView(
         addView(controlsOverlay, LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
         val bottomOffsetPx = PIPDimens.BOTTOM_NAV_OFFSET_DP.dpToPx(context)
-        dragHandler = PIPDragHandler(
-            view = this,
-            dragEnabled = cfg.dragEnabled,
-            getHorizontalEdgeMarginPercent = { session.config.horizontalEdgeMarginPercent },
-            getVerticalEdgeMarginPercent = { session.config.verticalEdgeMarginPercent },
-            getSafeInsets = { getSafeInsets() },
-            getBottomOffsetPx = { bottomOffsetPx },
-            onSnapComplete = { newPos ->
-                session.currentPosition = newPos
-                onSnap(newPos)
-            },
-            onTap = { controlsOverlay.showControls() },
-        )
+        dragHandler =
+            PIPDragHandler(
+                view = this,
+                dragEnabled = cfg.dragEnabled,
+                getHorizontalEdgeMarginPercent = { session.config.horizontalEdgeMarginPercent },
+                getVerticalEdgeMarginPercent = { session.config.verticalEdgeMarginPercent },
+                getSafeInsets = { getSafeInsets() },
+                getBottomOffsetPx = { bottomOffsetPx },
+                onSnapComplete = { newPos ->
+                    session.currentPosition = newPos
+                    onSnap(newPos)
+                },
+                onTap = { controlsOverlay.showControls() },
+            )
     }
 
-    /**
-     * Wires video-specific controls: play/pause (center) and mute (bottom-right row).
-     * Call after media is attached.
-     */
+    /** Wires video-specific controls: play/pause (center) and mute (bottom-right row). Call after media is attached. */
     fun bindVideoControls(mv: PIPMediaView) {
-        if (!mv.isVideoType) return
+        if (!mv.isVideoType) {
+            return
+        }
 
         // Show and wire play/pause button (center)
         playPauseBtn?.apply {
-            visibility = if (session.config.showPlayPauseButton) View.VISIBLE else View.GONE
+            visibility =
+                if (session.config.showPlayPauseButton) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
             setOnClickListener {
                 mv.togglePlayPause()
                 updatePlayPauseIcon(mv.isPlaying)
@@ -189,7 +217,12 @@ internal class PIPCompactView(
 
         // Show and wire mute button (in bottom-right row)
         muteBtn?.apply {
-            visibility = if (session.config.showMuteButton) View.VISIBLE else View.GONE
+            visibility =
+                if (session.config.showMuteButton) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
             setOnClickListener {
                 mv.toggleMute()
                 updateMuteIcon(mv.isMuted)
@@ -216,12 +249,11 @@ internal class PIPCompactView(
     // ─── Icon sizing ────────────────────────────────────────────────────────────
 
     /**
-     * Recomputes icon sizes based on actual PIP width.
-     * Called from [PIPRootContainer.positionAndShow] after pipW is finalized
-     * (accounts for height clamping and border padding in both portrait and landscape).
+     * Recomputes icon sizes based on actual PIP width. Called from [PIPRootContainer.positionAndShow] after pipW is
+     * finalized (accounts for height clamping and border padding in both portrait and landscape).
      *
-     * Width is the constraining dimension because the bottom-right row of icons
-     * (deeplink, mute, expand) is laid out horizontally within the PIP width.
+     * Width is the constraining dimension because the bottom-right row of icons (deeplink, mute, expand) is laid out
+     * horizontally within the PIP width.
      */
     fun updateIconSizes(pipWidthPx: Int) {
         val iconSizePx = resolveIconSize(pipWidthPx)
@@ -254,7 +286,7 @@ internal class PIPCompactView(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         return when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> true     // claim gesture stream when no child consumed
+            MotionEvent.ACTION_DOWN -> true // claim gesture stream when no child consumed
             else -> dragHandler.onTouchEvent(event)
         }
     }
@@ -271,8 +303,7 @@ internal class PIPCompactView(
 
     private fun updateMuteIcon(muted: Boolean) {
         muteBtn?.setImageResource(PIPIcons.muteIcon(muted))
-        muteBtn?.contentDescription =
-            muteBtn?.context?.getString(PIPIcons.muteContentDescription(muted))
+        muteBtn?.contentDescription = muteBtn?.context?.getString(PIPIcons.muteContentDescription(muted))
     }
 
     private fun resolveIconSize(pipWidthPx: Int): Int {
@@ -284,8 +315,7 @@ internal class PIPCompactView(
     }
 
     private fun applyBorderStyle(cfg: PIPConfig) {
-        val hasBorderStyle = cfg.mediaType != PIPMediaType.VIDEO &&
-                (cfg.cornerRadiusDp > 0 || cfg.borderEnabled)
+        val hasBorderStyle = cfg.mediaType != PIPMediaType.VIDEO && (cfg.cornerRadiusDp > 0 || cfg.borderEnabled)
 
         if (!hasBorderStyle) {
             outlineProvider = ViewOutlineProvider.BOUNDS
@@ -294,16 +324,21 @@ internal class PIPCompactView(
         }
 
         val radiusPx = cfg.cornerRadiusDp.dpToPx(context).toFloat()
-        val borderPx = if (cfg.borderEnabled && cfg.borderWidthDp > 0)
-            cfg.borderWidthDp.dpToPx(context) else 0
-
-        background = GradientDrawable().apply {
-            setColor(Color.BLACK)
-            cornerRadius = radiusPx
-            if (borderPx > 0) {
-                setStroke(borderPx, cfg.borderColor)
+        val borderPx =
+            if (cfg.borderEnabled && cfg.borderWidthDp > 0) {
+                cfg.borderWidthDp.dpToPx(context)
+            } else {
+                0
             }
-        }
+
+        background =
+            GradientDrawable().apply {
+                setColor(Color.BLACK)
+                cornerRadius = radiusPx
+                if (borderPx > 0) {
+                    setStroke(borderPx, cfg.borderColor)
+                }
+            }
 
         if (borderPx > 0) {
             setPadding(borderPx, borderPx, borderPx, borderPx)
@@ -311,11 +346,12 @@ internal class PIPCompactView(
 
         if (radiusPx > 0f) {
             clipToOutline = true
-            outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+            outlineProvider =
+                object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
+                    }
                 }
-            }
         }
     }
 

@@ -4,17 +4,22 @@ import android.os.Parcel
 import android.os.Parcelable
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
-import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/**
- * Public facing model class for type of InboxMessage
- */
+/** Public facing model class for type of InboxMessage */
 public open class CTInboxMessage : Parcelable {
 
     private var _actionUrl: String? = null
 
+    /**
+     * Returns the message action URL.
+     *
+     * Legacy field: it is only restored from a [Parcel] and is never set from the inbox payload, so it is `null` for
+     * messages returned by the SDK. Read the value from [getInboxMessageContents] instead.
+     *
+     * @return always `null` for SDK-built messages
+     */
     public open fun getActionUrl(): String? = _actionUrl
 
     /** Kotlin property syntax, equivalent to [getActionUrl]. */
@@ -23,6 +28,12 @@ public open class CTInboxMessage : Parcelable {
 
     private var _bgColor: String? = null
 
+    /**
+     * Returns the background color of the message as set on the CleverTap dashboard, as a hex string such as `#FFFFFF`.
+     *
+     * @return the background color, an empty string if the payload has none, or `null` if the payload has no `msg`
+     *   object
+     */
     public open fun getBgColor(): String? = _bgColor
 
     /** Kotlin property syntax, equivalent to [getBgColor]. */
@@ -31,6 +42,14 @@ public open class CTInboxMessage : Parcelable {
 
     private var _body: String? = null
 
+    /**
+     * Returns the message body.
+     *
+     * Legacy field: it is only restored from a [Parcel] and is never set from the inbox payload, so it is `null` for
+     * messages returned by the SDK. Read the value from [getInboxMessageContents] instead.
+     *
+     * @return always `null` for SDK-built messages
+     */
     public open fun getBody(): String? = _body
 
     /** Kotlin property syntax, equivalent to [getBody]. */
@@ -39,6 +58,11 @@ public open class CTInboxMessage : Parcelable {
 
     private var _campaignId: String? = null
 
+    /**
+     * Returns the id of the campaign that sent this message (the payload's `wzrk_id`).
+     *
+     * @return the campaign id, or `"0_0"` when the payload has none
+     */
     public open fun getCampaignId(): String? = _campaignId
 
     /** Kotlin property syntax, equivalent to [getCampaignId]. */
@@ -60,6 +84,11 @@ public open class CTInboxMessage : Parcelable {
 
     private var _data: JSONObject = JSONObject()
 
+    /**
+     * Returns the raw JSON payload this message was built from.
+     *
+     * @return the message JSON; never `null`
+     */
     public open fun getData(): JSONObject = _data
 
     /** Kotlin property syntax, equivalent to [getData]. */
@@ -68,6 +97,11 @@ public open class CTInboxMessage : Parcelable {
 
     private var _date: Long = 0
 
+    /**
+     * Returns when the message was created, in Unix epoch seconds.
+     *
+     * @return the payload's `date`, or the time the message was parsed when the payload has none
+     */
     public open fun getDate(): Long = _date
 
     /** Kotlin property syntax, equivalent to [getDate]. */
@@ -76,6 +110,12 @@ public open class CTInboxMessage : Parcelable {
 
     private var _expires: Long = 0
 
+    /**
+     * Returns when the message expires: the payload's `wzrk_ttl`, in Unix epoch seconds. When the payload has no
+     * `wzrk_ttl`, the SDK uses the parse time plus 24 hours, computed in milliseconds.
+     *
+     * @return the expiry time
+     */
     public open fun getExpires(): Long = _expires
 
     /** Kotlin property syntax, equivalent to [getExpires]. */
@@ -84,18 +124,26 @@ public open class CTInboxMessage : Parcelable {
 
     private var _imageUrl: String? = null
 
+    /**
+     * Returns the message image URL.
+     *
+     * Legacy field: it is only restored from a [Parcel] and is never set from the inbox payload, so it is `null` for
+     * messages returned by the SDK. Read the value from [getInboxMessageContents] instead.
+     *
+     * @return always `null` for SDK-built messages
+     */
     public open fun getImageUrl(): String? = _imageUrl
 
     /** Kotlin property syntax, equivalent to [getImageUrl]. */
     public val imageUrl: String?
         @JvmSynthetic @JvmName("ktGetImageUrl") inline get() = getImageUrl()
 
-    private var _inboxMessageContents: ArrayList<CTInboxMessageContent> = ArrayList()
+    private val _inboxMessageContents: ArrayList<CTInboxMessageContent> = ArrayList()
 
     /**
-     * Returns an ArrayList of the contents of [CTInboxMessage]
-     * For Simple Message and Icon Message templates the size of this ArrayList is by default 1.
-     * For Carousel templates, the size of the ArrayList is the number of slides in the Carousel
+     * Returns an ArrayList of the contents of [CTInboxMessage] For Simple Message and Icon Message templates the size
+     * of this ArrayList is by default 1. For Carousel templates, the size of the ArrayList is the number of slides in
+     * the Carousel
      *
      * @return ArrayList of [CTInboxMessageContent] objects
      */
@@ -109,9 +157,7 @@ public open class CTInboxMessage : Parcelable {
 
     private var _messageId: String = ""
 
-    /**
-     * Never `null`: "0" when the payload has no id.
-     */
+    /** Never `null`: "0" when the payload has no id. */
     public open fun getMessageId(): String = _messageId
 
     /** Kotlin property syntax, equivalent to [getMessageId]. */
@@ -123,8 +169,7 @@ public open class CTInboxMessage : Parcelable {
     /**
      * Returns the orientation of the media.
      *
-     * @return Returns "l" for landscape
-     * Returns "p" for portrait
+     * @return Returns "l" for landscape Returns "p" for portrait
      */
     public open fun getOrientation(): String? = _orientation
 
@@ -132,7 +177,7 @@ public open class CTInboxMessage : Parcelable {
     public val orientation: String?
         @JvmSynthetic @JvmName("ktGetOrientation") inline get() = getOrientation()
 
-    private var _tags: MutableList<String> = ArrayList()
+    private val _tags: MutableList<String> = ArrayList()
 
     /**
      * Returns a List of tags as set on the CleverTap dashboard
@@ -147,6 +192,14 @@ public open class CTInboxMessage : Parcelable {
 
     private var _title: String? = null
 
+    /**
+     * Returns the message title.
+     *
+     * Legacy field: it is only restored from a [Parcel] and is never set from the inbox payload, so it is `null` for
+     * messages returned by the SDK. Read the value from [getInboxMessageContents] instead.
+     *
+     * @return always `null` for SDK-built messages
+     */
     public open fun getTitle(): String? = _title
 
     /** Kotlin property syntax, equivalent to [getTitle]. */
@@ -155,6 +208,11 @@ public open class CTInboxMessage : Parcelable {
 
     private var _type: CTInboxMessageType? = null
 
+    /**
+     * Returns the template of this message.
+     *
+     * @return the message type, or `null` if the payload has no `msg` object or an unknown type
+     */
     public open fun getType(): CTInboxMessageType? = _type
 
     /** Kotlin property syntax, equivalent to [getType]. */
@@ -166,13 +224,30 @@ public open class CTInboxMessage : Parcelable {
     public constructor(jsonObject: JSONObject) {
         this._data = jsonObject
         try {
-            this._messageId = if (jsonObject.has(Constants.KEY_ID)) jsonObject.getString(Constants.KEY_ID) else "0"
-            this._campaignId = if (jsonObject.has(Constants.NOTIFICATION_ID_TAG)) jsonObject
-                .getString(Constants.NOTIFICATION_ID_TAG) else "0_0"
-            this._date = if (jsonObject.has(Constants.KEY_DATE)) jsonObject.getLong(Constants.KEY_DATE)
-            else System.currentTimeMillis() / 1000
-            this._expires = if (jsonObject.has(Constants.KEY_WZRK_TTL)) jsonObject.getLong(Constants.KEY_WZRK_TTL)
-            else System.currentTimeMillis() + 1000 * 60 * 60 * 24
+            this._messageId =
+                if (jsonObject.has(Constants.KEY_ID)) {
+                    jsonObject.getString(Constants.KEY_ID)
+                } else {
+                    "0"
+                }
+            this._campaignId =
+                if (jsonObject.has(Constants.NOTIFICATION_ID_TAG)) {
+                    jsonObject.getString(Constants.NOTIFICATION_ID_TAG)
+                } else {
+                    "0_0"
+                }
+            this._date =
+                if (jsonObject.has(Constants.KEY_DATE)) {
+                    jsonObject.getLong(Constants.KEY_DATE)
+                } else {
+                    System.currentTimeMillis() / 1000
+                }
+            this._expires =
+                if (jsonObject.has(Constants.KEY_WZRK_TTL)) {
+                    jsonObject.getLong(Constants.KEY_WZRK_TTL)
+                } else {
+                    System.currentTimeMillis() + Constants.ONE_DAY_IN_MILLIS
+                }
             this.read = jsonObject.has(Constants.KEY_IS_READ) && jsonObject.getBoolean(Constants.KEY_IS_READ)
             if (jsonObject.has(Constants.KEY_TAGS)) {
                 val tagsArray = jsonObject.getJSONArray(Constants.KEY_TAGS)
@@ -182,13 +257,24 @@ public open class CTInboxMessage : Parcelable {
             }
             if (jsonObject.has(Constants.KEY_MSG)) {
                 val cellObject = jsonObject.getJSONObject(Constants.KEY_MSG)
-                this._type = if (cellObject.has(Constants.KEY_TYPE)) CTInboxMessageType
-                    .fromString(cellObject.getString(Constants.KEY_TYPE)) else CTInboxMessageType.fromString("")
-                this._bgColor = if (cellObject.has(Constants.KEY_BG)) cellObject.getString(Constants.KEY_BG) else ""
+                this._type =
+                    if (cellObject.has(Constants.KEY_TYPE)) {
+                        CTInboxMessageType.fromString(cellObject.getString(Constants.KEY_TYPE))
+                    } else {
+                        CTInboxMessageType.fromString("")
+                    }
+                this._bgColor =
+                    if (cellObject.has(Constants.KEY_BG)) {
+                        cellObject.getString(Constants.KEY_BG)
+                    } else {
+                        ""
+                    }
                 if (cellObject.has(Constants.KEY_CONTENT)) {
                     val contentArray = cellObject.getJSONArray(Constants.KEY_CONTENT)
                     for (i in 0 until contentArray.length()) {
-                        this._inboxMessageContents.add(CTInboxMessageContent().initWithJSON(contentArray.getJSONObject(i)))
+                        this._inboxMessageContents.add(
+                            CTInboxMessageContent().initWithJSON(contentArray.getJSONObject(i)),
+                        )
                     }
                 }
 
@@ -206,11 +292,19 @@ public open class CTInboxMessage : Parcelable {
                     }
                 }
 
-                this._orientation = if (cellObject.has(Constants.KEY_ORIENTATION)) cellObject
-                    .getString(Constants.KEY_ORIENTATION) else ""
+                this._orientation =
+                    if (cellObject.has(Constants.KEY_ORIENTATION)) {
+                        cellObject.getString(Constants.KEY_ORIENTATION)
+                    } else {
+                        ""
+                    }
             }
-            this._wzrkParams = if (jsonObject.has(Constants.KEY_WZRK_PARAMS)) jsonObject
-                .getJSONObject(Constants.KEY_WZRK_PARAMS) else null
+            this._wzrkParams =
+                if (jsonObject.has(Constants.KEY_WZRK_PARAMS)) {
+                    jsonObject.getJSONObject(Constants.KEY_WZRK_PARAMS)
+                } else {
+                    null
+                }
         } catch (e: JSONException) {
             Logger.v("Unable to init CTInboxMessage with JSON - ${e.localizedMessage}")
         }
@@ -219,8 +313,10 @@ public open class CTInboxMessage : Parcelable {
     // The 0x00 branches below are only reachable with a Parcel that this class did not write
     // (writeToParcel always writes customData, tags and inboxMessageContents); they leave the
     // non-null defaults in place instead of storing null.
+    // Private, as in Java: a JVM-public (Parcel) overload would make Java `new CTInboxMessage(null)`
+    // ambiguous with the (JSONObject) constructor. Only CREATOR calls it.
     @Suppress("DEPRECATION")
-    internal constructor(`in`: Parcel) {
+    private constructor(`in`: Parcel) {
         try {
             _title = `in`.readString()
             _body = `in`.readString()
@@ -238,17 +334,20 @@ public open class CTInboxMessage : Parcelable {
             read = `in`.readByte().toInt() != 0x00
             _type = `in`.readValue(CTInboxMessageType::class.java.classLoader) as CTInboxMessageType?
             if (`in`.readByte().toInt() == 0x01) {
-                _tags = ArrayList()
                 `in`.readList(_tags, String::class.java.classLoader)
             }
             _bgColor = `in`.readString()
             if (`in`.readByte().toInt() == 0x01) {
-                _inboxMessageContents = ArrayList()
                 `in`.readList(_inboxMessageContents, CTInboxMessageContent::class.java.classLoader)
             }
             _orientation = `in`.readString()
             _campaignId = `in`.readString()
-            _wzrkParams = if (`in`.readByte().toInt() == 0x00) null else JSONObject(`in`.readNonNullString())
+            _wzrkParams =
+                if (`in`.readByte().toInt() == 0x00) {
+                    null
+                } else {
+                    JSONObject(`in`.readNonNullString())
+                }
         } catch (e: JSONException) {
             Logger.v("Unable to parse CTInboxMessage from parcel - ${e.localizedMessage}")
         }
@@ -267,7 +366,7 @@ public open class CTInboxMessage : Parcelable {
             CTInboxImageData(
                 content.getMedia() ?: throw NullPointerException("Carousel content without media"),
                 content.getMediaContentDescription()
-                    ?: throw NullPointerException("Carousel content without media alt text")
+                    ?: throw NullPointerException("Carousel content without media alt text"),
             )
         }
 
@@ -280,7 +379,8 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return ArrayList of Strings
      */
-    public open fun getCarouselImages(): ArrayList<String?> = getInboxMessageContents().mapTo(ArrayList()) { it.getMedia() }
+    public open fun getCarouselImages(): ArrayList<String?> =
+        getInboxMessageContents().mapTo(ArrayList()) { it.getMedia() }
 
     /** Kotlin property syntax, equivalent to [getCarouselImages]. */
     public val carouselImages: ArrayList<String?>
@@ -297,6 +397,12 @@ public open class CTInboxMessage : Parcelable {
     public val wzrkParams: JSONObject
         @JvmSynthetic @JvmName("ktGetWzrkParams") inline get() = getWzrkParams()
 
+    /**
+     * Returns whether the message has been marked as read.
+     *
+     * @return `true` if the message is read
+     * @see com.clevertap.android.sdk.CleverTapAPI.markReadInboxMessage
+     */
     public open fun isRead(): Boolean = read
 
     /** Kotlin property syntax, equivalent to [isRead]. */
@@ -319,7 +425,14 @@ public open class CTInboxMessage : Parcelable {
         dest.writeString(_data.toString())
         dest.writeByte(0x01.toByte())
         dest.writeString(_customData.toString())
-        dest.writeByte((if (read) 0x01 else 0x00).toByte())
+        dest.writeByte(
+            (if (read) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
         dest.writeValue(_type)
         dest.writeByte(0x01.toByte())
         dest.writeList(_tags)
@@ -343,14 +456,20 @@ public open class CTInboxMessage : Parcelable {
 
     public companion object {
 
+        /** [Parcelable.Creator] that restores a [CTInboxMessage] from a [Parcel]. */
         @JvmField
-        public val CREATOR: Parcelable.Creator<CTInboxMessage> = object : Parcelable.Creator<CTInboxMessage> {
-            override fun createFromParcel(`in`: Parcel): CTInboxMessage = CTInboxMessage(`in`)
+        public val CREATOR: Parcelable.Creator<CTInboxMessage> =
+            object : Parcelable.Creator<CTInboxMessage> {
+                override fun createFromParcel(`in`: Parcel): CTInboxMessage = CTInboxMessage(`in`)
 
-            override fun newArray(size: Int): Array<CTInboxMessage?> = arrayOfNulls(size)
-        }
+                override fun newArray(size: Int): Array<CTInboxMessage?> = arrayOfNulls(size)
+            }
 
-        @JvmStatic
-        public fun getCREATOR(): Parcelable.Creator<CTInboxMessage> = CREATOR
+        /**
+         * Returns [CREATOR], for callers that need a getter.
+         *
+         * @return the [Parcelable.Creator] of [CTInboxMessage]
+         */
+        @JvmStatic public fun getCREATOR(): Parcelable.Creator<CTInboxMessage> = CREATOR
     }
 }

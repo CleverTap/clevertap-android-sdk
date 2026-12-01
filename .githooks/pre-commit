@@ -1,0 +1,38 @@
+#!/bin/sh
+# Formats the staged Kotlin files with ktfmt and re-stages them (SDK-6430).
+# Install once per clone with ./gradlew installGitHooks (sets git config core.hooksPath .githooks).
+# Skip once with `git commit --no-verify`; CI runs ktfmtCheck regardless.
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.kt')
+[ -z "$files" ] && exit 0
+
+# A file with unstaged edits can't be re-staged without also committing those edits.
+partial=""
+for f in $files; do
+    git diff --quiet -- "$f" || partial="$partial $f"
+done
+if [ -n "$partial" ]; then
+    echo "ktfmt pre-commit: these files also have unstaged changes; stage or stash them first:"
+    for f in $partial; do echo "  $f"; done
+    exit 1
+fi
+
+# ktfmt's --include-only takes paths relative to the module, and only the per-source-set tasks
+# accept it. Group the files by module (the top-level directory with a build.gradle).
+tasks=""
+for module in $(echo "$files" | cut -d/ -f1 | sort -u); do
+    [ -f "$module/build.gradle" ] || continue
+    csv=$(echo "$files" | grep "^$module/" | sed "s#^$module/##" | paste -sd, -)
+    for set in Main Test AndroidTest; do
+        tasks="$tasks :$module:ktfmtFormat$set --include-only=$csv"
+    done
+done
+[ -z "$tasks" ] && exit 0
+
+# shellcheck disable=SC2086 # word splitting of $tasks is intended
+if ! ./gradlew $tasks --quiet; then
+    echo "ktfmt pre-commit: formatting failed (see above)."
+    exit 1
+fi
+
+echo "$files" | xargs git add --

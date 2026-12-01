@@ -10,20 +10,19 @@ import kotlinx.coroutines.SupervisorJob
 /**
  * Owns the lifetime of every V2 network coroutine in one SDK instance.
  *
- * Uses a [SupervisorJob] so one call failing does not cancel siblings.
- * The dispatcher is injected — default [Dispatchers.IO].
+ * Uses a [SupervisorJob] so one call failing does not cancel siblings. The dispatcher is injected — default
+ * [Dispatchers.IO].
  *
- * Cancelled when the CleverTap instance is torn down. After [cancel],
- * no new coroutines may be launched on [coroutineScope].
+ * Cancelled when the CleverTap instance is torn down. After [cancel], no new coroutines may be launched on
+ * [coroutineScope].
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY)
 internal class NetworkScope(
-    dispatcher: CoroutineDispatcher = Dispatchers.IO
+    dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val job = SupervisorJob()
 
-    val coroutineScope: CoroutineScope =
-        CoroutineScope(job + dispatcher + CoroutineName("CT-Fetch"))
+    val coroutineScope: CoroutineScope = CoroutineScope(job + dispatcher + CoroutineName("CT-Fetch"))
 
     fun cancel() {
         job.cancel()

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
@@ -18,14 +19,12 @@ import com.clevertap.android.sdk.inapp.pipsdk.internal.renderer.RendererStateLis
 import com.clevertap.android.sdk.inapp.pipsdk.internal.renderer.VideoRenderer
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
 import java.util.concurrent.ExecutorService
-import androidx.annotation.RestrictTo
 
 /**
  * FrameLayout that delegates all media rendering to a [MediaRenderer].
  *
- * This view is designed to be moved between [PIPCompactView] and [PIPExpandedView]
- * (removeView + addView) during expand/collapse transitions, keeping the same renderer
- * and player state intact.
+ * This view is designed to be moved between [PIPCompactView] and [PIPExpandedView] (removeView + addView) during
+ * expand/collapse transitions, keeping the same renderer and player state intact.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPMediaView(context: Context) : FrameLayout(context) {
@@ -34,8 +33,10 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
     private var session: PIPSession? = null
     private var fellBackToImage = false
 
-    /** Called when a video renderer falls back to a static image after playback error.
-     *  Parent views should hide video-specific controls (mute, play/pause) when this fires. */
+    /**
+     * Called when a video renderer falls back to a static image after playback error. Parent views should hide
+     * video-specific controls (mute, play/pause) when this fires.
+     */
     var onVideoFallback: (() -> Unit)? = null
 
     /** Called when at least one media URL loaded successfully (primary or fallback). */
@@ -43,8 +44,10 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
     /** Called when all media URLs failed — nothing to display. */
     var onAllMediaFailed: (() -> Unit)? = null
 
-    /** Called when ExoPlayer's playing state changes (e.g., buffering → playing).
-     *  Used by parent views to sync play/pause button icons. */
+    /**
+     * Called when ExoPlayer's playing state changes (e.g., buffering → playing). Used by parent views to sync
+     * play/pause button icons.
+     */
     var onPlayStateChanged: ((isPlaying: Boolean) -> Unit)? = null
 
     fun initialize(
@@ -75,7 +78,9 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
         removeAllViews()
         this.session = session
 
-        if (reloadFallbackIfVideoFailed(session, resourceProvider, mediaExecutor)) return
+        if (reloadFallbackIfVideoFailed(session, resourceProvider, mediaExecutor)) {
+            return
+        }
 
         if (renderer == null) {
             renderer = createRenderer(session.config.mediaType, resourceProvider, mediaExecutor, session)
@@ -86,12 +91,11 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * If video previously failed and fell back to a static image, reload the fallback
-     * directly — there's no video player to rebind, so VideoRenderer.rebindSurface()
-     * would return early and leave the container blank.
+     * If video previously failed and fell back to a static image, reload the fallback directly — there's no video
+     * player to rebind, so VideoRenderer.rebindSurface() would return early and leave the container blank.
      *
-     * Can't use [fellBackToImage] here because a new PIPMediaView is created on
-     * rotation. Instead, infer from session: VIDEO type + no wrapper = video failed.
+     * Can't use [fellBackToImage] here because a new PIPMediaView is created on rotation. Instead, infer from session:
+     * VIDEO type + no wrapper = video failed.
      *
      * @return true if fallback was reloaded (caller should return early)
      */
@@ -100,9 +104,10 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
         resourceProvider: FileResourceProvider,
         mediaExecutor: ExecutorService,
     ): Boolean {
-        val videoFailedToImage = session.config.mediaType == PIPMediaType.VIDEO
-                && session.videoPlayerWrapper == null
-        if (!videoFailedToImage) return false
+        val videoFailedToImage = session.config.mediaType == PIPMediaType.VIDEO && session.videoPlayerWrapper == null
+        if (!videoFailedToImage) {
+            return false
+        }
 
         FallbackImageLoader.load(
             FallbackLoadRequest(
@@ -116,7 +121,7 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
                 errorContext = "Fallback reload after rotation",
                 onSuccess = { onMediaReady?.invoke() },
                 onTotalFailure = { onAllMediaFailed?.invoke() },
-            )
+            ),
         )
         return true
     }
@@ -124,9 +129,8 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
     /**
      * For video: overlay a black scrim on top of the PlayerView.
      *
-     * SurfaceView renders *behind* window Views, so this scrim covers the black surface
-     * while ExoPlayer seeks/decodes. Fades out once the first frame is rendered, with a
-     * 3-second safety timeout.
+     * SurfaceView renders *behind* window Views, so this scrim covers the black surface while ExoPlayer seeks/decodes.
+     * Fades out once the first frame is rendered, with a 3-second safety timeout.
      */
     private fun attachVideoScrim(wrapper: PIPVideoPlayerWrapper?) {
         wrapper ?: return
@@ -150,59 +154,81 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
     }
 
     fun release() = renderer?.release()
+
     fun onContainerChanged() = renderer?.onContainerChanged()
+
     fun togglePlayPause() = renderer?.togglePlayPause()
+
     fun toggleMute() = renderer?.toggleMute()
+
     fun setMediaScaleType(scaleType: ImageView.ScaleType) = renderer?.setScaleType(scaleType)
 
     /** Returns true only if the renderer is video AND has not fallen back to a static image. */
-    val isVideoType: Boolean get() = renderer is VideoRenderer && !fellBackToImage
-    val isPlaying: Boolean get() = renderer?.isPlaying ?: false
-    val isMuted: Boolean get() = renderer?.isMuted ?: false
+    val isVideoType: Boolean
+        get() = renderer is VideoRenderer && !fellBackToImage
+
+    val isPlaying: Boolean
+        get() = renderer?.isPlaying ?: false
+
+    val isMuted: Boolean
+        get() = renderer?.isMuted ?: false
 
     /**
-     * Creates the appropriate renderer for the given media type.
-     * For VIDEO, wires the [RendererStateListener] to bridge state changes back to the session.
+     * Creates the appropriate renderer for the given media type. For VIDEO, wires the [RendererStateListener] to bridge
+     * state changes back to the session.
      */
     private fun createRenderer(
         mediaType: PIPMediaType,
         resourceProvider: FileResourceProvider,
         mediaExecutor: ExecutorService,
         session: PIPSession,
-    ): MediaRenderer = when (mediaType) {
-        PIPMediaType.IMAGE -> ImageRenderer(resourceProvider, mediaExecutor)
-        PIPMediaType.GIF -> GifRenderer(resourceProvider, mediaExecutor)
-        PIPMediaType.VIDEO -> VideoRenderer(resourceProvider, mediaExecutor).also { vr ->
-            vr.onFallbackToImage = { fellBackToImage = true; onVideoFallback?.invoke() }
-            vr.stateListener = object : RendererStateListener {
-                override fun onPlayerCreated(wrapper: PIPVideoPlayerWrapper) {
-                    session.videoPlayerWrapper = wrapper
-                }
+    ): MediaRenderer =
+        when (mediaType) {
+            PIPMediaType.IMAGE -> ImageRenderer(resourceProvider, mediaExecutor)
+            PIPMediaType.GIF -> GifRenderer(resourceProvider, mediaExecutor)
+            PIPMediaType.VIDEO ->
+                VideoRenderer(resourceProvider, mediaExecutor).also { vr ->
+                    vr.onFallbackToImage = {
+                        fellBackToImage = true
+                        onVideoFallback?.invoke()
+                    }
+                    vr.stateListener =
+                        object : RendererStateListener {
+                            override fun onPlayerCreated(wrapper: PIPVideoPlayerWrapper) {
+                                session.videoPlayerWrapper = wrapper
+                            }
 
-                override fun onPlayerReleased() {
-                    session.videoPlayerWrapper = null
-                }
+                            override fun onPlayerReleased() {
+                                session.videoPlayerWrapper = null
+                            }
 
-                override fun onPlaybackStateChanged(isPlaying: Boolean, isMuted: Boolean, positionMs: Long) {
-                    session.isPlaying = isPlaying
-                    session.isMuted = isMuted
-                    session.playbackPositionMs = positionMs
-                }
+                            override fun onPlaybackStateChanged(
+                                isPlaying: Boolean,
+                                isMuted: Boolean,
+                                positionMs: Long,
+                            ) {
+                                session.isPlaying = isPlaying
+                                session.isMuted = isMuted
+                                session.playbackPositionMs = positionMs
+                            }
 
-                override fun onPlayPauseToggled(isPlaying: Boolean) {
-                    session.isPlaying = isPlaying
-                    if (isPlaying) session.config.callbacks?.onPlaybackStarted()
-                    else session.config.callbacks?.onPlaybackPaused()
-                    onPlayStateChanged?.invoke(isPlaying)
-                }
+                            override fun onPlayPauseToggled(isPlaying: Boolean) {
+                                session.isPlaying = isPlaying
+                                if (isPlaying) {
+                                    session.config.callbacks?.onPlaybackStarted()
+                                } else {
+                                    session.config.callbacks?.onPlaybackPaused()
+                                }
+                                onPlayStateChanged?.invoke(isPlaying)
+                            }
 
-                override fun onMuteToggled(isMuted: Boolean) {
-                    session.isMuted = isMuted
+                            override fun onMuteToggled(isMuted: Boolean) {
+                                session.isMuted = isMuted
+                            }
+                        }
                 }
-            }
+        }.also { renderer ->
+            renderer.onMediaReady = { onMediaReady?.invoke() }
+            renderer.onAllMediaFailed = { onAllMediaFailed?.invoke() }
         }
-    }.also { renderer ->
-        renderer.onMediaReady = { onMediaReady?.invoke() }
-        renderer.onAllMediaFailed = { onAllMediaFailed?.invoke() }
-    }
 }

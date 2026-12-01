@@ -4,16 +4,21 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 
-/**
- * Class for handling activity lifecycle events
- */
-@Suppress("unused", "MemberVisibilityCanBePrivate")
+/** Class for handling activity lifecycle events */
+@Suppress(
+    "unused",
+    "MemberVisibilityCanBePrivate",
+    "UtilityClassWithPublicConstructor", // public API: the constructor is in the .api dump
+)
 public class ActivityLifecycleCallback {
 
     public companion object {
 
-        @JvmField
-        public var registered: Boolean = false
+        /**
+         * `true` once [register] has attached the SDK's lifecycle callbacks to the [Application]; further [register]
+         * calls are then ignored. Set by the SDK — read it, don't write it.
+         */
+        @JvmField public var registered: Boolean = false
 
         private var cleverTapId: String? = null
 
@@ -25,6 +30,7 @@ public class ActivityLifecycleCallback {
                 }
 
                 override fun onActivityDestroyed(activity: Activity) {
+                    // No-op: CleverTap only tracks created, resumed and paused.
                 }
 
                 override fun onActivityPaused(activity: Activity) {
@@ -36,12 +42,15 @@ public class ActivityLifecycleCallback {
                 }
 
                 override fun onActivitySaveInstanceState(activity: Activity, bundle: Bundle) {
+                    // No-op: CleverTap only tracks created, resumed and paused.
                 }
 
                 override fun onActivityStarted(activity: Activity) {
+                    // No-op: CleverTap only tracks created, resumed and paused.
                 }
 
                 override fun onActivityStopped(activity: Activity) {
+                    // No-op: CleverTap only tracks created, resumed and paused.
                 }
             }
 

@@ -17,15 +17,13 @@ import com.clevertap.android.sdk.variables.callbacks.FetchVariablesCallback
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class BaseCallbackManager {
 
-    abstract fun _notifyInboxInitialized()
+    abstract fun notifyInboxInitialized()
 
-    abstract fun _notifyInboxMessagesDidUpdate()
+    abstract fun notifyInboxMessagesDidUpdate()
 
     internal abstract var failureFlushListener: FailureFlushListener?
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     abstract var featureFlagListener: CTFeatureFlagsListener?
 
@@ -41,9 +39,7 @@ internal abstract class BaseCallbackManager {
 
     abstract var inboxListener: CTInboxListener?
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     abstract var productConfigListener: CTProductConfigListener?
 
@@ -55,14 +51,16 @@ internal abstract class BaseCallbackManager {
 
     abstract fun notifyDisplayUnitsLoaded(displayUnits: ArrayList<CleverTapDisplayUnit>?)
 
-    //Profile
+    // Profile
     abstract fun notifyUserProfileInitialized(deviceID: String?)
 
     abstract fun notifyUserProfileInitialized()
 
     abstract fun setDisplayUnitListener(listener: DisplayUnitListener?)
 
-    abstract fun unregisterPushPermissionResponseListener(pushPermissionResponseListener: PushPermissionResponseListener?)
+    abstract fun unregisterPushPermissionResponseListener(
+        pushPermissionResponseListener: PushPermissionResponseListener?,
+    )
 
     abstract fun registerPushPermissionResponseListener(pushPermissionResponseListener: PushPermissionResponseListener?)
 
@@ -70,7 +68,7 @@ internal abstract class BaseCallbackManager {
 
     abstract fun removeOnInitCleverTapIDListener(listener: OnInitCleverTapIDListener?)
 
-    abstract fun notifyCleverTapIDChanged(id: String?)
+    abstract fun notifyCleverTapIDChanged(id: String)
 
     abstract var fetchVariablesCallback: FetchVariablesCallback?
 

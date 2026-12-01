@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.cryption
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants.AES_GCM_PREFIX
 import com.clevertap.android.sdk.Constants.AES_GCM_SUFFIX
 import com.clevertap.android.sdk.Logger
@@ -7,15 +8,14 @@ import java.nio.charset.StandardCharsets
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import androidx.annotation.RestrictTo
 
-/**
- * This class implements the AES-GCM Crypt algorithm
- *
- */
+/** 128-bit GCM authentication tag. */
+private const val GCM_TAG_LENGTH_BITS = 128
+
+/** This class implements the AES-GCM Crypt algorithm */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class AESGCMCrypt(
-    private val ctKeyGenerator: CTKeyGenerator
+    private val ctKeyGenerator: CTKeyGenerator,
 ) : Crypt() {
 
     /**
@@ -26,14 +26,14 @@ internal class AESGCMCrypt(
      */
     override fun encryptInternal(plainText: String): String? {
         return performCryptOperation(
-            mode = Cipher.ENCRYPT_MODE,
-            data = plainText.toByteArray(StandardCharsets.UTF_8)
-        )?.let { (iv, encryptedBytes) ->
-            // Concatenate IV and encrypted text with a ":" delimiter
-            "$AES_GCM_PREFIX${iv.toBase64()}:${encryptedBytes.toBase64()}$AES_GCM_SUFFIX"
-        }
+                mode = Cipher.ENCRYPT_MODE,
+                data = plainText.toByteArray(StandardCharsets.UTF_8),
+            )
+            ?.let { (iv, encryptedBytes) ->
+                // Concatenate IV and encrypted text with a ":" delimiter
+                "$AES_GCM_PREFIX${iv.toBase64()}:${encryptedBytes.toBase64()}$AES_GCM_SUFFIX"
+            }
     }
-
 
     /**
      * This method is used internally to decrypt the cipher text
@@ -42,19 +42,20 @@ internal class AESGCMCrypt(
      * @return decrypted text
      */
     override fun decryptInternal(cipherText: String): String? {
-        return parseCipherText(cipherText)?.let { (iv, encryptedBytes) ->
-            performCryptOperation(
-                mode = Cipher.DECRYPT_MODE,
-                data = encryptedBytes,
-                iv = iv
-            )
-        }?.let { (_, decryptedBytes) ->
-            String(decryptedBytes, StandardCharsets.UTF_8)
-        }
+        return parseCipherText(cipherText)
+            ?.let { (iv, encryptedBytes) ->
+                performCryptOperation(
+                    mode = Cipher.DECRYPT_MODE,
+                    data = encryptedBytes,
+                    iv = iv,
+                )
+            }
+            ?.let { (_, decryptedBytes) -> String(decryptedBytes, StandardCharsets.UTF_8) }
     }
 
     /**
-     * This method is used to parse the cipher text (i.e remove the prefix and suffix, extract out the IV and encryptedBytes) and convert it to a byte array
+     * This method is used to parse the cipher text (i.e remove the prefix and suffix, extract out the IV and
+     * encryptedBytes) and convert it to a byte array
      *
      * @param cipherText - cipher text to be parsed
      * @return AESGCMCryptResult
@@ -95,7 +96,7 @@ internal class AESGCMCrypt(
         mode: Int,
         data: ByteArray,
         iv: ByteArray? = null,
-        secretKey: SecretKey? = ctKeyGenerator.generateOrGetKey()
+        secretKey: SecretKey? = ctKeyGenerator.generateOrGetKey(),
     ): AESGCMCryptResult? {
         return try {
 
@@ -112,7 +113,7 @@ internal class AESGCMCrypt(
                 Cipher.DECRYPT_MODE -> {
                     if (iv != null) {
                         // 128-bit authentication tag length
-                        val gcmParameterSpec = GCMParameterSpec(128, iv)
+                        val gcmParameterSpec = GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
                         cipher.init(mode, secretKey, gcmParameterSpec)
                         val decryptedBytes = cipher.doFinal(data)
                         AESGCMCryptResult(iv, decryptedBytes)
@@ -134,16 +135,24 @@ internal class AESGCMCrypt(
 
     internal data class AESGCMCryptResult(
         val iv: ByteArray,
-        val encryptedBytes: ByteArray
+        val encryptedBytes: ByteArray,
     ) {
         override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (javaClass != other?.javaClass) return false
+            if (this === other) {
+                return true
+            }
+            if (javaClass != other?.javaClass) {
+                return false
+            }
 
             other as AESGCMCryptResult
 
-            if (!iv.contentEquals(other.iv)) return false
-            if (!encryptedBytes.contentEquals(other.encryptedBytes)) return false
+            if (!iv.contentEquals(other.iv)) {
+                return false
+            }
+            if (!encryptedBytes.contentEquals(other.encryptedBytes)) {
+                return false
+            }
 
             return true
         }

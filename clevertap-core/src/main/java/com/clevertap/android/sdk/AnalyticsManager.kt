@@ -4,6 +4,7 @@ import android.content.Context
 import android.location.Location
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.AnalyticsManagerBundler.wzrkBundleToJson
 import com.clevertap.android.sdk.events.BaseEventQueueManager
@@ -32,7 +33,9 @@ import java.util.concurrent.Future
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
+
+/** The same install referrer received again within this window is ignored. */
+private const val INSTALL_REFERRER_DEDUP_SECONDS = 10
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class AnalyticsManager(
@@ -50,7 +53,7 @@ internal open class AnalyticsManager(
     private val executors: CTExecutors,
     private val localDataStore: LocalDataStore,
     private val inAppPreviewHandler: InAppPreviewHandler,
-    private val pushPreviewStore: PushPreviewStore
+    private val pushPreviewStore: PushPreviewStore,
 ) : BaseAnalyticsManager() {
 
     private val installReferrerMap = HashMap<String, Int>(8)
@@ -76,22 +79,15 @@ internal open class AnalyticsManager(
 
     override fun incrementValue(key: String?, value: Number?) {
         config.logger.verbose(config.accountId, "incrementValue: key=$key, value=$value")
-        postAsyncSafely("incrementValue") {
-            constructIncrementDecrementValues(value, key, ProfileCommand.INCREMENT)
-        }
+        postAsyncSafely("incrementValue") { constructIncrementDecrementValues(value, key, ProfileCommand.INCREMENT) }
     }
 
     override fun decrementValue(key: String?, value: Number?) {
         config.logger.verbose(config.accountId, "decrementValue: key=$key, value=$value")
-        postAsyncSafely("decrementValue") {
-            constructIncrementDecrementValues(value, key, ProfileCommand.DECREMENT)
-        }
+        postAsyncSafely("decrementValue") { constructIncrementDecrementValues(value, key, ProfileCommand.DECREMENT) }
     }
 
-    /**
-     * This method is internal to the CleverTap SDK.
-     * Developers should not use this method manually
-     */
+    /** This method is internal to the CleverTap SDK. Developers should not use this method manually */
     override fun fetchFeatureFlags() {
         if (config.isAnalyticsOnly) {
             return
@@ -106,23 +102,21 @@ internal open class AnalyticsManager(
         sendFetchEvent(event)
     }
 
-    //Event
+    // Event
     override fun forcePushAppLaunchedEvent() {
         coreMetaData.isAppLaunchPushed = false
         pushAppLaunchedEvent()
     }
 
     override fun pushAppLaunchedEvent() {
-        //Will not run for Apps which disable App Launched event
+        // Will not run for Apps which disable App Launched event
         if (config.isDisableAppLaunchedEvent) {
             coreMetaData.isAppLaunchPushed = true
-            config.logger
-                .debug(config.accountId, "App Launched Events disabled in the Android Manifest file")
+            config.logger.debug(config.accountId, "App Launched Events disabled in the Android Manifest file")
             return
         }
         if (coreMetaData.isAppLaunchPushed) {
-            config.logger
-                .verbose(config.accountId, "App Launched has already been triggered. Will not trigger it ")
+            config.logger.verbose(config.accountId, "App Launched has already been triggered. Will not trigger it ")
             return
         }
         config.logger.verbose(config.accountId, "Firing App Launched event")
@@ -135,10 +129,13 @@ internal open class AnalyticsManager(
             // We won't get here
         }
 
-        // Flattened data is an empty map since AppLaunched fields are attached separately before inapp evaluation. AppLaunched Fields never have nesting
+        // Flattened data is an empty map since AppLaunched fields are attached separately before inapp evaluation.
+        // AppLaunched Fields never have nesting
         baseEventQueueManager.queueEvent(
-            context, event, Constants.RAISED_EVENT,
-            FlattenedEventData.EventProperties(emptyMap())
+            context,
+            event,
+            Constants.RAISED_EVENT,
+            FlattenedEventData.EventProperties(emptyMap()),
         )
     }
 
@@ -152,7 +149,7 @@ internal open class AnalyticsManager(
         try {
             event.put("evtName", Constants.NOTIFICATION_CLICKED_EVENT_NAME)
 
-            //wzrk fields
+            // wzrk fields
             val displayUnit = controllerManager.displayUnitCache?.getDisplayUnitForID(unitID) ?: return
             val eventExtraData = displayUnit.wzrkFields ?: return
             event.put("evtData", eventExtraData)
@@ -162,14 +159,16 @@ internal open class AnalyticsManager(
                 // no-op
             }
             baseEventQueueManager.queueEvent(
-                context, event, Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtraData)
+                context,
+                event,
+                Constants.RAISED_EVENT,
+                getFlattenedEventProperties(eventExtraData),
             )
         } catch (t: Throwable) {
             // We won't get here
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit clicked event$t"
+                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit clicked event$t",
             )
         }
     }
@@ -177,18 +176,16 @@ internal open class AnalyticsManager(
     /**
      * Raises a Native Display element click event.
      *
-     * Element-level analog of [pushDisplayUnitClickedEventForID] — for
-     * Native Display units that host multiple interactive child elements (buttons,
-     * images, etc.), this method records which child element was clicked alongside
+     * Element-level analog of [pushDisplayUnitClickedEventForID] — for Native Display units that host multiple
+     * interactive child elements (buttons, images, etc.), this method records which child element was clicked alongside
      * the existing wzrk_* campaign attribution.
      *
-     * Caller's additionalProperties (which should include wzrk_element_id from the
-     * action metadata injected by the BE) are merged verbatim first; the cached
-     * unit's wzrk_* fields are then layered on top.
+     * Caller's additionalProperties (which should include wzrk_element_id from the action metadata injected by the BE)
+     * are merged verbatim first; the cached unit's wzrk_* fields are then layered on top.
      */
     override fun pushDisplayUnitElementClickedEventForID(
         unitID: String?,
-        additionalProperties: Map<String, Any>?
+        additionalProperties: Map<String, Any>?,
     ) {
         val event = JSONObject()
         try {
@@ -198,7 +195,7 @@ internal open class AnalyticsManager(
             if (cache == null) {
                 config.logger.verbose(
                     config.accountId,
-                    "${Constants.FEATURE_DISPLAY_UNIT}Element click dropped — no display-unit cache installed"
+                    "${Constants.FEATURE_DISPLAY_UNIT}Element click dropped — no display-unit cache installed",
                 )
                 return
             }
@@ -206,7 +203,7 @@ internal open class AnalyticsManager(
             if (displayUnit == null) {
                 config.logger.verbose(
                     config.accountId,
-                    "${Constants.FEATURE_DISPLAY_UNIT}Element click dropped — no unit found for id: $unitID"
+                    "${Constants.FEATURE_DISPLAY_UNIT}Element click dropped — no unit found for id: $unitID",
                 )
                 return
             }
@@ -222,27 +219,27 @@ internal open class AnalyticsManager(
                 // no-op
             }
             baseEventQueueManager.queueEvent(
-                context, event, Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtraData)
+                context,
+                event,
+                Constants.RAISED_EVENT,
+                getFlattenedEventProperties(eventExtraData),
             )
         } catch (t: Throwable) {
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit element clicked event$t"
+                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit element clicked event$t",
             )
         }
     }
 
     /**
-     * Merge caller-supplied `additionalProperties` verbatim into the click
-     * event's `evtData`. The `wzrk_*` namespace is enforced by the
-     * caller of this helper — by layering the cached unit's `wzrk_*`
-     * fields on top after this merge, so server-controlled attribution wins
-     * over any same-named caller key.
+     * Merge caller-supplied `additionalProperties` verbatim into the click event's `evtData`. The `wzrk_*` namespace is
+     * enforced by the caller of this helper — by layering the cached unit's `wzrk_*` fields on top after this merge, so
+     * server-controlled attribution wins over any same-named caller key.
      */
     private fun mergeAdditionalProperties(
         eventData: JSONObject,
-        extras: Map<String, Any>?
+        extras: Map<String, Any>?,
     ) {
         if (extras.isNullOrEmpty()) {
             return
@@ -261,10 +258,9 @@ internal open class AnalyticsManager(
     }
 
     /**
-     * Project only the `wzrk_*` keys back out of the merged event data so
-     * [CoreMetaData.wzrkParams] retains its existing
-     * server-namespace contract (it feeds `wzrk_ref` batch headers; caller-
-     * supplied non-wzrk extras must not ride along on unrelated subsequent events).
+     * Project only the `wzrk_*` keys back out of the merged event data so [CoreMetaData.wzrkParams] retains its
+     * existing server-namespace contract (it feeds `wzrk_ref` batch headers; caller- supplied non-wzrk extras must not
+     * ride along on unrelated subsequent events).
      */
     private fun filterWzrkFields(merged: JSONObject): JSONObject {
         val out = JSONObject()
@@ -272,8 +268,7 @@ internal open class AnalyticsManager(
             if (k.startsWith(Constants.WZRK_PREFIX)) {
                 try {
                     out.put(k, merged.get(k))
-                } catch (ignored: JSONException) {
-                }
+                } catch (ignored: JSONException) {}
             }
         }
         return out
@@ -284,24 +279,22 @@ internal open class AnalyticsManager(
         from?.keys()?.forEach { k ->
             try {
                 into.put(k, from.get(k))
-            } catch (ignored: JSONException) {
-            }
+            } catch (ignored: JSONException) {}
         }
     }
 
     /**
      * Raises a Native Display element view event.
      *
-     * Viewed analog of [pushDisplayUnitElementClickedEventForID] —
-     * records that a single child element of a unit came on screen (e.g. one carousel
-     * slide) instead of the whole unit.
+     * Viewed analog of [pushDisplayUnitElementClickedEventForID] — records that a single child element of a unit came
+     * on screen (e.g. one carousel slide) instead of the whole unit.
      *
-     * Caller's additionalProperties are merged verbatim first; the cached unit's
-     * wzrk_* fields are then layered on top, so server-controlled attribution wins.
+     * Caller's additionalProperties are merged verbatim first; the cached unit's wzrk_* fields are then layered on top,
+     * so server-controlled attribution wins.
      */
     override fun pushDisplayUnitElementViewedEventForID(
         unitID: String?,
-        additionalProperties: Map<String, Any>?
+        additionalProperties: Map<String, Any>?,
     ) {
         val event = JSONObject()
         try {
@@ -311,7 +304,7 @@ internal open class AnalyticsManager(
             if (cache == null) {
                 config.logger.verbose(
                     config.accountId,
-                    "${Constants.FEATURE_DISPLAY_UNIT}Element view dropped — no display-unit cache installed"
+                    "${Constants.FEATURE_DISPLAY_UNIT}Element view dropped — no display-unit cache installed",
                 )
                 return
             }
@@ -319,7 +312,7 @@ internal open class AnalyticsManager(
             if (displayUnit == null) {
                 config.logger.verbose(
                     config.accountId,
-                    "${Constants.FEATURE_DISPLAY_UNIT}Element view dropped — no unit found for id: $unitID"
+                    "${Constants.FEATURE_DISPLAY_UNIT}Element view dropped — no unit found for id: $unitID",
                 )
                 return
             }
@@ -330,13 +323,15 @@ internal open class AnalyticsManager(
 
             event.put("evtData", eventExtraData)
             baseEventQueueManager.queueEvent(
-                context, event, Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtraData)
+                context,
+                event,
+                Constants.RAISED_EVENT,
+                getFlattenedEventProperties(eventExtraData),
             )
         } catch (t: Throwable) {
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit element viewed event$t"
+                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit element viewed event$t",
             )
         }
     }
@@ -347,7 +342,7 @@ internal open class AnalyticsManager(
         try {
             event.put("evtName", Constants.NOTIFICATION_VIEWED_EVENT_NAME)
 
-            //wzrk fields
+            // wzrk fields
             val displayUnit = controllerManager.displayUnitCache?.getDisplayUnitForID(unitID) ?: return
             // The viewed event is the ND impression hook.
             controllerManager.ndFCManager?.let { ndFCManager ->
@@ -368,30 +363,34 @@ internal open class AnalyticsManager(
             val eventExtras = displayUnit.wzrkFields ?: return
             event.put("evtData", eventExtras)
             baseEventQueueManager.queueEvent(
-                context, event, Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtras)
+                context,
+                event,
+                Constants.RAISED_EVENT,
+                getFlattenedEventProperties(eventExtras),
             )
         } catch (t: Throwable) {
             // We won't get here
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit viewed event$t"
+                "${Constants.FEATURE_DISPLAY_UNIT}Failed to push Display Unit viewed event$t",
             )
         }
     }
 
     override fun pushError(errorMessage: String?, errorCode: Int) {
-        val location = try {
-            CoreMetaData.getCurrentActivityName() ?: "Unknown"
-        } catch (t: Throwable) {
-            // Ignore
-            "Unknown"
-        }
-        val props = hashMapOf<String, Any?>(
-            "Error Message" to errorMessage,
-            "Error Code" to errorCode,
-            "Location" to location
-        )
+        val location =
+            try {
+                CoreMetaData.getCurrentActivityName() ?: "Unknown"
+            } catch (t: Throwable) {
+                // Ignore
+                "Unknown"
+            }
+        val props =
+            hashMapOf<String, Any?>(
+                "Error Message" to errorMessage,
+                "Error Code" to errorCode,
+                "Location" to location,
+            )
         pushEvent("Error Occurred", props)
     }
 
@@ -405,8 +404,7 @@ internal open class AnalyticsManager(
         val event = JSONObject()
         try {
             // Validate event name with regular config
-            val nameValidationResult = validationPipelineProvider.eventNamePipeline
-                .execute(eventName, validationConfig)
+            val nameValidationResult = validationPipelineProvider.eventNamePipeline.execute(eventName, validationConfig)
 
             // Check for an error
             if (nameValidationResult.shouldDrop()) {
@@ -414,14 +412,11 @@ internal open class AnalyticsManager(
             }
 
             // Create config WITHOUT restrictedMultiValueFields for event data
-            val eventConfig = ValidationConfig.Builder()
-                .from(validationConfig)
-                .setRestrictedMultiValueFields(emptySet())
-                .build()
+            val eventConfig =
+                ValidationConfig.Builder().from(validationConfig).setRestrictedMultiValueFields(emptySet()).build()
 
             // Validate event data with modified config (no restrictions on multi-value fields)
-            val dataValidationResult = validationPipelineProvider.eventDataPipeline
-                .execute(eventActions, eventConfig)
+            val dataValidationResult = validationPipelineProvider.eventDataPipeline.execute(eventActions, eventConfig)
 
             if (dataValidationResult.shouldDrop()) {
                 return
@@ -439,11 +434,11 @@ internal open class AnalyticsManager(
     }
 
     /**
-     * Raises the Notification Clicked event, if `clicked` is true,
-     * otherwise the Notification Viewed event, if `clicked` is false.
+     * Raises the Notification Clicked event, if `clicked` is true, otherwise the Notification Viewed event, if
+     * `clicked` is false.
      *
-     * @param clicked    Whether or not this notification was clicked
-     * @param data       The data to be attached as the event data
+     * @param clicked Whether or not this notification was clicked
+     * @param data The data to be attached as the event data
      * @param customData Additional data such as form input to to be added to the event data
      */
     override fun pushInAppNotificationStateEvent(clicked: Boolean, data: CTInAppNotification?, customData: Bundle?) {
@@ -480,12 +475,11 @@ internal open class AnalyticsManager(
             val now = (System.currentTimeMillis() / 1000).toInt()
 
             val lastSeen = installReferrerMap[url]
-            if (lastSeen != null && now - lastSeen < 10) {
-                config.logger
-                    .verbose(
-                        config.accountId,
-                        "Skipping install referrer due to duplicate within 10 seconds"
-                    )
+            if (lastSeen != null && now - lastSeen < INSTALL_REFERRER_DEDUP_SECONDS) {
+                config.logger.verbose(
+                    config.accountId,
+                    "Skipping install referrer due to duplicate within 10 seconds",
+                )
                 return
             }
 
@@ -527,11 +521,10 @@ internal open class AnalyticsManager(
 
     override fun pushNotificationClickedEvent(extras: Bundle?) {
         if (config.isAnalyticsOnly) {
-            config.logger
-                .debug(
-                    config.accountId,
-                    "is Analytics Only - will not process Notification Clicked event."
-                )
+            config.logger.debug(
+                config.accountId,
+                "is Analytics Only - will not process Notification Clicked event.",
+            )
             return
         }
 
@@ -539,23 +532,24 @@ internal open class AnalyticsManager(
         if (extras == null || extras.isEmpty || extras.get(Constants.NOTIFICATION_TAG) == null) {
             config.logger.debug(
                 config.accountId,
-                "Push notification not from CleverTap - will not process Notification Clicked event."
+                "Push notification not from CleverTap - will not process Notification Clicked event.",
             )
             return
         }
 
-        val accountId = try {
-            extras.getString(Constants.WZRK_ACCT_ID_KEY)
-        } catch (t: Throwable) {
-            null
-        }
+        val accountId =
+            try {
+                extras.getString(Constants.WZRK_ACCT_ID_KEY)
+            } catch (t: Throwable) {
+                null
+            }
 
         val shouldProcess = (accountId == null && config.isDefaultInstance) || config.accountId == accountId
 
         if (!shouldProcess) {
             config.logger.debug(
                 config.accountId,
-                "Push notification not targeted at this instance, not processing Notification Clicked Event"
+                "Push notification not targeted at this instance, not processing Notification Clicked Event",
             )
             return
         }
@@ -567,24 +561,29 @@ internal open class AnalyticsManager(
             return
         }
 
-        if (!extras.containsKey(Constants.NOTIFICATION_ID_TAG) || (extras.getString(Constants.NOTIFICATION_ID_TAG) == null)) {
+        if (
+            !extras.containsKey(Constants.NOTIFICATION_ID_TAG) ||
+                (extras.getString(Constants.NOTIFICATION_ID_TAG) == null)
+        ) {
             config.logger.debug(
                 config.accountId,
-                "Push notification ID Tag is null, not processing Notification Clicked event for:  $extras"
+                "Push notification ID Tag is null, not processing Notification Clicked event for:  $extras",
             )
             return
         }
 
-        // Check for dupe notification views; if same notficationdId within specified time interval (5 secs) don't process
-        val isDuplicate = checkDuplicateNotificationIds(
-            dedupeCheckKey(extras),
-            notificationIdTagMap,
-            Constants.NOTIFICATION_ID_TAG_INTERVAL
-        )
+        // Check for dupe notification views; if same notficationdId within specified time interval (5 secs) don't
+        // process
+        val isDuplicate =
+            checkDuplicateNotificationIds(
+                dedupeCheckKey(extras),
+                notificationIdTagMap,
+                Constants.NOTIFICATION_ID_TAG_INTERVAL,
+            )
         if (isDuplicate) {
             config.logger.debug(
                 config.accountId,
-                "Already processed Notification Clicked event for $extras, dropping duplicate."
+                "Already processed Notification Clicked event for $extras, dropping duplicate.",
             )
             return
         }
@@ -608,18 +607,16 @@ internal open class AnalyticsManager(
     }
 
     /**
-     * Looks the tapped preview up in the trusted store and renders the stored copy.
-     * Runs on the serial executor, the same queue the store writes on, so a copy
-     * saved at push arrival is always visible here.
+     * Looks the tapped preview up in the trusted store and renders the stored copy. Runs on the serial executor, the
+     * same queue the store writes on, so a copy saved at push arrival is always visible here.
      *
-     * Example: a launch intent that carries its own wzrk_inapp but was never received
-     * as a push finds no stored copy and renders nothing.
+     * Example: a launch intent that carries its own wzrk_inapp but was never received as a push finds no stored copy
+     * and renders nothing.
      */
     private fun renderTrustedPushPreview(extras: Bundle) {
         postAsyncSafely("renderTrustedPushPreview") {
             try {
-                val trusted = pushPreviewStore.find(extras)
-                    ?: return@postAsyncSafely // the store already logged why
+                val trusted = pushPreviewStore.find(extras) ?: return@postAsyncSafely // the store already logged why
                 when {
                     trusted.containsKey(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY) ->
                         inAppPreviewHandler.handleInAppPreview(trusted)
@@ -660,15 +657,14 @@ internal open class AnalyticsManager(
     /**
      * Pushes the Notification Viewed event to CleverTap.
      *
-     * @param extras The [Bundle] object that contains the
-     * notification details
+     * @param extras The [Bundle] object that contains the notification details
      */
     override fun pushNotificationViewedEvent(extras: Bundle?) {
         @Suppress("DEPRECATION")
         if (extras == null || extras.isEmpty || extras.get(Constants.NOTIFICATION_TAG) == null) {
             config.logger.debug(
                 config.accountId,
-                "Push notification: ${extras ?: "NULL"} not from CleverTap - will not process Notification Viewed event."
+                "Push notification: ${extras ?: "NULL"} not from CleverTap - will not process Notification Viewed event.",
             )
             return
         }
@@ -681,26 +677,29 @@ internal open class AnalyticsManager(
             pushPreviewStore.remember(extras)
         }
 
-        if (!extras.containsKey(Constants.NOTIFICATION_ID_TAG)
-            || (extras.getString(Constants.NOTIFICATION_ID_TAG) == null)
+        if (
+            !extras.containsKey(Constants.NOTIFICATION_ID_TAG) ||
+                (extras.getString(Constants.NOTIFICATION_ID_TAG) == null)
         ) {
             config.logger.debug(
                 config.accountId,
-                "Push notification ID Tag is null, not processing Notification Viewed event for:  $extras"
+                "Push notification ID Tag is null, not processing Notification Viewed event for:  $extras",
             )
             return
         }
 
-        // Check for dupe notification views; if same notficationdId within specified time interval (2 secs) don't process
-        val isDuplicate = checkDuplicateNotificationIds(
-            dedupeCheckKey(extras),
-            notificationViewedIdTagMap,
-            Constants.NOTIFICATION_VIEWED_ID_TAG_INTERVAL
-        )
+        // Check for dupe notification views; if same notficationdId within specified time interval (2 secs) don't
+        // process
+        val isDuplicate =
+            checkDuplicateNotificationIds(
+                dedupeCheckKey(extras),
+                notificationViewedIdTagMap,
+                Constants.NOTIFICATION_VIEWED_ID_TAG_INTERVAL,
+            )
         if (isDuplicate) {
             config.logger.debug(
                 config.accountId,
-                "Already processed Notification Viewed event for $extras, dropping duplicate."
+                "Already processed Notification Viewed event for $extras, dropping duplicate.",
             )
             return
         }
@@ -717,21 +716,17 @@ internal open class AnalyticsManager(
     }
 
     /**
-     * Raises the single "Live Activity" lifecycle event (mirrors iOS' Live Activity event).
-     * The wzrk_* keys from the push become the event data, plus a `state` field
-     * ("Started"/"Updated"/"Ended"/"Dismissed"). Routed through the Notification Viewed
-     * pipeline so it is attributed exactly like a push impression.
+     * Raises the single "Live Activity" lifecycle event (mirrors iOS' Live Activity event). The wzrk_* keys from the
+     * push become the event data, plus a `state` field ("Started"/"Updated"/"Ended"/"Dismissed"). Routed through the
+     * Notification Viewed pipeline so it is attributed exactly like a push impression.
      *
-     * Must be called on a worker thread — it queues the event synchronously via
-     * `baseEventQueueManager.queueEvent(...)` ([WorkerThread]), mirroring
-     * [pushNotificationViewedEvent]. Render-path callers are already on a worker;
-     * the dismiss path (main-thread receiver) dispatches via `postAsyncSafelyTask`.
+     * Must be called on a worker thread — it queues the event synchronously via `baseEventQueueManager.queueEvent(...)`
+     * ([WorkerThread]), mirroring [pushNotificationViewedEvent]. Render-path callers are already on a worker; the
+     * dismiss path (main-thread receiver) dispatches via `postAsyncSafelyTask`.
      *
      * @param extras the Live Update push payload.
-     * @param state  one of [Constants.LIVE_UPDATE_STATE_STARTED],
-     * [Constants.LIVE_UPDATE_STATE_UPDATED],
-     * [Constants.LIVE_UPDATE_STATE_ENDED],
-     * [Constants.LIVE_UPDATE_STATE_DISMISSED].
+     * @param state one of [Constants.LIVE_UPDATE_STATE_STARTED], [Constants.LIVE_UPDATE_STATE_UPDATED],
+     *   [Constants.LIVE_UPDATE_STATE_ENDED], [Constants.LIVE_UPDATE_STATE_DISMISSED].
      */
     @WorkerThread
     fun raiseLiveUpdateLifecycleEvent(extras: Bundle?, state: String) {
@@ -746,7 +741,7 @@ internal open class AnalyticsManager(
             // the bundle can carry title/message/deep-link PII that shouldn't hit Logcat (CWE-532).
             config.logger.debug(
                 config.accountId,
-                "Recorded Live Activity event ($state) for activityId: ${extras.getString(Constants.WZRK_LIVE_UPDATE_ID)}"
+                "Recorded Live Activity event ($state) for activityId: ${extras.getString(Constants.WZRK_LIVE_UPDATE_ID)}",
             )
         } catch (e: JSONException) {
             config.logger.debug("Failed to record Live Activity event $e")
@@ -767,7 +762,7 @@ internal open class AnalyticsManager(
             if (deviceInfo.deviceID == null) {
                 config.logger.verbose(
                     config.accountId,
-                    "pushProfile: device id not available, dropping profile"
+                    "pushProfile: device id not available, dropping profile",
                 )
                 return@postAsyncSafely
             }
@@ -867,44 +862,45 @@ internal open class AnalyticsManager(
     }
 
     @Deprecated("Signed Call events are raised through CleverTapAPI#pushSignedCallEvent, which is deprecated.")
-    fun raiseEventForSignedCall(eventName: String?, dcEventProperties: JSONObject?): Future<*>? = try {
-        val event = JSONObject()
-            .put("evtName", eventName)
-            .put("evtData", dcEventProperties)
-        baseEventQueueManager.queueEvent(context, event, Constants.RAISED_EVENT)
-    } catch (e: JSONException) {
-        config.logger.debug(
-            config.accountId,
-            "${Constants.LOG_TAG_SIGNED_CALL}JSON Exception when raising Signed Call event $eventName - ${e.localizedMessage}"
-        )
-        null
-    }
-
-    fun raiseEventForGeofences(eventName: String?, geofenceProperties: JSONObject): Future<*>? = try {
-        val event = JSONObject()
-            .put("evtName", eventName)
-            .put("evtData", geofenceProperties)
-
-        val location = Location("").apply {
-            latitude = geofenceProperties.getDouble("triggered_lat")
-            longitude = geofenceProperties.getDouble("triggered_lng")
+    fun raiseEventForSignedCall(eventName: String?, dcEventProperties: JSONObject?): Future<*>? =
+        try {
+            val event = JSONObject().put("evtName", eventName).put("evtData", dcEventProperties)
+            baseEventQueueManager.queueEvent(context, event, Constants.RAISED_EVENT)
+        } catch (e: JSONException) {
+            config.logger.debug(
+                config.accountId,
+                "${Constants.LOG_TAG_SIGNED_CALL}JSON Exception when raising Signed Call event $eventName - ${e.localizedMessage}",
+            )
+            null
         }
-        geofenceProperties.remove("triggered_lat")
-        geofenceProperties.remove("triggered_lng")
 
-        coreMetaData.locationFromUser = location
+    fun raiseEventForGeofences(eventName: String?, geofenceProperties: JSONObject): Future<*>? =
+        try {
+            val event = JSONObject().put("evtName", eventName).put("evtData", geofenceProperties)
 
-        baseEventQueueManager.queueEvent(
-            context, event, Constants.RAISED_EVENT,
-            getFlattenedEventProperties(geofenceProperties)
-        )
-    } catch (e: JSONException) {
-        config.logger.debug(
-            config.accountId,
-            "${Constants.LOG_TAG_GEOFENCES}JSON Exception when raising GeoFence event $eventName - ${e.localizedMessage}"
-        )
-        null
-    }
+            val location =
+                Location("").apply {
+                    latitude = geofenceProperties.getDouble("triggered_lat")
+                    longitude = geofenceProperties.getDouble("triggered_lng")
+                }
+            geofenceProperties.remove("triggered_lat")
+            geofenceProperties.remove("triggered_lng")
+
+            coreMetaData.locationFromUser = location
+
+            baseEventQueueManager.queueEvent(
+                context,
+                event,
+                Constants.RAISED_EVENT,
+                getFlattenedEventProperties(geofenceProperties),
+            )
+        } catch (e: JSONException) {
+            config.logger.debug(
+                config.accountId,
+                "${Constants.LOG_TAG_GEOFENCES}JSON Exception when raising GeoFence event $eventName - ${e.localizedMessage}",
+            )
+            null
+        }
 
     fun recordPageEventWithExtras(extras: JSONObject?) {
         try {
@@ -961,8 +957,9 @@ internal open class AnalyticsManager(
 
             val profileUpdate = JSONObject().put(cleanedKey, JSONObject().put(command.commandString, value))
             baseEventQueueManager.pushBasicProfile(
-                profileUpdate, false,
-                mergeProfileChanges(cleanedKey, value, command.operation)
+                profileUpdate,
+                false,
+                mergeProfileChanges(cleanedKey, value, command.operation),
             )
         } catch (t: Throwable) {
             config.logger.verbose(config.accountId, "Failed to update profile value for key $logKey", t)
@@ -979,12 +976,12 @@ internal open class AnalyticsManager(
             }
 
             val cleanedProfile = profileResult.cleanedData
-            config.logger
-                .verbose(config.accountId, "Constructed custom profile: $cleanedProfile")
+            config.logger.verbose(config.accountId, "Constructed custom profile: $cleanedProfile")
 
             baseEventQueueManager.pushBasicProfile(
-                cleanedProfile, false,
-                mergeProfileChanges(cleanedProfile, ProfileOperation.UPDATE)
+                cleanedProfile,
+                false,
+                mergeProfileChanges(cleanedProfile, ProfileOperation.UPDATE),
             )
         } catch (t: Throwable) {
             // Will not happen
@@ -1009,7 +1006,7 @@ internal open class AnalyticsManager(
             if (cleanedKey.lowercase(Locale.getDefault()).contains("identity")) {
                 config.logger.verbose(
                     config.accountId,
-                    "Cannot remove value for key $cleanedKey from user profile"
+                    "Cannot remove value for key $cleanedKey from user profile",
                 )
                 return
             }
@@ -1018,20 +1015,22 @@ internal open class AnalyticsManager(
             val command = ProfileCommand.DELETE
             val profileUpdate = JSONObject().put(cleanedKey, JSONObject().put(command.commandString, true))
 
-            //Set removeFromSharedPrefs to true to remove PII keys from shared prefs.
+            // Set removeFromSharedPrefs to true to remove PII keys from shared prefs.
             baseEventQueueManager.pushBasicProfile(
-                profileUpdate, true,
-                mergeProfileChanges(cleanedKey, Constants.DELETE_MARKER, command.operation)
+                profileUpdate,
+                true,
+                mergeProfileChanges(cleanedKey, Constants.DELETE_MARKER, command.operation),
             )
 
             config.logger.verbose(
                 config.accountId,
-                "removing value for key $cleanedKey from user profile"
+                "removing value for key $cleanedKey from user profile",
             )
         } catch (t: Throwable) {
             config.logger.verbose(
                 config.accountId,
-                "Failed to remove profile value for key $logKey", t
+                "Failed to remove profile value for key $logKey",
+                t,
             )
         }
     }
@@ -1040,18 +1039,20 @@ internal open class AnalyticsManager(
         try {
             val profileUpdate = JSONObject().put(key, JSONObject().put(command.commandString, originalValues))
             baseEventQueueManager.pushBasicProfile(
-                profileUpdate, false,
-                mergeProfileChanges(key, originalValues, command.operation)
+                profileUpdate,
+                false,
+                mergeProfileChanges(key, originalValues, command.operation),
             )
 
             config.logger.verbose(
                 config.accountId,
-                "Constructed multi-value profile push: $profileUpdate"
+                "Constructed multi-value profile push: $profileUpdate",
             )
         } catch (t: Throwable) {
             config.logger.verbose(
                 config.accountId,
-                "Error pushing multiValue for key $key", t
+                "Error pushing multiValue for key $key",
+                t,
             )
         }
     }
@@ -1059,32 +1060,40 @@ internal open class AnalyticsManager(
     fun dedupeCheckKey(extras: Bundle): String? {
         // This flag is used so that we can release in phased manner, eventually the check has to go away.
         @Suppress("DEPRECATION")
-        val check = when (val doDedupeCheck = extras.get(Constants.WZRK_DEDUPE)) {
-            is String -> "true".equals(doDedupeCheck, ignoreCase = true)
-            is Boolean -> doDedupeCheck
-            else -> false
-        }
-        return extras.getString(if (check) Constants.WZRK_PUSH_ID else Constants.NOTIFICATION_ID_TAG)
+        val check =
+            when (val doDedupeCheck = extras.get(Constants.WZRK_DEDUPE)) {
+                is String -> "true".equals(doDedupeCheck, ignoreCase = true)
+                is Boolean -> doDedupeCheck
+                else -> false
+            }
+        return extras.getString(
+            if (check) {
+                Constants.WZRK_PUSH_ID
+            } else {
+                Constants.NOTIFICATION_ID_TAG
+            },
+        )
     }
 
     private fun checkDuplicateNotificationIds(
         notificationIdTag: String?,
         notificationTagMap: MutableMap<String?, Long>,
-        interval: Int
-    ): Boolean = synchronized(notificationMapLock) {
-        // default to false; only return true if we are sure we've seen this one before
-        var isDupe = false
-        try {
-            val now = currentTimeProvider.currentTimeMillis()
-            // same notificationId within time internal treat as dupe
-            val lastSeen = notificationTagMap[notificationIdTag]
-            isDupe = lastSeen != null && now - lastSeen < interval
-            notificationTagMap[notificationIdTag] = now
-        } catch (ignored: Throwable) {
-            // no-op
+        interval: Int,
+    ): Boolean =
+        synchronized(notificationMapLock) {
+            // default to false; only return true if we are sure we've seen this one before
+            var isDupe = false
+            try {
+                val now = currentTimeProvider.currentTimeMillis()
+                // same notificationId within time internal treat as dupe
+                val lastSeen = notificationTagMap[notificationIdTag]
+                isDupe = lastSeen != null && now - lastSeen < interval
+                notificationTagMap[notificationIdTag] = now
+            } catch (ignored: Throwable) {
+                // no-op
+            }
+            isDupe
         }
-        isDupe
-    }
 
     fun sendPingEvent(eventObject: JSONObject) {
         baseEventQueueManager.queueEvent(context, eventObject, Constants.PING_EVENT)
@@ -1111,11 +1120,11 @@ internal open class AnalyticsManager(
     }
 
     /**
-     * Raises the Notification Clicked event, if `clicked` is true,
-     * otherwise the Notification Viewed event, if `clicked` is false.
+     * Raises the Notification Clicked event, if `clicked` is true, otherwise the Notification Viewed event, if
+     * `clicked` is false.
      *
-     * @param clicked    Whether or not this notification was clicked
-     * @param data       The data to be attached as the event data
+     * @param clicked Whether or not this notification was clicked
+     * @param data The data to be attached as the event data
      * @param customData Additional data such as form input to to be added to the event data
      */
     fun pushInboxMessageStateEvent(clicked: Boolean, data: CTInboxMessage, customData: Bundle?) {
@@ -1124,16 +1133,21 @@ internal open class AnalyticsManager(
         if (!clicked && data.isRead && isV2InboxMessage(msgId)) {
             config.logger.verbose(
                 config.accountId,
-                "Inbox: Skipping Viewed for $msgId — already read on another device (V2)"
+                "Inbox: Skipping Viewed for $msgId — already read on another device (V2)",
             )
             return
         }
 
-        val gate = if (clicked) inboxClickedSuppressor else inboxViewedSuppressor
+        val gate =
+            if (clicked) {
+                inboxClickedSuppressor
+            } else {
+                inboxViewedSuppressor
+            }
         if (msgId != null && gate.shouldSuppress(msgId)) {
             config.logger.verbose(
                 config.accountId,
-                "Inbox: ${if (clicked) "Clicked" else "Viewed"} suppressed for $msgId"
+                "Inbox: ${if (clicked) { "Clicked" } else { "Viewed" }} suppressed for $msgId",
             )
             return
         }
@@ -1145,10 +1159,7 @@ internal open class AnalyticsManager(
                 notif.put(Constants.WZRK_MID, msgId)
             }
 
-            customData?.keySet()?.forEach { x ->
-                @Suppress("DEPRECATION")
-                customData.get(x)?.let { notif.put(x, it) }
-            }
+            customData?.keySet()?.forEach { x -> @Suppress("DEPRECATION") customData.get(x)?.let { notif.put(x, it) } }
 
             putStateEventName(event, clicked, notif)
             event.put("evtData", notif)
@@ -1159,16 +1170,15 @@ internal open class AnalyticsManager(
     }
 
     /**
-     * V1 inbox messages must NOT carry `wzrk_mid` in Viewed/Clicked events —
-     * the backend rejects them. Safe defaults: null id, null controller, or
-     * an id the controller doesn't know about all fall through to V1 behavior.
+     * V1 inbox messages must NOT carry `wzrk_mid` in Viewed/Clicked events — the backend rejects them. Safe defaults:
+     * null id, null controller, or an id the controller doesn't know about all fall through to V1 behavior.
      */
     private fun isV2InboxMessage(msgId: String?): Boolean =
         msgId != null && controllerManager.ctInboxController?.isV2Message(msgId) == true
 
     /**
-     * Sets the Notification Clicked / Viewed event name; a click also becomes the current
-     * [CoreMetaData.wzrkParams] attribution.
+     * Sets the Notification Clicked / Viewed event name; a click also becomes the current [CoreMetaData.wzrkParams]
+     * attribution.
      */
     private fun putStateEventName(event: JSONObject, clicked: Boolean, notif: JSONObject) {
         if (clicked) {
@@ -1189,13 +1199,13 @@ internal open class AnalyticsManager(
     private fun mergeProfileChanges(
         key: String,
         originalValues: Any?,
-        operation: ProfileOperation
+        operation: ProfileOperation,
     ): FlattenedEventData.ProfileChanges =
         FlattenedEventData.ProfileChanges(localDataStore.processProfileTree(key, originalValues, operation))
 
     private fun mergeProfileChanges(
         originalValues: JSONObject,
-        operation: ProfileOperation
+        operation: ProfileOperation,
     ): FlattenedEventData.ProfileChanges =
         FlattenedEventData.ProfileChanges(localDataStore.processProfileTree(originalValues, operation))
 }

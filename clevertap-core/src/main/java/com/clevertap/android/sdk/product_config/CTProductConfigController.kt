@@ -14,48 +14,48 @@ import com.clevertap.android.sdk.product_config.CTProductConfigConstants.PRODUCT
 import com.clevertap.android.sdk.product_config.CTProductConfigConstants.PRODUCT_CONFIG_JSON_KEY_FOR_VALUE
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.utils.FileUtils
-import org.json.JSONException
-import org.json.JSONObject
 import java.util.Collections
 import java.util.Date
 import java.util.concurrent.Callable
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONException
+import org.json.JSONObject
 
-/**
- * Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
- */
+/** Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
 @Suppress("DEPRECATION")
 @Deprecated("This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-public open class CTProductConfigController @Deprecated(
-    "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK."
-) internal constructor(
+public open class CTProductConfigController
+@Deprecated(
+    "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.",
+)
+internal constructor(
     private val context: Context,
     internal val config: CleverTapInstanceConfig,
     internal val analyticsManager: BaseAnalyticsManager,
     internal val coreMetaData: CoreMetaData,
     internal val callbackManager: BaseCallbackManager,
     private val settingsValue: ProductConfigSettings,
-    internal val fileUtils: FileUtils
+    internal val fileUtils: FileUtils,
 ) {
 
     private enum class ProcessingState {
         INIT,
         FETCHED,
-        ACTIVATED
+        ACTIVATED,
     }
 
-    //use lock for synchronization for read write
+    // use lock for synchronization for read write
     internal val activatedConfigs: MutableMap<String, String> = Collections.synchronizedMap(HashMap())
 
-    //use lock for synchronization for read write
+    // use lock for synchronization for read write
     internal val defaultConfigs: MutableMap<String, String> = Collections.synchronizedMap(HashMap())
 
     internal val initializedFlag = AtomicBoolean(false)
 
     private val isFetchAndActivatingFlag = AtomicBoolean(false)
 
-    //use lock for synchronization for read write
+    // use lock for synchronization for read write
     private val waitingTobeActivatedConfig: MutableMap<String, String> = Collections.synchronizedMap(HashMap())
 
     private val logTag: String
@@ -76,31 +76,36 @@ public open class CTProductConfigController @Deprecated(
             return
         }
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
-        task.addOnSuccessListener { sendCallback(ProcessingState.ACTIVATED) }
-            .execute("activateProductConfigs", object : Callable<Void?> {
-                override fun call(): Void? {
-                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                    synchronized(this) {
-                        try {
-                            //read fetched info
-                            val toWriteValues = if (waitingTobeActivatedConfig.isNotEmpty()) {
-                                HashMap(waitingTobeActivatedConfig).also { waitingTobeActivatedConfig.clear() }
-                            } else {
-                                getStoredValues(activatedFullPath)
-                            }
+        task
+            .addOnSuccessListener { sendCallback(ProcessingState.ACTIVATED) }
+            .execute(
+                "activateProductConfigs",
+                object : Callable<Void?> {
+                    override fun call(): Void? {
+                        // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                        synchronized(this) {
+                            try {
+                                // read fetched info
+                                val toWriteValues =
+                                    if (waitingTobeActivatedConfig.isNotEmpty()) {
+                                        HashMap(waitingTobeActivatedConfig).also { waitingTobeActivatedConfig.clear() }
+                                    } else {
+                                        getStoredValues(activatedFullPath)
+                                    }
 
-                            activatedConfigs.clear()
-                            //apply default config first
-                            activatedConfigs.putAll(defaultConfigs)
-                            activatedConfigs.putAll(toWriteValues)
-                            config.logger.verbose(logTag, "Activated successfully with configs: $activatedConfigs")
-                        } catch (e: Exception) {
-                            config.logger.verbose(logTag, "Activate failed", e)
+                                activatedConfigs.clear()
+                                // apply default config first
+                                activatedConfigs.putAll(defaultConfigs)
+                                activatedConfigs.putAll(toWriteValues)
+                                config.logger.verbose(logTag, "Activated successfully with configs: $activatedConfigs")
+                            } catch (e: Exception) {
+                                config.logger.verbose(logTag, "Activate failed", e)
+                            }
+                            return null
                         }
-                        return null
                     }
-                }
-            })
+                },
+            )
     }
 
     /**
@@ -139,8 +144,7 @@ public open class CTProductConfigController @Deprecated(
     }
 
     /**
-     * This method is internal to CleverTap SDK.
-     * Developers should not use this method manually.
+     * This method is internal to CleverTap SDK. Developers should not use this method manually.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -164,23 +168,24 @@ public open class CTProductConfigController @Deprecated(
      *
      * @param Key - String
      * @return Boolean - value of the product config,if key is not present return
-     * [CTProductConfigConstants.DEFAULT_VALUE_FOR_BOOLEAN]
+     *   [CTProductConfigConstants.DEFAULT_VALUE_FOR_BOOLEAN]
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
+    @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getBoolean(Key: String?): Boolean? =
-        activatedValue(Key)?.toBoolean() ?: DEFAULT_VALUE_FOR_BOOLEAN
+    public open fun getBoolean(Key: String?): Boolean? = activatedValue(Key)?.toBoolean() ?: DEFAULT_VALUE_FOR_BOOLEAN
 
     /**
      * Returns the parameter value for the given key as a double.
      *
      * @param Key String
      * @return Double - value of the product config,if key is not present return
-     * [CTProductConfigConstants.DEFAULT_VALUE_FOR_DOUBLE]
+     *   [CTProductConfigConstants.DEFAULT_VALUE_FOR_DOUBLE]
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
+    @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun getDouble(Key: String?): Double? =
         parseActivatedValue(Key, "Double") { it.toDouble() } ?: DEFAULT_VALUE_FOR_DOUBLE
@@ -205,10 +210,11 @@ public open class CTProductConfigController @Deprecated(
      *
      * @param Key - String
      * @return Long - value of the product config,if key is not present return
-     * [CTProductConfigConstants.DEFAULT_VALUE_FOR_LONG]
+     *   [CTProductConfigConstants.DEFAULT_VALUE_FOR_LONG]
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
+    @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun getLong(Key: String?): Long? =
         parseActivatedValue(Key, "Long") { it.toLong() } ?: DEFAULT_VALUE_FOR_LONG
@@ -222,16 +228,15 @@ public open class CTProductConfigController @Deprecated(
      *
      * @param Key - String
      * @return String - value of the product config,if key is not present return
-     * [CTProductConfigConstants.DEFAULT_VALUE_FOR_STRING]
+     *   [CTProductConfigConstants.DEFAULT_VALUE_FOR_STRING]
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
+    @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun getString(Key: String?): String = activatedValue(Key) ?: DEFAULT_VALUE_FOR_STRING
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun isInitialized(): Boolean = initializedFlag.get()
 
@@ -241,8 +246,7 @@ public open class CTProductConfigController @Deprecated(
         @JvmSynthetic @JvmName("ktIsInitialized") inline get() = isInitialized()
 
     /**
-     * This method is internal to CleverTap SDK.
-     * Developers should not use this method manually.
+     * This method is internal to CleverTap SDK. Developers should not use this method manually.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -253,8 +257,7 @@ public open class CTProductConfigController @Deprecated(
     }
 
     /**
-     * This method is internal to CleverTap SDK.
-     * Developers should not use this method manually.
+     * This method is internal to CleverTap SDK. Developers should not use this method manually.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -272,11 +275,11 @@ public open class CTProductConfigController @Deprecated(
                 fileUtils.writeJsonToFile(
                     productConfigDirName,
                     CTProductConfigConstants.FILE_NAME_ACTIVATED,
-                    JSONObject(waitingTobeActivatedConfig as Map<*, *>)
+                    JSONObject(waitingTobeActivatedConfig as Map<*, *>),
                 )
                 config.logger.verbose(
                     logTag,
-                    "Fetch file-[$activatedFullPath] write success: $waitingTobeActivatedConfig"
+                    "Fetch file-[$activatedFullPath] write success: $waitingTobeActivatedConfig",
                 )
                 val task = CTExecutorFactory.executors(config).mainTask<Void?>()
                 task.execute("sendPCFetchSuccessCallback") {
@@ -309,17 +312,14 @@ public open class CTProductConfigController @Deprecated(
         eraseStoredConfigFiles()
     }
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun resetSettings() {
         settingsValue.reset(fileUtils)
     }
 
     /**
-     * This method is internal to CleverTap SDK.
-     * Developers should not use this method manually.
+     * This method is internal to CleverTap SDK. Developers should not use this method manually.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -350,30 +350,33 @@ public open class CTProductConfigController @Deprecated(
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun setDefaults(map: HashMap<String, Any>?) {
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
-        task.addOnSuccessListener { initAsync() }
-            .execute("ProductConfig#setDefaultsUsingHashMap", object : Callable<Void?> {
-                override fun call(): Void? {
-                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                    synchronized(this) {
-                        map?.forEach { (key, value) ->
-                            try {
-                                if (!key.isNullOrEmpty() && ProductConfigUtil.isSupportedDataType(value)) {
-                                    defaultConfigs[key] = value.toString()
+        task
+            .addOnSuccessListener { initAsync() }
+            .execute(
+                "ProductConfig#setDefaultsUsingHashMap",
+                object : Callable<Void?> {
+                    override fun call(): Void? {
+                        // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                        synchronized(this) {
+                            map?.forEach { (key, value) ->
+                                try {
+                                    if (!key.isNullOrEmpty() && ProductConfigUtil.isSupportedDataType(value)) {
+                                        defaultConfigs[key] = value.toString()
+                                    }
+                                } catch (e: Exception) {
+                                    config.logger.verbose(logTag, "Product Config: setDefaults Failed for Key: $key", e)
                                 }
-                            } catch (e: Exception) {
-                                config.logger.verbose(logTag, "Product Config: setDefaults Failed for Key: $key", e)
                             }
+                            config.logger.verbose(logTag, "Product Config: setDefaults Completed with: $defaultConfigs")
+                            return null
                         }
-                        config.logger.verbose(logTag, "Product Config: setDefaults Completed with: $defaultConfigs")
-                        return null
                     }
-                }
-            })
+                },
+            )
     }
 
     /**
-     * This method is internal to CleverTap SDK.
-     * Developers should not use this method manually.
+     * This method is internal to CleverTap SDK. Developers should not use this method manually.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
@@ -388,6 +391,7 @@ public open class CTProductConfigController @Deprecated(
 
     /**
      * Sets the minimum interval between successive fetch calls.
+     *
      * @param fetchIntervalInSeconds- interval in seconds.
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
@@ -398,27 +402,28 @@ public open class CTProductConfigController @Deprecated(
         settingsValue.setMinimumFetchIntervalInSeconds(fetchIntervalInSeconds)
     }
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     internal fun eraseStoredConfigFiles() {
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
-        task.execute("eraseStoredConfigs", object : Callable<Void?> {
-            override fun call(): Void? {
-                // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                synchronized(this) {
-                    try {
-                        val dirName = productConfigDirName
-                        fileUtils.deleteDirectory(dirName)
-                        config.logger.verbose(logTag, "Reset Deleted Dir: $dirName")
-                    } catch (e: Exception) {
-                        config.logger.verbose(logTag, "Reset failed", e)
+        task.execute(
+            "eraseStoredConfigs",
+            object : Callable<Void?> {
+                override fun call(): Void? {
+                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                    synchronized(this) {
+                        try {
+                            val dirName = productConfigDirName
+                            fileUtils.deleteDirectory(dirName)
+                            config.logger.verbose(logTag, "Reset Deleted Dir: $dirName")
+                        } catch (e: Exception) {
+                            config.logger.verbose(logTag, "Reset failed", e)
+                        }
+                        return null
                     }
-                    return null
                 }
-            }
-        })
+            },
+        )
     }
 
     internal val activatedFullPath: String
@@ -431,9 +436,7 @@ public open class CTProductConfigController @Deprecated(
     internal val productConfigDirName: String
         get() = "${CTProductConfigConstants.DIR_PRODUCT_CONFIG}_${config.accountId}_${settingsValue.getGuid()}"
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public open fun getSettings(): ProductConfigSettings = settingsValue
 
@@ -447,26 +450,33 @@ public open class CTProductConfigController @Deprecated(
             return
         }
         val task = CTExecutorFactory.executors(config).ioTask<Boolean>()
-        task.addOnSuccessListener { sendCallback(ProcessingState.INIT) }
-            .execute("ProductConfig#initAsync", object : Callable<Boolean> {
-                override fun call(): Boolean {
-                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                    synchronized(this) {
-                        try {
-                            //apply defaults
-                            activatedConfigs.putAll(defaultConfigs)
-                            waitingTobeActivatedConfig.putAll(getStoredValues(activatedFullPath))
-                            config.logger.verbose(logTag, "Loaded configs ready to be applied: $waitingTobeActivatedConfig")
-                            settingsValue.loadSettings(fileUtils)
-                            initializedFlag.set(true)
-                        } catch (e: Exception) {
-                            config.logger.verbose(logTag, "InitAsync failed", e)
-                            return false
+        task
+            .addOnSuccessListener { sendCallback(ProcessingState.INIT) }
+            .execute(
+                "ProductConfig#initAsync",
+                object : Callable<Boolean> {
+                    override fun call(): Boolean {
+                        // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                        synchronized(this) {
+                            try {
+                                // apply defaults
+                                activatedConfigs.putAll(defaultConfigs)
+                                waitingTobeActivatedConfig.putAll(getStoredValues(activatedFullPath))
+                                config.logger.verbose(
+                                    logTag,
+                                    "Loaded configs ready to be applied: $waitingTobeActivatedConfig",
+                                )
+                                settingsValue.loadSettings(fileUtils)
+                                initializedFlag.set(true)
+                            } catch (e: Exception) {
+                                config.logger.verbose(logTag, "InitAsync failed", e)
+                                return false
+                            }
+                            return true
                         }
-                        return true
                     }
-                }
-            })
+                },
+            )
     }
 
     internal val isFetchAndActivating: Boolean
@@ -474,23 +484,24 @@ public open class CTProductConfigController @Deprecated(
 
     internal fun setDefaultsWithXmlParser(resourceID: Int, xmlParser: DefaultXmlParser) {
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
-        task.addOnSuccessListener { initAsync() }
-            .execute("PCController#setDefaultsWithXmlParser", object : Callable<Void?> {
-                override fun call(): Void? {
-                    // Locks on this Callable instance, exactly like the Java original's synchronized (this).
-                    synchronized(this) {
-                        defaultConfigs.putAll(xmlParser.getDefaultsFromXml(context, resourceID))
-                        config.logger.verbose(logTag, "Product Config: setDefaults Completed with: $defaultConfigs")
-                        return null
+        task
+            .addOnSuccessListener { initAsync() }
+            .execute(
+                "PCController#setDefaultsWithXmlParser",
+                object : Callable<Void?> {
+                    override fun call(): Void? {
+                        // Locks on this Callable instance, exactly like the Java original's synchronized (this).
+                        synchronized(this) {
+                            defaultConfigs.putAll(xmlParser.getDefaultsFromXml(context, resourceID))
+                            config.logger.verbose(logTag, "Product Config: setDefaults Completed with: $defaultConfigs")
+                            return null
+                        }
                     }
-                }
-            })
+                },
+            )
     }
 
-    /**
-     * The activated value for [key], or null when not initialised, the key is empty or the value is
-     * missing/empty.
-     */
+    /** The activated value for [key], or null when not initialised, the key is empty or the value is missing/empty. */
     private fun activatedValue(key: String?): String? {
         if (!initializedFlag.get() || key.isNullOrEmpty()) {
             return null
@@ -499,12 +510,13 @@ public open class CTProductConfigController @Deprecated(
     }
 
     /** [activatedValue] parsed with [parse]; a parse failure is logged and yields null. */
-    private inline fun <T> parseActivatedValue(key: String?, typeName: String, parse: (String) -> T): T? = try {
-        activatedValue(key)?.let(parse)
-    } catch (e: Exception) {
-        config.logger.verbose(logTag, "Error getting $typeName for Key-$key", e)
-        null
-    }
+    private inline fun <T> parseActivatedValue(key: String?, typeName: String, parse: (String) -> T): T? =
+        try {
+            activatedValue(key)?.let(parse)
+        } catch (e: Exception) {
+            config.logger.verbose(logTag, "Error getting $typeName for Key-$key", e)
+            null
+        }
 
     private fun canRequest(minimumFetchIntervalInSeconds: Long): Boolean {
         if (settingsValue.getGuid().isNullOrEmpty()) {
@@ -520,7 +532,7 @@ public open class CTProductConfigController @Deprecated(
             config.logger.verbose(
                 logTag,
                 "Throttled since you made frequent request- [Last Request Time-${Date(lastRequestTime)}], " +
-                    "Try again in ${-timeDifference / 1000L} seconds"
+                    "Try again in ${-timeDifference / 1000L} seconds",
             )
             return false
         }
@@ -529,12 +541,13 @@ public open class CTProductConfigController @Deprecated(
 
     private fun convertServerJsonToMap(jsonObject: JSONObject): HashMap<String, String> {
         val map = HashMap<String, String>()
-        val kvArray = try {
-            jsonObject.getJSONArray(Constants.KEY_KV)
-        } catch (e: JSONException) {
-            config.logger.verbose(logTag, "ConvertServerJsonToMap failed", e)
-            return map
-        }
+        val kvArray =
+            try {
+                jsonObject.getJSONArray(Constants.KEY_KV)
+            } catch (e: JSONException) {
+                config.logger.verbose(logTag, "ConvertServerJsonToMap failed", e)
+                return map
+            }
 
         for (i in 0 until kvArray.length()) {
             try {
@@ -553,33 +566,36 @@ public open class CTProductConfigController @Deprecated(
 
     private fun getStoredValues(fullFilePath: String): HashMap<String, String> {
         val map = HashMap<String, String>()
-        val content = try {
-            fileUtils.readFromFile(fullFilePath).also {
-                config.logger.verbose(logTag, "GetStoredValues reading file success:[ $fullFilePath]--[Content]$it")
+        val content =
+            try {
+                fileUtils.readFromFile(fullFilePath).also {
+                    config.logger.verbose(logTag, "GetStoredValues reading file success:[ $fullFilePath]--[Content]$it")
+                }
+            } catch (e: Exception) {
+                config.logger.verbose(logTag, "GetStoredValues reading file failed", e)
+                return map
             }
-        } catch (e: Exception) {
-            config.logger.verbose(logTag, "GetStoredValues reading file failed", e)
-            return map
-        }
         if (content.isEmpty()) {
             return map
         }
-        val jsonObject = try {
-            JSONObject(content)
-        } catch (e: Exception) {
-            config.logger.verbose(logTag, "GetStoredValues failed due to malformed json", e)
-            return map
-        }
+        val jsonObject =
+            try {
+                JSONObject(content)
+            } catch (e: Exception) {
+                config.logger.verbose(logTag, "GetStoredValues failed due to malformed json", e)
+                return map
+            }
         for (key in jsonObject.keys()) {
             if (key.isNullOrEmpty()) {
                 continue
             }
-            val value = try {
-                jsonObject.get(key).toString()
-            } catch (e: Exception) {
-                config.logger.verbose(logTag, "GetStoredValues failed for key $key while parsing json", e)
-                continue
-            }
+            val value =
+                try {
+                    jsonObject.get(key).toString()
+                } catch (e: Exception) {
+                    config.logger.verbose(logTag, "GetStoredValues failed for key $key while parsing json", e)
+                    continue
+                }
             if (value.isNotEmpty()) {
                 map[key] = value
             }
@@ -591,7 +607,7 @@ public open class CTProductConfigController @Deprecated(
         callbackManager.productConfigListener?.onActivated()
     }
 
-    //Event
+    // Event
     private fun onFetched() {
         callbackManager.productConfigListener?.onFetched()
     }
@@ -608,12 +624,13 @@ public open class CTProductConfigController @Deprecated(
         waitingTobeActivatedConfig.clear()
         waitingTobeActivatedConfig.putAll(map)
         config.logger.verbose(logTag, "Product Config: Fetched response:$jsonObject")
-        val timestamp = try {
-            jsonObject.get(CTProductConfigConstants.KEY_LAST_FETCHED_TIMESTAMP) as Int?
-        } catch (e: Exception) {
-            config.logger.verbose(logTag, "ParseFetchedResponse failed", e)
-            null
-        }
+        val timestamp =
+            try {
+                jsonObject.get(CTProductConfigConstants.KEY_LAST_FETCHED_TIMESTAMP) as Int?
+            } catch (e: Exception) {
+                config.logger.verbose(logTag, "ParseFetchedResponse failed", e)
+                null
+            }
         if (timestamp != null) {
             settingsValue.lastFetchTimeStampInMillis = timestamp * 1000L
         }

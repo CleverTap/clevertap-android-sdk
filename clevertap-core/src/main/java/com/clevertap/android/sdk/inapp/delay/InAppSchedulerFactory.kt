@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.delay
 
+import androidx.annotation.RestrictTo
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -10,7 +11,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.plus
-import androidx.annotation.RestrictTo
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -21,21 +21,22 @@ internal object InAppSchedulerFactory {
     fun createDelayedInAppScheduler(
         accountId: String,
         logger: ILogger,
-        delayedLegacyInAppStore: DelayedLegacyInAppStore?=null,
+        delayedLegacyInAppStore: DelayedLegacyInAppStore? = null,
         clock: Clock = Clock.SYSTEM,
         lifecycleOwner: LifecycleOwner = ProcessLifecycleOwner.get(),
-        scope: CoroutineScope =  lifecycleOwner.lifecycleScope +
-                Dispatchers.Default.limitedParallelism(PARALLEL_SCHEDULERS)
+        scope: CoroutineScope =
+            lifecycleOwner.lifecycleScope + Dispatchers.Default.limitedParallelism(PARALLEL_SCHEDULERS),
     ): InAppScheduler<DelayedInAppResult> {
 
-        val timerManager = InAppTimerManager(
-            accountId,
-            logger,
-            clock,
-            scope,
-            lifecycleOwner,
-            "Delayed"
-        )
+        val timerManager =
+            InAppTimerManager(
+                accountId,
+                logger,
+                clock,
+                scope,
+                lifecycleOwner,
+                "Delayed",
+            )
         val storageStrategy = DelayedInAppStorageStrategy(accountId, logger, delayedLegacyInAppStore)
         val dataExtractor = DelayedInAppDataExtractor()
 
@@ -44,7 +45,7 @@ internal object InAppSchedulerFactory {
             storageStrategy,
             dataExtractor,
             logger,
-            accountId
+            accountId,
         )
     }
 
@@ -53,19 +54,20 @@ internal object InAppSchedulerFactory {
         logger: ILogger,
         clock: Clock = Clock.SYSTEM,
         lifecycleOwner: LifecycleOwner = ProcessLifecycleOwner.get(),
-        scope: CoroutineScope =  lifecycleOwner.lifecycleScope +
-                Dispatchers.Default.limitedParallelism(PARALLEL_SCHEDULERS)
+        scope: CoroutineScope =
+            lifecycleOwner.lifecycleScope + Dispatchers.Default.limitedParallelism(PARALLEL_SCHEDULERS),
     ): InAppScheduler<InActionResult> {
 
-        val timerManager = InAppTimerManager(
-            accountId,
-            logger,
-            clock,
-            scope,
-            lifecycleOwner,
-            "InAction"
-        )
-        val storageStrategy = InActionStorageStrategy(logger, accountId)
+        val timerManager =
+            InAppTimerManager(
+                accountId,
+                logger,
+                clock,
+                scope,
+                lifecycleOwner,
+                "InAction",
+            )
+        val storageStrategy = InActionStorageStrategy()
         val dataExtractor = InActionDataExtractor()
 
         return InAppScheduler(
@@ -73,7 +75,7 @@ internal object InAppSchedulerFactory {
             storageStrategy,
             dataExtractor,
             logger,
-            accountId
+            accountId,
         )
     }
 }

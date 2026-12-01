@@ -1,19 +1,19 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ControllerManager
 import com.clevertap.android.sdk.Logger
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class FetchVariablesResponse(
     private val config: CleverTapInstanceConfig,
     private val controllerManager: ControllerManager,
-    private val callbackMgr: BaseCallbackManager
+    private val callbackMgr: BaseCallbackManager,
 ) : CleverTapResponseDecorator() {
 
     private fun logD(m: String) = Logger.d("variables", m)

@@ -17,12 +17,11 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Renders a push payload typed straight into the app, so a template can be checked on a device
- * without setting up a campaign on the dashboard.
+ * Renders a push payload typed straight into the app, so a template can be checked on a device without setting up a
+ * campaign on the dashboard.
  *
- * Debug-only, like [PushTestReceiver]: it renders whatever payload it is given, deep links included,
- * which is not something to ship. [HomeScreenFragment] launches it by name and simply leaves the
- * entry out when the class is absent.
+ * Debug-only, like [PushTestReceiver]: it renders whatever payload it is given, deep links included, which is not
+ * something to ship. [HomeScreenFragment] launches it by name and simply leaves the entry out when the class is absent.
  */
 class LocalPushActivity : AppCompatActivity() {
 
@@ -61,33 +60,33 @@ class LocalPushActivity : AppCompatActivity() {
         presetFiles = runCatching { assets.list(PRESET_DIR)?.sorted() }.getOrNull().orEmpty()
 
         val labels = listOf(PROMPT) + presetFiles.map(::labelFor)
-        presetSpinner.adapter =
-            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        presetSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
 
-        presetSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
-                if (position > 0) loadPreset(presetFiles[position - 1])
+        presetSpinner.onItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: AdapterView<*>?,
+                    view: android.view.View?,
+                    position: Int,
+                    id: Long,
+                ) {
+                    if (position > 0) loadPreset(presetFiles[position - 1])
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
     }
 
     /** "02_zero_bezel.json" reads better in a spinner as "Zero bezel". */
-    private fun labelFor(fileName: String): String = fileName
-        .removeSuffix(".json")
-        .substringAfter('_')
-        .replace('_', ' ')
-        .replaceFirstChar { it.uppercase() }
+    private fun labelFor(fileName: String): String =
+        fileName.removeSuffix(".json").substringAfter('_').replace('_', ' ').replaceFirstChar { it.uppercase() }
 
     private fun loadPreset(fileName: String) {
         runCatching {
             assets.open("$PRESET_DIR/$fileName").bufferedReader().use { it.readText() }
-        }.onSuccess {
-            payloadInput.setText(it.trim())
-        }.onFailure {
-            toast("Could not read $fileName")
         }
+            .onSuccess { payloadInput.setText(it.trim()) }
+            .onFailure { toast("Could not read $fileName") }
     }
 
     private fun renderPush() {
@@ -97,12 +96,13 @@ class LocalPushActivity : AppCompatActivity() {
             return
         }
 
-        val extras = try {
-            LocalPushSender.bundleFromJson(payload)
-        } catch (e: JSONException) {
-            toast("Invalid JSON: ${e.message}")
-            return
-        }
+        val extras =
+            try {
+                LocalPushSender.bundleFromJson(payload)
+            } catch (e: JSONException) {
+                toast("Invalid JSON: ${e.message}")
+                return
+            }
 
         LocalPushSender.render(this, extras)
         toast("Rendering...")
@@ -123,7 +123,8 @@ class LocalPushActivity : AppCompatActivity() {
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
-        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+        val granted =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
         if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }

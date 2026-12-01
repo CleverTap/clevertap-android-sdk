@@ -14,42 +14,33 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import kotlinx.coroutines.test.runTest
-import org.json.JSONObject
-import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
+import org.junit.Test
 
 class InboxV2FetcherTest {
 
     private fun stubEndpoint(
-        result: CallResult<JSONObject> = CallResult.Success(JSONObject())
-    ): EndpointCall<JSONObject> = mockk(relaxed = true) {
-        coEvery { execute() } returns result
-    }
+        result: CallResult<JSONObject> = CallResult.Success(JSONObject()),
+    ): EndpointCall<JSONObject> = mockk(relaxed = true) { coEvery { execute() } returns result }
 
-    private fun nonThrottling(): FetchThrottle = mockk(relaxed = true) {
-        every { shouldThrottle() } returns false
-    }
+    private fun nonThrottling(): FetchThrottle = mockk(relaxed = true) { every { shouldThrottle() } returns false }
 
-    private fun noopResponse(): InboxV2Response = mockk(relaxed = true) {
-        every { processResponse(any()) } just Runs
-    }
+    private fun noopResponse(): InboxV2Response = mockk(relaxed = true) { every { processResponse(any()) } just Runs }
 
     private fun noopLogger(): Logger = mockk(relaxed = true)
 
     @Test
     fun `USER_INITIATED returns Throttled when throttle is hot`() = runTest {
         val endpoint = stubEndpoint()
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns true
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns true }
 
-        val result = InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.USER_INITIATED)
+        val result = InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.USER_INITIATED)
 
         assertEquals(CallResult.Throttled, result)
         coVerify(exactly = 0) { endpoint.execute() }
@@ -58,13 +49,10 @@ class InboxV2FetcherTest {
 
     @Test
     fun `SYSTEM bypasses throttle and does NOT record`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns true
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns true }
         val endpoint = stubEndpoint(CallResult.Success(JSONObject()))
 
-        val result = InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.SYSTEM)
+        val result = InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.SYSTEM)
 
         assertTrue(result is CallResult.Success)
         verify(exactly = 0) { throttle.recordFetch() }
@@ -85,9 +73,8 @@ class InboxV2FetcherTest {
 
     @Test
     fun `resetThrottle allows a USER_INITIATED fetch that was previously throttled`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returnsMany listOf(true, false)
-        }
+        val throttle =
+            mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returnsMany listOf(true, false) }
         val endpoint = stubEndpoint(CallResult.Success(JSONObject()))
         val fetcher = InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
 
@@ -122,8 +109,7 @@ class InboxV2FetcherTest {
         val json = JSONObject().put("inbox_notifs_v2", "x")
         val endpoint = stubEndpoint(CallResult.Success(json))
 
-        val result = InboxV2Fetcher(endpoint, nonThrottling(), response, noopLogger())
-            .fetch(FetchTrigger.SYSTEM)
+        val result = InboxV2Fetcher(endpoint, nonThrottling(), response, noopLogger()).fetch(FetchTrigger.SYSTEM)
 
         assertTrue(result is CallResult.Success)
         assertSame(json, captured.captured)
@@ -133,8 +119,7 @@ class InboxV2FetcherTest {
     fun `HttpError propagates through`() = runTest {
         val endpoint = stubEndpoint(CallResult.HttpError(500, "oops"))
 
-        val result = InboxV2Fetcher(endpoint, nonThrottling(), noopResponse(), noopLogger())
-            .fetch(FetchTrigger.SYSTEM)
+        val result = InboxV2Fetcher(endpoint, nonThrottling(), noopResponse(), noopLogger()).fetch(FetchTrigger.SYSTEM)
 
         assertEquals(CallResult.HttpError(500, "oops"), result)
     }
@@ -144,8 +129,7 @@ class InboxV2FetcherTest {
         val cause = IOException("bad")
         val endpoint = stubEndpoint(CallResult.NetworkFailure(cause))
 
-        val result = InboxV2Fetcher(endpoint, nonThrottling(), noopResponse(), noopLogger())
-            .fetch(FetchTrigger.SYSTEM)
+        val result = InboxV2Fetcher(endpoint, nonThrottling(), noopResponse(), noopLogger()).fetch(FetchTrigger.SYSTEM)
 
         assertTrue(result is CallResult.NetworkFailure)
         assertSame(cause, (result as CallResult.NetworkFailure).cause)
@@ -153,65 +137,50 @@ class InboxV2FetcherTest {
 
     @Test
     fun `USER_INITIATED records throttle on Success`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns false
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns false }
         val endpoint = stubEndpoint(CallResult.Success(JSONObject()))
 
-        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.USER_INITIATED)
+        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.USER_INITIATED)
 
         verify(exactly = 1) { throttle.recordFetch() }
     }
 
     @Test
     fun `USER_INITIATED does NOT record throttle on HttpError`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns false
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns false }
         val endpoint = stubEndpoint(CallResult.HttpError(500, "err"))
 
-        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.USER_INITIATED)
+        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.USER_INITIATED)
 
         verify(exactly = 0) { throttle.recordFetch() }
     }
 
     @Test
     fun `USER_INITIATED does NOT record throttle on NetworkFailure — retry is not blocked`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns false
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns false }
         val endpoint = stubEndpoint(CallResult.NetworkFailure(IOException("timeout")))
 
-        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.USER_INITIATED)
+        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.USER_INITIATED)
 
         verify(exactly = 0) { throttle.recordFetch() }
     }
 
     @Test
     fun `SYSTEM does NOT record throttle on Success`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns false
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns false }
         val endpoint = stubEndpoint(CallResult.Success(JSONObject()))
 
-        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.SYSTEM)
+        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.SYSTEM)
 
         verify(exactly = 0) { throttle.recordFetch() }
     }
 
     @Test
     fun `SYSTEM does NOT record throttle on HttpError`() = runTest {
-        val throttle = mockk<FetchThrottle>(relaxed = true) {
-            every { shouldThrottle() } returns false
-        }
+        val throttle = mockk<FetchThrottle>(relaxed = true) { every { shouldThrottle() } returns false }
         val endpoint = stubEndpoint(CallResult.HttpError(503, "unavailable"))
 
-        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger())
-            .fetch(FetchTrigger.SYSTEM)
+        InboxV2Fetcher(endpoint, throttle, noopResponse(), noopLogger()).fetch(FetchTrigger.SYSTEM)
 
         verify(exactly = 0) { throttle.recordFetch() }
     }

@@ -8,12 +8,12 @@ import com.clevertap.android.sdk.cryption.CryptHandler
 import com.clevertap.android.sdk.cryption.EncryptionLevel
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.*
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class LoginInfoProviderTest : BaseTestCase() {
 
@@ -30,23 +30,25 @@ class LoginInfoProviderTest : BaseTestCase() {
 
     fun initWithEncryptionLevel(
         level: EncryptionLevel = EncryptionLevel.MEDIUM,
-        doSpy: Boolean = true
+        doSpy: Boolean = true,
     ) {
         coreMetaData = CoreMetaData()
         defConfig = CleverTapInstanceConfig.createInstance(appCtx, "id", "token", "region")!!
         defConfig.setEncryptionLevel(level)
         deviceInfo = mockk(relaxed = true)
         cryptHandler = mockk(relaxed = true)
-        val lip = LoginInfoProvider(
-            appCtx,
-            defConfig,
-            cryptHandler
-        )
-        loginInfoProvider = if (doSpy) {
-            spyk(lip)
-        } else {
-            lip
-        }
+        val lip =
+            LoginInfoProvider(
+                appCtx,
+                defConfig,
+                cryptHandler,
+            )
+        loginInfoProvider =
+            if (doSpy) {
+                spyk(lip)
+            } else {
+                lip
+            }
     }
 
     @Test
@@ -181,10 +183,11 @@ class LoginInfoProviderTest : BaseTestCase() {
         val identifier = "abc@gmail.com"
         val cryptedKey = "${key}_$identifier"
         val initialGuids = JSONObject().apply { put("Phone_id1", "__1234567") }
-        val finalGuids = JSONObject().apply {
-            put("Phone_id1", "__1234567")
-            put(cryptedKey, guid)
-        }
+        val finalGuids =
+            JSONObject().apply {
+                put("Phone_id1", "__1234567")
+                put(cryptedKey, guid)
+            }
 
         every { cryptHandler.encryptSafe(any()) } returns null
         every { loginInfoProvider.decryptedCachedGUIDs } returns initialGuids
@@ -201,10 +204,11 @@ class LoginInfoProviderTest : BaseTestCase() {
         val key = "email"
         val identifier = "abc@gmail.com"
         val cryptedKey = "${key}_$identifier"
-        val initialGuids = JSONObject().apply {
-            put("Phone_id1", "__789")
-            put(cryptedKey, guid)
-        }
+        val initialGuids =
+            JSONObject().apply {
+                put("Phone_id1", "__789")
+                put(cryptedKey, guid)
+            }
 
         every { cryptHandler.encryptSafe(identifier) } returns "dummy_encrypted"
         every { loginInfoProvider.decryptedCachedGUIDs } returns initialGuids
@@ -234,10 +238,11 @@ class LoginInfoProviderTest : BaseTestCase() {
     fun `removeValueFromCachedGUIDForIdentifier removes value by key`() {
         val guid = "__1234567"
         val key = "Email"
-        val initialGuids = JSONObject().apply {
-            put("Email_donjoe2862@gmail.com", "__1234567")
-            put("Identity_00002", "__1234567")
-        }
+        val initialGuids =
+            JSONObject().apply {
+                put("Email_donjoe2862@gmail.com", "__1234567")
+                put("Identity_00002", "__1234567")
+            }
         val resultGuids = JSONObject().apply { put("Identity_00002", "__1234567") }
 
         every { loginInfoProvider.decryptedCachedGUIDs } returns initialGuids
@@ -258,7 +263,7 @@ class LoginInfoProviderTest : BaseTestCase() {
     fun `deviceIsMultiUser returns false when single guid in the prefs`() {
         loginInfoProvider.setCachedGUIDsAndLength("abc", 1)
 
-        assertFalse{ loginInfoProvider.deviceIsMultiUser() }
+        assertFalse { loginInfoProvider.deviceIsMultiUser() }
     }
 
     @Test
@@ -267,7 +272,7 @@ class LoginInfoProviderTest : BaseTestCase() {
 
         every { loginInfoProvider.cachedIdentityKeysForAccount } returns "dummy"
 
-        assertFalse{ loginInfoProvider.isLegacyProfileLoggedIn }
+        assertFalse { loginInfoProvider.isLegacyProfileLoggedIn }
     }
 
     @Test
@@ -276,7 +281,7 @@ class LoginInfoProviderTest : BaseTestCase() {
 
         every { loginInfoProvider.cachedIdentityKeysForAccount } returns ""
 
-        assertTrue{ loginInfoProvider.isLegacyProfileLoggedIn }
+        assertTrue { loginInfoProvider.isLegacyProfileLoggedIn }
     }
 
     @Test
@@ -297,6 +302,6 @@ class LoginInfoProviderTest : BaseTestCase() {
     fun `isAnonymousDevice returns false when guids in the prefs`() {
         loginInfoProvider.setCachedGUIDsAndLength("abc", 1)
 
-        assertFalse{ loginInfoProvider.isAnonymousDevice }
+        assertFalse { loginInfoProvider.isAnonymousDevice }
     }
 }

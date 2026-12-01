@@ -1,10 +1,10 @@
 package com.clevertap.android.sdk.inbox
 
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import org.json.JSONObject
+import org.junit.Test
 
 class CTMessageDAOTest {
 

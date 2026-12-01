@@ -11,9 +11,9 @@ import androidx.annotation.WorkerThread
 import java.lang.ref.WeakReference
 
 /**
- * The `CTPreference` class implements the `ICTPreference` interface and provides methods
- * to read and write various types of data to shared preferences. It ensures safe handling
- * of shared preferences operations in a weakly referenced context to prevent memory leaks.
+ * The `CTPreference` class implements the `ICTPreference` interface and provides methods to read and write various
+ * types of data to shared preferences. It ensures safe handling of shared preferences operations in a weakly referenced
+ * context to prevent memory leaks.
  *
  * @param context The Android application context.
  * @param prefName The name of the shared preferences file.
@@ -191,6 +191,7 @@ internal class CTPreference(context: Context, private var prefName: String? = nu
     @VisibleForTesting
     internal fun sharedPrefs(): SharedPreferences? {
         val context = contextRef.get() ?: return null
-        return context.getSharedPreferences(prefName, Context.MODE_PRIVATE) // todo : can cache context.getSharedPreferences call
+        // todo : can cache context.getSharedPreferences call
+        return context.getSharedPreferences(prefName, Context.MODE_PRIVATE)
     }
 }

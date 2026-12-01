@@ -2,14 +2,14 @@ package com.clevertap.android.geofence
 
 import android.content.Context
 import android.text.TextUtils
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
-import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileWriter
 import java.io.InputStreamReader
-import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
 @Suppress("MemberVisibilityCanBePrivate")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -24,20 +24,30 @@ internal object FileUtils {
         try {
             val file = File(context.filesDir, dirName!!)
             if (file.exists() && file.isDirectory) {
-                val children = file.list()
-                if (children != null) {
-                    for (child in children) {
-                        val isDeleted = if (File(file, child).delete()) "successfully deleted" else "failed to delete"
-                        CTGeofenceAPI.getLogger().verbose(
-                            CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                            "$child :$isDeleted"
-                        )
-                    }
-                }
+                deleteChildren(file)
             }
         } catch (e: Exception) {
             CTGeofenceAPI.getLogger()
                 .debug(CTGeofenceAPI.GEOFENCE_LOG_TAG, "deleteDirectory failed for dirName: $dirName", e)
+        }
+    }
+
+    /** Deletes every direct child of [directory], logging the outcome for each one. */
+    @WorkerThread
+    private fun deleteChildren(directory: File) {
+        val children = directory.list() ?: return
+        for (child in children) {
+            val isDeleted =
+                if (File(directory, child).delete()) {
+                    "successfully deleted"
+                } else {
+                    "failed to delete"
+                }
+            CTGeofenceAPI.getLogger()
+                .verbose(
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "$child :$isDeleted",
+                )
         }
     }
 
@@ -57,30 +67,30 @@ internal object FileUtils {
     @WorkerThread
     fun readFromFile(context: Context?, fileNameWithPath: String?): String {
         var content = ""
-        //Make sure to use a try-catch statement to catch any errors
+        // Make sure to use a try-catch statement to catch any errors
         try {
-            //Make your FilePath and File
+            // Make your FilePath and File
             val yourFilePath = context!!.filesDir.toString() + "/" + fileNameWithPath
             val yourFile = File(yourFilePath)
 
             if (!yourFile.exists()) {
                 return content
             }
-            //Make an InputStream with your File in the constructor
+            // Make an InputStream with your File in the constructor
             val inputStream = FileInputStream(yourFile)
             val stringBuilder = StringBuilder()
-            //Check to see if your inputStream is null
-            //If it isn't use the inputStream to make a InputStreamReader
-            //Use that to make a BufferedReader
-            //Also create an empty String
+            // Check to see if your inputStream is null
+            // If it isn't use the inputStream to make a InputStreamReader
+            // Use that to make a BufferedReader
+            // Also create an empty String
             val inputStreamReader = InputStreamReader(inputStream)
             val bufferedReader = BufferedReader(inputStreamReader)
             var receiveString: String?
-            //Use a while loop to append the lines from the Buffered reader
+            // Use a while loop to append the lines from the Buffered reader
             while (bufferedReader.readLine().also { receiveString = it } != null) {
                 stringBuilder.append(receiveString)
             }
-            //Close your InputStream and save stringBuilder as a String
+            // Close your InputStream and save stringBuilder as a String
             inputStream.close()
             content = stringBuilder.toString()
         } catch (e: Exception) {
@@ -93,8 +103,10 @@ internal object FileUtils {
     @JvmStatic
     @WorkerThread
     fun writeJsonToFile(
-        context: Context?, dirName: String?, fileName: String?,
-        jsonObject: JSONObject?
+        context: Context?,
+        dirName: String?,
+        fileName: String?,
+        jsonObject: JSONObject?,
     ): Boolean {
         var isWriteSuccessful = false
         try {
@@ -102,10 +114,8 @@ internal object FileUtils {
                 return false
             }
             val file = File(context!!.filesDir, dirName!!)
-            if (!file.exists()) {
-                if (!file.mkdir()) {
-                    return false
-                }
+            if (!file.exists() && !file.mkdir()) {
+                return false
             }
 
             val file1 = File(file, fileName!!)

@@ -36,17 +36,19 @@ import com.clevertap.android.sdk.pushnotification.CTNotificationIntentService
 import com.clevertap.android.sdk.pushnotification.CTNotificationIntentService.Companion.TYPE_BUTTON_CLICK
 import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
 import com.clevertap.android.sdk.task.CTExecutorFactory
-import androidx.annotation.RestrictTo
 
 /**
- * Handles the clicks on interactive push templates (rating, product display, input box, manual
- * carousel, five icons, vertical image) and the dismissal of template notifications.
+ * Handles the clicks on interactive push templates (rating, product display, input box, manual carousel, five icons,
+ * vertical image) and the dismissal of template notifications.
  */
 @Suppress("DEPRECATION")
-@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class PushTemplateReceiver : BroadcastReceiver() {
+public open class PushTemplateReceiver : BroadcastReceiver() {
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(context: Context?, intent: Intent?) {
+        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+        if (context == null || intent == null) {
+            return
+        }
         Utils.createSilentNotificationChannel(context)
 
         val extras = intent.extras ?: return
@@ -77,7 +79,7 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
     private class TemplateClick(
         private val context: Context,
         private val intent: Intent,
-        private val extras: Bundle
+        private val extras: Bundle,
     ) {
 
         private val templateType: TemplateType? =
@@ -95,10 +97,11 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
 
         private val bigImgAlt = extras.getString(PTConstants.PT_BIG_IMG_ALT)
 
-        private val bigImgAltAltText = extras.getString(
-            PTConstants.PT_BIG_IMG_ALT_ALT_TEXT,
-            context.getString(R.string.pt_big_image_alt)
-        )
+        private val bigImgAltAltText =
+            extras.getString(
+                PTConstants.PT_BIG_IMG_ALT_ALT_TEXT,
+                context.getString(R.string.pt_big_image_alt),
+            )
 
         private val isDismissIntent = extras.getBoolean(PTConstants.PT_DISMISS_INTENT, false)
 
@@ -116,7 +119,8 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             }
             when (templateType) {
                 TemplateType.RATING -> handleRatingNotification(instanceConfig)
-                TemplateType.FIVE_ICONS, TemplateType.ICONS -> handleFiveCTANotification(instanceConfig)
+                TemplateType.FIVE_ICONS,
+                TemplateType.ICONS -> handleFiveCTANotification(instanceConfig)
                 TemplateType.PRODUCT_DISPLAY -> handleProductDisplayNotification()
                 TemplateType.INPUT_BOX -> handleInputBoxNotification()
                 TemplateType.MANUAL_CAROUSEL -> handleManualCarouselNotification()
@@ -135,9 +139,9 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
         private fun handleManualCarouselNotification() {
             try {
                 /**
-                 * Requires to recreate remote views to update notification
-                 * but recreating remote views creates performance issue and notification lag,
-                 * hence using below method to get remote views from existing notification
+                 * Requires to recreate remote views to update notification but recreating remote views creates
+                 * performance issue and notification lag, hence using below method to get remote views from existing
+                 * notification
                  */
                 val notificationId = extras.getInt(PTConstants.PT_NOTIF_ID)
                 val notification = Utils.getNotificationById(context, notificationId)
@@ -161,24 +165,34 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 }
 
                 val currPosition = extras.getInt(PTConstants.PT_MANUAL_CAROUSEL_CURRENT)
-                val newPosition = if (rightSwipe) {
-                    contentViewManualCarousel.showNext(R.id.carousel_image)
-                    contentViewManualCarousel.showNext(R.id.carousel_image_right)
-                    contentViewManualCarousel.showNext(R.id.carousel_image_left)
-                    if (currPosition == imageList.size - 1) 0 else currPosition + 1
-                } else {
-                    contentViewManualCarousel.showPrevious(R.id.carousel_image)
-                    contentViewManualCarousel.showPrevious(R.id.carousel_image_right)
-                    contentViewManualCarousel.showPrevious(R.id.carousel_image_left)
-                    if (currPosition == 0) imageList.size - 1 else currPosition - 1
-                }
-                val dl: String? = when {
-                    deepLinkList.isNullOrEmpty() -> ""
-                    deepLinkList.size == imageList.size -> deepLinkList[newPosition]
-                    deepLinkList.size == 1 -> deepLinkList[0]
-                    newPosition < deepLinkList.size -> deepLinkList[newPosition]
-                    else -> deepLinkList[0]
-                }
+                val newPosition =
+                    if (rightSwipe) {
+                        contentViewManualCarousel.showNext(R.id.carousel_image)
+                        contentViewManualCarousel.showNext(R.id.carousel_image_right)
+                        contentViewManualCarousel.showNext(R.id.carousel_image_left)
+                        if (currPosition == imageList.size - 1) {
+                            0
+                        } else {
+                            currPosition + 1
+                        }
+                    } else {
+                        contentViewManualCarousel.showPrevious(R.id.carousel_image)
+                        contentViewManualCarousel.showPrevious(R.id.carousel_image_right)
+                        contentViewManualCarousel.showPrevious(R.id.carousel_image_left)
+                        if (currPosition == 0) {
+                            imageList.size - 1
+                        } else {
+                            currPosition - 1
+                        }
+                    }
+                val dl: String? =
+                    when {
+                        deepLinkList.isNullOrEmpty() -> ""
+                        deepLinkList.size == imageList.size -> deepLinkList[newPosition]
+                        deepLinkList.size == 1 -> deepLinkList[0]
+                        newPosition < deepLinkList.size -> deepLinkList[newPosition]
+                        else -> deepLinkList[0]
+                    }
 
                 extras.putInt(PTConstants.PT_MANUAL_CAROUSEL_CURRENT, newPosition)
                 extras.remove(PTConstants.PT_RIGHT_SWIPE)
@@ -188,33 +202,53 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 contentViewManualCarousel.setOnClickPendingIntent(
                     R.id.rightArrowPos0,
                     PendingIntentFactory.getPendingIntent(
-                        context, notificationId, extras, false,
-                        MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT
-                    )
+                        context,
+                        notificationId,
+                        extras,
+                        false,
+                        MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
+                    ),
                 )
 
                 contentViewManualCarousel.setOnClickPendingIntent(
                     R.id.leftArrowPos0,
                     PendingIntentFactory.getPendingIntent(
-                        context, notificationId, extras, false,
-                        MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT
-                    )
+                        context,
+                        notificationId,
+                        extras,
+                        false,
+                        MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
+                    ),
                 )
 
-                val pIntent = PendingIntentFactory.getPendingIntent(
-                    context, notificationId, extras, true,
-                    MANUAL_CAROUSEL_CONTENT_PENDING_INTENT
-                )
+                val pIntent =
+                    PendingIntentFactory.getPendingIntent(
+                        context,
+                        notificationId,
+                        extras,
+                        true,
+                        MANUAL_CAROUSEL_CONTENT_PENDING_INTENT,
+                    )
 
                 val notificationBuilder = NotificationCompat.Builder(context, notification)
 
-                val dIntent = PendingIntentFactory.getPendingIntent(
-                    context, notificationId, extras, false,
-                    MANUAL_CAROUSEL_DISMISS_PENDING_INTENT, null
-                )
+                val dIntent =
+                    PendingIntentFactory.getPendingIntent(
+                        context,
+                        notificationId,
+                        extras,
+                        false,
+                        MANUAL_CAROUSEL_DISMISS_PENDING_INTENT,
+                        null,
+                    )
 
                 applyBuilderBasics(
-                    notificationBuilder, smallIcon(), contentViewSmall, contentViewManualCarousel, pIntent, dIntent
+                    notificationBuilder,
+                    smallIcon(),
+                    contentViewSmall,
+                    contentViewManualCarousel,
+                    pIntent,
+                    dIntent,
                 )
 
                 requireNotificationManager().notify(notificationId, notificationBuilder.build())
@@ -223,14 +257,15 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             }
         }
 
+        @Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app
         private fun handleInputBoxNotification() {
-            //Fetch Remote Input
+            // Fetch Remote Input
             val remoteInput = RemoteInput.getResultsFromIntent(intent)
             val dIntent = dismissPendingIntent()
             val config: CleverTapInstanceConfig? = extras.getParcelable("config")
 
             remoteInput ?: return
-            //Fetch Reply
+            // Fetch Reply
             val reply = remoteInput.getCharSequence(PTConstants.PT_INPUT_KEY)
             val notificationId = extras.getInt(PTConstants.PT_NOTIF_ID)
 
@@ -241,19 +276,21 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             PTLog.verbose("Processing Input from Input Template")
             extras.putString(PTConstants.PT_INPUT_KEY, reply.toString())
             Utils.raiseCleverTapEvent(context, config, extras, PTConstants.PT_INPUT_KEY)
-            //Update the notification to show that the reply was received.
-            val repliedNotification = if (VERSION.SDK_INT >= VERSION_CODES.O) {
-                NotificationCompat.Builder(context, PTConstants.PT_SILENT_CHANNEL_ID)
-            } else {
-                NotificationCompat.Builder(context)
-            }
+            // Update the notification to show that the reply was received.
+            val repliedNotification =
+                if (VERSION.SDK_INT >= VERSION_CODES.O) {
+                    NotificationCompat.Builder(context, PTConstants.PT_SILENT_CHANNEL_ID)
+                } else {
+                    NotificationCompat.Builder(context)
+                }
             val smallIcon = smallIcon()
 
             if (VERSION.SDK_INT >= VERSION_CODES.S) {
                 repliedNotification.setSubText(subtitle)
             }
 
-            repliedNotification.setSmallIcon(smallIcon)
+            repliedNotification
+                .setSmallIcon(smallIcon)
                 .setContentTitle(title)
                 .setContentText(extras.getString(PTConstants.PT_INPUT_FEEDBACK))
                 .setTimeoutAfter(PTConstants.PT_INPUT_TIMEOUT.toLong())
@@ -268,35 +305,36 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             /* Check if Auto Open key is present and not empty, if not present then show feedback and
             auto kill in 3 secs. If present, then launch the App with Dl or Launcher activity.
             The launcher activity will get the reply in extras under the key "pt_reply" */
-            if (VERSION.SDK_INT >= VERSION_CODES.S || (extras.getString(PTConstants.PT_INPUT_AUTO_OPEN) == null &&
+            if (
+                VERSION.SDK_INT >= VERSION_CODES.S ||
+                    (extras.getString(PTConstants.PT_INPUT_AUTO_OPEN) == null &&
                         !extras.getBoolean(PTConstants.PT_INPUT_AUTO_OPEN))
             ) {
                 return
             }
-            //adding delay for launcher
+            // adding delay for launcher
             try {
                 Thread.sleep(PTConstants.PT_INPUT_TIMEOUT.toLong())
             } catch (e: InterruptedException) {
                 PTLog.verbose("Thread interrupted while waiting for input timeout", e)
             }
 
-            val launchIntent = if (extras.containsKey(Constants.DEEP_LINK_KEY) &&
-                extras.getString(Constants.DEEP_LINK_KEY) != null
-            ) {
-                Intent(Intent.ACTION_VIEW, Uri.parse(intent.getStringExtra(Constants.DEEP_LINK_KEY))).also {
-                    Utils.setPackageNameFromResolveInfoList(context, it)
+            val launchIntent =
+                if (extras.containsKey(Constants.DEEP_LINK_KEY) && extras.getString(Constants.DEEP_LINK_KEY) != null) {
+                    Intent(Intent.ACTION_VIEW, Uri.parse(intent.getStringExtra(Constants.DEEP_LINK_KEY))).also {
+                        Utils.setPackageNameFromResolveInfoList(context, it)
+                    }
+                } else {
+                    context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
                 }
-            } else {
-                context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-            }
 
             launchIntent.apply {
                 putExtras(this@TemplateClick.extras)
-                //adding reply to extra
+                // adding reply to extra
                 putExtra("pt_reply", reply)
                 removeExtra(Constants.WZRK_ACTIONS)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                flags =
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
 
             context.startActivity(launchIntent)
@@ -315,11 +353,12 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 var ptDlClicked: String? = deepLinkList[0]
                 if (clickedStar in 1..STAR_IDS.size) {
                     extras.putString(Constants.KEY_C2A, "${PTConstants.PT_RATING_C2A_KEY}$clickedStar")
-                    ptDlClicked = if (deepLinkList.size > clickedStar - 1) {
-                        deepLinkList[clickedStar - 1]
-                    } else {
-                        deepLinkList[0]
-                    }
+                    ptDlClicked =
+                        if (deepLinkList.size > clickedStar - 1) {
+                            deepLinkList[clickedStar - 1]
+                        } else {
+                            deepLinkList[0]
+                        }
                 }
 
                 val notification = Utils.getNotificationById(context, notificationId)
@@ -334,7 +373,9 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 STAR_IDS.forEachIndexed { index, starId ->
                     val star = index + 1
                     if (clickedStar == star) {
-                        STAR_IDS.take(star).forEach { contentViewRating.setImageViewResource(it, R.drawable.pt_star_filled) }
+                        STAR_IDS.take(star).forEach {
+                            contentViewRating.setImageViewResource(it, R.drawable.pt_star_filled)
+                        }
                     } else {
                         contentViewRating.setImageViewResource(starId, R.drawable.pt_star_outline)
                     }
@@ -343,7 +384,7 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 extras.putString(Constants.DEEP_LINK_KEY, ptDlClicked)
                 contentViewRating.setOnClickPendingIntent(
                     R.id.tVRatingConfirmation,
-                    LaunchPendingIntentFactory.getActivityIntent(extras, context)
+                    LaunchPendingIntentFactory.getActivityIntent(extras, context),
                 )
 
                 val smallIcon = smallIcon()
@@ -352,8 +393,9 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 val dIntent = dismissPendingIntent()
 
                 notificationManager?.let { notificationManager ->
-                    //Use the Builder to build notification
-                    notificationBuilder.setSmallIcon(smallIcon)
+                    // Use the Builder to build notification
+                    notificationBuilder
+                        .setSmallIcon(smallIcon)
                         .setCustomContentView(contentViewSmall)
                         .setCustomBigContentView(contentViewRating)
                         .setContentTitle(title)
@@ -364,8 +406,10 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
                 }
 
                 Utils.raiseCleverTapEvent(
-                    context, instanceConfig, "Rating Submitted",
-                    Utils.convertRatingBundleObjectToHashMap(extras)
+                    context,
+                    instanceConfig,
+                    "Rating Submitted",
+                    Utils.convertRatingBundleObjectToHashMap(extras),
                 )
                 if (VERSION.SDK_INT < VERSION_CODES.S) {
                     handleRatingDeepLink(notificationId, ptDlClicked, instanceConfig)
@@ -378,28 +422,33 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
         private fun openRatingDefaultDeepLink(notificationId: Int) {
             val config: CleverTapInstanceConfig? = extras.getParcelable("config")
             requireNotificationManager().cancel(notificationId)
-            val clazz: Class<*>? = try {
-                Class.forName("com.clevertap.android.sdk.pushnotification.CTNotificationIntentService")
-            } catch (ex: ClassNotFoundException) {
-                PTLog.debug("No Intent Service found")
-                null
-            }
+            val clazz: Class<*>? =
+                try {
+                    Class.forName("com.clevertap.android.sdk.pushnotification.CTNotificationIntentService")
+                } catch (ex: ClassNotFoundException) {
+                    PTLog.debug("No Intent Service found")
+                    null
+                }
 
             if (com.clevertap.android.sdk.Utils.isServiceAvailable(context, clazz)) {
-                val launchIntent = Intent(CTNotificationIntentService.MAIN_ACTION).apply {
-                    setPackage(context.packageName)
-                    putExtra(Constants.KEY_CT_TYPE, TYPE_BUTTON_CLICK)
-                    putExtras(this@TemplateClick.extras)
-                    putExtra("dl", ratingDefaultDl)
-                }
+                val launchIntent =
+                    Intent(CTNotificationIntentService.MAIN_ACTION).apply {
+                        setPackage(context.packageName)
+                        putExtra(Constants.KEY_CT_TYPE, TYPE_BUTTON_CLICK)
+                        putExtras(this@TemplateClick.extras)
+                        putExtra("dl", ratingDefaultDl)
+                    }
                 context.startService(launchIntent)
             } else {
-                val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse(ratingDefaultDl)).apply {
-                    removeExtra(Constants.WZRK_ACTIONS)
-                    putExtra(Constants.WZRK_FROM_KEY, Constants.WZRK_FROM)
-                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                            Intent.FLAG_ACTIVITY_NEW_TASK
-                }
+                val launchIntent =
+                    Intent(Intent.ACTION_VIEW, Uri.parse(ratingDefaultDl)).apply {
+                        removeExtra(Constants.WZRK_ACTIONS)
+                        putExtra(Constants.WZRK_FROM_KEY, Constants.WZRK_FROM)
+                        flags =
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
                 Utils.raiseNotificationClicked(context, extras, config)
                 launchIntent.putExtras(extras)
                 launchIntent.putExtra(Constants.DEEP_LINK_KEY, ratingDefaultDl)
@@ -408,8 +457,8 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
         }
 
         /**
-         * This method cancels all pending intents fired on click of rating. Allows the user to
-         * click only once for Android 11+ devices and prevents collisions for future rating push-templates
+         * This method cancels all pending intents fired on click of rating. Allows the user to click only once for
+         * Android 11+ devices and prevents collisions for future rating push-templates
          */
         private fun cancelRatingClickIntents() {
             val flagsLaunchPendingIntent = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -421,11 +470,12 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             }
         }
 
+        @Suppress("ForbiddenMethodCall") // intentional: lets the filled stars show before the cancel
         @SuppressLint("MissingPermission")
         private fun handleRatingDeepLink(
             notificationId: Int,
             ptDlClicked: String?,
-            config: CleverTapInstanceConfig?
+            config: CleverTapInstanceConfig?,
         ) {
             Thread.sleep(1000)
             requireNotificationManager().cancel(notificationId)
@@ -436,20 +486,21 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
 
             context.sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS))
 
-            val launchIntent = if (extras.containsKey(Constants.DEEP_LINK_KEY)) {
-                Intent(Intent.ACTION_VIEW, Uri.parse(extras.getString(Constants.DEEP_LINK_KEY))).also {
-                    com.clevertap.android.sdk.Utils.setPackageNameFromResolveInfoList(context, it)
+            val launchIntent =
+                if (extras.containsKey(Constants.DEEP_LINK_KEY)) {
+                    Intent(Intent.ACTION_VIEW, Uri.parse(extras.getString(Constants.DEEP_LINK_KEY))).also {
+                        com.clevertap.android.sdk.Utils.setPackageNameFromResolveInfoList(context, it)
+                    }
+                } else {
+                    context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
                 }
-            } else {
-                context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-            }
             launchIntent.apply {
                 putExtras(this@TemplateClick.extras)
                 putExtra(Constants.DEEP_LINK_KEY, ptDlClicked)
                 removeExtra(Constants.WZRK_ACTIONS)
                 putExtra(Constants.WZRK_FROM_KEY, Constants.WZRK_FROM)
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_NEW_TASK
+                flags =
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(launchIntent)
         }
@@ -466,19 +517,20 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             context.sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS))
 
             val deepLink = extras.getString(Constants.DEEP_LINK_KEY)
-            val launchIntent = if (!deepLink.isNullOrEmpty()) {
-                Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).also {
-                    com.clevertap.android.sdk.Utils.setPackageNameFromResolveInfoList(context, it)
+            val launchIntent =
+                if (!deepLink.isNullOrEmpty()) {
+                    Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).also {
+                        com.clevertap.android.sdk.Utils.setPackageNameFromResolveInfoList(context, it)
+                    }
+                } else {
+                    context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
                 }
-            } else {
-                context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-            }
             launchIntent.apply {
                 putExtras(this@TemplateClick.extras)
                 removeExtra(Constants.WZRK_ACTIONS)
                 putExtra(Constants.WZRK_FROM_KEY, Constants.WZRK_FROM)
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                        Intent.FLAG_ACTIVITY_NEW_TASK
+                flags =
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(launchIntent)
         }
@@ -512,38 +564,53 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
 
                 val dl = deepLinkList[currentPosition]
                 contentViewBig.setTextViewText(
-                    if (isLinear) R.id.product_name else R.id.title,
-                    checkNotNull(bigTextList)[currentPosition]
+                    if (isLinear) {
+                        R.id.product_name
+                    } else {
+                        R.id.title
+                    },
+                    checkNotNull(bigTextList)[currentPosition],
                 )
                 contentViewBig.setTextViewText(R.id.msg, checkNotNull(smallTextList)[currentPosition])
                 contentViewBig.setTextViewText(R.id.product_price, checkNotNull(priceList)[currentPosition])
                 extras.remove(PTConstants.PT_CURRENT_POSITION)
 
-                val bundleBuyNow = (extras.clone() as Bundle).apply {
-                    putBoolean(PTConstants.PT_IMAGE_1, true)
-                    putInt(PTConstants.PT_NOTIF_ID, notificationId)
-                    putString(PTConstants.PT_BUY_NOW_DL, dl)
-                    putBoolean(PTConstants.PT_BUY_NOW, true)
-                }
+                val bundleBuyNow =
+                    (extras.clone() as Bundle).apply {
+                        putBoolean(PTConstants.PT_IMAGE_1, true)
+                        putInt(PTConstants.PT_NOTIF_ID, notificationId)
+                        putString(PTConstants.PT_BUY_NOW_DL, dl)
+                        putBoolean(PTConstants.PT_BUY_NOW, true)
+                    }
 
                 contentViewBig.setOnClickPendingIntent(
                     R.id.product_action,
-                    PendingIntentFactory.getCtaLaunchPendingIntent(context, bundleBuyNow, dl, notificationId)
+                    PendingIntentFactory.getCtaLaunchPendingIntent(context, bundleBuyNow, dl, notificationId),
                 )
 
                 val notificationBuilder = NotificationCompat.Builder(context, notification)
 
                 val bundleLaunchIntent = (extras.clone() as Bundle).apply { putString(Constants.DEEP_LINK_KEY, dl) }
-                val pIntent: PendingIntent? = PendingIntentFactory.getPendingIntent(
-                    context, notificationId, bundleLaunchIntent, true,
-                    PRODUCT_DISPLAY_CONTENT_PENDING_INTENT, null
-                )
+                val pIntent: PendingIntent? =
+                    PendingIntentFactory.getPendingIntent(
+                        context,
+                        notificationId,
+                        bundleLaunchIntent,
+                        true,
+                        PRODUCT_DISPLAY_CONTENT_PENDING_INTENT,
+                        null,
+                    )
 
                 notificationManager?.let { notificationManager ->
-                    //Use the Builder to build notification
+                    // Use the Builder to build notification
                     val dIntent = dismissPendingIntent()
                     applyBuilderBasics(
-                        notificationBuilder, smallIcon(), contentViewSmall, contentViewBig, pIntent, dIntent
+                        notificationBuilder,
+                        smallIcon(),
+                        contentViewSmall,
+                        contentViewBig,
+                        pIntent,
+                        dIntent,
                     )
 
                     notificationManager.notify(notificationId, notificationBuilder.build())
@@ -570,14 +637,16 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             contentViewSmall: RemoteViews?,
             contentViewBig: RemoteViews?,
             pIntent: PendingIntent?,
-            dIntent: PendingIntent?
+            dIntent: PendingIntent?,
         ) {
-            notificationBuilder.setSmallIcon(smallIcon)
+            notificationBuilder
+                .setSmallIcon(smallIcon)
                 .setCustomContentView(contentViewSmall)
                 .setCustomBigContentView(contentViewBig)
                 .setContentTitle(Html.fromHtml(title))
                 .setDeleteIntent(dIntent)
-                .setContentIntent(pIntent).setDefaults(Notification.DEFAULT_LIGHTS or Notification.DEFAULT_SOUND)
+                .setContentIntent(pIntent)
+                .setDefaults(Notification.DEFAULT_LIGHTS or Notification.DEFAULT_SOUND)
                 .setWhen(System.currentTimeMillis())
                 .setAutoCancel(true)
         }
@@ -606,18 +675,20 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             imgUrl: String?,
             notificationBuilder: NotificationCompat.Builder,
             altText: String?,
-            config: CleverTapInstanceConfig?
+            config: CleverTapInstanceConfig?,
         ) {
             if (imgUrl != null && imgUrl.startsWith("http")) {
                 try {
                     val templateMediaManager =
                         TemplateMediaManager(TemplateRepository(context, config), GifDecoderImpl())
-                    val bpMap = templateMediaManager.getNotificationBitmap(imgUrl, false, context)
-                        ?: throw Exception("Failed to fetch big picture!")
+                    val bpMap =
+                        templateMediaManager.getNotificationBitmap(imgUrl, false, context)
+                            ?: throw Exception("Failed to fetch big picture!")
 
-                    val bigPictureStyle = NotificationCompat.BigPictureStyle()
-                        .setSummaryText(extras.getString(PTConstants.PT_INPUT_FEEDBACK))
-                        .bigPicture(bpMap)
+                    val bigPictureStyle =
+                        NotificationCompat.BigPictureStyle()
+                            .setSummaryText(extras.getString(PTConstants.PT_INPUT_FEEDBACK))
+                            .bigPicture(bpMap)
 
                     if (VERSION.SDK_INT >= VERSION_CODES.S) {
                         bigPictureStyle.setContentDescription(altText)
@@ -631,23 +702,25 @@ internal class PushTemplateReceiver : BroadcastReceiver() {
             }
 
             notificationBuilder.setStyle(
-                NotificationCompat.BigTextStyle().bigText(extras.getString(PTConstants.PT_INPUT_FEEDBACK))
+                NotificationCompat.BigTextStyle().bigText(extras.getString(PTConstants.PT_INPUT_FEEDBACK)),
             )
         }
 
         /** The manifest's notification icon, or the app icon. */
-        private fun smallIcon(): Int = try {
-            val metaData = context.packageManager
-                .getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-                .metaData
-            val iconName = Utils.getManifestStringValueForKey(metaData, ManifestInfo.LABEL_NOTIFICATION_ICON)
-                ?: throw IllegalArgumentException()
-            context.resources.getIdentifier(iconName, "drawable", context.packageName)
-                .takeIf { it != 0 }
-                ?: throw IllegalArgumentException()
-        } catch (t: Throwable) {
-            Utils.getAppIconAsIntId(context)
-        }
+        private fun smallIcon(): Int =
+            try {
+                val metaData =
+                    context.packageManager
+                        .getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+                        .metaData
+                val iconName =
+                    Utils.getManifestStringValueForKey(metaData, ManifestInfo.LABEL_NOTIFICATION_ICON)
+                        ?: throw IllegalArgumentException()
+                context.resources.getIdentifier(iconName, "drawable", context.packageName).takeIf { it != 0 }
+                    ?: throw IllegalArgumentException()
+            } catch (t: Throwable) {
+                Utils.getAppIconAsIntId(context)
+            }
     }
 
     private companion object {
