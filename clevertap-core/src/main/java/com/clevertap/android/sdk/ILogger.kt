@@ -1,31 +1,29 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
+import androidx.annotation.RestrictTo
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public interface ILogger {
-    void debug(String message);
+    public fun debug(message: String?)
 
-    void debug(String suffix, String message);
+    public fun debug(suffix: String?, message: String?)
 
-    void debug(String suffix, String message, Throwable t);
+    public fun debug(suffix: String?, message: String?, t: Throwable?)
 
-    @SuppressWarnings("unused")
-    void debug(String message, Throwable t);
+    public fun debug(message: String?, t: Throwable?)
 
-    @SuppressWarnings("unused")
-    void info(String message);
+    public fun info(message: String?)
 
-    void info(String suffix, String message);
+    public fun info(suffix: String?, message: String?)
 
-    @SuppressWarnings("unused")
-    void info(String suffix, String message, Throwable t);
+    public fun info(suffix: String?, message: String?, t: Throwable?)
 
-    @SuppressWarnings("unused")
-    void info(String message, Throwable t);
+    public fun info(message: String?, t: Throwable?)
 
-    void verbose(String message);
+    public fun verbose(message: String?)
 
-    void verbose(String suffix, String message);
+    public fun verbose(suffix: String?, message: String?)
 
-    void verbose(String suffix, String message, Throwable t);
+    public fun verbose(suffix: String?, message: String?, t: Throwable?)
 
-    void verbose(String message, Throwable t);
+    public fun verbose(message: String?, t: Throwable?)
 }

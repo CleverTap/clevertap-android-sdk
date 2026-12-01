@@ -1,10 +1,12 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import org.json.JSONObject;
+import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public interface GeofenceCallback {
 
-    void handleGeoFences(JSONObject jsonObject);
+    public fun handleGeoFences(jsonObject: JSONObject?)
 
-    void triggerLocation();
+    public fun triggerLocation()
 }

@@ -1,42 +1,16 @@
-package com.clevertap.android.sdk.inbox;
+package com.clevertap.android.sdk.inbox
 
-import androidx.annotation.NonNull;
-
-public enum CTInboxMessageType {
+public enum class CTInboxMessageType(private val inboxMessageType: String) {
 
     SimpleMessage("simple"),
     IconMessage("message-icon"),
     CarouselMessage("carousel"),
     CarouselImageMessage("carousel-image");
 
-    private final String inboxMessageType;
+    override fun toString(): String = inboxMessageType
 
-    CTInboxMessageType(String type) {
-        this.inboxMessageType = type;
-    }
+    public companion object {
 
-    @NonNull
-    @Override
-    public String toString() {
-        return inboxMessageType;
-    }
-
-    static CTInboxMessageType fromString(String type) {
-        switch (type) {
-            case "simple":
-                return SimpleMessage;
-
-            case "message-icon":
-                return IconMessage;
-
-            case "carousel":
-                return CarouselMessage;
-
-            case "carousel-image":
-                return CarouselImageMessage;
-
-            default:
-                return null;
-        }
+        internal fun fromString(type: String): CTInboxMessageType? = entries.firstOrNull { it.inboxMessageType == type }
     }
 }

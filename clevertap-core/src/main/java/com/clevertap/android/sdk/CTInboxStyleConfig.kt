@@ -1,311 +1,311 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import android.os.Parcel;
-import android.os.Parcelable;
-import com.clevertap.android.sdk.inbox.CTInboxActivity;
-import java.util.ArrayList;
-import java.util.Arrays;
+import android.os.Parcel
+import android.os.Parcelable
+import com.clevertap.android.sdk.inbox.CTInboxActivity
 
 /**
- * This class has all the parameters required to configure the styling of your {@link CTInboxActivity}
- * All the setter methods are public and the object of this class is made immutable by {@link CleverTapAPI}
+ * This class has all the parameters required to configure the styling of your [CTInboxActivity]
+ * All the setter methods are public and the object of this class is made immutable by [CleverTapAPI]
  */
-@SuppressWarnings({"unused", "WeakerAccess"})
-public class CTInboxStyleConfig implements Parcelable {
+@Suppress("unused", "MemberVisibilityCanBePrivate")
+public open class CTInboxStyleConfig() : Parcelable {
 
-    @SuppressWarnings("unused")
-    public static final Parcelable.Creator<CTInboxStyleConfig> CREATOR
-            = new Parcelable.Creator<CTInboxStyleConfig>() {
-        @Override
-        public CTInboxStyleConfig createFromParcel(Parcel in) {
-            return new CTInboxStyleConfig(in);
-        }
+    private var backButtonColorValue: String? = "#333333"
+    private var firstTabTitleValue: String? = "ALL"
+    private var inboxBackgroundColorValue: String? = "#D3D4DA"
+    private var navBarColorValue: String? = "#FFFFFF"
+    private var navBarTitleValue: String? = "App Inbox"
+    private var navBarTitleColorValue: String? = "#333333"
+    private var noMessageViewTextValue: String? = "No Message(s) to show"
+    private var noMessageViewTextColorValue: String? = "#000000"
+    private var selectedTabColorValue: String? = "#1C84FE"
+    private var selectedTabIndicatorColorValue: String? = "#1C84FE"
+    private var tabBackgroundColorValue: String? = "#FFFFFF"
+    private var tabsValue: Array<String?>? = emptyArray()
+    private var unselectedTabColorValue: String? = "#808080"
 
-        @Override
-        public CTInboxStyleConfig[] newArray(int size) {
-            return new CTInboxStyleConfig[size];
-        }
-    };
-
-    private final static int MAX_TABS = 2;
-
-    private String backButtonColor;
-
-    private String firstTabTitle;
-
-    private String inboxBackgroundColor;
-
-    private String navBarColor;
-
-    private String navBarTitle;
-
-    private String navBarTitleColor;
-
-    private String noMessageViewText;
-
-    private String noMessageViewTextColor;
-
-    private String selectedTabColor;
-
-    private String selectedTabIndicatorColor;
-
-    private String tabBackgroundColor;
-
-    private String[] tabs;
-
-    private String unselectedTabColor;
-
-    public CTInboxStyleConfig() {
-        this.navBarColor = "#FFFFFF";
-        this.navBarTitle = "App Inbox";
-        this.navBarTitleColor = "#333333";
-        this.inboxBackgroundColor = "#D3D4DA";
-        this.backButtonColor = "#333333";
-        this.selectedTabColor = "#1C84FE";
-        this.unselectedTabColor = "#808080";
-        this.selectedTabIndicatorColor = "#1C84FE";
-        this.tabBackgroundColor = "#FFFFFF";
-        this.tabs = new String[0];
-        this.noMessageViewText = "No Message(s) to show";
-        this.noMessageViewTextColor = "#000000";
-        this.firstTabTitle = "ALL";
+    internal constructor(config: CTInboxStyleConfig) : this() {
+        navBarColorValue = config.navBarColorValue
+        navBarTitleValue = config.navBarTitleValue
+        navBarTitleColorValue = config.navBarTitleColorValue
+        inboxBackgroundColorValue = config.inboxBackgroundColorValue
+        backButtonColorValue = config.backButtonColorValue
+        selectedTabColorValue = config.selectedTabColorValue
+        unselectedTabColorValue = config.unselectedTabColorValue
+        selectedTabIndicatorColorValue = config.selectedTabIndicatorColorValue
+        tabBackgroundColorValue = config.tabBackgroundColorValue
+        tabsValue = config.tabsValue?.copyOf() ?: emptyArray()
+        noMessageViewTextValue = config.noMessageViewTextValue
+        noMessageViewTextColorValue = config.noMessageViewTextColorValue
+        firstTabTitleValue = config.firstTabTitleValue
     }
 
-    CTInboxStyleConfig(CTInboxStyleConfig config) {
-        this.navBarColor = config.navBarColor;
-        this.navBarTitle = config.navBarTitle;
-        this.navBarTitleColor = config.navBarTitleColor;
-        this.inboxBackgroundColor = config.inboxBackgroundColor;
-        this.backButtonColor = config.backButtonColor;
-        this.selectedTabColor = config.selectedTabColor;
-        this.unselectedTabColor = config.unselectedTabColor;
-        this.selectedTabIndicatorColor = config.selectedTabIndicatorColor;
-        this.tabBackgroundColor = config.tabBackgroundColor;
-        this.tabs = (config.tabs == null) ? new String[0] : Arrays.copyOf(config.tabs, config.tabs.length);
-        this.noMessageViewText = config.noMessageViewText;
-        this.noMessageViewTextColor = config.noMessageViewTextColor;
-        this.firstTabTitle = config.firstTabTitle;
+    protected constructor(parcel: Parcel) : this() {
+        navBarColorValue = parcel.readString()
+        navBarTitleValue = parcel.readString()
+        navBarTitleColorValue = parcel.readString()
+        inboxBackgroundColorValue = parcel.readString()
+        tabsValue = parcel.createStringArray()
+        backButtonColorValue = parcel.readString()
+        selectedTabColorValue = parcel.readString()
+        unselectedTabColorValue = parcel.readString()
+        selectedTabIndicatorColorValue = parcel.readString()
+        tabBackgroundColorValue = parcel.readString()
+        noMessageViewTextValue = parcel.readString()
+        noMessageViewTextColorValue = parcel.readString()
+        firstTabTitleValue = parcel.readString()
     }
 
-    protected CTInboxStyleConfig(Parcel in) {
-        navBarColor = in.readString();
-        navBarTitle = in.readString();
-        navBarTitleColor = in.readString();
-        inboxBackgroundColor = in.readString();
-        tabs = in.createStringArray();
-        backButtonColor = in.readString();
-        selectedTabColor = in.readString();
-        unselectedTabColor = in.readString();
-        selectedTabIndicatorColor = in.readString();
-        tabBackgroundColor = in.readString();
-        noMessageViewText = in.readString();
-        noMessageViewTextColor = in.readString();
-        firstTabTitle = in.readString();
-    }
-
-    @Override
-    public int describeContents() {
-        return 0;
-    }
-
-    public String getBackButtonColor() {
-        return backButtonColor;
-    }
+    override fun describeContents(): Int = 0
 
     /**
-     * Sets the color of the back button on the top navigation toolbar
+     * The color of the back button on the top navigation toolbar.
      *
-     * @param backButtonColor String - hexcode of the color
+     * Setter: sets the color of the back button on the top navigation toolbar
+     * (String - hexcode of the color).
      */
-    public void setBackButtonColor(String backButtonColor) {
-        this.backButtonColor = backButtonColor;
+    public open fun getBackButtonColor(): String? = backButtonColorValue
+
+    public open fun setBackButtonColor(backButtonColor: String?) {
+        backButtonColorValue = backButtonColor
     }
 
-    public String getFirstTabTitle() {
-        return firstTabTitle;
-    }
+    /** Kotlin property syntax, equivalent to [getBackButtonColor] / [setBackButtonColor]. */
+    public var backButtonColor: String?
+        @JvmSynthetic @JvmName("ktGetBackButtonColor") inline get() = getBackButtonColor()
+        @JvmSynthetic @JvmName("ktSetBackButtonColor") inline set(value) = setBackButtonColor(value)
 
     /**
-     * Sets the title of the first tab of the App Inbox
+     * The title of the first tab of the App Inbox.
      *
-     * @param title String - title of the first tab
+     * Setter: sets the title of the first tab of the App Inbox (String - title of the first tab).
      */
-    public void setFirstTabTitle(String title) {
-        firstTabTitle = title;
+    public open fun getFirstTabTitle(): String? = firstTabTitleValue
+
+    public open fun setFirstTabTitle(title: String?) {
+        firstTabTitleValue = title
     }
 
-    public String getInboxBackgroundColor() {
-        return inboxBackgroundColor;
-    }
+    /** Kotlin property syntax, equivalent to [getFirstTabTitle] / [setFirstTabTitle]. */
+    public var firstTabTitle: String?
+        @JvmSynthetic @JvmName("ktGetFirstTabTitle") inline get() = getFirstTabTitle()
+        @JvmSynthetic @JvmName("ktSetFirstTabTitle") inline set(value) = setFirstTabTitle(value)
 
     /**
-     * Sets the background color for the entire inbox
+     * The background color for the entire inbox.
      *
-     * @param inboxBackgroundColor - String - hexcode of the color
+     * Setter: sets the background color for the entire inbox (String - hexcode of the color).
      */
-    public void setInboxBackgroundColor(String inboxBackgroundColor) {
-        this.inboxBackgroundColor = inboxBackgroundColor;
+    public open fun getInboxBackgroundColor(): String? = inboxBackgroundColorValue
+
+    public open fun setInboxBackgroundColor(inboxBackgroundColor: String?) {
+        inboxBackgroundColorValue = inboxBackgroundColor
     }
 
-    public String getNavBarColor() {
-        return navBarColor;
-    }
+    /** Kotlin property syntax, equivalent to [getInboxBackgroundColor] / [setInboxBackgroundColor]. */
+    public var inboxBackgroundColor: String?
+        @JvmSynthetic @JvmName("ktGetInboxBackgroundColor") inline get() = getInboxBackgroundColor()
+        @JvmSynthetic @JvmName("ktSetInboxBackgroundColor") inline set(value) = setInboxBackgroundColor(value)
 
     /**
-     * Sets the color for the top navigation toolbar
+     * The color for the top navigation toolbar.
      *
-     * @param navBarColor String - hexcode of the color
+     * Setter: sets the color for the top navigation toolbar (String - hexcode of the color).
      */
-    public void setNavBarColor(String navBarColor) {
-        this.navBarColor = navBarColor;
+    public open fun getNavBarColor(): String? = navBarColorValue
+
+    public open fun setNavBarColor(navBarColor: String?) {
+        navBarColorValue = navBarColor
     }
 
-    public String getNavBarTitle() {
-        return navBarTitle;
-    }
+    /** Kotlin property syntax, equivalent to [getNavBarColor] / [setNavBarColor]. */
+    public var navBarColor: String?
+        @JvmSynthetic @JvmName("ktGetNavBarColor") inline get() = getNavBarColor()
+        @JvmSynthetic @JvmName("ktSetNavBarColor") inline set(value) = setNavBarColor(value)
 
     /**
-     * Sets the text for the top navigation toolbar
+     * The text for the top navigation toolbar.
      *
-     * @param navBarTitle String
+     * Setter: sets the text for the top navigation toolbar (String).
      */
-    public void setNavBarTitle(String navBarTitle) {
-        this.navBarTitle = navBarTitle;
+    public open fun getNavBarTitle(): String? = navBarTitleValue
+
+    public open fun setNavBarTitle(navBarTitle: String?) {
+        navBarTitleValue = navBarTitle
     }
 
-    public String getNavBarTitleColor() {
-        return navBarTitleColor;
-    }
+    /** Kotlin property syntax, equivalent to [getNavBarTitle] / [setNavBarTitle]. */
+    public var navBarTitle: String?
+        @JvmSynthetic @JvmName("ktGetNavBarTitle") inline get() = getNavBarTitle()
+        @JvmSynthetic @JvmName("ktSetNavBarTitle") inline set(value) = setNavBarTitle(value)
 
     /**
-     * Sets the color for the title in the top navigation toolbar
+     * The color for the title in the top navigation toolbar.
      *
-     * @param navBarTitleColor String - hexcode of the color
+     * Setter: sets the color for the title in the top navigation toolbar (String - hexcode of the color).
      */
-    public void setNavBarTitleColor(String navBarTitleColor) {
-        this.navBarTitleColor = navBarTitleColor;
+    public open fun getNavBarTitleColor(): String? = navBarTitleColorValue
+
+    public open fun setNavBarTitleColor(navBarTitleColor: String?) {
+        navBarTitleColorValue = navBarTitleColor
     }
 
-    public String getNoMessageViewText() {
-        return noMessageViewText;
-    }
+    /** Kotlin property syntax, equivalent to [getNavBarTitleColor] / [setNavBarTitleColor]. */
+    public var navBarTitleColor: String?
+        @JvmSynthetic @JvmName("ktGetNavBarTitleColor") inline get() = getNavBarTitleColor()
+        @JvmSynthetic @JvmName("ktSetNavBarTitleColor") inline set(value) = setNavBarTitleColor(value)
 
     /**
-     * Sets the text for when there are no messages in the App Inbox
+     * The text for when there are no messages in the App Inbox.
      *
-     * @param noMessageViewText String
+     * Setter: sets the text for when there are no messages in the App Inbox (String).
      */
-    public void setNoMessageViewText(String noMessageViewText) {
-        this.noMessageViewText = noMessageViewText;
+    public open fun getNoMessageViewText(): String? = noMessageViewTextValue
+
+    public open fun setNoMessageViewText(noMessageViewText: String?) {
+        noMessageViewTextValue = noMessageViewText
     }
 
-    public String getNoMessageViewTextColor() {
-        return noMessageViewTextColor;
-    }
+    /** Kotlin property syntax, equivalent to [getNoMessageViewText] / [setNoMessageViewText]. */
+    public var noMessageViewText: String?
+        @JvmSynthetic @JvmName("ktGetNoMessageViewText") inline get() = getNoMessageViewText()
+        @JvmSynthetic @JvmName("ktSetNoMessageViewText") inline set(value) = setNoMessageViewText(value)
 
     /**
-     * Sets the color of the text for when there are no messages in the App Inbox
+     * The color of the text for when there are no messages in the App Inbox.
      *
-     * @param noMessageViewTextColor String - hexcode of the color
+     * Setter: sets the color of the text for when there are no messages in the App Inbox
+     * (String - hexcode of the color).
      */
-    public void setNoMessageViewTextColor(String noMessageViewTextColor) {
-        this.noMessageViewTextColor = noMessageViewTextColor;
+    public open fun getNoMessageViewTextColor(): String? = noMessageViewTextColorValue
+
+    public open fun setNoMessageViewTextColor(noMessageViewTextColor: String?) {
+        noMessageViewTextColorValue = noMessageViewTextColor
     }
 
-    public String getSelectedTabColor() {
-        return selectedTabColor;
-    }
+    /** Kotlin property syntax, equivalent to [getNoMessageViewTextColor] / [setNoMessageViewTextColor]. */
+    public var noMessageViewTextColor: String?
+        @JvmSynthetic @JvmName("ktGetNoMessageViewTextColor") inline get() = getNoMessageViewTextColor()
+        @JvmSynthetic @JvmName("ktSetNoMessageViewTextColor") inline set(value) = setNoMessageViewTextColor(value)
 
     /**
-     * Sets the color of the selected tab
+     * The color of the selected tab.
      *
-     * @param selectedTabColor String - hexcode of the color
+     * Setter: sets the color of the selected tab (String - hexcode of the color).
      */
-    public void setSelectedTabColor(String selectedTabColor) {
-        this.selectedTabColor = selectedTabColor;
+    public open fun getSelectedTabColor(): String? = selectedTabColorValue
+
+    public open fun setSelectedTabColor(selectedTabColor: String?) {
+        selectedTabColorValue = selectedTabColor
     }
 
-    public String getSelectedTabIndicatorColor() {
-        return selectedTabIndicatorColor;
-    }
+    /** Kotlin property syntax, equivalent to [getSelectedTabColor] / [setSelectedTabColor]. */
+    public var selectedTabColor: String?
+        @JvmSynthetic @JvmName("ktGetSelectedTabColor") inline get() = getSelectedTabColor()
+        @JvmSynthetic @JvmName("ktSetSelectedTabColor") inline set(value) = setSelectedTabColor(value)
 
     /**
-     * Sets the color of the indicator of the selected tab
+     * The color of the indicator of the selected tab.
      *
-     * @param selectedTabIndicatorColor String - hexcode of the color
+     * Setter: sets the color of the indicator of the selected tab (String - hexcode of the color).
      */
-    public void setSelectedTabIndicatorColor(String selectedTabIndicatorColor) {
-        this.selectedTabIndicatorColor = selectedTabIndicatorColor;
+    public open fun getSelectedTabIndicatorColor(): String? = selectedTabIndicatorColorValue
+
+    public open fun setSelectedTabIndicatorColor(selectedTabIndicatorColor: String?) {
+        selectedTabIndicatorColorValue = selectedTabIndicatorColor
     }
 
-    public String getTabBackgroundColor() {
-        return tabBackgroundColor;
-    }
+    /** Kotlin property syntax, equivalent to [getSelectedTabIndicatorColor] / [setSelectedTabIndicatorColor]. */
+    public var selectedTabIndicatorColor: String?
+        @JvmSynthetic @JvmName("ktGetSelectedTabIndicatorColor") inline get() = getSelectedTabIndicatorColor()
+        @JvmSynthetic @JvmName("ktSetSelectedTabIndicatorColor") inline set(value) = setSelectedTabIndicatorColor(value)
 
     /**
-     * Sets the background color for the tabs
+     * The background color for the tabs.
      *
-     * @param tabBackgroundColor String - hexcode of the color
+     * Setter: sets the background color for the tabs (String - hexcode of the color).
      */
-    public void setTabBackgroundColor(String tabBackgroundColor) {
-        this.tabBackgroundColor = tabBackgroundColor;
+    public open fun getTabBackgroundColor(): String? = tabBackgroundColorValue
+
+    public open fun setTabBackgroundColor(tabBackgroundColor: String?) {
+        tabBackgroundColorValue = tabBackgroundColor
     }
 
-    public ArrayList<String> getTabs() {
-        return this.tabs == null ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(this.tabs));
-    }
+    /** Kotlin property syntax, equivalent to [getTabBackgroundColor] / [setTabBackgroundColor]. */
+    public var tabBackgroundColor: String?
+        @JvmSynthetic @JvmName("ktGetTabBackgroundColor") inline get() = getTabBackgroundColor()
+        @JvmSynthetic @JvmName("ktSetTabBackgroundColor") inline set(value) = setTabBackgroundColor(value)
 
     /**
-     * Sets the name of the optional two tabs.
+     * The names of the optional two tabs. Reading returns a copy (never `null`).
+     *
+     * Setter: sets the name of the optional two tabs.
      * The contents of the tabs are filtered based on the name of the tab.
-     *
-     * @param tabs ArrayList of Strings
+     * A `null` or empty list is ignored; only the first two entries are kept.
      */
-    public void setTabs(ArrayList<String> tabs) {
-        if (tabs == null || tabs.size() <= 0) {
-            return;
-        }
+    @Suppress("UNCHECKED_CAST")
+    public open fun getTabs(): ArrayList<String> = ArrayList(tabsValue.orEmpty().asList()) as ArrayList<String>
 
-        ArrayList<String> toAdd;
-        if (tabs.size() > MAX_TABS) {
-            toAdd = new ArrayList<>(tabs.subList(0, MAX_TABS));
-        } else {
-            toAdd = tabs;
+    public open fun setTabs(tabs: ArrayList<String>?) {
+        if (tabs.isNullOrEmpty()) {
+            return
         }
-        this.tabs = toAdd.toArray(new String[0]);
+        tabsValue = tabs.take(MAX_TABS).toTypedArray<String?>()
     }
 
-    public String getUnselectedTabColor() {
-        return unselectedTabColor;
-    }
+    /** Kotlin property syntax, equivalent to [getTabs] / [setTabs]. */
+    public var tabs: ArrayList<String>?
+        @JvmSynthetic @JvmName("ktGetTabs") inline get() = getTabs()
+        @JvmSynthetic @JvmName("ktSetTabs") inline set(value) = setTabs(value)
 
     /**
-     * Sets the color of the unselected tab
+     * The color of the unselected tab.
      *
-     * @param unselectedTabColor String - hexcode of the color
+     * Setter: sets the color of the unselected tab (String - hexcode of the color).
      */
-    public void setUnselectedTabColor(String unselectedTabColor) {
-        this.unselectedTabColor = unselectedTabColor;
+    public open fun getUnselectedTabColor(): String? = unselectedTabColorValue
+
+    public open fun setUnselectedTabColor(unselectedTabColor: String?) {
+        unselectedTabColorValue = unselectedTabColor
     }
 
-    public boolean isUsingTabs() {
-        return (tabs != null && tabs.length > 0);
+    /** Kotlin property syntax, equivalent to [getUnselectedTabColor] / [setUnselectedTabColor]. */
+    public var unselectedTabColor: String?
+        @JvmSynthetic @JvmName("ktGetUnselectedTabColor") inline get() = getUnselectedTabColor()
+        @JvmSynthetic @JvmName("ktSetUnselectedTabColor") inline set(value) = setUnselectedTabColor(value)
+
+    public open fun isUsingTabs(): Boolean = !tabsValue.isNullOrEmpty()
+
+    /** Kotlin property syntax, equivalent to [isUsingTabs]. */
+    public val isUsingTabs: Boolean
+        @JvmSynthetic @JvmName("ktIsUsingTabs") inline get() = isUsingTabs()
+
+    override fun writeToParcel(dest: Parcel, flags: Int) {
+        dest.writeString(navBarColorValue)
+        dest.writeString(navBarTitleValue)
+        dest.writeString(navBarTitleColorValue)
+        dest.writeString(inboxBackgroundColorValue)
+        dest.writeStringArray(tabsValue)
+        dest.writeString(backButtonColorValue)
+        dest.writeString(selectedTabColorValue)
+        dest.writeString(unselectedTabColorValue)
+        dest.writeString(selectedTabIndicatorColorValue)
+        dest.writeString(tabBackgroundColorValue)
+        dest.writeString(noMessageViewTextValue)
+        dest.writeString(noMessageViewTextColorValue)
+        dest.writeString(firstTabTitleValue)
     }
 
-    @Override
-    public void writeToParcel(Parcel dest, int flags) {
-        dest.writeString(navBarColor);
-        dest.writeString(navBarTitle);
-        dest.writeString(navBarTitleColor);
-        dest.writeString(inboxBackgroundColor);
-        dest.writeStringArray(tabs);
-        dest.writeString(backButtonColor);
-        dest.writeString(selectedTabColor);
-        dest.writeString(unselectedTabColor);
-        dest.writeString(selectedTabIndicatorColor);
-        dest.writeString(tabBackgroundColor);
-        dest.writeString(noMessageViewText);
-        dest.writeString(noMessageViewTextColor);
-        dest.writeString(firstTabTitle);
+    public companion object {
+
+        @JvmField
+        public val CREATOR: Parcelable.Creator<CTInboxStyleConfig> = object : Parcelable.Creator<CTInboxStyleConfig> {
+            override fun createFromParcel(parcel: Parcel): CTInboxStyleConfig = CTInboxStyleConfig(parcel)
+
+            override fun newArray(size: Int): Array<CTInboxStyleConfig?> = arrayOfNulls(size)
+        }
+
+        private const val MAX_TABS = 2
     }
 }

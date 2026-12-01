@@ -1,11 +1,13 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import android.location.Location;
-import java.util.concurrent.Future;
+import android.location.Location
+import java.util.concurrent.Future
+import androidx.annotation.RestrictTo
 
-abstract class BaseLocationManager {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal abstract class BaseLocationManager {
 
-    public abstract Location _getLocation();
+    abstract fun findBestLocation(): Location?
 
-    abstract Future<?> _setLocation(final Location location);
+    abstract fun updateLocation(location: Location?): Future<*>?
 }

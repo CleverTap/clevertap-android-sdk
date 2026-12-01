@@ -1,7 +1,10 @@
-package com.clevertap.android.sdk.featureFlags;
+package com.clevertap.android.sdk.featureFlags
 
-public interface CTFeatureFlagConstants {
+import androidx.annotation.RestrictTo
 
-    String CACHED_FILE_NAME = "ff_cache.json";
-    String DIR_FEATURE_FLAG = "Feature_Flag";
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object CTFeatureFlagConstants {
+
+    const val CACHED_FILE_NAME = "ff_cache.json"
+    const val DIR_FEATURE_FLAG = "Feature_Flag"
 }

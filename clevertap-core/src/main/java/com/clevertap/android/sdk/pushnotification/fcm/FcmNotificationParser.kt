@@ -1,32 +1,27 @@
-package com.clevertap.android.sdk.pushnotification.fcm;
+package com.clevertap.android.sdk.pushnotification.fcm
 
-import static com.clevertap.android.sdk.pushnotification.PushConstants.FCM_LOG_TAG;
-import static com.clevertap.android.sdk.pushnotification.PushConstants.LOG_TAG;
-
-import android.os.Bundle;
-import androidx.annotation.NonNull;
-import com.clevertap.android.sdk.Logger;
-import com.clevertap.android.sdk.interfaces.INotificationParser;
-import com.google.firebase.messaging.RemoteMessage;
-import java.util.Map;
+import android.os.Bundle
+import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.interfaces.INotificationParser
+import com.clevertap.android.sdk.pushnotification.PushConstants.FCM_LOG_TAG
+import com.clevertap.android.sdk.pushnotification.PushConstants.LOG_TAG
+import com.google.firebase.messaging.RemoteMessage
+import androidx.annotation.RestrictTo
 
 /**
- * Implementation of {@link INotificationParser}<{@link RemoteMessage}>
+ * Implementation of [INotificationParser]<[RemoteMessage]>
  */
-class FcmNotificationParser implements INotificationParser<RemoteMessage> {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class FcmNotificationParser : INotificationParser<RemoteMessage> {
 
-    @Override
-    public Bundle toBundle(@NonNull final RemoteMessage message) {
-        try {
-            Bundle extras = new Bundle();
-            for (Map.Entry<String, String> entry : message.getData().entrySet()) {
-                extras.putString(entry.getKey(), entry.getValue());
+    override fun toBundle(message: RemoteMessage): Bundle? = try {
+        Bundle().apply {
+            for ((key, value) in message.data) {
+                putString(key, value)
             }
-            Logger.d(LOG_TAG, FCM_LOG_TAG + "Found Valid Notification Message ");
-            return extras;
-        } catch (Throwable e) {
-            Logger.d(LOG_TAG, FCM_LOG_TAG + "Invalid Notification Message ", e);
-        }
-        return null;
+        }.also { Logger.d(LOG_TAG, "${FCM_LOG_TAG}Found Valid Notification Message ") }
+    } catch (e: Throwable) {
+        Logger.d(LOG_TAG, "${FCM_LOG_TAG}Invalid Notification Message ", e)
+        null
     }
 }

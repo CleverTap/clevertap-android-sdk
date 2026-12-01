@@ -1,104 +1,99 @@
-package com.clevertap.android.sdk.pushnotification;
+package com.clevertap.android.sdk.pushnotification
 
-import androidx.annotation.NonNull;
+import org.json.JSONException
+import org.json.JSONObject
+import java.util.Objects
 
-import org.json.JSONException;
-import org.json.JSONObject;
+/**
+ * Describes a push delivery channel: its [type], the preference key its token is stored under
+ * ([tokenPrefKey]), the CleverTap provider class ([ctProviderClassName]) and the messaging SDK class
+ * whose presence enables it ([messagingSDKClassName]).
+ *
+ * The two class names are nullable: wrapper SDKs build a [PushType] from maps where they may be absent.
+ */
+public open class PushType(
+    type: String,
+    prefKey: String,
+    className: String?,
+    messagingSDKClassName: String?
+) {
 
-import java.util.Objects;
+    private val _ctProviderClassName: String? = className
 
-public class PushType {
+    public open fun getCtProviderClassName(): String? = _ctProviderClassName
 
-    @NonNull
-    private final String ctProviderClassName;
+    /** Kotlin property syntax, equivalent to [getCtProviderClassName]. */
+    public val ctProviderClassName: String?
+        @JvmSynthetic @JvmName("ktGetCtProviderClassName") inline get() = getCtProviderClassName()
 
-    @NonNull
-    private final String messagingSDKClassName;
+    private val _messagingSDKClassName: String? = messagingSDKClassName
 
-    @NonNull
-    private final String tokenPrefKey;
+    public open fun getMessagingSDKClassName(): String? = _messagingSDKClassName
 
-    @NonNull
-    private final String type;
+    /** Kotlin property syntax, equivalent to [getMessagingSDKClassName]. */
+    public val messagingSDKClassName: String?
+        @JvmSynthetic @JvmName("ktGetMessagingSDKClassName") inline get() = getMessagingSDKClassName()
 
-    public PushType(
-            String type,
-            String prefKey,
-            String className,
-            String messagingSDKClassName
-    ) {
-        this.type = type;
-        this.tokenPrefKey = prefKey;
-        this.ctProviderClassName = className;
-        this.messagingSDKClassName = messagingSDKClassName;
-    }
+    private val _tokenPrefKey: String = prefKey
 
-    @NonNull
-    public String getCtProviderClassName() {
-        return ctProviderClassName;
-    }
+    public open fun getTokenPrefKey(): String = _tokenPrefKey
 
-    @NonNull
-    public String getMessagingSDKClassName() {
-        return messagingSDKClassName;
-    }
+    /** Kotlin property syntax, equivalent to [getTokenPrefKey]. */
+    public val tokenPrefKey: String
+        @JvmSynthetic @JvmName("ktGetTokenPrefKey") inline get() = getTokenPrefKey()
 
-    @NonNull
-    public String getTokenPrefKey() {
-        return tokenPrefKey;
-    }
+    private val _type: String = type
 
-    @NonNull
-    public String getType() {
-        return type;
-    }
+    public open fun getType(): String = _type
 
-    @NonNull
-    @Override
-    public String toString() {
-        return " [PushType:" + type + "] ";
-    }
+    /** Kotlin property syntax, equivalent to [getType]. */
+    public val type: String
+        @JvmSynthetic @JvmName("ktGetType") inline get() = getType()
+
+    override fun toString(): String = " [PushType:$_type] "
 
     // Method to convert PushType to JSONObject
-    public JSONObject toJSONObject() {
-        JSONObject jsonObject = new JSONObject();
-        try {
-            jsonObject.put("ctProviderClassName", ctProviderClassName);
-            jsonObject.put("messagingSDKClassName", messagingSDKClassName);
-            jsonObject.put("tokenPrefKey", tokenPrefKey);
-            jsonObject.put("type", type);
-        } catch (JSONException e) {
-            return null;
+    public open fun toJSONObject(): JSONObject? = try {
+        JSONObject().apply {
+            put("ctProviderClassName", _ctProviderClassName)
+            put("messagingSDKClassName", _messagingSDKClassName)
+            put("tokenPrefKey", _tokenPrefKey)
+            put("type", _type)
         }
-        return jsonObject;
+    } catch (e: JSONException) {
+        null
     }
 
-    // Static method to convert JSONObject to PushType
-    public static PushType fromJSONObject(JSONObject jsonObject) {
-        if (jsonObject == null) {
-            return null;
+    override fun equals(other: Any?): Boolean {
+        if (this === other) {
+            return true
         }
-        try {
-            String ctProviderClassName = jsonObject.getString("ctProviderClassName");
-            String messagingSDKClassName = jsonObject.getString("messagingSDKClassName");
-            String tokenPrefKey = jsonObject.getString("tokenPrefKey");
-            String type = jsonObject.getString("type");
-            return new PushType(type, tokenPrefKey, ctProviderClassName, messagingSDKClassName);
-        } catch (JSONException e) {
-            return null;
-        }
+        return other is PushType &&
+                _ctProviderClassName == other._ctProviderClassName &&
+                _messagingSDKClassName == other._messagingSDKClassName &&
+                _tokenPrefKey == other._tokenPrefKey &&
+                _type == other._type
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof PushType)) return false;
-        PushType pushType = (PushType) o;
-        return Objects.equals(ctProviderClassName, pushType.ctProviderClassName) && Objects.equals(messagingSDKClassName, pushType.messagingSDKClassName) && Objects.equals(tokenPrefKey, pushType.tokenPrefKey) && Objects.equals(type, pushType.type);
-    }
+    override fun hashCode(): Int =
+        Objects.hash(_ctProviderClassName, _messagingSDKClassName, _tokenPrefKey, _type)
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(ctProviderClassName, messagingSDKClassName, tokenPrefKey, type);
+    public companion object {
+
+        // Static method to convert JSONObject to PushType
+        @JvmStatic
+        public fun fromJSONObject(jsonObject: JSONObject?): PushType? {
+            jsonObject ?: return null
+            return try {
+                PushType(
+                    type = jsonObject.getString("type"),
+                    prefKey = jsonObject.getString("tokenPrefKey"),
+                    className = jsonObject.getString("ctProviderClassName"),
+                    messagingSDKClassName = jsonObject.getString("messagingSDKClassName")
+                )
+            } catch (e: JSONException) {
+                null
+            }
+        }
     }
 }

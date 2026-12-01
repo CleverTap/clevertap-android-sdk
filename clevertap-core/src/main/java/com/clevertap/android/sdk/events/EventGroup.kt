@@ -1,16 +1,14 @@
-package com.clevertap.android.sdk.events;
+package com.clevertap.android.sdk.events
 
-public enum EventGroup {
+import androidx.annotation.RestrictTo
 
-    REGULAR("",""),
-    PUSH_NOTIFICATION_VIEWED("-spiky",""),
-    VARIABLES("","/defineVars");
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal enum class EventGroup(
+    val httpResource: String,
+    val additionalPath: String
+) {
 
-    public final String httpResource;
-    public final String additionalPath;
-
-    EventGroup(String httpResource, String additionalPath) {
-        this.httpResource = httpResource;
-        this.additionalPath = additionalPath;
-    }
+    REGULAR("", ""),
+    PUSH_NOTIFICATION_VIEWED("-spiky", ""),
+    VARIABLES("", "/defineVars");
 }

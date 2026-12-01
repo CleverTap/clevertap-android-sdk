@@ -1,235 +1,160 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import static android.content.Context.USAGE_STATS_SERVICE;
-import static android.view.Display.DEFAULT_DISPLAY;
-import static com.clevertap.android.sdk.inapp.InAppController.LOCAL_INAPP_COUNT;
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.UiModeManager
+import android.app.usage.UsageStatsManager
+import android.bluetooth.BluetoothAdapter
+import android.content.Context
+import android.content.Context.USAGE_STATS_SERVICE
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.hardware.display.DisplayManager
+import android.os.Build
+import android.util.DisplayMetrics
+import android.view.Display.DEFAULT_DISPLAY
+import android.view.WindowInsets
+import android.view.WindowManager
+import androidx.annotation.IntDef
+import androidx.annotation.RequiresApi
+import androidx.annotation.RestrictTo
+import androidx.annotation.RestrictTo.Scope
+import androidx.annotation.WorkerThread
+import com.clevertap.android.sdk.inapp.InAppController.Companion.LOCAL_INAPP_COUNT
+import com.clevertap.android.sdk.login.LoginInfoProvider
+import com.clevertap.android.sdk.network.NetworkMonitor
+import com.clevertap.android.sdk.task.CTExecutorFactory
+import com.clevertap.android.sdk.utils.CTJsonConverter
+import com.clevertap.android.sdk.validation.ValidationError
+import com.clevertap.android.sdk.validation.ValidationResult
+import com.clevertap.android.sdk.validation.ValidationResultFactory
+import java.lang.reflect.Method
+import java.util.Locale
+import java.util.UUID
+import kotlin.math.roundToLong
+import org.json.JSONObject
 
-import android.Manifest;
-import android.annotation.SuppressLint;
-import android.app.UiModeManager;
-import android.app.usage.UsageStatsManager;
-import android.bluetooth.BluetoothAdapter;
-import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.content.res.Configuration;
-import android.graphics.Insets;
-import android.hardware.display.DisplayManager;
-import android.os.Build;
-import android.telephony.TelephonyManager;
-import android.text.TextUtils;
-import android.util.DisplayMetrics;
-import android.view.Display;
-import android.view.WindowInsets;
-import android.view.WindowManager;
-import android.view.WindowMetrics;
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class DeviceInfo internal constructor(
+    val context: Context,
+    private val config: CleverTapInstanceConfig,
+    @Suppress("UNUSED_PARAMETER") cleverTapID: String?,
+    private val coreMetaData: CoreMetaData,
+    private val networkMonitor: NetworkMonitor?
+) {
 
-import androidx.annotation.IntDef;
-import androidx.annotation.NonNull;
-import androidx.annotation.RequiresApi;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import androidx.annotation.WorkerThread;
+    /** Immutable device properties, computed once (in declaration order) off the caller thread. */
+    private inner class DeviceCachedInfo {
 
-import com.clevertap.android.sdk.login.LoginInfoProvider;
-import com.clevertap.android.sdk.task.CTExecutorFactory;
-import com.clevertap.android.sdk.task.Task;
-import com.clevertap.android.sdk.utils.CTJsonConverter;
-import com.clevertap.android.sdk.validation.ValidationError;
-import com.clevertap.android.sdk.validation.ValidationResult;
-import com.clevertap.android.sdk.validation.ValidationResultFactory;
-import com.clevertap.android.sdk.network.NetworkMonitor;
+        val versionName: String? = readVersionName()
 
+        val osName: String = OS_NAME
 
-import org.json.JSONObject;
+        val osVersion: String = Build.VERSION.RELEASE
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.Locale;
-import java.util.UUID;
-import java.util.concurrent.Callable;
+        val manufacturer: String = Build.MANUFACTURER
 
-@RestrictTo(Scope.LIBRARY)
-public class DeviceInfo {
+        val model: String = Build.MODEL.replace(manufacturer, "")
 
-    private static final String TAG = "DeviceInfo";
+        val carrier: String? = readCarrier()
 
-    private class DeviceCachedInfo {
+        val build: Int = readBuild()
 
+        val bluetoothVersion: String = readBluetoothVersion()
 
-        private final static String STANDBY_BUCKET_ACTIVE = "active";
-        private final static String STANDBY_BUCKET_FREQUENT = "frequent";
-        private final static String STANDBY_BUCKET_RARE = "rare";
-        private final static String STANDBY_BUCKET_RESTRICTED = "restricted";
-        private final static String STANDBY_BUCKET_WORKING_SET = "working_set";
+        val countryCode: String? = readCountryCode()
 
-        private final String bluetoothVersion;
+        val sdkVersion: Int = BuildConfig.VERSION_CODE
 
-        private final int build;
+        private val windowSize: WindowSize = readWindowSize()
 
-        private final String carrier;
+        val width: Double = windowSize.width
 
-        private final String countryCode;
+        val height: Double = windowSize.height
 
+        val dpi: Int = windowSize.localDpi
 
-        private final int dpi;
+        var localInAppCount: Int = StorageHelper.getInt(context, LOCAL_INAPP_COUNT, 0)
 
-        private final double height;
+        val locale: String = readDeviceLocale()
 
-        private final String manufacturer;
+        val appBucket: String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) readAppBucket() else null
 
-        private final String model;
-
-        private final String osName;
-
-        private final String osVersion;
-
-        private final int sdkVersion;
-
-        private final String versionName;
-
-        private final double width;
-
-        private final String appBucket;
-
-        private int localInAppCount;
-
-        private final String locale;
-
-        DeviceCachedInfo() {
-            versionName = getVersionName();
-            osName = getOsName();
-            osVersion = getOsVersion();
-            manufacturer = getManufacturer();
-            model = getModel();
-            carrier = getCarrier();
-            build = getBuild();
-            bluetoothVersion = getBluetoothVersion();
-            countryCode = getCountryCode();
-            sdkVersion = getSdkVersion();
-
-            WindowSize result = getWindowSizeData();
-
-            width = result.width;
-            height = result.height;
-            dpi = result.localDpi;
-
-
-            localInAppCount = getLocalInAppCountFromPreference();
-            locale = getDeviceLocale();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                appBucket = getAppBucket();
-            } else {
-                appBucket = null;
-            }
-        }
-
-        @NonNull
-        private WindowSize getWindowSizeData() {
-
-            WindowManager wm = getWindowManager();
+        private fun readWindowSize(): WindowSize {
+            val wm = getWindowManager()
 
             if (wm == null) {
-                getConfigLogger().verbose(config.getAccountId(),
-                        "WindowManager is null, returning zero dimension for width/height");
-                return new WindowSize(0, 0, 0);
+                config.logger.verbose(
+                    config.accountId,
+                    "WindowManager is null, returning zero dimension for width/height"
+                )
+                return WindowSize(0, 0.0, 0.0)
             }
 
-            int localWidth;
-            int localHeight;
-            float localXDpi;
-            float localYDpi;
-            int localDpi;
+            val localWidth: Int
+            val localHeight: Int
+            val localXDpi: Float
+            val localYDpi: Float
+            val localDpi: Int
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                WindowMetrics windowMetrics = wm.getCurrentWindowMetrics();
-                Configuration configuration = context.getResources().getConfiguration();
-                Insets insets = windowMetrics.getWindowInsets()
-                        .getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures());
+                val windowMetrics = wm.currentWindowMetrics
+                val configuration = context.resources.configuration
+                val insets = windowMetrics.windowInsets
+                    .getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures())
 
-                localWidth = windowMetrics.getBounds().width() -
-                        insets.right - insets.left;
-                localHeight = windowMetrics.getBounds().height() -
-                        insets.top - insets.bottom;
+                localWidth = windowMetrics.bounds.width() - insets.right - insets.left
+                localHeight = windowMetrics.bounds.height() - insets.top - insets.bottom
 
-                localXDpi = configuration.densityDpi;
-                localYDpi = configuration.densityDpi;
-                localDpi = configuration.densityDpi;
-
+                localXDpi = configuration.densityDpi.toFloat()
+                localYDpi = configuration.densityDpi.toFloat()
+                localDpi = configuration.densityDpi
             } else {
-                DisplayMetrics dm = new DisplayMetrics();
-                wm.getDefaultDisplay().getMetrics(dm);
+                val dm = DisplayMetrics()
+                @Suppress("DEPRECATION")
+                wm.defaultDisplay.getMetrics(dm)
 
-                localWidth = dm.widthPixels;
-                localHeight = dm.heightPixels;
-                localXDpi = dm.xdpi;
-                localYDpi = dm.ydpi;
-                localDpi = dm.densityDpi;
+                localWidth = dm.widthPixels
+                localHeight = dm.heightPixels
+                localXDpi = dm.xdpi
+                localYDpi = dm.ydpi
+                localDpi = dm.densityDpi
             }
 
             // legacy code -> conversion to double is copied
-            double doubleWidth = localWidth / localXDpi;
-            double doubleHeight = localHeight / localYDpi;
-            return new WindowSize(
-                    localDpi,
-                    toTwoPlaces(doubleWidth),
-                    toTwoPlaces(doubleHeight)
-            );
+            // (int / float is a float division, widened to double, as in Java)
+            val doubleWidth = (localWidth / localXDpi).toDouble()
+            val doubleHeight = (localHeight / localYDpi).toDouble()
+            return WindowSize(localDpi, toTwoPlaces(doubleWidth), toTwoPlaces(doubleHeight))
         }
 
-        private String getBluetoothVersion() {
-            String bluetoothVersion = "none";
-            if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)) {
-                bluetoothVersion = "ble";
-            } else if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) {
-                bluetoothVersion = "classic";
-            }
-
-            return bluetoothVersion;
+        private fun readBluetoothVersion(): String = when {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> "ble"
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "classic"
+            else -> "none"
         }
 
-        private int getBuild() {
-            PackageInfo packageInfo;
-            try {
-                packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-                return packageInfo.versionCode;
-            } catch (PackageManager.NameNotFoundException e) {
-                getConfigLogger().debug(config.getAccountId(), "Unable to get app build", e);
-            }
-            return 0;
+        private fun readBuild(): Int = try {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionCode
+        } catch (e: PackageManager.NameNotFoundException) {
+            config.logger.debug(config.accountId, "Unable to get app build", e)
+            0
         }
 
-        private String getCarrier() {
-            try {
-                TelephonyManager manager = (TelephonyManager) context
-                        .getSystemService(Context.TELEPHONY_SERVICE);
-                if (manager != null) {
-                    return manager.getNetworkOperatorName();
-                }
-
-            } catch (Exception e) {
-                // Failed to get network operator name from network
-            }
-            return null;
+        private fun readCarrier(): String? = try {
+            val manager = context.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager?
+            manager?.networkOperatorName
+        } catch (e: Exception) {
+            // Failed to get network operator name from network
+            null
         }
 
-        private String getCountryCode() {
-            try {
-                TelephonyManager tm = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
-                if (tm != null) {
-                    return tm.getSimCountryIso();
-                }
-            } catch (Throwable ignore) {
-                return "";
-            }
-            return "";
-        }
-
-        private String getManufacturer() {
-            return Build.MANUFACTURER;
+        private fun readCountryCode(): String? = try {
+            val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager?
+            if (tm != null) tm.simCountryIso else ""
+        } catch (ignore: Throwable) {
+            ""
         }
 
         /**
@@ -246,737 +171,577 @@ public class DeviceInfo {
          * returns empty String
          */
         @RequiresApi(api = Build.VERSION_CODES.P)
-        private String getAppBucket() {
-            UsageStatsManager usm = (UsageStatsManager) context.getSystemService(USAGE_STATS_SERVICE);
-            switch (usm.getAppStandbyBucket()) {
-                case UsageStatsManager.STANDBY_BUCKET_ACTIVE:
-                    return STANDBY_BUCKET_ACTIVE;
-                case UsageStatsManager.STANDBY_BUCKET_FREQUENT:
-                    return STANDBY_BUCKET_FREQUENT;
-                case UsageStatsManager.STANDBY_BUCKET_RARE:
-                    return STANDBY_BUCKET_RARE;
-                case UsageStatsManager.STANDBY_BUCKET_RESTRICTED:
-                    return STANDBY_BUCKET_RESTRICTED;
-                case UsageStatsManager.STANDBY_BUCKET_WORKING_SET:
-                    return STANDBY_BUCKET_WORKING_SET;
-                default:
-                    return "";
+        private fun readAppBucket(): String {
+            // Java dereferenced the service without a null check; a missing service still fails here.
+            val usm = checkNotNull(context.getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager?) {
+                "UsageStatsManager is not available"
+            }
+            return when (usm.appStandbyBucket) {
+                UsageStatsManager.STANDBY_BUCKET_ACTIVE -> STANDBY_BUCKET_ACTIVE
+                UsageStatsManager.STANDBY_BUCKET_FREQUENT -> STANDBY_BUCKET_FREQUENT
+                UsageStatsManager.STANDBY_BUCKET_RARE -> STANDBY_BUCKET_RARE
+                UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> STANDBY_BUCKET_RESTRICTED
+                UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> STANDBY_BUCKET_WORKING_SET
+                else -> ""
             }
         }
 
-        private String getModel() {
-            String model = Build.MODEL;
-            model = model.replace(getManufacturer(), "");
-            return model;
+        private fun readVersionName(): String? = try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        } catch (e: PackageManager.NameNotFoundException) {
+            config.logger.debug(config.accountId, "Unable to get app version", e)
+            null
         }
 
-        private String getOsName() {
-            return OS_NAME;
+        private fun readDeviceLocale(): String {
+            val language = Locale.getDefault().language.ifEmpty { "xx" }
+            val country = Locale.getDefault().country.ifEmpty { "XX" }
+            return "${language}_$country"
         }
 
-        private String getOsVersion() {
-            return Build.VERSION.RELEASE;
-        }
-
-        private int getSdkVersion() {
-            return BuildConfig.VERSION_CODE;
-        }
-
-        private String getVersionName() {
-            PackageInfo packageInfo;
-            try {
-                packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-                return packageInfo.versionName;
-            } catch (PackageManager.NameNotFoundException e) {
-                getConfigLogger().debug(config.getAccountId(), "Unable to get app version", e);
-            }
-            return null;
-        }
-
-        private String getDeviceLocale() {
-            String language = Locale.getDefault().getLanguage();
-            if ("".equals(language)) {
-                language = "xx";
-            }
-            String country = Locale.getDefault().getCountry();
-            if ("".equals(country)) {
-                country = "XX";
-            }
-            return language + "_" + country;
-        }
-
-        private double toTwoPlaces(double n) {
-            double result = n * 100;
-            result = Math.round(result);
-            result = result / 100;
-            return result;
-        }
+        private fun toTwoPlaces(n: Double): Double = (n * 100).roundToLong() / 100.0
     }
 
     /**
      * A simple class representing the size of a window.
      * It stores the local DPI (dots per inch) along with the window's width and height.
      */
-    private static class WindowSize {
-        public final int localDpi;
-        public final double width;
-        public final double height;
+    private class WindowSize(val localDpi: Int, val width: Double, val height: Double)
 
-        public WindowSize(int localDpi, double width, double height) {
-            this.localDpi = localDpi;
-            this.width = width;
-            this.height = height;
-        }
-    }
-
-    private WindowManager getWindowManager() {
-        if (context == null) {
-            return null;
-        }
-
+    private fun getWindowManager(): WindowManager? {
+        // (The Java version null-checked the context here; it is non-null in Kotlin.)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                DisplayManager displayManager = context.getSystemService(DisplayManager.class);
-                if (displayManager != null) {
-                    Display primaryDisplay = displayManager.getDisplay(DEFAULT_DISPLAY);
-                    if (primaryDisplay != null) {
-                        Context windowContext = context.createDisplayContext(primaryDisplay)
-                                .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION, null);
-                        return windowContext.getSystemService(WindowManager.class);
-                    }
+                val primaryDisplay = context.getSystemService(DisplayManager::class.java)?.getDisplay(DEFAULT_DISPLAY)
+                if (primaryDisplay != null) {
+                    val windowContext = context.createDisplayContext(primaryDisplay)
+                        .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION, null)
+                    return windowContext.getSystemService(WindowManager::class.java)
                 }
-            } catch (Exception e) {
-                getConfigLogger().verbose(config.getAccountId(), "Window context creation failed", e);
+            } catch (e: Exception) {
+                config.logger.verbose(config.accountId, "Window context creation failed", e)
             }
         }
 
-        return (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+        return context.getSystemService(Context.WINDOW_SERVICE) as WindowManager?
     }
 
     /**
-     * Type of a device with below possible values<br>
-     * <li>{@link DeviceInfo#SMART_PHONE}
-     * <li>{@link DeviceInfo#TABLET}
-     * <li>{@link DeviceInfo#TV}
-     * <li>{@link DeviceInfo#UNKNOWN}
-     * <li>{@link DeviceInfo#NULL}
+     * Type of a device with below possible values
+     * - [DeviceInfo.SMART_PHONE]
+     * - [DeviceInfo.TABLET]
+     * - [DeviceInfo.TV]
+     * - [DeviceInfo.UNKNOWN]
+     * - [DeviceInfo.NULL]
      */
-    @IntDef({SMART_PHONE, TABLET, TV, UNKNOWN, NULL})
-    @Retention(RetentionPolicy.SOURCE)
-    @interface DeviceType {
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    @IntDef(SMART_PHONE, TABLET, TV, UNKNOWN, NULL)
+    @Retention(AnnotationRetention.SOURCE)
+    annotation class DeviceType
 
+    private val adIDLock = Any()
+
+    private var adIdRun = false
+
+    private var cachedInfo: DeviceCachedInfo? = null
+
+    private val deviceIDLock = Any()
+
+    private var enableNetworkInfoReporting = false
+
+    private var googleAdIDValue: String? = null
+
+    open var library: String? = null
+
+    private var limitAdTracking = false
+
+    private val validationResults = ArrayList<ValidationResult>()
+
+    var customLocale: String? = null
+
+    /** Log tag of the device-id resolution path. */
+    private val asyncDeviceIdTag: String
+        get() = "${config.accountId}:async_deviceID"
+
+    private val deviceIdStorageKey: String
+        get() = "${Constants.DEVICE_ID_TAG}:${config.accountId}"
+
+    private val fallbackIdStorageKey: String
+        get() = "${Constants.FALLBACK_ID_TAG}:${config.accountId}"
+
+    private val fallbackDeviceID: String?
+        get() = StorageHelper.getString(context, fallbackIdStorageKey, null)
+
+    private val deviceCachedInfo: DeviceCachedInfo
+        get() = cachedInfo ?: DeviceCachedInfo().also { cachedInfo = it }
+
+    fun forceNewDeviceID() {
+        forceUpdateDeviceId(generateGUID())
     }
 
-    private static final String GUID_PREFIX = "__";
-
-    private static final String OS_NAME = "Android";
-
-    /**
-     * Device is a smart phone
-     */
-    public static final int SMART_PHONE = 1;
-
-    /**
-     * Device is a tablet
-     */
-    public static final int TABLET = 2;
-
-    /**
-     * Device is a television
-     */
-    static final int TV = 3;
-
-    /**
-     * Device type is not known
-     */
-    static final int UNKNOWN = 0;
-
-    /**
-     * Initial state of device type before determining
-     */
-    static final int NULL = -1;
-
-    @DeviceType
-    static int sDeviceType = NULL;
-
-    private final Object adIDLock = new Object();
-
-    private boolean adIdRun = false;
-
-    private DeviceCachedInfo cachedInfo;
-
-    private final CleverTapInstanceConfig config;
-
-    private final Context context;
-
-    private final Object deviceIDLock = new Object();
-
-    private boolean enableNetworkInfoReporting = false;
-
-    private String googleAdID = null;
-
-    private String library;
-
-    private boolean limitAdTracking = false;
-
-    private final CoreMetaData mCoreMetaData;
-
-    private final ArrayList<ValidationResult> validationResults = new ArrayList<>();
-
-    private String customLocale;
-
-    private final  NetworkMonitor networkMonitor;
-
-    /**
-     * Returns the integer identifier for the default app icon.
-     *
-     * @param context The Android context
-     * @return The integer identifier for the image resource
-     */
-    public static int getAppIconAsIntId(final Context context) {
-        ApplicationInfo ai = context.getApplicationInfo();
-        return ai.icon;
-    }
-
-    /**
-     * Determines if a device is tablet, smart phone or TV
-     *
-     * @param context context
-     * @return one of the possible value of {@link DeviceType}
-     */
-    @DeviceType
-    public static int getDeviceType(final Context context) {
-
-        if (sDeviceType == NULL) {
-
-            try {
-                UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
-                if (uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
-                    sDeviceType = TV;
-                    return sDeviceType;
-                }
-            } catch (Exception e) {
-                //uiModeManager or context is null
-                Logger.d(TAG, "Failed to decide whether device is a TV!", e);
-            }
-
-            try {
-                sDeviceType = context.getResources().getBoolean(R.bool.ctIsTablet) ? TABLET : SMART_PHONE;
-            } catch (Exception e) {
-                // resource not found or context is null
-                Logger.d(TAG, "Failed to decide whether device is a smart phone or tablet!", e);
-                sDeviceType = UNKNOWN;
-            }
-        }
-        return sDeviceType;
-    }
-
-    DeviceInfo(Context context, CleverTapInstanceConfig config, String cleverTapID,
-               CoreMetaData coreMetaData, NetworkMonitor networkMonitor) {
-        this.context = context;
-        this.config = config;
-        this.library = null;
-        this.customLocale = null;
-        this.networkMonitor = networkMonitor;
-        mCoreMetaData = coreMetaData;
-
-    }
-
-    public void forceNewDeviceID() {
-        String deviceID = generateGUID();
-        forceUpdateDeviceId(deviceID);
-    }
-
-    public String forceUpdateCustomCleverTapID(String cleverTapID) {
+    fun forceUpdateCustomCleverTapID(cleverTapID: String?): String? {
         if (Utils.validateCTID(cleverTapID)) {
-            getConfigLogger()
-                    .info(config.getAccountId(), "Setting CleverTap ID to custom CleverTap ID : " + cleverTapID);
-            String id = Constants.CUSTOM_CLEVERTAP_ID_PREFIX + cleverTapID;
-            forceUpdateDeviceId(id);
-            return id;
-        } else {
-            String fallbackId = generateFallbackDeviceID();
-            removeDeviceID();
-            String error = recordDeviceError(ValidationError.INVALID_CT_CUSTOM_ID, cleverTapID, getFallBackDeviceID());
-            getConfigLogger().info(config.getAccountId(), error);
-            return fallbackId;
+            config.logger.info(config.accountId, "Setting CleverTap ID to custom CleverTap ID : $cleverTapID")
+            val id = Constants.CUSTOM_CLEVERTAP_ID_PREFIX + cleverTapID
+            forceUpdateDeviceId(id)
+            return id
         }
+        val fallbackId = generateFallbackDeviceID()
+        removeDeviceID()
+        val error = recordDeviceError(ValidationError.INVALID_CT_CUSTOM_ID, cleverTapID, fallbackDeviceID)
+        config.logger.info(config.accountId, error)
+        return fallbackId
     }
 
     /**
      * Force updates the device ID, with the ID specified.
-     * <p>
+     *
      * This is used internally by the SDK, there is no need to call this explicitly.
-     * </p>
      *
      * @param id The new device ID
      */
     @SuppressLint("CommitPrefEdits")
-    public void forceUpdateDeviceId(String id) {
-        getConfigLogger().verbose(this.config.getAccountId(), "Force updating the device ID to " + id);
-        synchronized (deviceIDLock) {
-            StorageHelper.putString(context, getDeviceIdStorageKey(), id);
+    fun forceUpdateDeviceId(id: String?) {
+        config.logger.verbose(config.accountId, "Force updating the device ID to $id")
+        synchronized(deviceIDLock) {
+            StorageHelper.putString(context, deviceIdStorageKey, id)
         }
     }
 
     //Event
-    public JSONObject getAppLaunchedFields() {
-
-        try {
-            boolean deviceIsMultiUser = false;
-            if (getGoogleAdID() != null) {
-                deviceIsMultiUser = new LoginInfoProvider(context, config).deviceIsMultiUser();
-            }
-            return CTJsonConverter.from(this, mCoreMetaData, enableNetworkInfoReporting,
-                    deviceIsMultiUser);
-        } catch (Throwable t) {
-            config.getLogger().verbose(config.getAccountId(), "Failed to construct App Launched event", t);
-            return new JSONObject();
+    open val appLaunchedFields: JSONObject
+        get() = try {
+            val deviceIsMultiUser = googleAdID != null && LoginInfoProvider(context, config).deviceIsMultiUser()
+            CTJsonConverter.from(this, coreMetaData, enableNetworkInfoReporting, deviceIsMultiUser)
+        } catch (t: Throwable) {
+            config.logger.verbose(config.accountId, "Failed to construct App Launched event", t)
+            JSONObject()
         }
+
+    open val bluetoothVersion: String?
+        get() = deviceCachedInfo.bluetoothVersion
+
+    open val build: Int
+        get() = deviceCachedInfo.build
+
+    open val carrier: String?
+        get() = deviceCachedInfo.carrier
+
+    open val countryCode: String?
+        get() = deviceCachedInfo.countryCode
+
+    open val dpi: Int
+        get() = deviceCachedInfo.dpi
+
+    open val deviceID: String?
+        get() = storedDeviceID() ?: fallbackDeviceID
+
+    open val googleAdID: String?
+        get() = synchronized(adIDLock) { googleAdIDValue }
+
+    open val height: Double
+        get() = deviceCachedInfo.height
+
+    open val manufacturer: String?
+        get() = deviceCachedInfo.manufacturer
+
+    open val appBucket: String?
+        get() = deviceCachedInfo.appBucket
+
+    open val model: String?
+        get() = deviceCachedInfo.model
+
+    open val networkType: String?
+        get() = networkMonitor?.getNetworkTypeString()
+
+    open val osName: String?
+        get() = deviceCachedInfo.osName
+
+    open val osVersion: String?
+        get() = deviceCachedInfo.osVersion
+
+    open val sdkVersion: Int
+        get() = deviceCachedInfo.sdkVersion
+
+    val localInAppCount: Int
+        get() = deviceCachedInfo.localInAppCount
+
+    fun incrementLocalInAppCount() {
+        deviceCachedInfo.localInAppCount++
     }
 
-    public String getBluetoothVersion() {
-        return getDeviceCachedInfo().bluetoothVersion;
-    }
+    val deviceLocale: String?
+        get() = deviceCachedInfo.locale
 
-    public int getBuild() {
-        return getDeviceCachedInfo().build;
-    }
-
-    public String getCarrier() {
-        return getDeviceCachedInfo().carrier;
-    }
-
-    public Context getContext() {
-        return context;
-    }
-
-    public String getCountryCode() {
-        return getDeviceCachedInfo().countryCode;
-    }
-
-    public int getDPI() {
-        return getDeviceCachedInfo().dpi;
-    }
-
-    public String getDeviceID() {
-        String currentId = _getDeviceID();
-        return currentId != null ? currentId : getFallBackDeviceID();
-    }
-
-    public String getGoogleAdID() {
-        synchronized (adIDLock) {
-            return googleAdID;
-        }
-    }
-
-    public double getHeight() {
-        return getDeviceCachedInfo().height;
-    }
-
-    public String getLibrary() {
-        return library;
-    }
-
-    void setLibrary(String library) {
-        this.library = library;
-    }
-
-    public String getManufacturer() {
-        return getDeviceCachedInfo().manufacturer;
-    }
-
-    public String getAppBucket() {
-        return getDeviceCachedInfo().appBucket;
-    }
-
-    public String getModel() {
-        return getDeviceCachedInfo().model;
-    }
-
-    public String getNetworkType() {
-        if (networkMonitor == null) return null;
-        return networkMonitor.getNetworkTypeString();
-    }
-
-    public String getOsName() {
-        return getDeviceCachedInfo().osName;
-    }
-
-    public String getOsVersion() {
-        return getDeviceCachedInfo().osVersion;
-    }
-
-    public int getSdkVersion() {
-        return getDeviceCachedInfo().sdkVersion;
-    }
-
-    public int getLocalInAppCount() {
-        return getDeviceCachedInfo().localInAppCount;
-    }
-
-    public void incrementLocalInAppCount() {
-        getDeviceCachedInfo().localInAppCount++;
-    }
-
-    public String getDeviceLocale() {
-        return getDeviceCachedInfo().locale;
-    }
-
-    public void setCustomLocale(String customLocale) {
-        this.customLocale = customLocale;
-    }
-
-    public String getCustomLocale() {
-        return customLocale;
-    }
-
-    public String getLocale() {
+    val locale: String?
         // If locale is set by the client then use that, otherwise fetch it from the device
-        return TextUtils.isEmpty(getCustomLocale()) ? getDeviceLocale() : getCustomLocale();
+        get() = if (customLocale.isNullOrEmpty()) deviceLocale else customLocale
+
+    /** Returns the pending device validation results and clears them. */
+    internal fun drainValidationResults(): List<ValidationResult> {
+        val pending = ArrayList(validationResults)
+        validationResults.clear()
+        return pending
     }
 
-    public ArrayList<ValidationResult> getValidationResults() {
-        // noinspection unchecked
-        ArrayList<ValidationResult> tempValidationResults = (ArrayList<ValidationResult>) validationResults.clone();
-        validationResults.clear();
-        return tempValidationResults;
-    }
+    open val versionName: String?
+        get() = deviceCachedInfo.versionName
 
-    public String getVersionName() {
-        return getDeviceCachedInfo().versionName;
-    }
+    open val width: Double
+        get() = deviceCachedInfo.width
 
-    public double getWidth() {
-        return getDeviceCachedInfo().width;
-    }
-
-    @SuppressLint("MissingPermission")
-    @SuppressWarnings("MissingPermission")
-    public Boolean isBluetoothEnabled() {
-        Boolean isBluetoothEnabled = null;
-        try {
-            PackageManager pm = context.getPackageManager();
-            int hasBluetoothPermission = pm.checkPermission(Manifest.permission.BLUETOOTH, context.getPackageName());
+    open val isBluetoothEnabled: Boolean?
+        @SuppressLint("MissingPermission")
+        get() = try {
+            val hasBluetoothPermission =
+                context.packageManager.checkPermission(Manifest.permission.BLUETOOTH, context.packageName)
             if (hasBluetoothPermission == PackageManager.PERMISSION_GRANTED) {
-                BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-                if (bluetoothAdapter != null) {
-                    isBluetoothEnabled = bluetoothAdapter.isEnabled();
-                }
+                @Suppress("DEPRECATION")
+                BluetoothAdapter.getDefaultAdapter()?.isEnabled
+            } else {
+                null
             }
-        } catch (Throwable e) {
+        } catch (e: Throwable) {
             // do nothing since we don't have permissions
+            null
         }
-        return isBluetoothEnabled;
-    }
 
-    public boolean isErrorDeviceId() {
-        final String deviceID = getDeviceID();
-        return deviceID != null && deviceID.startsWith(Constants.ERROR_PROFILE_PREFIX);
-    }
+    val isErrorDeviceId: Boolean
+        get() = deviceID?.startsWith(Constants.ERROR_PROFILE_PREFIX) == true
 
-    public boolean isLimitAdTrackingEnabled() {
-        synchronized (adIDLock) {
-            return limitAdTracking;
+    open val isLimitAdTrackingEnabled: Boolean
+        get() = synchronized(adIDLock) { limitAdTracking }
+
+    open val isWifiConnected: Boolean?
+        get() = when {
+            PackageManager.PERMISSION_GRANTED !=
+                context.checkCallingOrSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE) -> null
+
+            networkMonitor == null -> null
+            networkMonitor.getNetworkType() == NetworkMonitor.NetworkType.UNDETECTED -> null
+            else -> networkMonitor.isWifiConnected()
         }
+
+    fun enableDeviceNetworkInfoReporting(value: Boolean) {
+        enableNetworkInfoReporting = value
+        StorageHelper.putBoolean(context, config.accountId, Constants.NETWORK_INFO, enableNetworkInfoReporting)
+        config.logger.verbose(
+            config.accountId,
+            "Device Network Information reporting set to $enableNetworkInfoReporting"
+        )
     }
 
-    public Boolean isWifiConnected() {
-        if (PackageManager.PERMISSION_GRANTED != context
-                .checkCallingOrSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE)) {
-            return null;
-        }
-        if (networkMonitor == null) {
-            return null;
-        }
-        if (networkMonitor.getNetworkType() == NetworkMonitor.NetworkType.UNDETECTED) {
-            return null;
-        }
-        return networkMonitor.isWifiConnected();
-    }
-
-
-
-    void enableDeviceNetworkInfoReporting(boolean value) {
-        enableNetworkInfoReporting = value;
-        StorageHelper.putBoolean(context, config.getAccountId(), Constants.NETWORK_INFO, enableNetworkInfoReporting);
-        config.getLogger()
-                .verbose(config.getAccountId(),
-                        "Device Network Information reporting set to " + enableNetworkInfoReporting);
-    }
-
-    String getAttributionID() {
-        return getDeviceID();
-    }
-
-    @WorkerThread
-    private int getLocalInAppCountFromPreference() {
-        return StorageHelper.getInt(context, LOCAL_INAPP_COUNT, 0);
-    }
+    open val attributionID: String?
+        get() = deviceID
 
     // Caches immutable device properties (model, screen size, carrier, …) off the caller thread.
     // Device-id resolution itself now happens in CleverTapFactory's device-id barrier via
     // initDeviceID(), not here (SDK-6254).
-    void cacheDeviceInfoAsync() {
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "DeviceInfo() called");
-        Task<Void> taskDeviceCachedInfo = CTExecutorFactory.executors(config).ioTask();
-        taskDeviceCachedInfo.execute("getDeviceCachedInfo", new Callable<Void>() {
-            @Override
-            public Void call() throws Exception {
-                getDeviceCachedInfo();
-                return null;
-            }
-        });
-    }
-
-    public void setCurrentUserOptOutStateFromStorage() {
-        String key = optOutKey();
-        if (key == null) {
-            config.getLogger().verbose(config.getAccountId(),
-                    "Unable to set current user OptOut state from storage: storage key is null");
-            return;
+    open fun cacheDeviceInfoAsync() {
+        config.logger.verbose(asyncDeviceIdTag, "DeviceInfo() called")
+        CTExecutorFactory.executors(config).ioTask<Void?>().execute("getDeviceCachedInfo") {
+            deviceCachedInfo
+            null
         }
-        boolean storedOptOut = StorageHelper.getBooleanFromPrefs(context, config.getAccountId(), key);
-        mCoreMetaData.setCurrentUserOptedOut(storedOptOut);
-        config.getLogger().verbose(config.getAccountId(),
-                "Set current user OptOut state from storage to: " + storedOptOut + " for key: " + key);
     }
 
-    void saveOptOutState(boolean userOptOut) {
+    fun setCurrentUserOptOutStateFromStorage() {
+        val key = optOutKey()
+        if (key == null) {
+            config.logger.verbose(
+                config.accountId,
+                "Unable to set current user OptOut state from storage: storage key is null"
+            )
+            return
+        }
+        val storedOptOut = StorageHelper.getBooleanFromPrefs(context, config.accountId, key)
+        coreMetaData.isCurrentUserOptedOut = storedOptOut
+        config.logger.verbose(
+            config.accountId,
+            "Set current user OptOut state from storage to: $storedOptOut for key: $key"
+        )
+    }
+
+    fun saveOptOutState(userOptOut: Boolean) {
         // persist the new optOut state
-        String key = optOutKey();
+        val key = optOutKey()
         if (key == null) {
-            getConfigLogger()
-                    .verbose(config.getAccountId(), "Unable to persist user OptOut state, storage key is null");
-            return;
+            config.logger.verbose(config.accountId, "Unable to persist user OptOut state, storage key is null")
+            return
         }
-        StorageHelper.putBoolean(context, config.getAccountId(), key, userOptOut);
-        getConfigLogger().verbose(config.getAccountId(), "Set current user OptOut state to: " + userOptOut);
+        StorageHelper.putBoolean(context, config.accountId, key, userOptOut)
+        config.logger.verbose(config.accountId, "Set current user OptOut state to: $userOptOut")
     }
 
-    public void setSystemEventsAllowedStateFromStorage() {
-        String key = allowedSystemEventsKey();
+    fun setSystemEventsAllowedStateFromStorage() {
+        val key = allowedSystemEventsKey()
         if (key == null) {
-            config.getLogger().verbose(config.getAccountId(),
-                    "Unable to set current user allowed system events and communications flag from storage: storage key is null");
-            return;
+            config.logger.verbose(
+                config.accountId,
+                "Unable to set current user allowed system events and communications flag from storage: storage key is null"
+            )
+            return
         }
-        boolean storedAllowedSystemEvents = StorageHelper.getBooleanFromPrefs(context, config.getAccountId(), key);
-        mCoreMetaData.setEnabledSystemEvents(storedAllowedSystemEvents);
-        config.getLogger().verbose(config.getAccountId(),
-                "Set current user allowed system events and communications flag state from storage to: " + storedAllowedSystemEvents + " for key: " + key);
+        val storedAllowedSystemEvents = StorageHelper.getBooleanFromPrefs(context, config.accountId, key)
+        coreMetaData.enabledSystemEvents = storedAllowedSystemEvents
+        config.logger.verbose(
+            config.accountId,
+            "Set current user allowed system events and communications flag state from storage to: $storedAllowedSystemEvents for key: $key"
+        )
     }
 
-    void saveAllowedSystemEventsState(boolean allowedSystemEvents) {
-        String key = allowedSystemEventsKey();
+    fun saveAllowedSystemEventsState(allowedSystemEvents: Boolean) {
+        val key = allowedSystemEventsKey()
         if (key == null) {
-            getConfigLogger()
-                    .verbose(config.getAccountId(), "Unable to persist user allowed system events and communications flag state, storage key is null");
-            return;
+            config.logger.verbose(
+                config.accountId,
+                "Unable to persist user allowed system events and communications flag state, storage key is null"
+            )
+            return
         }
-        StorageHelper.putBoolean(context, config.getAccountId(), key, allowedSystemEvents);
-        getConfigLogger().verbose(config.getAccountId(), "Set current user allowed system events and communications flag state to: " + allowedSystemEvents);
+        StorageHelper.putBoolean(context, config.accountId, key, allowedSystemEvents)
+        config.logger.verbose(
+            config.accountId,
+            "Set current user allowed system events and communications flag state to: $allowedSystemEvents"
+        )
     }
 
-    private String optOutKey() {
-        String guid = getDeviceID();
-        if (guid == null) {
-            return null;
-        }
-        return "OptOut:" + guid;
+    private fun optOutKey(): String? = deviceID?.let { "OptOut:$it" }
+
+    private fun allowedSystemEventsKey(): String? = deviceID?.let { "allowSystemEvents:$it" }
+
+    fun setDeviceNetworkInfoReportingFromStorage() {
+        val enabled = StorageHelper.getBooleanFromPrefs(context, config.accountId, Constants.NETWORK_INFO)
+        config.logger.verbose(config.accountId, "Setting device network info reporting state from storage to $enabled")
+        enableNetworkInfoReporting = enabled
     }
 
-    private String allowedSystemEventsKey() {
-        String guid = getDeviceID();
-        if (guid == null) {
-            return null;
-        }
-        return "allowSystemEvents:" + guid;
-    }
-
-    void setDeviceNetworkInfoReportingFromStorage() {
-        boolean enabled = StorageHelper.getBooleanFromPrefs(context, config.getAccountId(), Constants.NETWORK_INFO);
-        config.getLogger()
-                .verbose(config.getAccountId(),
-                        "Setting device network info reporting state from storage to " + enabled);
-        enableNetworkInfoReporting = enabled;
-    }
-
-    private String _getDeviceID() {
-        String _new = StorageHelper.getString(this.context, getDeviceIdStorageKey(), null);
-
-        if (this.config.isDefaultInstance()) {
-            return _new != null ? _new : StorageHelper.getString(this.context, Constants.DEVICE_ID_TAG, null);
+    private fun storedDeviceID(): String? {
+        val stored = StorageHelper.getString(context, deviceIdStorageKey, null)
+        return if (config.isDefaultInstance) {
+            stored ?: StorageHelper.getString(context, Constants.DEVICE_ID_TAG, null)
         } else {
-            return _new;
+            stored
         }
     }
 
-    private synchronized void fetchGoogleAdID() {
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "fetchGoogleAdID() called!");
-        if (getGoogleAdID() == null && !adIdRun) {
-            String advertisingID = null;
-            try {
-                adIdRun = true;
-                Class adIdClient = Class.forName("com.google.android.gms.ads.identifier.AdvertisingIdClient");
-                // noinspection unchecked
-                Method getAdInfo = adIdClient.getMethod("getAdvertisingIdInfo", Context.class);
-                Object adInfo = getAdInfo.invoke(null, context);
-                Method isLimitAdTracking = adInfo.getClass().getMethod("isLimitAdTrackingEnabled");
-                Boolean limitedAdTracking = (Boolean) isLimitAdTracking.invoke(adInfo);
-                synchronized (adIDLock) {
-                    limitAdTracking = limitedAdTracking != null && limitedAdTracking;
-                    getConfigLogger().verbose(config.getAccountId() + ":async_deviceID",
-                            "limitAdTracking = " + limitAdTracking);
-                    if (limitAdTracking) {
-                        getConfigLogger().debug(config.getAccountId(),
-                                "Device user has opted out of sharing Advertising ID, falling back to random UUID for CleverTap ID generation");
-                        return;
-                    }
-                }
-                Method getAdId = adInfo.getClass().getMethod("getId");
-                advertisingID = (String) getAdId.invoke(adInfo);
-            } catch (Throwable t) {
-                if (t.getCause() != null) {
-                    getConfigLogger().verbose(config.getAccountId(),
-                            "Failed to get Advertising ID: " + t + t.getCause().toString());
-                } else {
-                    getConfigLogger().verbose(config.getAccountId(), "Failed to get Advertising ID: " + t);
+    @Synchronized
+    private fun fetchGoogleAdID() {
+        config.logger.verbose(asyncDeviceIdTag, "fetchGoogleAdID() called!")
+        if (googleAdID != null || adIdRun) {
+            return
+        }
+        var advertisingID: String? = null
+        try {
+            adIdRun = true
+            val adIdClient = Class.forName("com.google.android.gms.ads.identifier.AdvertisingIdClient")
+            val getAdInfo: Method = adIdClient.getMethod("getAdvertisingIdInfo", Context::class.java)
+            // A null adInfo fails here and is caught below, as in Java.
+            val adInfo = checkNotNull(getAdInfo.invoke(null, context)) { "advertising id info is null" }
+            val isLimitAdTracking = adInfo.javaClass.getMethod("isLimitAdTrackingEnabled")
+            val limitedAdTracking = isLimitAdTracking.invoke(adInfo) as Boolean?
+            synchronized(adIDLock) {
+                limitAdTracking = limitedAdTracking == true
+                config.logger.verbose(asyncDeviceIdTag, "limitAdTracking = $limitAdTracking")
+                if (limitAdTracking) {
+                    config.logger.debug(
+                        config.accountId,
+                        "Device user has opted out of sharing Advertising ID, falling back to random UUID for CleverTap ID generation"
+                    )
+                    return
                 }
             }
-            if (advertisingID != null && advertisingID.trim().length() > 2) {
-                synchronized (adIDLock) {
-                    if (advertisingID.contains("00000000")) {
-                        //Device has opted out of sharing Google Advertising ID
-                        getConfigLogger().debug(config.getAccountId(),
-                                "Device user has opted out of sharing Advertising ID, falling back to random UUID for CleverTap ID generation");
-                        return;
-                    }
-                    googleAdID = advertisingID.replace("-", "");
+            val getAdId = adInfo.javaClass.getMethod("getId")
+            advertisingID = getAdId.invoke(adInfo) as String?
+        } catch (t: Throwable) {
+            val cause = t.cause
+            if (cause != null) {
+                config.logger.verbose(config.accountId, "Failed to get Advertising ID: $t$cause")
+            } else {
+                config.logger.verbose(config.accountId, "Failed to get Advertising ID: $t")
+            }
+        }
+        if (advertisingID != null && advertisingID.trim { it <= ' ' }.length > 2) {
+            synchronized(adIDLock) {
+                if (advertisingID.contains("00000000")) {
+                    //Device has opted out of sharing Google Advertising ID
+                    config.logger.debug(
+                        config.accountId,
+                        "Device user has opted out of sharing Advertising ID, falling back to random UUID for CleverTap ID generation"
+                    )
+                    return
                 }
-            }
-
-            getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "fetchGoogleAdID() done executing!");
-        }
-    }
-
-    private synchronized String generateDeviceID() {
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "generateDeviceID() called!");
-        String generatedDeviceID;
-        String adId = getGoogleAdID();
-        if (adId != null) {
-            generatedDeviceID = Constants.GUID_PREFIX_GOOGLE_AD_ID + adId;
-        } else {
-            synchronized (deviceIDLock) {
-                generatedDeviceID = generateGUID();
+                googleAdIDValue = advertisingID.replace("-", "")
             }
         }
-        forceUpdateDeviceId(generatedDeviceID);
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "generateDeviceID() done executing!");
-        return generatedDeviceID;
+
+        config.logger.verbose(asyncDeviceIdTag, "fetchGoogleAdID() done executing!")
     }
 
-    private String generateGUID() {
-        return GUID_PREFIX + UUID.randomUUID().toString().replace("-", "");
+    @Synchronized
+    private fun generateDeviceID(): String {
+        config.logger.verbose(asyncDeviceIdTag, "generateDeviceID() called!")
+        val generatedDeviceID = googleAdID?.let { Constants.GUID_PREFIX_GOOGLE_AD_ID + it }
+            ?: synchronized(deviceIDLock) { generateGUID() }
+        forceUpdateDeviceId(generatedDeviceID)
+        config.logger.verbose(asyncDeviceIdTag, "generateDeviceID() done executing!")
+        return generatedDeviceID
     }
 
-    private Logger getConfigLogger() {
-        return this.config.getLogger();
-    }
+    private fun generateGUID(): String = GUID_PREFIX + UUID.randomUUID().toString().replace("-", "")
 
-    private DeviceCachedInfo getDeviceCachedInfo() {
-        if (cachedInfo == null) {
-            cachedInfo = new DeviceCachedInfo();
-        }
-        return cachedInfo;
-    }
-
-    private String getDeviceIdStorageKey() {
-        return Constants.DEVICE_ID_TAG + ":" + this.config.getAccountId();
-    }
-
-    private String getFallBackDeviceID() {
-        return StorageHelper.getString(this.context, getFallbackIdStorageKey(), null);
-    }
-
-    private String getFallbackIdStorageKey() {
-        return Constants.FALLBACK_ID_TAG + ":" + this.config.getAccountId();
-    }
-
-    String initDeviceID(String cleverTapID) {
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "Called initDeviceID()");
+    fun initDeviceID(cleverTapID: String?): String? {
+        config.logger.verbose(asyncDeviceIdTag, "Called initDeviceID()")
         //Show logging as per Manifest flag
-        if (config.getEnableCustomCleverTapId()) {
+        if (config.enableCustomCleverTapId) {
             if (cleverTapID == null) {
-                String error = recordDeviceError(ValidationError.USE_CUSTOM_ID_FALLBACK);
-                config.getLogger().info(error);
+                config.logger.info(recordDeviceError(ValidationError.USE_CUSTOM_ID_FALLBACK))
             }
-        } else {
+        } else if (cleverTapID != null) {
+            config.logger.info(recordDeviceError(ValidationError.USE_CUSTOM_ID_MISSING_IN_MANIFEST))
+        }
+
+        config.logger.verbose(asyncDeviceIdTag, "Calling _getDeviceID")
+        val deviceID = storedDeviceID()
+        config.logger.verbose(asyncDeviceIdTag, "Called _getDeviceID")
+        if (deviceID != null && deviceID.trim { it <= ' ' }.length > 2) {
+            config.logger.verbose(config.accountId, "CleverTap ID already present for profile")
             if (cleverTapID != null) {
-                String error = recordDeviceError(ValidationError.USE_CUSTOM_ID_MISSING_IN_MANIFEST);
-                config.getLogger().info(error);
+                val error = recordDeviceError(ValidationError.UNABLE_TO_SET_CT_CUSTOM_ID, deviceID, cleverTapID)
+                config.logger.info(config.accountId, error)
             }
+            return deviceID
         }
 
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "Calling _getDeviceID");
-        String deviceID = _getDeviceID();
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "Called _getDeviceID");
-        if (deviceID != null && deviceID.trim().length() > 2) {
-            getConfigLogger().verbose(config.getAccountId(), "CleverTap ID already present for profile");
-            if (cleverTapID != null) {
-                String error = recordDeviceError(ValidationError.UNABLE_TO_SET_CT_CUSTOM_ID, deviceID, cleverTapID);
-                getConfigLogger().info(config.getAccountId(), error);
-            }
-            return deviceID;
+        if (config.enableCustomCleverTapId) {
+            return forceUpdateCustomCleverTapID(cleverTapID)
         }
 
-        if (this.config.getEnableCustomCleverTapId()) {
-            return forceUpdateCustomCleverTapID(cleverTapID);
-        }
-
-        if (!this.config.isUseGoogleAdId()) {
-            getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "Calling generateDeviceID()");
-            String genId = generateDeviceID();
-            getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "Called generateDeviceID()");
-            return genId;
+        if (!config.isUseGoogleAdId) {
+            config.logger.verbose(asyncDeviceIdTag, "Calling generateDeviceID()")
+            val genId = generateDeviceID()
+            config.logger.verbose(asyncDeviceIdTag, "Called generateDeviceID()")
+            return genId
         }
 
         // fetch the googleAdID to generate GUID
         //has to be called on background thread
-        fetchGoogleAdID();
-        String genId = generateDeviceID();
+        fetchGoogleAdID()
+        val genId = generateDeviceID()
 
-        getConfigLogger().verbose(config.getAccountId() + ":async_deviceID", "initDeviceID() done executing!");
-        return genId;
+        config.logger.verbose(asyncDeviceIdTag, "initDeviceID() done executing!")
+        return genId
     }
 
-    private String recordDeviceError(ValidationError error, String... varargs) {
-        ValidationResult validationResult = ValidationResultFactory.create(error, varargs);
-        validationResults.add(validationResult);
-        return validationResult.getErrorDesc();
+    private fun recordDeviceError(error: ValidationError, vararg varargs: String?): String {
+        // Null entries flow through unchanged, as they did from Java.
+        @Suppress("UNCHECKED_CAST")
+        val validationResult = ValidationResultFactory.create(error, *(varargs as Array<String>))
+        validationResults.add(validationResult)
+        // ValidationResultFactory always sets the description.
+        return validationResult.errorDesc.orEmpty()
     }
 
-    private void removeDeviceID() {
-        StorageHelper.remove(this.context, getDeviceIdStorageKey());
+    private fun removeDeviceID() {
+        StorageHelper.remove(context, deviceIdStorageKey)
     }
 
-    private synchronized String generateFallbackDeviceID() {
-        String existingId = getFallBackDeviceID();
+    @Synchronized
+    private fun generateFallbackDeviceID(): String = fallbackDeviceID ?: synchronized(deviceIDLock) {
+        val newFallbackDeviceID = Constants.ERROR_PROFILE_PREFIX + UUID.randomUUID().toString().replace("-", "")
+        updateFallbackID(newFallbackDeviceID)
+        newFallbackDeviceID
+    }
 
-        if (existingId != null) {
-            return existingId;
+    private fun updateFallbackID(fallbackId: String) {
+        config.logger.verbose(config.accountId, "Updating the fallback id - $fallbackId")
+        StorageHelper.putString(context, fallbackIdStorageKey, fallbackId)
+    }
+
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    companion object {
+
+        private const val TAG = "DeviceInfo"
+
+        private const val STANDBY_BUCKET_ACTIVE = "active"
+        private const val STANDBY_BUCKET_FREQUENT = "frequent"
+        private const val STANDBY_BUCKET_RARE = "rare"
+        private const val STANDBY_BUCKET_RESTRICTED = "restricted"
+        private const val STANDBY_BUCKET_WORKING_SET = "working_set"
+
+        private const val GUID_PREFIX = "__"
+
+        private const val OS_NAME = "Android"
+
+        /**
+         * Device is a smart phone
+         */
+        const val SMART_PHONE: Int = 1
+
+        /**
+         * Device is a tablet
+         */
+        const val TABLET: Int = 2
+
+        /**
+         * Device is a television
+         */
+        const val TV: Int = 3
+
+        /**
+         * Device type is not known
+         */
+        const val UNKNOWN: Int = 0
+
+        /**
+         * Initial state of device type before determining
+         */
+        const val NULL: Int = -1
+
+        /** Device type resolved once per app run by [getDeviceType]. */
+        @DeviceType
+        private var cachedDeviceType: Int = NULL
+
+        /**
+         * Returns the integer identifier for the default app icon.
+         *
+         * @param context The Android context
+         * @return The integer identifier for the image resource
+         */
+        fun getAppIconAsIntId(context: Context): Int = context.applicationInfo.icon
+
+        /**
+         * Determines if a device is tablet, smart phone or TV
+         *
+         * @param context context
+         * @return one of the possible value of [DeviceType]
+         */
+        @DeviceType
+        fun getDeviceType(context: Context?): Int {
+            if (cachedDeviceType != NULL) {
+                return cachedDeviceType
+            }
+            try {
+                // A null context / service fails here and is handled below, as in Java.
+                val uiModeManager =
+                    checkNotNull(checkNotNull(context).getSystemService(Context.UI_MODE_SERVICE) as UiModeManager?)
+                if (uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) {
+                    cachedDeviceType = TV
+                    return cachedDeviceType
+                }
+            } catch (e: Exception) {
+                //uiModeManager or context is null
+                Logger.d(TAG, "Failed to decide whether device is a TV!", e)
+            }
+
+            cachedDeviceType = try {
+                if (checkNotNull(context).resources.getBoolean(R.bool.ctIsTablet)) TABLET else SMART_PHONE
+            } catch (e: Exception) {
+                // resource not found or context is null
+                Logger.d(TAG, "Failed to decide whether device is a smart phone or tablet!", e)
+                UNKNOWN
+            }
+            return cachedDeviceType
         }
-
-        synchronized (deviceIDLock) {
-            String fallbackDeviceID = Constants.ERROR_PROFILE_PREFIX + UUID.randomUUID().toString()
-                    .replace("-", "");
-            updateFallbackID(fallbackDeviceID);
-            return fallbackDeviceID;
-        }
-    }
-
-    private void updateFallbackID(String fallbackId) {
-        getConfigLogger().verbose(this.config.getAccountId(), "Updating the fallback id - " + fallbackId);
-        StorageHelper.putString(context, getFallbackIdStorageKey(), fallbackId);
     }
 }

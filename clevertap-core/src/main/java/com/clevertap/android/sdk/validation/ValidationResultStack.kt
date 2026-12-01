@@ -1,99 +1,73 @@
-package com.clevertap.android.sdk.validation;
+package com.clevertap.android.sdk.validation
 
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import java.util.ArrayList;
-import java.util.List;
+import androidx.annotation.RestrictTo
 
-@RestrictTo(Scope.LIBRARY)
-public class ValidationResultStack {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class ValidationResultStack {
 
-    private static final Object pendingValidationResultsLock = new Object();
-
-    private ArrayList<ValidationResult> pendingValidationResults = new ArrayList<>();
+    /**
+     * The pending results, oldest first. Returned as the live list outside the lock (as before).
+     */
+    var pendingValidationResults = ArrayList<ValidationResult>()
+        private set
 
     //Validation
-    public void pushValidationResult(ValidationResult vr) {
-        synchronized (pendingValidationResultsLock) {
+    open fun pushValidationResult(vr: ValidationResult) {
+        synchronized(pendingValidationResultsLock) {
             try {
-                int len = pendingValidationResults.size();
-                if (len > 50) {
-                    ArrayList<ValidationResult> trimmed = new ArrayList<>();
-                    // Trim down the list to 40, so that this loop needn't run for the next 10 events
+                val pending = pendingValidationResults
+                if (pending.size > 50) {
+                    // Trim down the list to 40, so that this trim needn't run for the next 10 events
                     // Hence, skip the first 10 elements
-                    for (int i = 10; i < len; i++) {
-                        trimmed.add(pendingValidationResults.get(i));
-                    }
-                    trimmed.add(vr);
-                    pendingValidationResults = trimmed;
-                } else {
-                    pendingValidationResults.add(vr);
+                    pendingValidationResults = ArrayList(pending.subList(10, pending.size))
                 }
-            } catch (Exception e) {
+                pendingValidationResults.add(vr)
+            } catch (e: Exception) {
                 // no-op
             }
         }
     }
 
-    public void pushValidationResult(List<ValidationResult> vrList) {
-        if (vrList == null || vrList.isEmpty()) {
-            return;
+    open fun pushValidationResult(vrList: List<ValidationResult>?) {
+        if (vrList.isNullOrEmpty()) {
+            return
         }
 
-        synchronized (pendingValidationResultsLock) {
+        synchronized(pendingValidationResultsLock) {
             try {
-                int currentSize = pendingValidationResults.size();
-                int newSize = currentSize + vrList.size();
+                val pending = pendingValidationResults
+                val currentSize = pending.size
+                val newSize = currentSize + vrList.size
 
-                if (newSize > 50) {
-                    ArrayList<ValidationResult> trimmed = new ArrayList<>();
-
-                    // Calculate how many items to skip from the existing list
-                    int skipCount = newSize - 40;
-
-                    // If we need to skip more than what we have, just use the new list
-                    if (skipCount >= currentSize) {
-                        // Take only the last 40 items from the new list
-                        int startIndex = vrList.size() - 40;
-                        for (int i = Math.max(0, startIndex); i < vrList.size(); i++) {
-                            trimmed.add(vrList.get(i));
-                        }
-                    } else {
-                        // Keep some from existing, add all new ones
-                        for (int i = skipCount; i < currentSize; i++) {
-                            trimmed.add(pendingValidationResults.get(i));
-                        }
-                        trimmed.addAll(vrList);
-                    }
-
-                    pendingValidationResults = trimmed;
+                if (newSize <= 50) {
+                    pending.addAll(vrList)
+                    return
+                }
+                // Keep the newest 40 results: skip the oldest ones from the existing list first
+                val skipCount = newSize - 40
+                pendingValidationResults = if (skipCount >= currentSize) {
+                    // Everything existing is dropped; take only the last 40 items from the new list
+                    ArrayList(vrList.takeLast(40))
                 } else {
-                    pendingValidationResults.addAll(vrList);
+                    // Keep some from existing, add all new ones
+                    ArrayList(pending.subList(skipCount, currentSize)).apply { addAll(vrList) }
                 }
-            } catch (Exception e) {
+            } catch (e: Exception) {
                 // no-op
             }
         }
     }
 
-    public ValidationResult popValidationResult() {
-        // really a shift
-        ValidationResult vr = null;
-
-        synchronized (pendingValidationResultsLock) {
-            try {
-                if (!pendingValidationResults.isEmpty()) {
-                    vr = pendingValidationResults.remove(0);
-                }
-            } catch (Exception e) {
-                // no-op
-            }
+    // really a shift
+    open fun popValidationResult(): ValidationResult? = synchronized(pendingValidationResultsLock) {
+        try {
+            pendingValidationResults.removeFirstOrNull()
+        } catch (e: Exception) {
+            null
         }
-        return vr;
     }
 
-    @RestrictTo(Scope.LIBRARY)
-    public ArrayList<ValidationResult> getPendingValidationResults() {
-        return pendingValidationResults;
+    private companion object {
+        private val pendingValidationResultsLock = Any()
     }
 }

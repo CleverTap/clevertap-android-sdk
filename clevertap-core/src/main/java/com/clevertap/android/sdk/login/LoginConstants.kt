@@ -1,7 +1,9 @@
-package com.clevertap.android.sdk.login;
+package com.clevertap.android.sdk.login
 
-public interface LoginConstants {
+import androidx.annotation.RestrictTo
 
-    String LOG_TAG_ON_USER_LOGIN = "ON_USER_LOGIN";
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object LoginConstants {
 
+    const val LOG_TAG_ON_USER_LOGIN = "ON_USER_LOGIN"
 }

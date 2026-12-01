@@ -1,406 +1,188 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import android.app.Activity;
-import android.location.Location;
-import androidx.annotation.Nullable;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import com.clevertap.android.sdk.utils.CTJsonConverter;
-import java.lang.ref.WeakReference;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import org.json.JSONObject;
+import android.app.Activity
+import android.location.Location
+import androidx.annotation.RestrictTo
+import androidx.annotation.RestrictTo.Scope
+import com.clevertap.android.sdk.utils.CTJsonConverter
+import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
 /**
  * This class stores run time state of CleverTap's instance
  */
-@RestrictTo(Scope.LIBRARY)
-public class CoreMetaData extends CleverTapMetaData {
+@RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
+public open class CoreMetaData : CleverTapMetaData() {
 
-    private static boolean appForeground = false;
+    private var appInboxActivityReference: WeakReference<Activity?>? = null
 
-    private static WeakReference<Activity> currentActivity;
+    public var appInstallTime: Long = 0
 
-    private WeakReference<Activity> appInboxActivity;
+    private var appLaunchPushed = false
 
-    private static int activityCount = 0;
+    private val appLaunchPushedLock = Any()
 
-    private long appInstallTime = 0;
+    public var currentSessionId: Int = 0
 
-    private boolean appLaunchPushed = false;
+    private var currentUserOptedOut = false
 
-    private final Object appLaunchPushedLock = new Object();
+    private var allowSystemEvents = true
 
-    private String currentScreenName = null;
+    public var isFirstRequestInSession: Boolean = false
 
-    private int currentSessionId = 0;
+    //Session
+    public var isFirstSession: Boolean = false
 
-    private boolean currentUserOptedOut = false;
+    public var geofenceSDKVersion: Int = 0
 
-    private boolean allowSystemEvents = true;
+    public var isInstallReferrerDataSent: Boolean = false
 
-    private boolean firstRequestInSession = false;
+    public var isBgPing: Boolean = false
 
-    private boolean firstSession = false;
+    public var isLocationForGeofence: Boolean = false
 
-    private int geofenceSDKVersion = 0;
+    public var isProductConfigRequested: Boolean = false
 
-    private boolean installReferrerDataSent = false;
+    //Session
+    public var lastSessionLength: Int = 0
 
-    private boolean isBgPing = false;
+    public var locationFromUser: Location? = null
 
-    private boolean isLocationForGeofence = false;
-
-    private boolean isProductConfigRequested;
-
-    private int lastSessionLength = 0;
-
-    private Location locationFromUser = null;
-
-    private boolean offline;
+    public var isOffline: Boolean = false
 
     /**
-     * Flag indicating whether the {@link CTWebInterface} is initialized from outside of the SDK.
-     * <p>
-     * When this flag is true, it means that the {@link CTWebInterface} has been initialized externally, typically by the application.
-     * </p>
+     * Flag indicating whether the [CTWebInterface] is initialized from outside of the SDK.
+     *
+     * When this flag is true, it means that the [CTWebInterface] has been initialized externally, typically by the application.
      */
-    private boolean webInterfaceInitializedExternally;
+    public var isWebInterfaceInitializedExternally: Boolean = false
 
     /**
      * Last notification received on device from CleverTap in an active session of a process(before process is killed)
      */
 
-    private final Object optOutFlagLock = new Object();
+    private val optOutFlagLock = Any()
 
     // Concurrent because modules register from their own threads while the network thread reads it
-    private final Map<String, Integer> customSdkVersions = new ConcurrentHashMap<>();
+    private val customSdkVersions: MutableMap<String, Int> = ConcurrentHashMap()
 
-    // Versions registered by modules for every instance, so they apply whether or not an instance exists yet
-    private static final Map<String, Integer> sharedCustomSdkVersions = new ConcurrentHashMap<>();
+    public var referrerClickTime: Long = 0
 
-    private long referrerClickTime = 0;
+    private var sourceValue: String? = null
+    private var mediumValue: String? = null
+    private var campaignValue: String? = null
 
-    private String source = null, medium = null, campaign = null;
+    private var wzrkParamsValue: JSONObject? = null
 
-    private JSONObject wzrkParams = null;
+    public var isRelaxNetwork: Boolean = false
 
-    private boolean relaxNetwork = false;
+    private var freshAppLaunchSent = false
+    private val freshAppLaunchLock = Any()
 
-    private static int initialAppEnteredForegroundTime = 0;
-    private boolean freshAppLaunchSent = false;
-    private final Object freshAppLaunchLock = new Object();
-
-    public static Activity getCurrentActivity() {
-        return (currentActivity == null) ? null : currentActivity.get();
-    }
-    static int getInitialAppEnteredForegroundTime() {
-        return initialAppEnteredForegroundTime;
-    }
-
-    public static void setCurrentActivity(@Nullable Activity activity) {
-        if (activity == null) {
-            currentActivity = null;
-            return;
+    // Setter wraps the activity in a WeakReference; getter returns null once it is collected.
+    public var appInboxActivity: Activity?
+        get() = appInboxActivityReference?.get()
+        set(activity) {
+            appInboxActivityReference = WeakReference(activity)
         }
-        if (!activity.getLocalClassName().contains("InAppNotificationActivity")) {
-            currentActivity = new WeakReference<>(activity);
-        }
+
+    public var screenName: String? = null
+        private set
+
+    public fun setCurrentScreenName(currentScreenName: String?) {
+        screenName = currentScreenName
     }
 
-    public static String getCurrentActivityName() {
-        Activity current = getCurrentActivity();
-        return (current != null) ? current.getLocalClassName() : null;
+    @Synchronized
+    public fun clearCampaign() {
+        campaignValue = null
     }
 
-    public void setAppInboxActivity(@Nullable Activity activity) {
-        appInboxActivity = new WeakReference<>(activity);
+    @Synchronized
+    public fun clearMedium() {
+        mediumValue = null
     }
 
-    public Activity getAppInboxActivity() {
-        return (appInboxActivity == null) ? null : appInboxActivity.get();
+    @Synchronized
+    public fun clearSource() {
+        sourceValue = null
     }
 
-    public static boolean isAppForeground() {
-        return appForeground;
-    }
-
-    public static void setAppForeground(boolean isForeground) {
-        appForeground = isForeground;
-    }
-
-    static void setInitialAppEnteredForegroundTime(final int initialAppEnteredForegroundTime) {
-        CoreMetaData.initialAppEnteredForegroundTime = initialAppEnteredForegroundTime;
-    }
-
-    public long getAppInstallTime() {
-        return appInstallTime;
-    }
-
-    public void setAppInstallTime(final long appInstallTime) {
-        this.appInstallTime = appInstallTime;
-    }
-
-    public Location getLocationFromUser() {
-        return locationFromUser;
-    }
-
-    public void setLocationFromUser(final Location locationFromUser) {
-        this.locationFromUser = locationFromUser;
-    }
-
-    public boolean isProductConfigRequested() {
-        return isProductConfigRequested;
-    }
-
-    public void setProductConfigRequested(final boolean productConfigRequested) {
-        isProductConfigRequested = productConfigRequested;
-    }
-
-    public void setCurrentScreenName(final String currentScreenName) {
-        this.currentScreenName = currentScreenName;
-    }
-
-    synchronized void clearCampaign() {
-        campaign = null;
-    }
-
-    synchronized void clearMedium() {
-        medium = null;
-    }
-
-    synchronized void clearSource() {
-        source = null;
-    }
-
-    synchronized void clearWzrkParams() {
-        wzrkParams = null;
-    }
-
-    public static int getActivityCount() {
-        return activityCount;
-    }
-
-    synchronized void setCampaign(String campaign) {
-        if (this.campaign == null) {
-            this.campaign = campaign;
-        }
-    }
-
-    public synchronized String getCampaign() {
-        return campaign;
-    }
-
-    public int getCurrentSessionId() {
-        return currentSessionId;
-    }
-
-    public int getGeofenceSDKVersion() {
-        return geofenceSDKVersion;
-    }
-
-    public void setGeofenceSDKVersion(int geofenceSDKVersion) {
-        this.geofenceSDKVersion = geofenceSDKVersion;
-    }
-
-    public int getCustomSdkVersion(String customSdkName) {
-        Integer version = customSdkVersions.get(customSdkName);
-        if (version == null) {
-            version = sharedCustomSdkVersions.get(customSdkName);
-        }
-        return version!=null ? version : 0;
-    }
-
-    public void setCustomSdkVersion(String customSdkName,int customSdkVersion) {
-        customSdkVersions.put(customSdkName,customSdkVersion);
-    }
-
-    static void setSharedCustomSdkVersion(String customSdkName, int customSdkVersion) {
-        // Shared versions reach af for every instance, so they must not replace a built-in af field
-        if (CTJsonConverter.RESERVED_AF_KEYS.contains(customSdkName)) {
-            Logger.v("Ignoring SDK version for reserved af key " + customSdkName);
-            return;
-        }
-        sharedCustomSdkVersions.put(customSdkName, customSdkVersion);
-    }
-
-    public Map<String,Integer> getAllCustomSdkVersions(){
-        Map<String, Integer> allCustomSdkVersions = new HashMap<>(sharedCustomSdkVersions);
-        allCustomSdkVersions.putAll(customSdkVersions);
-        return allCustomSdkVersions;
-    }
-
-    void setLastSessionLength(final int lastSessionLength) {
-        this.lastSessionLength = lastSessionLength;
-    }
-
-    //Session
-    public int getLastSessionLength() {
-        return lastSessionLength;
+    @Synchronized
+    public fun clearWzrkParams() {
+        wzrkParamsValue = null
     }
 
     // only set if not already set during the session
-    synchronized void setMedium(String medium) {
-        if (this.medium == null) {
-            this.medium = medium;
+    @get:Synchronized
+    @set:Synchronized
+    public var campaign: String?
+        get() = campaignValue
+        set(campaign) {
+            if (campaignValue == null) {
+                campaignValue = campaign
+            }
         }
+
+    public fun getCustomSdkVersion(customSdkName: String): Int =
+        customSdkVersions[customSdkName] ?: sharedCustomSdkVersions[customSdkName] ?: 0
+
+    public fun setCustomSdkVersion(customSdkName: String, customSdkVersion: Int) {
+        customSdkVersions[customSdkName] = customSdkVersion
     }
 
-    public synchronized String getMedium() {
-        return medium;
-    }
+    // Instance versions override the shared ones registered by modules.
+    public val allCustomSdkVersions: MutableMap<String, Int>
+        get() = HashMap(sharedCustomSdkVersions).apply { putAll(customSdkVersions) }
 
-    void setReferrerClickTime(final long referrerClickTime) {
-        this.referrerClickTime = referrerClickTime;
-    }
-
-    public long getReferrerClickTime() {
-        return referrerClickTime;
-    }
-
-    public synchronized String getSource() {
-        return source;
-    }
+    // only set if not already set during the session
+    @get:Synchronized
+    @set:Synchronized
+    public var medium: String?
+        get() = mediumValue
+        set(medium) {
+            if (mediumValue == null) {
+                mediumValue = medium
+            }
+        }
 
     //UTM
     // only set if not already set during the session
-    synchronized void setSource(String source) {
-        if (this.source == null) {
-            this.source = source;
+    @get:Synchronized
+    @set:Synchronized
+    public var source: String?
+        get() = sourceValue
+        set(source) {
+            if (sourceValue == null) {
+                sourceValue = source
+            }
         }
-    }
 
-    public String getScreenName() {
-        return currentScreenName;
-    }
-
-    public synchronized void setWzrkParams(JSONObject wzrkParams) {
-        if (this.wzrkParams == null) {
-            this.wzrkParams = wzrkParams;
+    // only set if not already set during the session
+    @get:Synchronized
+    @set:Synchronized
+    public var wzrkParams: JSONObject?
+        get() = wzrkParamsValue
+        set(wzrkParams) {
+            if (wzrkParamsValue == null) {
+                wzrkParamsValue = wzrkParams
+            }
         }
-    }
 
-    public synchronized JSONObject getWzrkParams() {
-        return wzrkParams;
-    }
+    public fun inCurrentSession(): Boolean = currentSessionId > 0
 
-    public boolean inCurrentSession() {
-        return currentSessionId > 0;
-    }
+    public var isAppLaunchPushed: Boolean
+        get() = synchronized(appLaunchPushedLock) { appLaunchPushed }
+        set(pushed) = synchronized(appLaunchPushedLock) { appLaunchPushed = pushed }
 
-    void setAppLaunchPushed(boolean pushed) {
-        synchronized (appLaunchPushedLock) {
-            appLaunchPushed = pushed;
-        }
-    }
+    public var isCurrentUserOptedOut: Boolean
+        get() = synchronized(optOutFlagLock) { currentUserOptedOut }
+        set(enable) = synchronized(optOutFlagLock) { currentUserOptedOut = enable }
 
-    public boolean isAppLaunchPushed() {
-        synchronized (appLaunchPushedLock) {
-            return appLaunchPushed;
-        }
-    }
-
-    public boolean isBgPing() {
-        return isBgPing;
-    }
-
-    public void setBgPing(final boolean bgPing) {
-        isBgPing = bgPing;
-    }
-
-    public void setCurrentUserOptedOut(boolean enable) {
-        synchronized (optOutFlagLock) {
-            currentUserOptedOut = enable;
-        }
-    }
-
-    public boolean isCurrentUserOptedOut() {
-        synchronized (optOutFlagLock) {
-            return currentUserOptedOut;
-        }
-    }
-
-    public void setEnabledSystemEvents(boolean enable) {
-        synchronized (optOutFlagLock) {
-            allowSystemEvents = enable;
-        }
-    }
-
-    public boolean getEnabledSystemEvents() {
-        synchronized (optOutFlagLock) {
-            return allowSystemEvents;
-        }
-    }
-
-    public boolean isFirstRequestInSession() {
-        return firstRequestInSession;
-    }
-
-    public void setFirstRequestInSession(boolean firstRequestInSession) {
-        this.firstRequestInSession = firstRequestInSession;
-    }
-
-    void setFirstSession(final boolean firstSession) {
-        this.firstSession = firstSession;
-    }
-
-    //Session
-    public boolean isFirstSession() {
-        return firstSession;
-    }
-
-    void setInstallReferrerDataSent(final boolean installReferrerDataSent) {
-        this.installReferrerDataSent = installReferrerDataSent;
-    }
-
-    public boolean isInstallReferrerDataSent() {
-        return installReferrerDataSent;
-    }
-
-    public boolean isLocationForGeofence() {
-        return isLocationForGeofence;
-    }
-
-    public void setLocationForGeofence(boolean locationForGeofence) {
-        isLocationForGeofence = locationForGeofence;
-    }
-
-    void setOffline(boolean value) {
-        offline = value;
-    }
-
-    void setCurrentSessionId(int sessionId) {
-        this.currentSessionId = sessionId;
-    }
-
-    public boolean isOffline() {
-        return offline;
-    }
-
-    public void setWebInterfaceInitializedExternally(boolean isInitialized) {
-        this.webInterfaceInitializedExternally = isInitialized;
-    }
-
-    public boolean isWebInterfaceInitializedExternally() {
-        return webInterfaceInitializedExternally;
-    }
-
-    public static void setActivityCount(final int count) {
-        activityCount = count;
-    }
-
-    static void incrementActivityCount() {
-        activityCount++;
-    }
-
-    public boolean isRelaxNetwork() {
-        return relaxNetwork;
-    }
-
-    public void setRelaxNetwork(boolean relaxNetwork) {
-        this.relaxNetwork = relaxNetwork;
-    }
+    public var enabledSystemEvents: Boolean
+        get() = synchronized(optOutFlagLock) { allowSystemEvents }
+        set(enable) = synchronized(optOutFlagLock) { allowSystemEvents = enable }
 
     /**
      * Checks if CT instance should send fresh app launch flag (fl: true).
@@ -408,18 +190,86 @@ public class CoreMetaData extends CleverTapMetaData {
      * 1. App has been foregrounded (initialAppEnteredForegroundTime > 0)
      * 2. This instance has NOT yet sent fl:true
      */
-    public boolean isFreshAppLaunch() {
-        synchronized (freshAppLaunchLock) {
-            return getInitialAppEnteredForegroundTime() > 0 && !freshAppLaunchSent;
+    public val isFreshAppLaunch: Boolean
+        get() = synchronized(freshAppLaunchLock) {
+            getInitialAppEnteredForegroundTime() > 0 && !freshAppLaunchSent
         }
-    }
 
     /**
      * Marks that this instance has sent the fresh app launch flag.
      */
-    public void setFreshAppLaunchSent() {
-        synchronized (freshAppLaunchLock) {
-            freshAppLaunchSent = true;
+    public fun setFreshAppLaunchSent() {
+        synchronized(freshAppLaunchLock) {
+            freshAppLaunchSent = true
+        }
+    }
+
+    @RestrictTo(Scope.LIBRARY_GROUP_PREFIX)
+    public companion object {
+
+        private var appForeground = false
+
+        private var currentActivity: WeakReference<Activity>? = null
+
+        private var activityCount = 0
+
+        // Versions registered by modules for every instance, so they apply whether or not an instance exists yet
+        private val sharedCustomSdkVersions: MutableMap<String, Int> = ConcurrentHashMap()
+
+        private var initialAppEnteredForegroundTime = 0
+
+        @JvmStatic
+        public fun getCurrentActivity(): Activity? = currentActivity?.get()
+
+        @JvmStatic
+        public fun getInitialAppEnteredForegroundTime(): Int = initialAppEnteredForegroundTime
+
+        @JvmStatic
+        public fun setCurrentActivity(activity: Activity?) {
+            when {
+                activity == null -> currentActivity = null
+                !activity.localClassName.contains("InAppNotificationActivity") ->
+                    currentActivity = WeakReference(activity)
+            }
+        }
+
+        @JvmStatic
+        public fun getCurrentActivityName(): String? = getCurrentActivity()?.localClassName
+
+        @JvmStatic
+        public fun isAppForeground(): Boolean = appForeground
+
+        @JvmStatic
+        public fun setAppForeground(isForeground: Boolean) {
+            appForeground = isForeground
+        }
+
+        @JvmStatic
+        public fun setInitialAppEnteredForegroundTime(time: Int) {
+            initialAppEnteredForegroundTime = time
+        }
+
+        @JvmStatic
+        public fun getActivityCount(): Int = activityCount
+
+        @JvmStatic
+        public fun setSharedCustomSdkVersion(customSdkName: String, customSdkVersion: Int) {
+            // Shared versions reach af for every instance, so they must not replace a built-in af field
+            if (customSdkName in CTJsonConverter.RESERVED_AF_KEYS) {
+                Logger.v("Ignoring SDK version for reserved af key $customSdkName")
+                return
+            }
+            sharedCustomSdkVersions[customSdkName] = customSdkVersion
+        }
+
+        @JvmStatic
+        public fun setActivityCount(count: Int) {
+            activityCount = count
+        }
+
+        @JvmStatic
+        public fun incrementActivityCount() {
+            activityCount++
         }
     }
 }

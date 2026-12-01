@@ -1,22 +1,25 @@
-package com.clevertap.android.sdk.variables.callbacks;
+package com.clevertap.android.sdk.variables.callbacks
 
-import com.clevertap.android.sdk.variables.Var;
+import com.clevertap.android.sdk.variables.Var
 
 /**
  * Callback registered individually to a Var object.
  */
-public abstract class VariableCallback<T> implements Runnable {
-    private Var<T> variable;
+public abstract class VariableCallback<T> : Runnable {
 
-    public void setVariable(Var<T> variable) {
-        this.variable = variable;
+    private var variable: Var<T>? = null
+
+    public open fun setVariable(variable: Var<T>?) {
+        this.variable = variable
     }
 
-    public void run() {
-        synchronized (variable) {
-            this.onValueChanged(variable);
+    override fun run() {
+        // the SDK always sets the variable before posting this callback
+        val variable = checkNotNull(variable) { "VariableCallback run without a variable" }
+        synchronized(variable) {
+            onValueChanged(variable)
         }
     }
 
-    public abstract void onValueChanged(Var<T> variable);
+    public abstract fun onValueChanged(variable: Var<T>)
 }

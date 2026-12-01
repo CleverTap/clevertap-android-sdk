@@ -1,675 +1,714 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import static com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getDefaultPushTypes;
-import static com.clevertap.android.sdk.utils.CTJsonConverter.toArray;
+import android.content.Context
+import android.os.Parcel
+import android.os.Parcelable
 
-import android.content.Context;
-import android.os.Parcel;
-import android.os.Parcelable;
-import android.text.TextUtils;
+import androidx.annotation.RestrictTo
+import androidx.annotation.RestrictTo.Scope
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
+import com.clevertap.android.sdk.Constants.IdentityType
+import com.clevertap.android.sdk.cryption.EncryptionLevel
+import com.clevertap.android.sdk.login.LoginConstants
+import com.clevertap.android.sdk.pushnotification.PushConstants
+import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getDefaultPushTypes
+import com.clevertap.android.sdk.pushnotification.PushType
+import com.clevertap.android.sdk.utils.CTJsonConverter.toArray
 
-import com.clevertap.android.sdk.Constants.IdentityType;
-import com.clevertap.android.sdk.cryption.EncryptionLevel;
-import com.clevertap.android.sdk.login.LoginConstants;
-import com.clevertap.android.sdk.pushnotification.PushConstants;
-import com.clevertap.android.sdk.pushnotification.PushType;
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+public open class CleverTapInstanceConfig : Parcelable {
 
-import java.util.ArrayList;
-import java.util.Arrays;
+    private var accountIdValue: String? = null
+    private var accountRegionValue: String? = null
+    private var accountTokenValue: String? = null
+    private var proxyDomainValue: String? = null
+    private var spikyProxyDomainValue: String? = null
+    private var customHandshakeDomainValue: String? = null
+    private val pushTypesValue: ArrayList<PushType> = getDefaultPushTypes()
+    private var analyticsOnlyValue = false
+    private var backgroundSyncValue = false
+    private var beta = false
+    private var createdPostAppLaunch = false
+    private var debugLevelValue = 0
+    private var disableAppLaunchedEventValue = false
+    private var enableCustomCleverTapIdValue = false
+    private var fcmSenderIdValue: String? = null
+    private var defaultInstance = false
+    private lateinit var loggerValue: Logger
+    private var packageNameValue: String? = null
+    private var personalization = false
+    private var identityKeysValue: Array<String>? = Constants.NULL_STRING_ARRAY
+    private var sslPinning = false
+    private var useGoogleAdId = false
+    private var encryptionLevelValue = 0
+    private var encryptionInTransitValue: String? = null
 
-public class CleverTapInstanceConfig implements Parcelable {
-
-    @SuppressWarnings("unused")
-    public static final Parcelable.Creator<CleverTapInstanceConfig> CREATOR
-            = new Parcelable.Creator<CleverTapInstanceConfig>() {
-        @Override
-        public CleverTapInstanceConfig createFromParcel(Parcel in) {
-            return new CleverTapInstanceConfig(in);
-        }
-
-        @Override
-        public CleverTapInstanceConfig[] newArray(int size) {
-            return new CleverTapInstanceConfig[size];
-        }
-    };
-
-    private String accountId;
-    private String accountRegion;
-    private String accountToken;
-    private String proxyDomain;
-    private String spikyProxyDomain;
-    private String customHandshakeDomain;
-    @NonNull private final ArrayList<PushType> pushTypes = getDefaultPushTypes();
-    private boolean analyticsOnly;
-    private boolean backgroundSync;
-    private boolean beta;
-    private boolean createdPostAppLaunch;
-    private int debugLevel;
-    private boolean disableAppLaunchedEvent;
-    private boolean enableCustomCleverTapId;
-    private String fcmSenderId;
-    private boolean isDefaultInstance;
-    private Logger logger;
-    private String packageName;
-    private boolean personalization;
-    private String[] identityKeys = Constants.NULL_STRING_ARRAY;
-    private boolean sslPinning;
-    private boolean useGoogleAdId;
-    private int encryptionLevel;
-    private String encryptionInTransit;
-
-    /**
-     * Creates a CleverTapInstanceConfig with meta data from manifest file
-     * @param context Application context
-     * @return CleverTapInstanceConfig
-     */
-    @SuppressWarnings("unused")
-    public static CleverTapInstanceConfig getDefaultInstance(Context context) {
-        ManifestInfo info = ManifestInfo.getInstance(context);
-        String accountId = info.getAccountId();
-        String accountToken = info.getAccountToken();
-        if (accountId == null || accountToken == null) {
-            Logger.i("Account ID or Account token is missing from AndroidManifest.xml, unable to create default CleverTapInstanceConfig");
-            return null;
-        }
-        return CleverTapInstanceConfig.createInstanceWithManifest(
-                info,
-                accountId,
-                accountToken,
-                info.getAccountRegion(),
-                true
-        );
+    internal constructor(config: CleverTapInstanceConfig) {
+        accountIdValue = config.accountIdValue
+        accountTokenValue = config.accountTokenValue
+        accountRegionValue = config.accountRegionValue
+        proxyDomainValue = config.proxyDomainValue
+        spikyProxyDomainValue = config.spikyProxyDomainValue
+        customHandshakeDomainValue = config.customHandshakeDomainValue
+        defaultInstance = config.defaultInstance
+        analyticsOnlyValue = config.analyticsOnlyValue
+        personalization = config.personalization
+        debugLevelValue = config.debugLevelValue
+        loggerValue = config.loggerValue
+        useGoogleAdId = config.useGoogleAdId
+        disableAppLaunchedEventValue = config.disableAppLaunchedEventValue
+        createdPostAppLaunch = config.createdPostAppLaunch
+        sslPinning = config.sslPinning
+        backgroundSyncValue = config.backgroundSyncValue
+        enableCustomCleverTapIdValue = config.enableCustomCleverTapIdValue
+        fcmSenderIdValue = config.fcmSenderIdValue
+        packageNameValue = config.packageNameValue
+        beta = config.beta
+        identityKeysValue = config.identityKeysValue
+        encryptionLevelValue = config.encryptionLevelValue
+        config.pushTypesValue.forEach(::addPushType)
+        encryptionInTransitValue = config.encryptionInTransitValue
     }
 
-    @SuppressWarnings("unused")
-    public static CleverTapInstanceConfig createInstance(
-            Context context,
-            @NonNull String accountId,
-            @NonNull String accountToken
+    private constructor(
+        manifest: ManifestInfo,
+        accountId: String?,
+        accountToken: String?,
+        accountRegion: String?,
+        isDefault: Boolean
     ) {
-        return CleverTapInstanceConfig.createInstance(context, accountId, accountToken, null);
-    }
+        accountIdValue = accountId
+        accountTokenValue = accountToken
+        accountRegionValue = accountRegion
+        defaultInstance = isDefault
+        analyticsOnlyValue = false
+        personalization = true
+        debugLevelValue = CleverTapAPI.LogLevel.INFO.intValue()
+        loggerValue = Logger(debugLevelValue)
+        createdPostAppLaunch = false
 
-    @SuppressWarnings({"unused"})
-    public static CleverTapInstanceConfig createInstance(
-            @NonNull Context context,
-            @NonNull String accountId,
-            @NonNull String accountToken,
-            @Nullable String accountRegion
-    ) {
-        //noinspection ConstantConditions
-        if (accountId == null || accountToken == null) {
-            Logger.i("CleverTap accountId and accountToken cannot be null");
-            return null;
-        }
-        ManifestInfo manifestInfo = ManifestInfo.getInstance(context);
-        return CleverTapInstanceConfig.createInstanceWithManifest(manifestInfo, accountId, accountToken, accountRegion, false);
-    }
-
-
-    // convenience to construct the internal only default config
-    @SuppressWarnings({"unused", "WeakerAccess"})
-    protected static CleverTapInstanceConfig createDefaultInstance(
-            @NonNull Context context,
-            @NonNull String accountId,
-            @NonNull String accountToken,
-            @Nullable String accountRegion
-    ) {
-        ManifestInfo manifestInfo = ManifestInfo.getInstance(context);
-        return CleverTapInstanceConfig.createInstanceWithManifest(manifestInfo, accountId, accountToken, accountRegion, true);
-    }
-
-    static CleverTapInstanceConfig createInstanceWithManifest(
-            @NonNull ManifestInfo manifest,
-            @NonNull String accountId,
-            @NonNull String accountToken,
-            @Nullable String accountRegion,
-            boolean isDefaultInstance
-    ) {
-        return new CleverTapInstanceConfig(manifest, accountId, accountToken, accountRegion, isDefaultInstance);
-    }
-
-    // for internal use only!
-    @SuppressWarnings({"unused", "WeakerAccess"})
-    @Nullable
-    protected static CleverTapInstanceConfig createInstance(@NonNull String jsonString) {
-        try {
-            return new CleverTapInstanceConfig(jsonString);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    CleverTapInstanceConfig(CleverTapInstanceConfig config) {
-        this.accountId = config.accountId;
-        this.accountToken = config.accountToken;
-        this.accountRegion = config.accountRegion;
-        this.proxyDomain = config.proxyDomain;
-        this.spikyProxyDomain = config.spikyProxyDomain;
-        this.customHandshakeDomain = config.customHandshakeDomain;
-        this.isDefaultInstance = config.isDefaultInstance;
-        this.analyticsOnly = config.analyticsOnly;
-        this.personalization = config.personalization;
-        this.debugLevel = config.debugLevel;
-        this.logger = config.logger;
-        this.useGoogleAdId = config.useGoogleAdId;
-        this.disableAppLaunchedEvent = config.disableAppLaunchedEvent;
-        this.createdPostAppLaunch = config.createdPostAppLaunch;
-        this.sslPinning = config.sslPinning;
-        this.backgroundSync = config.backgroundSync;
-        this.enableCustomCleverTapId = config.enableCustomCleverTapId;
-        this.fcmSenderId = config.fcmSenderId;
-        this.packageName = config.packageName;
-        this.beta = config.beta;
-        this.identityKeys = config.identityKeys;
-        this.encryptionLevel = config.encryptionLevel;
-        for (PushType pushType: config.pushTypes) {
-            addPushType(pushType);
-        }
-        this.encryptionInTransit = config.encryptionInTransit;
-    }
-
-    private CleverTapInstanceConfig(
-            ManifestInfo manifest,
-            String accountId,
-            String accountToken,
-            String accountRegion,
-            boolean isDefault
-    ) {
-        this.accountId = accountId;
-        this.accountToken = accountToken;
-        this.accountRegion = accountRegion;
-        this.isDefaultInstance = isDefault;
-        this.analyticsOnly = false;
-        this.personalization = true;
-        this.debugLevel = CleverTapAPI.LogLevel.INFO.intValue();
-        this.logger = new Logger(this.debugLevel);
-        this.createdPostAppLaunch = false;
-
-        this.useGoogleAdId = manifest.useGoogleAdId();
-        this.disableAppLaunchedEvent = manifest.isAppLaunchedDisabled();
-        this.sslPinning = manifest.isSSLPinningEnabled();
-        this.backgroundSync = manifest.isBackgroundSync();
-        this.fcmSenderId = manifest.getFCMSenderId();
-        this.packageName = manifest.getPackageName();
-        this.enableCustomCleverTapId = manifest.useCustomId();
-        this.beta = manifest.enableBeta();
+        useGoogleAdId = manifest.useGoogleAdId()
+        disableAppLaunchedEventValue = manifest.isAppLaunchedDisabled
+        sslPinning = manifest.isSSLPinningEnabled
+        backgroundSyncValue = manifest.isBackgroundSync
+        fcmSenderIdValue = manifest.fcmSenderId
+        packageNameValue = manifest.packageName
+        enableCustomCleverTapIdValue = manifest.useCustomId()
+        beta = manifest.enableBeta()
         /*
          * For default instance, use manifest meta, otherwise use from setter field
          */
-        if (isDefaultInstance) {
-            this.encryptionLevel = manifest.getEncryptionLevel();
-            identityKeys = manifest.getProfileKeys();
-            log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "Setting Profile Keys from Manifest: " + Arrays
-                    .toString(identityKeys));
+        if (defaultInstance) {
+            encryptionLevelValue = manifest.encryptionLevel
+            identityKeysValue = manifest.profileKeys
+            log(
+                LoginConstants.LOG_TAG_ON_USER_LOGIN,
+                "Setting Profile Keys from Manifest: ${identityKeysValue.contentToString()}"
+            )
         } else {
-            this.encryptionLevel = 0;
+            encryptionLevelValue = 0
         }
-        buildPushProvidersFromManifest(manifest);
+        buildPushProvidersFromManifest(manifest)
 
-        String fromManifest = manifest.getEncryptionInTransit();
-        this.encryptionInTransit = fromManifest != null ? fromManifest : "0";
+        encryptionInTransitValue = manifest.encryptionInTransit ?: "0"
     }
 
-    private void buildPushProvidersFromManifest(ManifestInfo manifest) {
+    private fun buildPushProvidersFromManifest(manifest: ManifestInfo) {
         try {
-            String provider1 = manifest.getVendorOneProvider();
-            if (provider1 != null) {
-                String[] splits = provider1.split(",");
-                if (splits != null && splits.length == 4) {
-                    PushType pushType = new PushType(splits[0].trim(), splits[1].trim(), splits[2].trim(), splits[3].trim());
-                    addPushType(pushType);
-                }
-            }
-            String provider2 = manifest.getVendorTwoProvider();
-            if (provider2 != null) {
-                String[] splits = provider2.split(",");
-                if (splits != null && splits.length == 4) {
-                    PushType pushType = new PushType(splits[0].trim(), splits[1].trim(), splits[2].trim(), splits[3].trim());
-                    addPushType(pushType);
-                }
-            }
-        } catch (Exception e) {
-            Logger.v("There was some problem in loading push providers from manifest");
+            addPushTypeFromManifest(manifest.vendorOneProvider)
+            addPushTypeFromManifest(manifest.vendorTwoProvider)
+        } catch (e: Exception) {
+            Logger.v("There was some problem in loading push providers from manifest")
         }
     }
 
-    private CleverTapInstanceConfig(String jsonString) throws Throwable {
+    /** Parses a `type,prefKey,className,messagingSDKClassName` manifest entry into a [PushType]. */
+    private fun addPushTypeFromManifest(provider: String?) {
+        val splits = provider?.split(",")?.dropLastWhile { it.isEmpty() } ?: return
+        if (splits.size == 4) {
+            addPushType(PushType(splits[0].trim(), splits[1].trim(), splits[2].trim(), splits[3].trim()))
+        }
+    }
+
+    private constructor(jsonString: String?) {
         try {
-            JSONObject configJsonObject = new JSONObject(jsonString);
-            if (configJsonObject.has(KEY_ACCOUNT_ID)) {
-                this.accountId = configJsonObject.getString(KEY_ACCOUNT_ID);
+            val json = JSONObject(jsonString)
+            if (json.has(KEY_ACCOUNT_ID)) {
+                accountIdValue = json.getString(KEY_ACCOUNT_ID)
             }
-            if (configJsonObject.has(KEY_ACCOUNT_TOKEN)) {
-                this.accountToken = configJsonObject.getString(KEY_ACCOUNT_TOKEN);
+            if (json.has(KEY_ACCOUNT_TOKEN)) {
+                accountTokenValue = json.getString(KEY_ACCOUNT_TOKEN)
             }
-            if (configJsonObject.has(KEY_PROXY_DOMAIN)) {
-                this.proxyDomain = configJsonObject.getString(KEY_PROXY_DOMAIN);
+            if (json.has(KEY_PROXY_DOMAIN)) {
+                proxyDomainValue = json.getString(KEY_PROXY_DOMAIN)
             }
-            if (configJsonObject.has(KEY_SPIKY_PROXY_DOMAIN)) {
-                this.spikyProxyDomain = configJsonObject.getString(KEY_SPIKY_PROXY_DOMAIN);
+            if (json.has(KEY_SPIKY_PROXY_DOMAIN)) {
+                spikyProxyDomainValue = json.getString(KEY_SPIKY_PROXY_DOMAIN)
             }
-            if (configJsonObject.has(KEY_CUSTOM_HANDSHAKE_DOMAIN)) {
-                this.customHandshakeDomain = configJsonObject.optString(KEY_CUSTOM_HANDSHAKE_DOMAIN, null);
+            if (json.has(KEY_CUSTOM_HANDSHAKE_DOMAIN)) {
+                customHandshakeDomainValue = json.optString(KEY_CUSTOM_HANDSHAKE_DOMAIN, null)
             }
-            if (configJsonObject.has(KEY_ACCOUNT_REGION)) {
-                this.accountRegion = configJsonObject.getString(KEY_ACCOUNT_REGION);
+            if (json.has(KEY_ACCOUNT_REGION)) {
+                accountRegionValue = json.getString(KEY_ACCOUNT_REGION)
             }
-            if (configJsonObject.has(KEY_ANALYTICS_ONLY)) {
-                this.analyticsOnly = configJsonObject.getBoolean(KEY_ANALYTICS_ONLY);
+            if (json.has(KEY_ANALYTICS_ONLY)) {
+                analyticsOnlyValue = json.getBoolean(KEY_ANALYTICS_ONLY)
             }
-            if (configJsonObject.has(KEY_DEFAULT_INSTANCE)) {
-                this.isDefaultInstance = configJsonObject.getBoolean(KEY_DEFAULT_INSTANCE);
+            if (json.has(KEY_DEFAULT_INSTANCE)) {
+                defaultInstance = json.getBoolean(KEY_DEFAULT_INSTANCE)
             }
-            if (configJsonObject.has(KEY_USE_GOOGLE_AD_ID)) {
-                this.useGoogleAdId = configJsonObject.getBoolean(KEY_USE_GOOGLE_AD_ID);
+            if (json.has(KEY_USE_GOOGLE_AD_ID)) {
+                useGoogleAdId = json.getBoolean(KEY_USE_GOOGLE_AD_ID)
             }
-            if (configJsonObject.has(KEY_DISABLE_APP_LAUNCHED)) {
-                this.disableAppLaunchedEvent = configJsonObject.getBoolean(KEY_DISABLE_APP_LAUNCHED);
+            if (json.has(KEY_DISABLE_APP_LAUNCHED)) {
+                disableAppLaunchedEventValue = json.getBoolean(KEY_DISABLE_APP_LAUNCHED)
             }
-            if (configJsonObject.has(KEY_PERSONALIZATION)) {
-                this.personalization = configJsonObject.getBoolean(KEY_PERSONALIZATION);
+            if (json.has(KEY_PERSONALIZATION)) {
+                personalization = json.getBoolean(KEY_PERSONALIZATION)
             }
-            if (configJsonObject.has(KEY_DEBUG_LEVEL)) {
-                this.debugLevel = configJsonObject.getInt(KEY_DEBUG_LEVEL);
+            if (json.has(KEY_DEBUG_LEVEL)) {
+                debugLevelValue = json.getInt(KEY_DEBUG_LEVEL)
             }
-            this.logger = new Logger(this.debugLevel);
+            loggerValue = Logger(debugLevelValue)
 
-            if (configJsonObject.has(KEY_PACKAGE_NAME)) {
-                this.packageName = configJsonObject.getString(KEY_PACKAGE_NAME);
+            if (json.has(KEY_PACKAGE_NAME)) {
+                packageNameValue = json.getString(KEY_PACKAGE_NAME)
             }
-            if (configJsonObject.has(KEY_CREATED_POST_APP_LAUNCH)) {
-                this.createdPostAppLaunch = configJsonObject.getBoolean(KEY_CREATED_POST_APP_LAUNCH);
+            if (json.has(KEY_CREATED_POST_APP_LAUNCH)) {
+                createdPostAppLaunch = json.getBoolean(KEY_CREATED_POST_APP_LAUNCH)
             }
-            if (configJsonObject.has(KEY_SSL_PINNING)) {
-                this.sslPinning = configJsonObject.getBoolean(KEY_SSL_PINNING);
+            if (json.has(KEY_SSL_PINNING)) {
+                sslPinning = json.getBoolean(KEY_SSL_PINNING)
             }
-            if (configJsonObject.has(KEY_BACKGROUND_SYNC)) {
-                this.backgroundSync = configJsonObject.getBoolean(KEY_BACKGROUND_SYNC);
+            if (json.has(KEY_BACKGROUND_SYNC)) {
+                backgroundSyncValue = json.getBoolean(KEY_BACKGROUND_SYNC)
             }
-            if (configJsonObject.has(KEY_ENABLE_CUSTOM_CT_ID)) {
-                this.enableCustomCleverTapId = configJsonObject.getBoolean(KEY_ENABLE_CUSTOM_CT_ID);
+            if (json.has(KEY_ENABLE_CUSTOM_CT_ID)) {
+                enableCustomCleverTapIdValue = json.getBoolean(KEY_ENABLE_CUSTOM_CT_ID)
             }
-            if (configJsonObject.has(KEY_FCM_SENDER_ID)) {
-                this.fcmSenderId = configJsonObject.getString(KEY_FCM_SENDER_ID);
+            if (json.has(KEY_FCM_SENDER_ID)) {
+                fcmSenderIdValue = json.getString(KEY_FCM_SENDER_ID)
             }
-            if (configJsonObject.has(KEY_BETA)) {
-                this.beta = configJsonObject.getBoolean(KEY_BETA);
+            if (json.has(KEY_BETA)) {
+                beta = json.getBoolean(KEY_BETA)
             }
-            if (configJsonObject.has(KEY_IDENTITY_TYPES)) {
-                this.identityKeys = (String[]) toArray(configJsonObject.getJSONArray(KEY_IDENTITY_TYPES));
+            if (json.has(KEY_IDENTITY_TYPES)) {
+                @Suppress("UNCHECKED_CAST")
+                identityKeysValue = toArray<Any>(json.getJSONArray(KEY_IDENTITY_TYPES)) as Array<String>
             }
-            if (configJsonObject.has(KEY_ENCRYPTION_LEVEL)){
-                this.encryptionLevel = configJsonObject.getInt(KEY_ENCRYPTION_LEVEL);
+            if (json.has(KEY_ENCRYPTION_LEVEL)) {
+                encryptionLevelValue = json.getInt(KEY_ENCRYPTION_LEVEL)
             }
-            if (configJsonObject.has(KEY_PUSH_TYPES)) {
-                JSONArray pushTypesArray = configJsonObject.getJSONArray(KEY_PUSH_TYPES);
-                for (int i = 0; i < pushTypesArray.length(); i++) {
-                    JSONObject pushTypeJo = pushTypesArray.getJSONObject(i);
-                    PushType pushType = PushType.fromJSONObject(pushTypeJo);
-                    if (pushType != null) {
-                        addPushType(pushType);
-                    }
+            if (json.has(KEY_PUSH_TYPES)) {
+                val pushTypesArray = json.getJSONArray(KEY_PUSH_TYPES)
+                for (i in 0 until pushTypesArray.length()) {
+                    PushType.fromJSONObject(pushTypesArray.getJSONObject(i))?.let(::addPushType)
                 }
             }
-            this.encryptionInTransit = configJsonObject.optString(KEY_ENCRYPTION_IN_TRANSIT, "0");
-        } catch (Throwable t) {
-            Logger.v("Error constructing CleverTapInstanceConfig from JSON: " + jsonString + ": ", t.getCause());
-            throw (t);
+            encryptionInTransitValue = json.optString(KEY_ENCRYPTION_IN_TRANSIT, "0")
+        } catch (t: Throwable) {
+            Logger.v("Error constructing CleverTapInstanceConfig from JSON: $jsonString: ", t.cause)
+            throw t
         }
     }
 
-    private CleverTapInstanceConfig(Parcel in) {
-        accountId = in.readString();
-        accountToken = in.readString();
-        accountRegion = in.readString();
-        proxyDomain = in.readString();
-        spikyProxyDomain = in.readString();
-        customHandshakeDomain = in.readString();
-        analyticsOnly = in.readByte() != 0x00;
-        isDefaultInstance = in.readByte() != 0x00;
-        useGoogleAdId = in.readByte() != 0x00;
-        disableAppLaunchedEvent = in.readByte() != 0x00;
-        personalization = in.readByte() != 0x00;
-        debugLevel = in.readInt();
-        createdPostAppLaunch = in.readByte() != 0x00;
-        sslPinning = in.readByte() != 0x00;
-        backgroundSync = in.readByte() != 0x00;
-        enableCustomCleverTapId = in.readByte() != 0x00;
-        fcmSenderId = in.readString();
-        packageName = in.readString();
-        logger = new Logger(debugLevel);
-        beta = in.readByte() != 0x00;
-        identityKeys = in.createStringArray();
-        encryptionLevel = in.readInt();
-        encryptionInTransit = in.readString();
+    private constructor(parcel: Parcel) {
+        accountIdValue = parcel.readString()
+        accountTokenValue = parcel.readString()
+        accountRegionValue = parcel.readString()
+        proxyDomainValue = parcel.readString()
+        spikyProxyDomainValue = parcel.readString()
+        customHandshakeDomainValue = parcel.readString()
+        analyticsOnlyValue = parcel.readFlag()
+        defaultInstance = parcel.readFlag()
+        useGoogleAdId = parcel.readFlag()
+        disableAppLaunchedEventValue = parcel.readFlag()
+        personalization = parcel.readFlag()
+        debugLevelValue = parcel.readInt()
+        createdPostAppLaunch = parcel.readFlag()
+        sslPinning = parcel.readFlag()
+        backgroundSyncValue = parcel.readFlag()
+        enableCustomCleverTapIdValue = parcel.readFlag()
+        fcmSenderIdValue = parcel.readString()
+        packageNameValue = parcel.readString()
+        loggerValue = Logger(debugLevelValue)
+        beta = parcel.readFlag()
+        identityKeysValue = parcel.createStringArray()
+        encryptionLevelValue = parcel.readInt()
+        encryptionInTransitValue = parcel.readString()
         try {
-            JSONArray allowedTypesJsonArray = new JSONArray(in.readString());
-            for (int i = 0; i < allowedTypesJsonArray.length(); i++) {
-                PushType pushType = PushType.fromJSONObject(allowedTypesJsonArray.getJSONObject(i));
-                if (pushType != null) {
-                    addPushType(pushType);
-                }
+            val allowedTypesJsonArray = JSONArray(parcel.readString())
+            for (i in 0 until allowedTypesJsonArray.length()) {
+                PushType.fromJSONObject(allowedTypesJsonArray.getJSONObject(i))?.let(::addPushType)
             }
-        } catch (JSONException e) {
-            Logger.v("Error in loading push providers from parcel, using firebase");
-        }
-
-    }
-
-    @Override
-    public int describeContents() {
-        return 0;
-    }
-
-    @SuppressWarnings({"unused", "WeakerAccess"})
-    public void enablePersonalization(boolean enablePersonalization) {
-        this.personalization = enablePersonalization;
-    }
-
-    public String getAccountId() {
-        return accountId;
-    }
-
-    @SuppressWarnings({"unused"})
-    public String getAccountRegion() {
-        return accountRegion;
-    }
-
-    @SuppressWarnings({"unused"})
-    public String getAccountToken() {
-        return accountToken;
-    }
-
-    @NonNull
-    public ArrayList<PushType> getPushTypes() {
-        return pushTypes;
-    }
-
-    public void addPushType(@NonNull PushType allowedPushType) {
-        if (!pushTypes.contains(allowedPushType)) {
-            this.pushTypes.add(allowedPushType);
+        } catch (e: JSONException) {
+            Logger.v("Error in loading push providers from parcel, using firebase")
         }
     }
 
-    @SuppressWarnings({"unused", "WeakerAccess"})
-    public int getDebugLevel() {
-        return debugLevel;
+    override fun describeContents(): Int = 0
+
+    public open fun enablePersonalization(enablePersonalization: Boolean) {
+        personalization = enablePersonalization
     }
 
-    public String getProxyDomain() {
-        return proxyDomain;
-    }
+    /**
+     * The CleverTap account ID. Every public factory rejects a null account ID, so this is non-null
+     * for any config created through the public API.
+     */
+    public open fun getAccountId(): String =
+        accountIdValue ?: throw NullPointerException("CleverTapInstanceConfig has no account ID")
 
-    public void setProxyDomain(String proxyDomain) {
-        this.proxyDomain = proxyDomain;
-    }
+    /** Kotlin property syntax, equivalent to [getAccountId]. */
+    public val accountId: String
+        @JvmSynthetic @JvmName("ktGetAccountId") inline get() = getAccountId()
 
-    public String getSpikyProxyDomain() {
-        return spikyProxyDomain;
-    }
+    public open fun getAccountRegion(): String? = accountRegionValue
 
-    public void setSpikyProxyDomain(String spikyProxyDomain) {
-        this.spikyProxyDomain = spikyProxyDomain;
-    }
+    /** Kotlin property syntax, equivalent to [getAccountRegion]. */
+    public val accountRegion: String?
+        @JvmSynthetic @JvmName("ktGetAccountRegion") inline get() = getAccountRegion()
 
-    public String getCustomHandshakeDomain() {
-        return customHandshakeDomain;
-    }
+    /**
+     * The CleverTap account token. Every public factory rejects a null token, so this is non-null
+     * for any config created through the public API.
+     */
+    public open fun getAccountToken(): String =
+        accountTokenValue ?: throw NullPointerException("CleverTapInstanceConfig has no account token")
 
-    public void setCustomHandshakeDomain(String handshakeDomain) {
-        this.customHandshakeDomain = handshakeDomain;
-    }
+    /** Kotlin property syntax, equivalent to [getAccountToken]. */
+    public val accountToken: String
+        @JvmSynthetic @JvmName("ktGetAccountToken") inline get() = getAccountToken()
 
-    @SuppressWarnings({"unused"})
-    public void setDebugLevel(CleverTapAPI.LogLevel debugLevel) {
-        setDebugLevel(debugLevel.intValue());
-    }
+    public open fun getPushTypes(): ArrayList<PushType> = pushTypesValue
 
-    @SuppressWarnings({"unused"})
-    public void setDebugLevel(int debugLevel) {
-        this.debugLevel = debugLevel;
-        if (logger != null) {
-            logger.setDebugLevel(debugLevel);
+    /** Kotlin property syntax, equivalent to [getPushTypes]. */
+    public val pushTypes: ArrayList<PushType>
+        @JvmSynthetic @JvmName("ktGetPushTypes") inline get() = getPushTypes()
+
+    public open fun addPushType(allowedPushType: PushType) {
+        if (allowedPushType !in pushTypesValue) {
+            pushTypesValue.add(allowedPushType)
         }
     }
 
-    @SuppressWarnings({"unused", "WeakerAccess"})
-    public String getFcmSenderId() {
-        return fcmSenderId;
+    /**
+     * Debug level of this instance. Setting it also updates this instance's [logger].
+     */
+    public open fun getDebugLevel(): Int = debugLevelValue
+
+    public open fun setDebugLevel(debugLevel: Int) {
+        debugLevelValue = debugLevel
+        loggerValue.setDebugLevel(debugLevel)
     }
 
-    public Logger getLogger() {
-        if (logger == null) {
-            logger = new Logger(this.debugLevel);
-        }
-        return logger;
+    /** Kotlin property syntax, equivalent to [getDebugLevel] / [setDebugLevel]. */
+    public var debugLevel: Int
+        @JvmSynthetic @JvmName("ktGetDebugLevel") inline get() = getDebugLevel()
+        @JvmSynthetic @JvmName("ktSetDebugLevel") inline set(value) = setDebugLevel(value)
+
+    public open fun getProxyDomain(): String? = proxyDomainValue
+
+    public open fun setProxyDomain(proxyDomain: String?) {
+        proxyDomainValue = proxyDomain
     }
 
-    public String getPackageName() {
-        return packageName;
+    /** Kotlin property syntax, equivalent to [getProxyDomain] / [setProxyDomain]. */
+    public var proxyDomain: String?
+        @JvmSynthetic @JvmName("ktGetProxyDomain") inline get() = getProxyDomain()
+        @JvmSynthetic @JvmName("ktSetProxyDomain") inline set(value) = setProxyDomain(value)
+
+    public open fun getSpikyProxyDomain(): String? = spikyProxyDomainValue
+
+    public open fun setSpikyProxyDomain(spikyProxyDomain: String?) {
+        spikyProxyDomainValue = spikyProxyDomain
     }
 
-    public String[] getIdentityKeys() {
-        return identityKeys;
+    /** Kotlin property syntax, equivalent to [getSpikyProxyDomain] / [setSpikyProxyDomain]. */
+    public var spikyProxyDomain: String?
+        @JvmSynthetic @JvmName("ktGetSpikyProxyDomain") inline get() = getSpikyProxyDomain()
+        @JvmSynthetic @JvmName("ktSetSpikyProxyDomain") inline set(value) = setSpikyProxyDomain(value)
+
+    public open fun getCustomHandshakeDomain(): String? = customHandshakeDomainValue
+
+    public open fun setCustomHandshakeDomain(handshakeDomain: String?) {
+        customHandshakeDomainValue = handshakeDomain
     }
 
-    @SuppressWarnings({"unused", "WeakerAccess"})
-    public boolean isAnalyticsOnly() {
-        return analyticsOnly;
+    /** Kotlin property syntax, equivalent to [getCustomHandshakeDomain] / [setCustomHandshakeDomain]. */
+    public var customHandshakeDomain: String?
+        @JvmSynthetic @JvmName("ktGetCustomHandshakeDomain") inline get() = getCustomHandshakeDomain()
+        @JvmSynthetic @JvmName("ktSetCustomHandshakeDomain") inline set(value) = setCustomHandshakeDomain(value)
+
+    public open fun setDebugLevel(debugLevel: CleverTapAPI.LogLevel) {
+        setDebugLevel(debugLevel.intValue())
     }
 
-    @SuppressWarnings({"unused"})
-    public void setAnalyticsOnly(boolean analyticsOnly) {
-        this.analyticsOnly = analyticsOnly;
+    public open fun getFcmSenderId(): String? = fcmSenderIdValue
+
+    /** Kotlin property syntax, equivalent to [getFcmSenderId]. */
+    public val fcmSenderId: String?
+        @JvmSynthetic @JvmName("ktGetFcmSenderId") inline get() = getFcmSenderId()
+
+    public open fun getLogger(): Logger = loggerValue
+
+    /** Kotlin property syntax, equivalent to [getLogger]. */
+    public val logger: Logger
+        @JvmSynthetic @JvmName("ktGetLogger") inline get() = getLogger()
+
+    public open fun getPackageName(): String? = packageNameValue
+
+    /** Kotlin property syntax, equivalent to [getPackageName]. */
+    public val packageName: String?
+        @JvmSynthetic @JvmName("ktGetPackageName") inline get() = getPackageName()
+
+    /**
+     * Identity keys used for user login. Set them with [setIdentityKeys].
+     */
+    public open fun getIdentityKeys(): Array<String>? = identityKeysValue
+
+    /** Kotlin property syntax, equivalent to [getIdentityKeys]. */
+    public val identityKeys: Array<String>?
+        @JvmSynthetic @JvmName("ktGetIdentityKeys") inline get() = getIdentityKeys()
+
+    public open fun isAnalyticsOnly(): Boolean = analyticsOnlyValue
+
+    public open fun setAnalyticsOnly(analyticsOnly: Boolean) {
+        analyticsOnlyValue = analyticsOnly
     }
 
-    public boolean isBeta() {
-        return beta;
-    }
+    /** Kotlin property syntax, equivalent to [isAnalyticsOnly] / [setAnalyticsOnly]. */
+    public var isAnalyticsOnly: Boolean
+        @JvmSynthetic @JvmName("ktIsAnalyticsOnly") inline get() = isAnalyticsOnly()
+        @JvmSynthetic @JvmName("ktSetAnalyticsOnly") inline set(value) = setAnalyticsOnly(value)
 
-    public boolean isDefaultInstance() {
-        return isDefaultInstance;
+    public open fun isBeta(): Boolean = beta
+
+    /** Kotlin property syntax, equivalent to [isBeta]. */
+    public val isBeta: Boolean
+        @JvmSynthetic @JvmName("ktIsBeta") inline get() = isBeta()
+
+    public open fun isDefaultInstance(): Boolean = defaultInstance
+
+    /** Kotlin property syntax, equivalent to [isDefaultInstance]. */
+    public val isDefaultInstance: Boolean
+        @JvmSynthetic @JvmName("ktIsDefaultInstance") inline get() = isDefaultInstance()
+
+    @RestrictTo(RestrictTo.Scope.LIBRARY)
+    public open fun log(tag: String, message: String) {
+        logger.verbose(defaultSuffix(tag), message)
     }
 
     @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public void log(@NonNull String tag, @NonNull String message) {
-        logger.verbose(getDefaultSuffix(tag), message);
+    public open fun log(tag: String, message: String, throwable: Throwable?) {
+        logger.verbose(defaultSuffix(tag), message, throwable)
     }
 
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    public void log(@NonNull String tag, @NonNull String message, Throwable throwable) {
-        logger.verbose(getDefaultSuffix(tag), message, throwable);
-    }
-
-    public void setIdentityKeys(@IdentityType String... identityKeys) {
-        if (!isDefaultInstance) {
-            this.identityKeys = identityKeys;
-            log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "Setting Profile Keys via setter: " + Arrays
-                    .toString(this.identityKeys));
+    public open fun setIdentityKeys(@IdentityType vararg identityKeys: String) {
+        if (!defaultInstance) {
+            @Suppress("UNCHECKED_CAST")
+            identityKeysValue = identityKeys as Array<String>
+            log(
+                LoginConstants.LOG_TAG_ON_USER_LOGIN,
+                "Setting Profile Keys via setter: ${identityKeysValue.contentToString()}"
+            )
         }
     }
 
-    @SuppressWarnings({"unused"})
-    public void useGoogleAdId(boolean value) {
-        this.useGoogleAdId = value;
+    public open fun useGoogleAdId(value: Boolean) {
+        useGoogleAdId = value
     }
 
-    @Override
-    public void writeToParcel(Parcel dest, int flags) {
-        dest.writeString(accountId);
-        dest.writeString(accountToken);
-        dest.writeString(accountRegion);
-        dest.writeString(proxyDomain);
-        dest.writeString(spikyProxyDomain);
-        dest.writeString(customHandshakeDomain);
-        dest.writeByte((byte) (analyticsOnly ? 0x01 : 0x00));
-        dest.writeByte((byte) (isDefaultInstance ? 0x01 : 0x00));
-        dest.writeByte((byte) (useGoogleAdId ? 0x01 : 0x00));
-        dest.writeByte((byte) (disableAppLaunchedEvent ? 0x01 : 0x00));
-        dest.writeByte((byte) (personalization ? 0x01 : 0x00));
-        dest.writeInt(debugLevel);
-        dest.writeByte((byte) (createdPostAppLaunch ? 0x01 : 0x00));
-        dest.writeByte((byte) (sslPinning ? 0x01 : 0x00));
-        dest.writeByte((byte) (backgroundSync ? 0x01 : 0x00));
-        dest.writeByte((byte) (enableCustomCleverTapId ? 0x01 : 0x00));
-        dest.writeString(fcmSenderId);
-        dest.writeString(packageName);
-        dest.writeByte((byte) (beta ? 0x01 : 0x00));
-        dest.writeStringArray(identityKeys);
-        dest.writeInt(encryptionLevel);
-        dest.writeString(encryptionInTransit);
-        String allowTypesString = getPushTypesArray().toString();
-        dest.writeString(allowTypesString);
+    override fun writeToParcel(dest: Parcel, flags: Int) {
+        dest.writeString(accountIdValue)
+        dest.writeString(accountTokenValue)
+        dest.writeString(accountRegionValue)
+        dest.writeString(proxyDomainValue)
+        dest.writeString(spikyProxyDomainValue)
+        dest.writeString(customHandshakeDomainValue)
+        dest.writeFlag(analyticsOnlyValue)
+        dest.writeFlag(defaultInstance)
+        dest.writeFlag(useGoogleAdId)
+        dest.writeFlag(disableAppLaunchedEventValue)
+        dest.writeFlag(personalization)
+        dest.writeInt(debugLevelValue)
+        dest.writeFlag(createdPostAppLaunch)
+        dest.writeFlag(sslPinning)
+        dest.writeFlag(backgroundSyncValue)
+        dest.writeFlag(enableCustomCleverTapIdValue)
+        dest.writeString(fcmSenderIdValue)
+        dest.writeString(packageNameValue)
+        dest.writeFlag(beta)
+        dest.writeStringArray(identityKeysValue)
+        dest.writeInt(encryptionLevelValue)
+        dest.writeString(encryptionInTransitValue)
+        dest.writeString(pushTypesJson().toString())
     }
 
-    public boolean getEnableCustomCleverTapId() {
-        return enableCustomCleverTapId;
+    public open fun getEnableCustomCleverTapId(): Boolean = enableCustomCleverTapIdValue
+
+    public open fun setEnableCustomCleverTapId(enableCustomCleverTapId: Boolean) {
+        enableCustomCleverTapIdValue = enableCustomCleverTapId
     }
 
-    @SuppressWarnings({"unused"})
-    public void setEnableCustomCleverTapId(boolean enableCustomCleverTapId) {
-        this.enableCustomCleverTapId = enableCustomCleverTapId;
-    }
+    /** Kotlin property syntax, equivalent to [getEnableCustomCleverTapId] / [setEnableCustomCleverTapId]. */
+    public var enableCustomCleverTapId: Boolean
+        @JvmSynthetic @JvmName("ktGetEnableCustomCleverTapId") inline get() = getEnableCustomCleverTapId()
+        @JvmSynthetic @JvmName("ktSetEnableCustomCleverTapId") inline set(value) = setEnableCustomCleverTapId(value)
 
+    /**
+     * Background sync flag. The getter is SDK-internal (`@RestrictTo(LIBRARY)`), the setter is public API.
+     */
     @RestrictTo(Scope.LIBRARY)
-    public boolean isBackgroundSync() {
-        return backgroundSync;
+    public open fun isBackgroundSync(): Boolean = backgroundSyncValue
+
+    public open fun setBackgroundSync(backgroundSync: Boolean) {
+        backgroundSyncValue = backgroundSync
     }
 
-    @SuppressWarnings({"unused"})
-    public void setBackgroundSync(boolean backgroundSync) {
-        this.backgroundSync = backgroundSync;
+    /** Kotlin property syntax, equivalent to [isBackgroundSync] / [setBackgroundSync]. */
+    public var isBackgroundSync: Boolean
+        @JvmSynthetic @JvmName("ktIsBackgroundSync") inline get() = isBackgroundSync()
+        @JvmSynthetic @JvmName("ktSetBackgroundSync") inline set(value) = setBackgroundSync(value)
+
+    public open fun isCreatedPostAppLaunch(): Boolean = createdPostAppLaunch
+
+    /** Kotlin property syntax, equivalent to [isCreatedPostAppLaunch]. */
+    public val isCreatedPostAppLaunch: Boolean
+        @JvmSynthetic @JvmName("ktIsCreatedPostAppLaunch") inline get() = isCreatedPostAppLaunch()
+
+    /**
+     * Whether the App Launched event is disabled. The getter was package-private in Java and is
+     * SDK-internal (`@RestrictTo(LIBRARY)`); the setter is public API.
+     */
+    @RestrictTo(Scope.LIBRARY)
+    public open fun isDisableAppLaunchedEvent(): Boolean = disableAppLaunchedEventValue
+
+    public open fun setDisableAppLaunchedEvent(disableAppLaunchedEvent: Boolean) {
+        disableAppLaunchedEventValue = disableAppLaunchedEvent
     }
 
-    public boolean isCreatedPostAppLaunch() {
-        return createdPostAppLaunch;
+    /** Kotlin property syntax, equivalent to [isDisableAppLaunchedEvent] / [setDisableAppLaunchedEvent]. */
+    public var isDisableAppLaunchedEvent: Boolean
+        @JvmSynthetic @JvmName("ktIsDisableAppLaunchedEvent") inline get() = isDisableAppLaunchedEvent()
+        @JvmSynthetic @JvmName("ktSetDisableAppLaunchedEvent") inline set(value) = setDisableAppLaunchedEvent(value)
+
+    @get:JvmName("isPersonalizationEnabled")
+    internal val isPersonalizationEnabled: Boolean
+        get() = personalization
+
+    public open fun isSslPinningEnabled(): Boolean = sslPinning
+
+    /** Kotlin property syntax, equivalent to [isSslPinningEnabled]. */
+    public val isSslPinningEnabled: Boolean
+        @JvmSynthetic @JvmName("ktIsSslPinningEnabled") inline get() = isSslPinningEnabled()
+
+    @get:JvmName("isUseGoogleAdId")
+    internal val isUseGoogleAdId: Boolean
+        get() = useGoogleAdId
+
+    @JvmName("setCreatedPostAppLaunch")
+    internal fun setCreatedPostAppLaunch() {
+        createdPostAppLaunch = true
     }
 
-    boolean isDisableAppLaunchedEvent() {
-        return disableAppLaunchedEvent;
+    public open fun setEncryptionLevel(encryptionLevel: EncryptionLevel) {
+        encryptionLevelValue = encryptionLevel.intValue()
     }
 
-    @SuppressWarnings({"unused"})
-    public void setDisableAppLaunchedEvent(boolean disableAppLaunchedEvent) {
-        this.disableAppLaunchedEvent = disableAppLaunchedEvent;
+    public open fun getEncryptionLevel(): Int = encryptionLevelValue
+
+    /** Kotlin property syntax, equivalent to [getEncryptionLevel]. */
+    public val encryptionLevel: Int
+        @JvmSynthetic @JvmName("ktGetEncryptionLevel") inline get() = getEncryptionLevel()
+
+    public open fun setEncryptionInTransit(encryptionInTransit: Boolean) {
+        encryptionInTransitValue = if (encryptionInTransit) "1" else "0"
     }
 
-    boolean isPersonalizationEnabled() {
-        return personalization;
+    public open fun isEncryptionInTransitEnabled(): Boolean = try {
+        // a null value fails to parse, as it did in Java
+        encryptionInTransitValue.orEmpty().toInt() > 0
+    } catch (e: NumberFormatException) {
+        Logger.v("Invalid value passed in manifest for encryption in transit")
+        false
     }
 
-    public boolean isSslPinningEnabled() {
-        return sslPinning;
+    /** Kotlin property syntax, equivalent to [isEncryptionInTransitEnabled]. */
+    public val isEncryptionInTransitEnabled: Boolean
+        @JvmSynthetic @JvmName("ktIsEncryptionInTransitEnabled") inline get() = isEncryptionInTransitEnabled()
+
+    @JvmName("toJSONString")
+    internal fun toJSONString(): String? = try {
+        JSONObject().apply {
+            put(KEY_ACCOUNT_ID, accountIdValue)
+            put(KEY_ACCOUNT_TOKEN, accountTokenValue)
+            put(KEY_ACCOUNT_REGION, accountRegion)
+            put(KEY_PROXY_DOMAIN, proxyDomain)
+            put(KEY_SPIKY_PROXY_DOMAIN, spikyProxyDomain)
+            put(KEY_CUSTOM_HANDSHAKE_DOMAIN, customHandshakeDomain)
+            put(KEY_FCM_SENDER_ID, fcmSenderId)
+            put(KEY_ANALYTICS_ONLY, isAnalyticsOnly)
+            put(KEY_DEFAULT_INSTANCE, isDefaultInstance)
+            put(KEY_USE_GOOGLE_AD_ID, isUseGoogleAdId)
+            put(KEY_DISABLE_APP_LAUNCHED, isDisableAppLaunchedEvent)
+            put(KEY_PERSONALIZATION, isPersonalizationEnabled)
+            put(KEY_DEBUG_LEVEL, debugLevel)
+            put(KEY_CREATED_POST_APP_LAUNCH, isCreatedPostAppLaunch)
+            put(KEY_SSL_PINNING, isSslPinningEnabled)
+            put(KEY_BACKGROUND_SYNC, isBackgroundSync)
+            put(KEY_ENABLE_CUSTOM_CT_ID, enableCustomCleverTapId)
+            put(KEY_PACKAGE_NAME, packageName)
+            put(KEY_BETA, isBeta)
+            put(KEY_ENCRYPTION_LEVEL, encryptionLevel)
+            put(KEY_ENCRYPTION_IN_TRANSIT, encryptionInTransitValue)
+            put(KEY_PUSH_TYPES, pushTypesJson())
+        }.toString()
+    } catch (e: Throwable) {
+        Logger.v("Unable to convert config to JSON : ", e.cause)
+        null
     }
 
-    boolean isUseGoogleAdId() {
-        return useGoogleAdId;
+    private fun pushTypesJson(): JSONArray = JSONArray().apply {
+        // fcm is always loaded by default.
+        pushTypes.filter { it !== PushConstants.FCM }.forEach { put(it.toJSONObject()) }
     }
 
-    void setCreatedPostAppLaunch() {
-        this.createdPostAppLaunch = true;
-    }
-    public void setEncryptionLevel(EncryptionLevel encryptionLevel) {
-        this.encryptionLevel = encryptionLevel.intValue();
-    }
-    public int getEncryptionLevel() {
-        return encryptionLevel;
-    }
+    private fun defaultSuffix(tag: String): String =
+        "[${if (tag.isNotEmpty()) ":$tag" else ""}:$accountIdValue]"
 
-    public void setEncryptionInTransit(boolean encryptionInTransit) {
-        this.encryptionInTransit = encryptionInTransit ? "1" : "0";
-    }
+    public companion object {
 
-    public boolean isEncryptionInTransitEnabled() {
-        try {
-            return Integer.parseInt(encryptionInTransit) > 0;
-        } catch (NumberFormatException e) {
-            Logger.v("Invalid value passed in manifest for encryption in transit");
-            return false;
-        }
-    }
+        @JvmField
+        public val CREATOR: Parcelable.Creator<CleverTapInstanceConfig> =
+            object : Parcelable.Creator<CleverTapInstanceConfig> {
+                override fun createFromParcel(parcel: Parcel): CleverTapInstanceConfig = CleverTapInstanceConfig(parcel)
 
-    //Keys used by the SDK
-    private static final String KEY_ACCOUNT_ID = "accountId";
-    private static final String KEY_ACCOUNT_TOKEN = "accountToken";
-    private static final String KEY_ACCOUNT_REGION = "accountRegion";
-    private static final String KEY_PROXY_DOMAIN = "proxyDomain";
-    private static final String KEY_SPIKY_PROXY_DOMAIN = "spikyProxyDomain";
-    private static final String KEY_CUSTOM_HANDSHAKE_DOMAIN = "customHandshakeDomain";
-    private static final String KEY_FCM_SENDER_ID = "fcmSenderId";
-    private static final String KEY_ANALYTICS_ONLY = "analyticsOnly";
-    private static final String KEY_DEFAULT_INSTANCE = "isDefaultInstance";
-    private static final String KEY_USE_GOOGLE_AD_ID = "useGoogleAdId";
-    private static final String KEY_DISABLE_APP_LAUNCHED = "disableAppLaunchedEvent";
-    private static final String KEY_PERSONALIZATION = "personalization";
-    private static final String KEY_DEBUG_LEVEL = "debugLevel";
-    private static final String KEY_CREATED_POST_APP_LAUNCH = "createdPostAppLaunch";
-    private static final String KEY_SSL_PINNING = "sslPinning";
-    private static final String KEY_BACKGROUND_SYNC = "backgroundSync";
-    private static final String KEY_ENABLE_CUSTOM_CT_ID = "getEnableCustomCleverTapId";
-    private static final String KEY_BETA = "beta";
-    private static final String KEY_IDENTITY_TYPES = "identityTypes";
-    private static final String KEY_PACKAGE_NAME = "packageName";
-    public static final String KEY_ENCRYPTION_LEVEL = "encryptionLevel";
-    private static final String KEY_PUSH_TYPES = "allowedPushTypes";
-    private static final String KEY_ENCRYPTION_IN_TRANSIT = "encryptionInTransit";
-    String toJSONString() {
-        JSONObject configJsonObject = new JSONObject();
-        try {
-            configJsonObject.put(KEY_ACCOUNT_ID, getAccountId());
-            configJsonObject.put(KEY_ACCOUNT_TOKEN, getAccountToken());
-            configJsonObject.put(KEY_ACCOUNT_REGION, getAccountRegion());
-            configJsonObject.put(KEY_PROXY_DOMAIN, getProxyDomain());
-            configJsonObject.put(KEY_SPIKY_PROXY_DOMAIN, getSpikyProxyDomain());
-            configJsonObject.put(KEY_CUSTOM_HANDSHAKE_DOMAIN, getCustomHandshakeDomain());
-            configJsonObject.put(KEY_FCM_SENDER_ID, getFcmSenderId());
-            configJsonObject.put(KEY_ANALYTICS_ONLY, isAnalyticsOnly());
-            configJsonObject.put(KEY_DEFAULT_INSTANCE, isDefaultInstance());
-            configJsonObject.put(KEY_USE_GOOGLE_AD_ID, isUseGoogleAdId());
-            configJsonObject.put(KEY_DISABLE_APP_LAUNCHED, isDisableAppLaunchedEvent());
-            configJsonObject.put(KEY_PERSONALIZATION, isPersonalizationEnabled());
-            configJsonObject.put(KEY_DEBUG_LEVEL, getDebugLevel());
-            configJsonObject.put(KEY_CREATED_POST_APP_LAUNCH, isCreatedPostAppLaunch());
-            configJsonObject.put(KEY_SSL_PINNING, isSslPinningEnabled());
-            configJsonObject.put(KEY_BACKGROUND_SYNC, isBackgroundSync());
-            configJsonObject.put(KEY_ENABLE_CUSTOM_CT_ID, getEnableCustomCleverTapId());
-            configJsonObject.put(KEY_PACKAGE_NAME, getPackageName());
-            configJsonObject.put(KEY_BETA, isBeta());
-            configJsonObject.put(KEY_ENCRYPTION_LEVEL , getEncryptionLevel());
-            configJsonObject.put(KEY_ENCRYPTION_IN_TRANSIT , encryptionInTransit);
-            JSONArray pushTypesArray = getPushTypesArray();
-            configJsonObject.put(KEY_PUSH_TYPES, pushTypesArray);
-
-            return configJsonObject.toString();
-        } catch (Throwable e) {
-            Logger.v("Unable to convert config to JSON : ", e.getCause());
-            return null;
-        }
-    }
-
-    @NonNull
-    private JSONArray getPushTypesArray() {
-        JSONArray pushTypesArray = new JSONArray();
-        for (PushType pushType : getPushTypes()) {
-            // fcm is always loaded by default.
-            if (pushType != PushConstants.FCM) {
-                pushTypesArray.put(pushType.toJSONObject());
+                override fun newArray(size: Int): Array<CleverTapInstanceConfig?> = arrayOfNulls(size)
             }
-        }
-        return pushTypesArray;
-    }
 
-    private String getDefaultSuffix(@NonNull String tag) {
-        return "[" + ((!TextUtils.isEmpty(tag) ? ":" + tag : "") + ":" + accountId + "]");
+        //Keys used by the SDK
+        private const val KEY_ACCOUNT_ID = "accountId"
+        private const val KEY_ACCOUNT_TOKEN = "accountToken"
+        private const val KEY_ACCOUNT_REGION = "accountRegion"
+        private const val KEY_PROXY_DOMAIN = "proxyDomain"
+        private const val KEY_SPIKY_PROXY_DOMAIN = "spikyProxyDomain"
+        private const val KEY_CUSTOM_HANDSHAKE_DOMAIN = "customHandshakeDomain"
+        private const val KEY_FCM_SENDER_ID = "fcmSenderId"
+        private const val KEY_ANALYTICS_ONLY = "analyticsOnly"
+        private const val KEY_DEFAULT_INSTANCE = "isDefaultInstance"
+        private const val KEY_USE_GOOGLE_AD_ID = "useGoogleAdId"
+        private const val KEY_DISABLE_APP_LAUNCHED = "disableAppLaunchedEvent"
+        private const val KEY_PERSONALIZATION = "personalization"
+        private const val KEY_DEBUG_LEVEL = "debugLevel"
+        private const val KEY_CREATED_POST_APP_LAUNCH = "createdPostAppLaunch"
+        private const val KEY_SSL_PINNING = "sslPinning"
+        private const val KEY_BACKGROUND_SYNC = "backgroundSync"
+        private const val KEY_ENABLE_CUSTOM_CT_ID = "getEnableCustomCleverTapId"
+        private const val KEY_BETA = "beta"
+        private const val KEY_IDENTITY_TYPES = "identityTypes"
+        private const val KEY_PACKAGE_NAME = "packageName"
+        public const val KEY_ENCRYPTION_LEVEL: String = "encryptionLevel"
+        private const val KEY_PUSH_TYPES = "allowedPushTypes"
+        private const val KEY_ENCRYPTION_IN_TRANSIT = "encryptionInTransit"
+
+        /**
+         * Creates a CleverTapInstanceConfig with meta data from manifest file
+         * @param context Application context
+         * @return CleverTapInstanceConfig, or `null` if the account ID or token is missing from the manifest
+         */
+        @JvmStatic
+        public fun getDefaultInstance(context: Context?): CleverTapInstanceConfig? {
+            val info = ManifestInfo.getInstance(context)
+            val accountId = info.accountId
+            val accountToken = info.accountToken
+            if (accountId == null || accountToken == null) {
+                Logger.i("Account ID or Account token is missing from AndroidManifest.xml, unable to create default CleverTapInstanceConfig")
+                return null
+            }
+            return createInstanceWithManifest(
+                info,
+                accountId,
+                accountToken,
+                info.accountRegion,
+                true
+            )
+        }
+
+        /**
+         * Creates a CleverTapInstanceConfig for an additional instance.
+         *
+         * @return the config, or `null` if [accountId] or [accountToken] is null
+         */
+        @JvmStatic
+        public fun createInstance(
+            context: Context?,
+            accountId: String?,
+            accountToken: String?
+        ): CleverTapInstanceConfig? = createInstance(context, accountId, accountToken, null)
+
+        /**
+         * Creates a CleverTapInstanceConfig for an additional instance.
+         *
+         * @return the config, or `null` if [accountId] or [accountToken] is null
+         */
+        @JvmStatic
+        public fun createInstance(
+            context: Context?,
+            accountId: String?,
+            accountToken: String?,
+            accountRegion: String?
+        ): CleverTapInstanceConfig? {
+            if (accountId == null || accountToken == null) {
+                Logger.i("CleverTap accountId and accountToken cannot be null")
+                return null
+            }
+            val manifestInfo = ManifestInfo.getInstance(context)
+            return createInstanceWithManifest(manifestInfo, accountId, accountToken, accountRegion, false)
+        }
+
+        // convenience to construct the internal only default config
+        @JvmStatic
+        protected fun createDefaultInstance(
+            context: Context,
+            accountId: String,
+            accountToken: String,
+            accountRegion: String?
+        ): CleverTapInstanceConfig =
+            createInstanceWithManifest(ManifestInfo.getInstance(context), accountId, accountToken, accountRegion, true)
+
+        // @RestrictTo keeps the BCV dump clean: @JvmName makes BCV treat this internal member as public.
+        @RestrictTo(Scope.LIBRARY)
+        @JvmStatic
+        @JvmName("createInstanceWithManifest")
+        internal fun createInstanceWithManifest(
+            manifest: ManifestInfo,
+            accountId: String?,
+            accountToken: String?,
+            accountRegion: String?,
+            isDefaultInstance: Boolean
+        ): CleverTapInstanceConfig =
+            CleverTapInstanceConfig(manifest, accountId, accountToken, accountRegion, isDefaultInstance)
+
+        // for internal use only!
+        @JvmStatic
+        protected fun createInstance(jsonString: String?): CleverTapInstanceConfig? = createInstanceFromJson(jsonString)
+
+        /**
+         * SDK-internal access to [createInstance] (String): Kotlin `protected` companion members are
+         * not visible to other classes in the package, unlike Java `protected static`.
+         */
+        internal fun createInstanceFromJson(jsonString: String?): CleverTapInstanceConfig? = try {
+            CleverTapInstanceConfig(jsonString)
+        } catch (t: Throwable) {
+            null
+        }
+
+        private fun Parcel.readFlag(): Boolean = readByte().toInt() != 0x00
+
+        private fun Parcel.writeFlag(value: Boolean) = writeByte(if (value) 0x01 else 0x00)
     }
 }

@@ -1,187 +1,185 @@
-package com.clevertap.android.sdk.inbox;
+package com.clevertap.android.sdk.inbox
 
-import android.annotation.SuppressLint;
-import android.app.Activity;
-import android.content.Context;
-import android.content.res.Configuration;
-import android.content.res.Resources;
-import android.graphics.Color;
-import android.graphics.drawable.Drawable;
-import android.os.Handler;
-import android.util.DisplayMetrics;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import androidx.core.content.ContextCompat;
-import androidx.core.content.res.ResourcesCompat;
-import androidx.core.view.ViewCompat;
-import androidx.recyclerview.widget.RecyclerView;
-import com.bumptech.glide.Glide;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.Logger;
-import com.clevertap.android.sdk.R;
-import com.clevertap.android.sdk.Utils;
-import java.lang.ref.WeakReference;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Handler
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RelativeLayout
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.ViewCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.RequestOptions
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.Utils
+import org.json.JSONException
+import org.json.JSONObject
+import java.lang.ref.WeakReference
+import java.text.SimpleDateFormat
+import java.util.Date
+import kotlin.math.roundToInt
+import androidx.annotation.RestrictTo
 
-import kotlin.jvm.functions.Function0;
-import kotlin.jvm.functions.Function3;
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
-@RestrictTo(Scope.LIBRARY)
-public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
+    /** The list fragment's context, taken at bind time. */
+    var context: Context? = null
 
-    /** 40% opacity turns the black ct_video_1 circle into the light grey iOS uses. */
-    private static final int VIDEO_PLACEHOLDER_ALPHA = 102;
+    /** Container the shared video player is put in; rows without media have none. */
+    var frameLayout: FrameLayout? = null
 
-    Context context;
+    var progressBarFrameLayout: FrameLayout? = null
 
-    LinearLayout ctaLinearLayout, bodyRelativeLayout;
+    /** Media views of the rows that can show media; the player is sized after the one in use. */
+    protected open val mediaImage: ImageView? get() = null
 
-    FrameLayout frameLayout;
+    protected open val squareImage: ImageView? get() = null
 
-    ImageView mediaImage, squareImage, defaultImage;
+    protected open val defaultImage: ImageView? get() = null
 
-    RelativeLayout mediaLayout;
+    private var firstContentItem: CTInboxMessageContent? = null
 
-    FrameLayout progressBarFrameLayout;
+    private var message: CTInboxMessage? = null
 
-    RelativeLayout relativeLayout, clickLayout;
+    private var muteIcon: ImageView? = null
 
-    private CTInboxMessageContent firstContentItem;
+    private var parentWeakReference = WeakReference<CTInboxListViewFragment>(null)
 
-    private CTInboxMessage message;
+    private var requiresMediaPlayer = false
 
-    private ImageView muteIcon;
+    protected val readDot: ImageView? = itemView.findViewById(R.id.read_circle)
 
-    private WeakReference<CTInboxListViewFragment> parentWeakReference;
+    /** The fragment this row was last bound for, while it is alive. */
+    protected val parent: CTInboxListViewFragment?
+        get() = parentWeakReference.get()
 
-    private boolean requiresMediaPlayer;
+    /** Id of the message this holder currently shows, or null before the first bind. */
+    open val messageId: String?
+        get() = message?.messageId
 
-    protected final ImageView readDot;
+    /** Media url of the message this holder currently shows, or null before the first bind. */
+    open val mediaUrl: String?
+        get() = firstContentItem?.media
 
-    CTInboxBaseMessageViewHolder(@NonNull View itemView) {
-        super(itemView);
-        readDot = itemView.findViewById(R.id.read_circle);
-    }
-
-    public boolean addMediaPlayer(
-            float currentVolume,
-            Function0<Float> muteClick,
-            Function3<String, Boolean, Boolean, Void> playMedia,
-            View videoSurfaceView
-    ) {
+    open fun addMediaPlayer(
+        currentVolume: Float,
+        muteClick: Function0<Float>,
+        playMedia: Function3<String, Boolean, Boolean, Void?>,
+        videoSurfaceView: View
+    ): Boolean {
         if (!requiresMediaPlayer) {
-            return false;
+            return false
         }
-        FrameLayout frameLayout = getLayoutForMediaPlayer();
-        if (frameLayout == null) {
-            return false;
-        }
-        frameLayout.removeAllViews();
-        frameLayout.setVisibility(View.GONE); // Gets set visible in playerReady
+        val frameLayout = frameLayout ?: return false
+        frameLayout.removeAllViews()
+        frameLayout.visibility = View.GONE // Gets set visible in playerReady
 
-        final Resources resources = context.getResources();
-        final DisplayMetrics displayMetrics = resources.getDisplayMetrics();
+        // configureWithMessage sets these together with requiresMediaPlayer; the context is the
+        // fragment's, which Java dereferenced unchecked as well.
+        val context = checkNotNull(context) { "Inbox row bound without a context" }
+        val message = checkNotNull(message)
+        val firstContentItem = checkNotNull(firstContentItem)
+        val displayMetrics = context.resources.displayMetrics
 
-        int width = 0;
-        int height = 0;
-        if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            if (message.getOrientation().equalsIgnoreCase("l")) {
-                width = Math.round(this.mediaImage.getMeasuredHeight() * 1.76f);
-                height = this.mediaImage.getMeasuredHeight();
-            } else if (message.getOrientation().equalsIgnoreCase("p")) {
-                height = this.squareImage.getMeasuredHeight();
-                //noinspection all
-                width = height;
-            } else {
-                if (this.defaultImage != null) {
-                    width = this.defaultImage.getMeasuredWidth();
-                    height = this.defaultImage.getMeasuredHeight();
+        val (width, height) = if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            val orientation = message.requireOrientation()
+            when {
+                orientation.equals("l", ignoreCase = true) -> {
+                    val imageHeight = checkNotNull(mediaImage).measuredHeight
+                    (imageHeight * 1.76f).roundToInt() to imageHeight
                 }
-                if (this.defaultImage == null || width == 0 || height == 0) {
-                    width = resources.getDisplayMetrics().widthPixels / 2;
-                    height = Math.round(width * 0.5625f);
+
+                orientation.equals("p", ignoreCase = true) -> {
+                    val side = checkNotNull(squareImage).measuredHeight
+                    side to side
+                }
+
+                else -> {
+                    val defaultImage = defaultImage
+                    val measuredWidth = defaultImage?.measuredWidth ?: 0
+                    val measuredHeight = defaultImage?.measuredHeight ?: 0
+                    if (defaultImage == null || measuredWidth == 0 || measuredHeight == 0) {
+                        val halfWidth = displayMetrics.widthPixels / 2
+                        halfWidth to (halfWidth * 0.5625f).roundToInt()
+                    } else {
+                        measuredWidth to measuredHeight
+                    }
                 }
             }
         } else {
-            width = resources.getDisplayMetrics().widthPixels;
-            if (message.getOrientation().equalsIgnoreCase("l")) {
-                height = Math.round(width * 0.5625f);
-            } else if (message.getOrientation().equalsIgnoreCase("p")) {
-                height = width;
-            } else {
-                if (this.defaultImage != null) {
-                    height = this.defaultImage.getMeasuredHeight();
-                }
-                if (this.defaultImage == null || height == 0) {
-                    height = Math.round(width * 0.5625f);
-                }
+            val fullWidth = displayMetrics.widthPixels
+            val orientation = message.requireOrientation()
+            val rowHeight = when {
+                orientation.equals("l", ignoreCase = true) -> (fullWidth * 0.5625f).roundToInt()
+                orientation.equals("p", ignoreCase = true) -> fullWidth
+                else -> defaultImage?.measuredHeight?.takeIf { it != 0 } ?: (fullWidth * 0.5625f).roundToInt()
             }
+            fullWidth to rowHeight
         }
 
-        videoSurfaceView.setLayoutParams(new FrameLayout.LayoutParams(width, height));
+        videoSurfaceView.layoutParams = FrameLayout.LayoutParams(width, height)
 
         // The shared player view may still sit in another row; a view can have only one parent.
-        final ViewGroup previousParent = (ViewGroup) videoSurfaceView.getParent();
-        if (previousParent != null) {
-            previousParent.removeView(videoSurfaceView);
-        }
-        frameLayout.addView(videoSurfaceView);
-        frameLayout.setBackgroundColor(Color.parseColor(message.getBgColor()));
+        (videoSurfaceView.parent as ViewGroup?)?.removeView(videoSurfaceView)
+        frameLayout.addView(videoSurfaceView)
+        frameLayout.setBackgroundColor(Color.parseColor(message.bgColor))
 
-        if (progressBarFrameLayout != null) {
-            progressBarFrameLayout.setVisibility(View.VISIBLE);
-        }
+        progressBarFrameLayout?.visibility = View.VISIBLE
         if (firstContentItem.mediaIsVideo()) {
-            muteIcon = new ImageView(context);
-            muteIcon.setVisibility(View.GONE);
+            val muteIcon = ImageView(context).also { muteIcon = it }
+            muteIcon.visibility = View.GONE
 
             // Initial state setup
-            setMuteIconState(muteIcon, context, currentVolume);
+            setMuteIconState(muteIcon, context, currentVolume)
 
             // 48dp tap target; 9dp padding keeps the visual icon at 30dp
-            int iconSize = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48, displayMetrics);
-            int iconPadding = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 9, displayMetrics);
-            muteIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding);
-            FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(iconSize, iconSize);
-            int iconTop = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4, displayMetrics);
-            int iconRight = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2, displayMetrics);
-            layoutParams.setMargins(0, iconTop, iconRight, 0);
-            layoutParams.gravity = Gravity.END;
-            muteIcon.setLayoutParams(layoutParams);
+            val iconSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 48f, displayMetrics).toInt()
+            val iconPadding = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 9f, displayMetrics).toInt()
+            muteIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
+            val iconTop = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4f, displayMetrics).toInt()
+            val iconRight = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 2f, displayMetrics).toInt()
+            muteIcon.layoutParams = FrameLayout.LayoutParams(iconSize, iconSize).apply {
+                setMargins(0, iconTop, iconRight, 0)
+                gravity = Gravity.END
+            }
 
-            View.OnClickListener updateMuteIcon = v -> {
-                float volume = muteClick.invoke();
-                setMuteIconState(muteIcon, context, volume);
-            };
-            muteIcon.setOnClickListener(updateMuteIcon);
-            frameLayout.addView(muteIcon);
+            muteIcon.setOnClickListener {
+                val volume = muteClick.invoke()
+                setMuteIconState(muteIcon, context, volume)
+            }
+            frameLayout.addView(muteIcon)
         }
 
-        playMedia.invoke(firstContentItem.getMedia(), firstContentItem.mediaIsAudio(), firstContentItem.mediaIsVideo());
-        return true;
+        // A streamable content has a media url.
+        playMedia.invoke(checkNotNull(firstContentItem.media), firstContentItem.mediaIsAudio(), firstContentItem.mediaIsVideo())
+        return true
     }
 
-    private void setMuteIconState(ImageView icon, Context context, float volume) {
-        boolean isMuted = volume <= 0;
-        int drawableRes = isMuted ? R.drawable.ct_volume_off : R.drawable.ct_volume_on;
+    private fun setMuteIconState(icon: ImageView, context: Context, volume: Float) {
+        val isMuted = volume <= 0
+        val drawableRes = if (isMuted) R.drawable.ct_volume_off else R.drawable.ct_volume_on
         // When muted, the action available is "Unmute"; when audible, the action is "Mute"
-        int contentDescRes = isMuted ? R.string.ct_unmute_button_content_description
-                : R.string.ct_mute_button_content_description;
+        val contentDescRes = if (isMuted) {
+            R.string.ct_unmute_button_content_description
+        } else {
+            R.string.ct_mute_button_content_description
+        }
 
-        icon.setContentDescription(context.getString(contentDescRes));
-        icon.setImageDrawable(ResourcesCompat.getDrawable(context.getResources(), drawableRes, null));
+        icon.contentDescription = context.getString(contentDescRes)
+        icon.setImageDrawable(ResourcesCompat.getDrawable(context.resources, drawableRes, null))
     }
 
     /**
@@ -190,38 +188,34 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
      * @param time Epoch date of creation
      * @return String timestamp
      */
-    String calculateDisplayTimestamp(long time) {
-        long now = System.currentTimeMillis() / 1000;
-        long diff = now - time;
-        if (diff < 60) {
-            return "Just Now";
-        } else if (diff > 60 && diff < 59 * 60) {
-            return (diff / (60)) + " mins ago";
-        } else if (diff > 59 * 60 && diff < 23 * 59 * 60) {
-            return diff / (60 * 60) > 1 ? diff / (60 * 60) + " hours ago" : diff / (60 * 60) + " hour ago";
-        } else if (diff > 24 * 60 * 60 && diff < 48 * 60 * 60) {
-            return "Yesterday";
-        } else {
-            @SuppressLint("SimpleDateFormat")
-            SimpleDateFormat sdf = new SimpleDateFormat("dd MMM");
-            return sdf.format(new Date(time * 1000L));
+    fun calculateDisplayTimestamp(time: Long): String {
+        val now = System.currentTimeMillis() / 1000
+        val diff = now - time
+        val hours = diff / (60 * 60)
+        return when {
+            diff < 60 -> "Just Now"
+            diff > 60 && diff < 59 * 60 -> "${diff / 60} mins ago"
+            diff > 59 * 60 && diff < 23 * 59 * 60 -> if (hours > 1) "$hours hours ago" else "$hours hour ago"
+            diff > 24 * 60 * 60 && diff < 48 * 60 * 60 -> "Yesterday"
+            else -> {
+                @SuppressLint("SimpleDateFormat")
+                val sdf = SimpleDateFormat("dd MMM")
+                sdf.format(Date(time * 1000L))
+            }
         }
     }
 
-    void configureWithMessage(
-            final CTInboxMessage inboxMessage,
-            final CTInboxListViewFragment parent,
-            final int position
+    open fun configureWithMessage(
+        inboxMessage: CTInboxMessage,
+        parent: CTInboxListViewFragment,
+        position: Int
     ) {
-        context = parent.getContext();
-        parentWeakReference = new WeakReference<>(parent);
-        message = inboxMessage;
-        firstContentItem = message.getInboxMessageContents().get(0);
-        requiresMediaPlayer = firstContentItem.mediaIsStreamable();
-    }
-
-    int getImageBackgroundColor() {
-        return Color.TRANSPARENT;
+        context = parent.context
+        parentWeakReference = WeakReference(parent)
+        message = inboxMessage
+        firstContentItem = inboxMessage.inboxMessageContents[0].also {
+            requiresMediaPlayer = it.mediaIsStreamable()
+        }
     }
 
     /**
@@ -231,159 +225,399 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
      * the vector redraws sharp at the view's size. The clear() cancels any request still pending
      * from this recycled view's previous message.
      */
-    void showVideoPlaceholder(ImageView imageView) {
-        Glide.with(imageView.getContext()).clear(imageView);
-        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int drawableId = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL);
-        Drawable icon = drawableId != -1 ? ContextCompat.getDrawable(context, drawableId) : null;
-        if (icon != null) {
-            // Muted grey rather than solid black, matching the iOS inbox placeholder.
-            icon.mutate().setAlpha(VIDEO_PLACEHOLDER_ALPHA);
+    fun showVideoPlaceholder(imageView: ImageView) {
+        Glide.with(imageView.context).clear(imageView)
+        imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+        val drawableId = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL)
+        val icon = if (drawableId != -1) {
+            ContextCompat.getDrawable(checkNotNull(context) { "Inbox row bound without a context" }, drawableId)
+        } else {
+            null
         }
-        imageView.setImageDrawable(icon);
+        // Muted grey rather than solid black, matching the iOS inbox placeholder.
+        icon?.mutate()?.alpha = VIDEO_PLACEHOLDER_ALPHA
+        imageView.setImageDrawable(icon)
     }
 
-    CTInboxListViewFragment getParent() {
-        return parentWeakReference.get();
-    }
-
-    void hideOneButton(Button mainButton, Button secondaryButton, Button tertiaryButton) {
-        tertiaryButton.setVisibility(View.GONE);
-        mainButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3));
-        secondaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3));
-        tertiaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
-    }
-
-    void showThreeButtons(Button mainButton, Button secondaryButton, Button tertiaryButton) {
-        mainButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2));
-        secondaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2));
-        tertiaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2));
-    }
-
-    void hideTwoButtons(Button mainButton, Button secondaryButton, Button tertiaryButton) {
-        secondaryButton.setVisibility(View.GONE);
-        tertiaryButton.setVisibility(View.GONE);
-        mainButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 6));
-        secondaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
-        tertiaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
-    }
-
-    /** Id of the message this holder currently shows, or null before the first bind. */
-    @Nullable
-    public String getMessageId() {
-        return message != null ? message.getMessageId() : null;
-    }
-
-    /** Media url of the message this holder currently shows, or null before the first bind. */
-    @Nullable
-    public String getMediaUrl() {
-        return firstContentItem != null ? firstContentItem.getMedia() : null;
-    }
-
-    public boolean needsMediaPlayer() {
-        return requiresMediaPlayer;
-    }
-
-    public void playerBuffering() {
-        if (progressBarFrameLayout != null) {
-            progressBarFrameLayout.setVisibility(View.VISIBLE);
-        }
-    }
-
-    public void playerReady() {
-        FrameLayout frameLayout = getLayoutForMediaPlayer();
-        frameLayout.setVisibility(View.VISIBLE);
-        if (muteIcon != null) {
-            muteIcon.setVisibility(View.VISIBLE);
-        }
-        if (progressBarFrameLayout != null) {
-            progressBarFrameLayout.setVisibility(View.GONE);
-        }
-    }
-
-    public void playerRemoved() {
-        // .post here is imp
-        if (progressBarFrameLayout != null) {
-            progressBarFrameLayout.post(() -> progressBarFrameLayout.setVisibility(View.GONE));
-        }
-        if (muteIcon != null) {
-            muteIcon.post(() -> muteIcon.setVisibility(View.GONE));
-        }
-        FrameLayout frameLayout = getLayoutForMediaPlayer();
-        if (frameLayout != null) {
-            frameLayout.removeAllViews();
-            // playerReady() left it VISIBLE; nothing else hides it until the next bind.
-            frameLayout.setVisibility(View.GONE);
-        }
-    }
-
-    String getImageContentDescription(Context context, CTInboxMessage inboxMessage, int position) {
-        String desc = inboxMessage.getInboxMessageContents().get(position).getMediaContentDescription();
-        if (desc == null || desc.isEmpty()) {
-            desc = context.getString(R.string.ct_inbox_image_content_description) + " " + (position + 1);
-        }
-        return desc;
-    }
-
-    void setDots(ImageView[] dots, int dotsCount, Context appContext, LinearLayout sliderDots) {
-        for (int k = 0; k < dotsCount; k++) {
-            dots[k] = new ImageView(appContext);
-            dots[k].setVisibility(View.VISIBLE);
-            dots[k].setImageDrawable(
-                    ResourcesCompat.getDrawable(appContext.getResources(), R.drawable.ct_unselected_dot, null));
-            ViewCompat.setImportantForAccessibility(dots[k], ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMargins(8, 6, 4, 6);
-            params.gravity = Gravity.CENTER;
-            if (sliderDots.getChildCount() < dotsCount) {
-                sliderDots.addView(dots[k], params);
+    /**
+     * Loads [model] into [target], showing the [thumbnail] placeholder while loading and on error.
+     * Glide older than 4.9.0 has no [RequestOptions]; it then loads without them, after logging a
+     * notice ([logNoticeFirst] logs that notice up front instead, on every load).
+     */
+    protected fun loadWithPlaceholder(
+        target: ImageView,
+        model: String?,
+        thumbnail: String,
+        asGif: Boolean = false,
+        logNoticeFirst: Boolean = false
+    ) {
+        try {
+            if (logNoticeFirst) {
+                Logger.d(GLIDE_VERSION_MESSAGE)
+            }
+            val options = RequestOptions()
+                .placeholder(Utils.getThumbnailImage(context, thumbnail))
+                .error(Utils.getThumbnailImage(context, thumbnail))
+            if (asGif) {
+                Glide.with(target.context).asGif().load(model).apply(options).into(target)
+            } else {
+                Glide.with(target.context).load(model).apply(options).into(target)
+            }
+        } catch (error: NoSuchMethodError) {
+            if (!logNoticeFirst) {
+                Logger.d(GLIDE_VERSION_MESSAGE)
+            }
+            if (asGif) {
+                Glide.with(target.context).asGif().load(model).into(target)
+            } else {
+                Glide.with(target.context).load(model).into(target)
             }
         }
     }
 
-    public boolean shouldAutoPlay() {
-        return firstContentItem.mediaIsVideo();
+    /** Shows the audio thumbnail, when the app has one. */
+    protected fun loadAudioThumbnail(target: ImageView) {
+        val drawableId = Utils.getThumbnailImage(context, Constants.AUDIO_THUMBNAIL)
+        if (drawableId != -1) {
+            Glide.with(target.context).load(drawableId).into(target)
+        }
     }
 
-    private FrameLayout getLayoutForMediaPlayer() {
-        return frameLayout;
+    /** Every inbox row layout has the read dot; only rows built in tests may lack it. */
+    protected fun showReadState(isRead: Boolean) {
+        checkNotNull(readDot) { "Inbox row layout without a read dot" }.visibility =
+            if (isRead) View.GONE else View.VISIBLE
     }
 
-    protected void markItemAsRead(final CTInboxMessage inboxMessage,
-            final int position) {
-        Runnable runnable = new Runnable() {
-            @Override
-            public void run() {
-                final CTInboxListViewFragment parent = getParent();
-                if (parent != null) {
-                    Activity activity = parent.getActivity();
-                    if (activity == null) {
-                        return;
-                    }
-                    activity.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            // The holder may have been rebound to a different message while this
-                            // timer was pending (list refresh or recycling); the rebind schedules
-                            // its own timer, so this stale one must do nothing.
-                            if (message != inboxMessage) {
-                                Logger.v("markItemAsRead: holder rebound (timer for [" + inboxMessage.getMessageId()
-                                        + "], now showing [" + (message != null ? message.getMessageId() : "null")
-                                        + "]) — skipping stale mark-read");
-                                return;
-                            }
-                            if (readDot.getVisibility() == View.VISIBLE) {
-                                parent.didShow(null, inboxMessage);
-                            }
-                            readDot.setVisibility(View.GONE);
-                            inboxMessage.setRead(true);
-                        }
-                    });
+    /** Clears what the previous message left on a media view: hidden, [bgColor] background, no description. */
+    protected fun resetMediaView(imageView: ImageView, bgColor: String?) {
+        imageView.visibility = View.GONE
+        imageView.setBackgroundColor(Color.parseColor(bgColor))
+        imageView.contentDescription = null
+        ViewCompat.setScreenReaderFocusable(imageView, false)
+    }
+
+    /** Gives [imageView] the media's alt text, when it has one. */
+    protected fun describeMedia(imageView: ImageView, content: CTInboxMessageContent) {
+        val description = content.mediaContentDescription
+        if (!description.isNullOrEmpty()) {
+            imageView.contentDescription = description
+            ViewCompat.setScreenReaderFocusable(imageView, true)
+        }
+    }
+
+    /**
+     * Shows the call-to-action buttons for the content's links (one to three of them), or hides
+     * [ctaLayout] when the content has no links.
+     */
+    protected fun bindCtas(
+        content: CTInboxMessageContent,
+        ctaLayout: LinearLayout,
+        ctas: Array<Button>,
+        inboxMessage: CTInboxMessage,
+        position: Int,
+        parent: CTInboxListViewFragment
+    ) {
+        val links = content.links
+        if (links == null) {
+            ctaLayout.visibility = View.GONE
+            return
+        }
+        ctaLayout.visibility = View.VISIBLE
+        val (cta1, cta2, cta3) = ctas
+        try {
+            val count = links.length()
+            if (count !in 1..ctas.size) {
+                return
+            }
+            val ctaObjects = ArrayList<JSONObject>(count)
+            for (i in 0 until count) {
+                val ctaObject = links.getJSONObject(i)
+                ctaObjects += ctaObject
+                ctas[i].visibility = View.VISIBLE
+                ctas[i].text = content.getLinkText(ctaObject)
+                ctas[i].setTextColor(Color.parseColor(content.getLinkColor(ctaObject)))
+                ctas[i].setBackgroundColor(Color.parseColor(content.getLinkBGColor(ctaObject)))
+            }
+            when (count) {
+                1 -> hideTwoButtons(cta1, cta2, cta3)
+                2 -> hideOneButton(cta1, cta2, cta3)
+                else -> showThreeButtons(cta1, cta2, cta3)
+            }
+            ctaObjects.forEachIndexed { i, ctaObject ->
+                ctas[i].setOnClickListener(
+                    CTInboxButtonClickListener(
+                        position = position,
+                        inboxMessage = inboxMessage,
+                        buttonText = ctas[i].text.toString(),
+                        buttonObject = ctaObject,
+                        fragment = parent,
+                        buttonIndex = CTA_INDEXES[i]
+                    )
+                )
+            }
+        } catch (e: JSONException) {
+            Logger.d("Error parsing CTA JSON - ${e.localizedMessage}")
+        }
+    }
+
+    /**
+     * Shows the first content's media in the view for the message's orientation ("l": [mediaImage],
+     * "p": [squareImage], anything else: [defaultImage]) and gives [progressBar] the matching size.
+     *
+     * [squarePosterLogsGlideNotice] and [transparentSquarePlaceholder] keep two differences the icon
+     * row has always had over the simple row: it logs the Glide version notice before every square
+     * poster load, and clears the background behind a square video placeholder.
+     */
+    protected fun bindMedia(
+        inboxMessage: CTInboxMessage,
+        content: CTInboxMessageContent,
+        mediaLayout: RelativeLayout,
+        mediaImage: ImageView,
+        squareImage: ImageView,
+        defaultImage: ImageView,
+        progressBar: FrameLayout,
+        squarePosterLogsGlideNotice: Boolean = false,
+        transparentSquarePlaceholder: Boolean = false
+    ) {
+        resetMediaView(mediaImage, inboxMessage.bgColor)
+        resetMediaView(squareImage, inboxMessage.bgColor)
+        resetMediaView(defaultImage, inboxMessage.bgColor)
+        mediaLayout.visibility = View.GONE
+        progressBar.visibility = View.GONE
+        try {
+            when (inboxMessage.requireOrientation()) {
+                "l" -> showMedia(
+                    content, mediaLayout, mediaImage,
+                    imageScale = ImageView.ScaleType.CENTER_CROP,
+                    posterScale = ImageView.ScaleType.CENTER_CROP,
+                    audioScale = ImageView.ScaleType.CENTER_CROP
+                )
+
+                "p" -> showMedia(
+                    content, mediaLayout, squareImage,
+                    imageScale = ImageView.ScaleType.CENTER_CROP,
+                    posterScale = if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                        ImageView.ScaleType.CENTER_CROP
+                    } else {
+                        ImageView.ScaleType.FIT_CENTER
+                    },
+                    audioScale = ImageView.ScaleType.FIT_CENTER,
+                    posterLogsGlideNotice = squarePosterLogsGlideNotice,
+                    transparentPlaceholder = transparentSquarePlaceholder
+                )
+
+                else -> if (!content.media.isNullOrEmpty()) {
+                    showMedia(
+                        content, mediaLayout, defaultImage,
+                        imageScale = ImageView.ScaleType.FIT_CENTER,
+                        posterScale = ImageView.ScaleType.FIT_CENTER,
+                        audioScale = ImageView.ScaleType.FIT_CENTER
+                    )
                 }
             }
-        };
-        Handler handler = new Handler();
-        handler.postDelayed(runnable, 2000);
+        } catch (error: NoClassDefFoundError) {
+            Logger.d(GLIDE_MISSING_MESSAGE)
+        }
+
+        //Set the height and width of Progress Bar Frame to match the thumbnail size
+        val displayMetrics = checkNotNull(context) { "Inbox row bound without a context" }.resources.displayMetrics
+        val (width, height) = if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            displayMetrics.widthPixels / 2 to displayMetrics.heightPixels / 2
+        } else {
+            val fullWidth = displayMetrics.widthPixels
+            val isSquare = inboxMessage.requireOrientation().equals("p", ignoreCase = true)
+            fullWidth to if (isSquare) fullWidth else (fullWidth * 0.5625f).roundToInt()
+        }
+        progressBar.layoutParams = RelativeLayout.LayoutParams(width, height)
+    }
+
+    private fun showMedia(
+        content: CTInboxMessageContent,
+        mediaLayout: RelativeLayout,
+        target: ImageView,
+        imageScale: ImageView.ScaleType,
+        posterScale: ImageView.ScaleType,
+        audioScale: ImageView.ScaleType,
+        posterLogsGlideNotice: Boolean = false,
+        transparentPlaceholder: Boolean = false
+    ) {
+        describeMedia(target, content)
+        when {
+            content.mediaIsImage() -> {
+                mediaLayout.visibility = View.VISIBLE
+                target.visibility = View.VISIBLE
+                target.scaleType = imageScale
+                loadWithPlaceholder(target, content.media, Constants.IMAGE_PLACEHOLDER)
+            }
+
+            content.mediaIsGIF() -> {
+                mediaLayout.visibility = View.VISIBLE
+                target.visibility = View.VISIBLE
+                target.scaleType = ImageView.ScaleType.FIT_CENTER
+                loadWithPlaceholder(target, content.media, Constants.IMAGE_PLACEHOLDER, asGif = true)
+            }
+
+            content.mediaIsVideo() -> {
+                mediaLayout.visibility = View.VISIBLE
+                // A video content always has a poster url (empty when there is none); Java
+                // dereferenced it unchecked.
+                if (checkNotNull(content.posterUrl).isNotEmpty()) {
+                    target.visibility = View.VISIBLE
+                    target.scaleType = posterScale
+                    loadWithPlaceholder(
+                        target, content.posterUrl, Constants.VIDEO_THUMBNAIL,
+                        logNoticeFirst = posterLogsGlideNotice
+                    )
+                } else {
+                    target.visibility = View.VISIBLE
+                    if (transparentPlaceholder) {
+                        target.setBackgroundColor(IMAGE_BACKGROUND_COLOR)
+                    }
+                    showVideoPlaceholder(target)
+                }
+            }
+
+            content.mediaIsAudio() -> {
+                mediaLayout.visibility = View.VISIBLE
+                target.visibility = View.VISIBLE
+                target.scaleType = audioScale
+                target.setBackgroundColor(IMAGE_BACKGROUND_COLOR)
+                loadAudioThumbnail(target)
+            }
+        }
+    }
+
+    fun hideOneButton(mainButton: Button, secondaryButton: Button, tertiaryButton: Button) {
+        tertiaryButton.visibility = View.GONE
+        mainButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f)
+        secondaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 3f)
+        tertiaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
+    }
+
+    fun showThreeButtons(mainButton: Button, secondaryButton: Button, tertiaryButton: Button) {
+        mainButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2f)
+        secondaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2f)
+        tertiaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2f)
+    }
+
+    fun hideTwoButtons(mainButton: Button, secondaryButton: Button, tertiaryButton: Button) {
+        secondaryButton.visibility = View.GONE
+        tertiaryButton.visibility = View.GONE
+        mainButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 6f)
+        secondaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
+        tertiaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
+    }
+
+    open fun needsMediaPlayer(): Boolean = requiresMediaPlayer
+
+    open fun playerBuffering() {
+        progressBarFrameLayout?.visibility = View.VISIBLE
+    }
+
+    open fun playerReady() {
+        // Only rows with a player container get a player.
+        checkNotNull(frameLayout).visibility = View.VISIBLE
+        muteIcon?.visibility = View.VISIBLE
+        progressBarFrameLayout?.visibility = View.GONE
+    }
+
+    open fun playerRemoved() {
+        // .post here is imp
+        progressBarFrameLayout?.let { progressBar -> progressBar.post { progressBar.visibility = View.GONE } }
+        muteIcon?.let { muteIcon -> muteIcon.post { muteIcon.visibility = View.GONE } }
+        frameLayout?.let { frameLayout ->
+            frameLayout.removeAllViews()
+            // playerReady() left it VISIBLE; nothing else hides it until the next bind.
+            frameLayout.visibility = View.GONE
+        }
+    }
+
+    fun getImageContentDescription(context: Context, inboxMessage: CTInboxMessage, position: Int): String {
+        val desc = inboxMessage.inboxMessageContents[position].mediaContentDescription
+        return if (desc.isNullOrEmpty()) {
+            "${context.getString(R.string.ct_inbox_image_content_description)} ${position + 1}"
+        } else {
+            desc
+        }
+    }
+
+    /** Adds [dotsCount] unselected carousel dots to [sliderDots] (unless it already has them) and returns them. */
+    fun createDots(dotsCount: Int, appContext: Context, sliderDots: LinearLayout): Array<ImageView> =
+        Array(dotsCount) {
+            val dot = ImageView(appContext)
+            dot.visibility = View.VISIBLE
+            dot.setImageDrawable(
+                ResourcesCompat.getDrawable(appContext.resources, R.drawable.ct_unselected_dot, null)
+            )
+            ViewCompat.setImportantForAccessibility(dot, ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO)
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(8, 6, 4, 6)
+            params.gravity = Gravity.CENTER
+            if (sliderDots.childCount < dotsCount) {
+                sliderDots.addView(dot, params)
+            }
+            dot
+        }
+
+    // A streamable row is always bound before the list asks; Java dereferenced it unchecked too.
+    open fun shouldAutoPlay(): Boolean = checkNotNull(firstContentItem).mediaIsVideo()
+
+    protected fun markItemAsRead(
+        inboxMessage: CTInboxMessage,
+        position: Int
+    ) {
+        @Suppress("DEPRECATION")
+        val handler = Handler()
+        handler.postDelayed({
+            val parent = parent ?: return@postDelayed
+            val activity = parent.activity ?: return@postDelayed
+            activity.runOnUiThread {
+                // The holder may have been rebound to a different message while this
+                // timer was pending (list refresh or recycling); the rebind schedules
+                // its own timer, so this stale one must do nothing.
+                if (message !== inboxMessage) {
+                    Logger.v(
+                        "markItemAsRead: holder rebound (timer for [${inboxMessage.messageId}], now showing " +
+                                "[${message?.messageId}]) — skipping stale mark-read"
+                    )
+                    return@runOnUiThread
+                }
+                val readDot = checkNotNull(readDot) { "Inbox row layout without a read dot" }
+                if (readDot.visibility == View.VISIBLE) {
+                    parent.didShow(null, inboxMessage)
+                }
+                readDot.visibility = View.GONE
+                inboxMessage.setRead(true)
+            }
+        }, 2000)
+    }
+
+    protected companion object {
+
+        /** 40% opacity turns the black ct_video_1 circle into the light grey iOS uses. */
+        private const val VIDEO_PLACEHOLDER_ALPHA = 102
+
+        /** Background of the audio thumbnail. */
+        const val IMAGE_BACKGROUND_COLOR = Color.TRANSPARENT
+
+        const val GLIDE_VERSION_MESSAGE =
+            "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info"
+
+        private val CTA_INDEXES = intArrayOf(
+            Constants.APP_INBOX_CTA1_INDEX,
+            Constants.APP_INBOX_CTA2_INDEX,
+            Constants.APP_INBOX_CTA3_INDEX
+        )
+
+        const val GLIDE_MISSING_MESSAGE =
+            "CleverTap SDK requires Glide dependency. Please refer CleverTap Documentation for more info"
+
+        /** Java dereferenced the orientation unchecked; only a message without a "msg" object has none. */
+        fun CTInboxMessage.requireOrientation(): String =
+            checkNotNull(orientation) { "Inbox message $messageId has no orientation" }
     }
 }

@@ -1,59 +1,49 @@
-package com.clevertap.android.pushtemplates;
+package com.clevertap.android.pushtemplates
 
-import android.util.Log;
+import android.util.Log
+import androidx.annotation.RestrictTo
 
-public final class PTLog {
+/** Push templates' Logcat logger, filtered by [TemplateRenderer.debugLevel]. */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object PTLog {
 
-    private final int debugLevel;
+    private fun isEnabled(level: TemplateRenderer.LogLevel): Boolean =
+        TemplateRenderer.debugLevel >= level.intValue()
 
-    PTLog(int level) {
-        this.debugLevel = level;
-    }
-
-    private int getDebugLevel() {
-        return debugLevel;
-    }
-
-    private static int getStaticDebugLevel() {
-        return TemplateRenderer.getDebugLevel();
-    }
-
-
-    public static void debug(String message) {
-        if (getStaticDebugLevel() >= TemplateRenderer.LogLevel.DEBUG.intValue()) {
-            Log.d(PTConstants.LOG_TAG, message);
+    fun debug(message: String) {
+        if (isEnabled(TemplateRenderer.LogLevel.DEBUG)) {
+            Log.d(PTConstants.LOG_TAG, message)
         }
     }
 
-    static void info(String message) {
-        if (getStaticDebugLevel() >= TemplateRenderer.LogLevel.INFO.intValue()) {
-            Log.i(PTConstants.LOG_TAG, message);
+    fun info(message: String) {
+        if (isEnabled(TemplateRenderer.LogLevel.INFO)) {
+            Log.i(PTConstants.LOG_TAG, message)
         }
     }
 
-    public static void verbose(String message) {
-        if (getStaticDebugLevel() >= TemplateRenderer.LogLevel.VERBOSE.intValue()) {
-            Log.v(PTConstants.LOG_TAG, message);
+    fun verbose(message: String) {
+        if (isEnabled(TemplateRenderer.LogLevel.VERBOSE)) {
+            Log.v(PTConstants.LOG_TAG, message)
         }
     }
 
-    static void debug(String message, Throwable t) {
-        if (getStaticDebugLevel() >= TemplateRenderer.LogLevel.INFO.intValue()) {
-            Log.d(PTConstants.LOG_TAG, message, t);
+    // Gated on INFO, not DEBUG, as it always was.
+    fun debug(message: String?, t: Throwable?) {
+        if (isEnabled(TemplateRenderer.LogLevel.INFO)) {
+            Log.d(PTConstants.LOG_TAG, message, t)
         }
     }
 
-    static void info(String message, Throwable t) {
-        if (getStaticDebugLevel() >= TemplateRenderer.LogLevel.INFO.intValue()) {
-            Log.i(PTConstants.LOG_TAG, message, t);
+    fun info(message: String?, t: Throwable?) {
+        if (isEnabled(TemplateRenderer.LogLevel.INFO)) {
+            Log.i(PTConstants.LOG_TAG, message, t)
         }
     }
 
-    public static void verbose(String message, Throwable t) {
-        if (getStaticDebugLevel() >= TemplateRenderer.LogLevel.VERBOSE.intValue()) {
-            Log.v(PTConstants.LOG_TAG, message, t);
+    fun verbose(message: String?, t: Throwable?) {
+        if (isEnabled(TemplateRenderer.LogLevel.VERBOSE)) {
+            Log.v(PTConstants.LOG_TAG, message, t)
         }
     }
-
-
 }

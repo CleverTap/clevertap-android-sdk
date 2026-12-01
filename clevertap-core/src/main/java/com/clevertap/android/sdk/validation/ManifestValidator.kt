@@ -1,168 +1,135 @@
-package com.clevertap.android.sdk.validation;
+package com.clevertap.android.sdk.validation
 
-import android.app.Application;
-import android.content.Context;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.ServiceInfo;
-import android.text.TextUtils;
-import com.clevertap.android.sdk.ActivityLifecycleCallback;
-import com.clevertap.android.sdk.CleverTapAPI;
-import com.clevertap.android.sdk.DeviceInfo;
-import com.clevertap.android.sdk.InAppNotificationActivity;
-import com.clevertap.android.sdk.Logger;
-import com.clevertap.android.sdk.ManifestInfo;
-import com.clevertap.android.sdk.Utils;
-import com.clevertap.android.sdk.inbox.CTInboxActivity;
-import com.clevertap.android.sdk.pushnotification.CTNotificationIntentService;
-import com.clevertap.android.sdk.pushnotification.CTPushNotificationReceiver;
-import com.clevertap.android.sdk.pushnotification.PushConstants;
-import com.clevertap.android.sdk.pushnotification.PushType;
-import com.clevertap.android.sdk.pushnotification.PushProviders;
-import java.util.ArrayList;
+import android.app.Application
+import android.content.Context
+import android.content.pm.ComponentInfo
+import android.content.pm.PackageManager
+import com.clevertap.android.sdk.ActivityLifecycleCallback
+import com.clevertap.android.sdk.CleverTapAPI
+import com.clevertap.android.sdk.DeviceInfo
+import com.clevertap.android.sdk.InAppNotificationActivity
+import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.ManifestInfo
+import com.clevertap.android.sdk.Utils
+import com.clevertap.android.sdk.inbox.CTInboxActivity
+import com.clevertap.android.sdk.pushnotification.CTNotificationIntentService
+import com.clevertap.android.sdk.pushnotification.CTPushNotificationReceiver
+import com.clevertap.android.sdk.pushnotification.PushConstants
+import com.clevertap.android.sdk.pushnotification.PushProviders
+import androidx.annotation.RestrictTo
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object ManifestValidator {
 
-public final class ManifestValidator {
+    private const val OUR_APPLICATION_CLASS_NAME = "com.clevertap.android.sdk.Application"
 
-    private final static String ourApplicationClassName = "com.clevertap.android.sdk.Application";
+    private const val SDK_PACKAGE_PREFIX = "com.clevertap.android.sdk."
 
-    public static void validate(final Context context, DeviceInfo deviceInfo, PushProviders pushProviders) {
+    private const val CLEVERTAP_PACKAGE_PREFIX = "com.clevertap.android."
+
+    fun validate(context: Context, deviceInfo: DeviceInfo, pushProviders: PushProviders) {
         if (!Utils.hasPermission(context, "android.permission.INTERNET")) {
-            Logger.d("Missing Permission: android.permission.INTERNET");
+            Logger.d("Missing Permission: android.permission.INTERNET")
         }
-        checkSDKVersion(deviceInfo);
-        validationApplicationLifecyleCallback(context);
-        checkReceiversServices(context, pushProviders);
-        if (!TextUtils.isEmpty(ManifestInfo.getInstance(context).getFCMSenderId())){
-            Logger.i("We have noticed that your app is using a custom FCM Sender ID, this feature will " +
+        checkSDKVersion(deviceInfo)
+        validationApplicationLifecyleCallback(context)
+        checkReceiversServices(context, pushProviders)
+        if (!ManifestInfo.getInstance(context).fcmSenderId.isNullOrEmpty()) {
+            Logger.i(
+                "We have noticed that your app is using a custom FCM Sender ID, this feature will " +
                     "be DISCONTINUED from the next version of the CleverTap Android SDK. With the next release, " +
                     "CleverTap Android SDK will only fetch the token using the google-services.json." +
-                    " Please reach out to CleverTap Support for any questions.");
+                    " Please reach out to CleverTap Support for any questions."
+            )
         }
     }
 
-    private static void checkApplicationClass(final Context context) {
-        String appName = context.getApplicationInfo().className;
-        if (appName == null || appName.isEmpty()) {
-            Logger.i("Unable to determine Application Class");
-        } else if (appName.equals(ourApplicationClassName)) {
-            Logger.i("AndroidManifest.xml uses the CleverTap Application class, " +
-                    "be sure you have properly added the CleverTap Account ID and Token to your AndroidManifest.xml, \n"
-                    +
-                    "or set them programmatically in the onCreate method of your custom application class prior to calling super.onCreate()");
-        } else {
-            Logger.i("Application Class is " + appName);
+    private fun checkApplicationClass(context: Context) {
+        val appName = context.applicationInfo.className
+        when {
+            appName.isNullOrEmpty() -> Logger.i("Unable to determine Application Class")
+            appName == OUR_APPLICATION_CLASS_NAME -> Logger.i(
+                "AndroidManifest.xml uses the CleverTap Application class, " +
+                    "be sure you have properly added the CleverTap Account ID and Token to your AndroidManifest.xml, \n" +
+                    "or set them programmatically in the onCreate method of your custom application class prior to calling super.onCreate()"
+            )
+
+            else -> Logger.i("Application Class is $appName")
         }
     }
 
-    @SuppressWarnings("ConstantConditions")
-    private static void checkReceiversServices(final Context context, PushProviders pushProviders) {
+    private fun checkReceiversServices(context: Context, pushProviders: PushProviders) {
         try {
-            validateReceiverInManifest((Application) context.getApplicationContext(),
-                    CTPushNotificationReceiver.class.getName());
-            validateServiceInManifest((Application) context.getApplicationContext(),
-                    CTNotificationIntentService.class.getName());
-            validateActivityInManifest((Application) context.getApplicationContext(),
-                    InAppNotificationActivity.class);
-            validateActivityInManifest((Application) context.getApplicationContext(),
-                    CTInboxActivity.class);
-            validateReceiverInManifest((Application) context.getApplicationContext(),
-                    "com.clevertap.android.geofence.CTGeofenceReceiver");
-            validateReceiverInManifest((Application) context.getApplicationContext(),
-                    "com.clevertap.android.geofence.CTLocationUpdateReceiver");
-            validateReceiverInManifest((Application) context.getApplicationContext(),
-                    "com.clevertap.android.geofence.CTGeofenceBootReceiver");
-        } catch (Exception e) {
-            Logger.v("Receiver/Service issue : " + e.toString());
-        }
-        ArrayList<PushType> enabledPushTypes = pushProviders.getAvailablePushTypes();
-        if (enabledPushTypes == null) {
-            return;
+            // the cast stays inside the try: a non-Application context is reported, not thrown
+            val application = context.applicationContext as Application
+            validateReceiverInManifest(application, CTPushNotificationReceiver::class.java.name)
+            validateServiceInManifest(application, CTNotificationIntentService::class.java.name)
+            validateActivityInManifest(application, InAppNotificationActivity::class.java)
+            validateActivityInManifest(application, CTInboxActivity::class.java)
+            validateReceiverInManifest(application, "com.clevertap.android.geofence.CTGeofenceReceiver")
+            validateReceiverInManifest(application, "com.clevertap.android.geofence.CTLocationUpdateReceiver")
+            validateReceiverInManifest(application, "com.clevertap.android.geofence.CTGeofenceBootReceiver")
+        } catch (e: Exception) {
+            Logger.v("Receiver/Service issue : $e")
         }
 
-        for (PushType pushType : enabledPushTypes) {
-            if (pushType == PushConstants.FCM) {
-                try {
-                    // use class name string directly here to avoid class not found issues on class import
-                    validateServiceInManifest((Application) context.getApplicationContext(),
-                            "com.clevertap.android.sdk.pushnotification.fcm.FcmMessageListenerService");
-                } catch (Exception e) {
-                    Logger.v("Receiver/Service issue : " + e.toString());
-
-                } catch (Error error) {
-                    Logger.v("FATAL : " + error.getMessage());
-                }
+        for (pushType in pushProviders.getAvailablePushTypes()) {
+            if (pushType !== PushConstants.FCM) {
+                continue
+            }
+            try {
+                // use class name string directly here to avoid class not found issues on class import
+                validateServiceInManifest(
+                    context.applicationContext as Application,
+                    "com.clevertap.android.sdk.pushnotification.fcm.FcmMessageListenerService"
+                )
+            } catch (e: Exception) {
+                Logger.v("Receiver/Service issue : $e")
+            } catch (error: Error) {
+                Logger.v("FATAL : ${error.message}")
             }
         }
-
     }
 
-    private static void checkSDKVersion(DeviceInfo deviceInfo) {
-        Logger.i("SDK Version Code is " + deviceInfo.getSdkVersion());
+    private fun checkSDKVersion(deviceInfo: DeviceInfo) {
+        Logger.i("SDK Version Code is ${deviceInfo.sdkVersion}")
     }
 
-    @SuppressWarnings({"SameParameterValue", "rawtypes"})
-    private static void validateActivityInManifest(Application application, Class activityClass)
-            throws PackageManager.NameNotFoundException {
-        PackageManager pm = application.getPackageManager();
-        String packageName = application.getPackageName();
-
-        PackageInfo packageInfo = pm.getPackageInfo(packageName, PackageManager.GET_ACTIVITIES);
-        ActivityInfo[] activities = packageInfo.activities;
-        String activityClassName = activityClass.getName();
-        for (ActivityInfo activityInfo : activities) {
-            if (activityInfo.name.equals(activityClassName)) {
-                Logger.i(activityClassName.replaceFirst("com.clevertap.android.sdk.", "") + " is present");
-                return;
-            }
-        }
-        Logger.i(activityClassName.replaceFirst("com.clevertap.android.sdk.", "") + " not present");
+    private fun validateActivityInManifest(application: Application, activityClass: Class<*>) {
+        val packageInfo = application.packageManager.getPackageInfo(application.packageName, PackageManager.GET_ACTIVITIES)
+        logPresence(packageInfo.activities, activityClass.name, SDK_PACKAGE_PREFIX)
     }
 
-    private static void validateReceiverInManifest(Application application, String receiverClassName)
-            throws PackageManager.NameNotFoundException {
-        PackageManager pm = application.getPackageManager();
-        String packageName = application.getPackageName();
-
-        PackageInfo packageInfo = pm.getPackageInfo(packageName, PackageManager.GET_RECEIVERS);
-        ActivityInfo[] receivers = packageInfo.receivers;
-
-        for (ActivityInfo activityInfo : receivers) {
-            if (activityInfo.name.equals(receiverClassName)) {
-                Logger.i(receiverClassName.replaceFirst("com.clevertap.android.", "") + " is present");
-                return;
-            }
-        }
-        Logger.i(receiverClassName.replaceFirst("com.clevertap.android.", "") + " not present");
+    private fun validateReceiverInManifest(application: Application, receiverClassName: String) {
+        val packageInfo = application.packageManager.getPackageInfo(application.packageName, PackageManager.GET_RECEIVERS)
+        logPresence(packageInfo.receivers, receiverClassName, CLEVERTAP_PACKAGE_PREFIX)
     }
 
-    private static void validateServiceInManifest(Application application, String serviceClassName)
-            throws PackageManager.NameNotFoundException {
-        PackageManager pm = application.getPackageManager();
-        String packageName = application.getPackageName();
-
-        PackageInfo packageInfo = pm.getPackageInfo(packageName, PackageManager.GET_SERVICES);
-        ServiceInfo[] services = packageInfo.services;
-        for (ServiceInfo serviceInfo : services) {
-            if (serviceInfo.name.equals(serviceClassName)) {
-                Logger.i(serviceClassName.replaceFirst("com.clevertap.android.sdk.", "") + " is present");
-                return;
-            }
-        }
-        Logger.i(serviceClassName.replaceFirst("com.clevertap.android.sdk.", "") + " not present");
+    private fun validateServiceInManifest(application: Application, serviceClassName: String) {
+        val packageInfo = application.packageManager.getPackageInfo(application.packageName, PackageManager.GET_SERVICES)
+        logPresence(packageInfo.services, serviceClassName, SDK_PACKAGE_PREFIX)
     }
 
-    private static void validationApplicationLifecyleCallback(final Context context) {
+    /**
+     * Logs whether [className] is declared among [components]. A null array (no component of that
+     * kind declared) throws, as the Java original did, and is reported by the caller's catch.
+     */
+    private fun logPresence(components: Array<out ComponentInfo>?, className: String, prefix: String) {
+        val isPresent = requireNotNull(components).any { it.name == className }
+        val shortName = className.replaceFirst(prefix, "")
+        Logger.i(if (isPresent) "$shortName is present" else "$shortName not present")
+    }
+
+    private fun validationApplicationLifecyleCallback(context: Context) {
         // some of the ancillary SDK wrappers have to manage the activity lifecycle manually because they don't have access to the application object or whatever
         // for those cases also consider CleverTapAPI.isAppForeground() as a proxy for the SDK being in sync with the activity lifecycle
         if (!ActivityLifecycleCallback.registered && !CleverTapAPI.isAppForeground()) {
             Logger.i(
-                    "Activity Lifecycle Callback not registered. Either set the android:name in your AndroidManifest.xml application tag to com.clevertap.android.sdk.Application, \n or, "
-                            +
-                            "if you have a custom Application class, call ActivityLifecycleCallback.register(this); before super.onCreate() in your class");
+                "Activity Lifecycle Callback not registered. Either set the android:name in your AndroidManifest.xml application tag to com.clevertap.android.sdk.Application, \n or, " +
+                    "if you have a custom Application class, call ActivityLifecycleCallback.register(this); before super.onCreate() in your class"
+            )
             //Check for Application class only if the application lifecycle seems to be a problem
-            checkApplicationClass(context);
+            checkApplicationClass(context)
         }
     }
 }

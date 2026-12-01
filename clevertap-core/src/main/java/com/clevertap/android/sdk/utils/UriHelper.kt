@@ -1,118 +1,85 @@
-package com.clevertap.android.sdk.utils;
+package com.clevertap.android.sdk.utils
 
-import android.net.Uri;
-import android.net.UrlQuerySanitizer;
-import android.os.Bundle;
-import androidx.annotation.RestrictTo;
-import androidx.annotation.RestrictTo.Scope;
-import com.clevertap.android.sdk.Constants;
-import com.clevertap.android.sdk.Logger;
-import java.net.URLDecoder;
-import java.util.Set;
-import org.json.JSONObject;
+import android.net.Uri
+import android.net.UrlQuerySanitizer
+import android.os.Bundle
+import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.Logger
+import org.json.JSONObject
+import java.net.URLDecoder
+import androidx.annotation.RestrictTo
 
-@RestrictTo(Scope.LIBRARY)
-public final class UriHelper {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object UriHelper {
 
-    public static Bundle getAllKeyValuePairs(String url, boolean encodeValues) {
+    fun getAllKeyValuePairs(url: String?, encodeValues: Boolean): Bundle {
+        val customPairs = Bundle()
         if (url == null) {
-            return new Bundle();
+            return customPairs
         }
-        Bundle customPairs = new Bundle();
         try {
-            UrlQuerySanitizer sanitizer = new UrlQuerySanitizer();
-            sanitizer.setAllowUnregisteredParamaters(true);
-            sanitizer.setUnregisteredParameterValueSanitizer(UrlQuerySanitizer.getAllButNulLegal());
-            sanitizer.parseUrl(url);
-            Set<String> queryParams = sanitizer.getParameterSet();
-            for (String key : queryParams) {
-                String value = getValueForKey(key, sanitizer, false);
-                if (value != null) {
-                    // Don't encode wzrk_c2a - as the URL must be preserved
-                    if (encodeValues || key.equals("wzrk_c2a")) {
-                        // Already encoded
-                        customPairs.putString(key, value);
-                    } else {
-                        customPairs.putString(key, URLDecoder.decode(value, "UTF-8"));
-                    }
+            val sanitizer = UrlQuerySanitizer().apply {
+                allowUnregisteredParamaters = true
+                unregisteredParameterValueSanitizer = UrlQuerySanitizer.getAllButNulLegal()
+                parseUrl(url)
+            }
+            for (key in sanitizer.parameterSet) {
+                val value = valueForKey(key, sanitizer, false) ?: continue
+                // Don't encode wzrk_c2a - as the URL must be preserved
+                if (encodeValues || key == "wzrk_c2a") {
+                    // Already encoded
+                    customPairs.putString(key, value)
+                } else {
+                    customPairs.putString(key, URLDecoder.decode(value, "UTF-8"))
                 }
             }
-        } catch (Throwable ignore) {
+        } catch (ignore: Throwable) {
             // Won't happen
         }
-        return customPairs;
+        return customPairs
     }
 
-    /*package*/
-    public static JSONObject getUrchinFromUri(Uri uri) {
-        JSONObject referrer = new JSONObject();
+    fun getUrchinFromUri(uri: Uri?): JSONObject {
+        val referrer = JSONObject()
         try {
-
-            UrlQuerySanitizer sanitizer = new UrlQuerySanitizer();
-            sanitizer.setAllowUnregisteredParamaters(true);
-            sanitizer.parseUrl(uri.toString());
+            val sanitizer = UrlQuerySanitizer().apply {
+                allowUnregisteredParamaters = true
+                // a null uri fails here and yields the empty referrer (caught below), as before
+                parseUrl(checkNotNull(uri).toString())
+            }
 
             // Don't care for null values - they won't be added anyway
-            String source = getUtmOrWzrkValue("source", sanitizer);
-            String medium = getUtmOrWzrkValue("medium", sanitizer);
-            String campaign = getUtmOrWzrkValue("campaign", sanitizer);
+            referrer.put("us", utmOrWzrkValue("source", sanitizer))
+            referrer.put("um", utmOrWzrkValue("medium", sanitizer))
+            referrer.put("uc", utmOrWzrkValue("campaign", sanitizer))
 
-            referrer.put("us", source);
-            referrer.put("um", medium);
-            referrer.put("uc", campaign);
-
-            String wm = getWzrkValueForKey("medium", sanitizer);
-            if (wm != null && wm.matches("^email$|^social$|^search$")) {
-                referrer.put("wm", wm);
+            val wm = wzrkValue("medium", sanitizer)
+            if (wm != null && wm.matches("^email$|^social$|^search$".toRegex())) {
+                referrer.put("wm", wm)
             }
 
-            Logger.d("Referrer data: " + referrer.toString(4));
-        } catch (Throwable ignore) {
+            Logger.d("Referrer data: ${referrer.toString(4)}")
+        } catch (ignore: Throwable) {
             // Won't happen
         }
-        return referrer;
+        return referrer
     }
 
-    private static String getUtmOrWzrkValue(String utmKey, UrlQuerySanitizer sanitizer) {
-        // Give preference to utm_*, else, try to look for wzrk_*
-        String value;
-        if ((value = getUtmValueForKey(utmKey, sanitizer)) != null
-                || (value = getWzrkValueForKey(utmKey, sanitizer)) != null) {
-            return value;
-        } else {
-            return null;
-        }
+    // Give preference to utm_*, else, try to look for wzrk_*
+    private fun utmOrWzrkValue(utmKey: String, sanitizer: UrlQuerySanitizer): String? =
+        utmValue(utmKey, sanitizer) ?: wzrkValue(utmKey, sanitizer)
+
+    private fun utmValue(key: String, sanitizer: UrlQuerySanitizer): String? =
+        valueForKey("utm_$key", sanitizer, true)
+
+    private fun wzrkValue(key: String, sanitizer: UrlQuerySanitizer): String? =
+        valueForKey("wzrk_$key", sanitizer, true)
+
+    private fun valueForKey(key: String, sanitizer: UrlQuerySanitizer, truncate: Boolean): String? = try {
+        val value = sanitizer.getValue(key)
+        if (value != null && truncate) value.take(Constants.MAX_KEY_LENGTH) else value
+    } catch (t: Throwable) {
+        Logger.v("Couldn't parse the URI", t)
+        null
     }
-
-    private static String getUtmValueForKey(String key, UrlQuerySanitizer sanitizer) {
-        key = "utm_" + key;
-        return getValueForKey(key, sanitizer, true);
-    }
-
-    private static String getValueForKey(String key, UrlQuerySanitizer sanitizer, boolean truncate) {
-        if (key == null || sanitizer == null) {
-            return null;
-        }
-        try {
-            String value = sanitizer.getValue(key);
-
-            if (value == null) {
-                return null;
-            }
-            if (truncate && value.length() > Constants.MAX_KEY_LENGTH) {
-                return value.substring(0, Constants.MAX_KEY_LENGTH);
-            } else {
-                return value;
-            }
-        } catch (Throwable t) {
-            Logger.v("Couldn't parse the URI", t);
-            return null;
-        }
-    }
-
-    private static String getWzrkValueForKey(String key, UrlQuerySanitizer sanitizer) {
-        key = "wzrk_" + key;
-        return getValueForKey(key, sanitizer, true);
-    }
-
 }

@@ -1,207 +1,210 @@
-package com.clevertap.android.sdk;
+package com.clevertap.android.sdk
 
-import android.util.Log;
+import android.util.Log
 
-public final class Logger implements ILogger {
+public class Logger internal constructor(private var debugLevel: Int) : ILogger {
 
-    private int debugLevel;
-
-    Logger(int level) {
-        this.debugLevel = level;
-    }
-
-    /**
-     * Logs to Debug if the debug level is greater than 1.
-     */
-    public static void d(String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG, message);
+    override fun debug(message: String?) {
+        if (isDebugEnabled) {
+            Log.d(Constants.CLEVERTAP_LOG_TAG, message.requireMessage())
         }
     }
 
-    public static void d(String suffix, String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message);
+    override fun debug(suffix: String?, message: String?) {
+        if (isDebugEnabled) {
+            logChunked(tagWith(suffix), message.requireMessage(), Log::d)
         }
     }
 
-    public static void d(String suffix, String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message, t);
+    override fun debug(suffix: String?, message: String?, t: Throwable?) {
+        if (isDebugEnabled) {
+            Log.d(tagWith(suffix), message, t)
         }
     }
 
-    public static void d(String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG, message, t);
+    override fun debug(message: String?, t: Throwable?) {
+        if (isDebugEnabled) {
+            Log.d(Constants.CLEVERTAP_LOG_TAG, message, t)
         }
     }
 
-    /**
-     * Logs to Info if the debug level is greater than or equal to 1.
-     */
-    public static void i(String message) {
-        if (getStaticDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG, message);
+    override fun info(message: String?) {
+        if (isInstanceInfoEnabled) {
+            Log.i(Constants.CLEVERTAP_LOG_TAG, message.requireMessage())
         }
     }
 
-    @SuppressWarnings("unused")
-    public static void i(String suffix, String message) {
-        if (getStaticDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message);
+    override fun info(suffix: String?, message: String?) {
+        if (isInstanceInfoEnabled) {
+            Log.i(tagWith(suffix), message.requireMessage())
         }
     }
 
-    @SuppressWarnings("unused")
-    public static void i(String suffix, String message, Throwable t) {
-        if (getStaticDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message, t);
+    override fun info(suffix: String?, message: String?, t: Throwable?) {
+        if (isInstanceInfoEnabled) {
+            Log.i(tagWith(suffix), message, t)
         }
     }
 
-    @SuppressWarnings("SameParameterValue")
-    public static void i(String message, Throwable t) {
-        if (getStaticDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG, message, t);
+    override fun info(message: String?, t: Throwable?) {
+        if (isInstanceInfoEnabled) {
+            Log.i(Constants.CLEVERTAP_LOG_TAG, message, t)
         }
     }
 
-    /**
-     * Logs to Verbose if the debug level is greater than 2.
-     */
-    public static void v(String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG, message);
+    override fun verbose(message: String?) {
+        if (isVerboseEnabled) {
+            Log.v(Constants.CLEVERTAP_LOG_TAG, message.requireMessage())
         }
     }
 
-    public static void v(String suffix, String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message);
+    override fun verbose(suffix: String?, message: String?) {
+        if (isVerboseEnabled) {
+            logChunked(tagWith(suffix), message.requireMessage(), Log::v)
         }
     }
 
-    public static void v(String suffix, String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message, t);
+    override fun verbose(suffix: String?, message: String?, t: Throwable?) {
+        if (isVerboseEnabled) {
+            Log.v(tagWith(suffix), message, t)
         }
     }
 
-    public static void v(String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG, message, t);
+    override fun verbose(message: String?, t: Throwable?) {
+        if (isVerboseEnabled) {
+            Log.v(Constants.CLEVERTAP_LOG_TAG, message, t)
         }
     }
 
-    @Override
-    public void debug(String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG, message);
-        }
+    public fun setDebugLevel(level: Int) {
+        debugLevel = level
     }
 
-    @Override
-    public void debug(String suffix, String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            if (message.length() > 4000) {
-                Log.d(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message.substring(0, 4000));
-                debug(suffix, message.substring(4000));
+    private val isInstanceInfoEnabled: Boolean
+        get() = debugLevel >= CleverTapAPI.LogLevel.INFO.intValue()
+
+    public companion object {
+
+        /** Logcat truncates longer entries, so instance debug/verbose logs are split into chunks. */
+        private const val MAX_LOG_CHUNK_LENGTH = 4000
+
+        /**
+         * Logs to Debug if the debug level is greater than 1.
+         */
+        @JvmStatic
+        public fun d(message: String?) {
+            if (isDebugEnabled) {
+                Log.d(Constants.CLEVERTAP_LOG_TAG, message.requireMessage())
+            }
+        }
+
+        @JvmStatic
+        public fun d(suffix: String?, message: String?) {
+            if (isDebugEnabled) {
+                Log.d(tagWith(suffix), message.requireMessage())
+            }
+        }
+
+        @JvmStatic
+        public fun d(suffix: String?, message: String?, t: Throwable?) {
+            if (isDebugEnabled) {
+                Log.d(tagWith(suffix), message, t)
+            }
+        }
+
+        @JvmStatic
+        public fun d(message: String?, t: Throwable?) {
+            if (isDebugEnabled) {
+                Log.d(Constants.CLEVERTAP_LOG_TAG, message, t)
+            }
+        }
+
+        /**
+         * Logs to Info if the debug level is greater than or equal to 1.
+         */
+        @JvmStatic
+        public fun i(message: String?) {
+            if (isInfoEnabled) {
+                Log.i(Constants.CLEVERTAP_LOG_TAG, message.requireMessage())
+            }
+        }
+
+        @JvmStatic
+        public fun i(suffix: String?, message: String?) {
+            if (isInfoEnabled) {
+                Log.i(tagWith(suffix), message.requireMessage())
+            }
+        }
+
+        @JvmStatic
+        public fun i(suffix: String?, message: String?, t: Throwable?) {
+            if (isInfoEnabled) {
+                Log.i(tagWith(suffix), message, t)
+            }
+        }
+
+        @JvmStatic
+        public fun i(message: String?, t: Throwable?) {
+            if (isInfoEnabled) {
+                Log.i(Constants.CLEVERTAP_LOG_TAG, message, t)
+            }
+        }
+
+        /**
+         * Logs to Verbose if the debug level is greater than 2.
+         */
+        @JvmStatic
+        public fun v(message: String?) {
+            if (isVerboseEnabled) {
+                Log.v(Constants.CLEVERTAP_LOG_TAG, message.requireMessage())
+            }
+        }
+
+        @JvmStatic
+        public fun v(suffix: String?, message: String?) {
+            if (isVerboseEnabled) {
+                Log.v(tagWith(suffix), message.requireMessage())
+            }
+        }
+
+        @JvmStatic
+        public fun v(suffix: String?, message: String?, t: Throwable?) {
+            if (isVerboseEnabled) {
+                Log.v(tagWith(suffix), message, t)
+            }
+        }
+
+        @JvmStatic
+        public fun v(message: String?, t: Throwable?) {
+            if (isVerboseEnabled) {
+                Log.v(Constants.CLEVERTAP_LOG_TAG, message, t)
+            }
+        }
+
+        private val isInfoEnabled: Boolean
+            get() = CleverTapAPI.getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()
+
+        private val isDebugEnabled: Boolean
+            get() = CleverTapAPI.getDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()
+
+        private val isVerboseEnabled: Boolean
+            get() = CleverTapAPI.getDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()
+
+        private fun tagWith(suffix: String?) = "${Constants.CLEVERTAP_LOG_TAG}:$suffix"
+
+        /**
+         * `Log.x(tag, msg)` declares `msg` non-null and throws an NPE for a null message on a device;
+         * the Java Logger passed null straight through, so keep failing with an NPE.
+         */
+        private fun String?.requireMessage(): String = this ?: throw NullPointerException("println needs a message")
+
+        private tailrec fun logChunked(tag: String, message: String, log: (String, String) -> Int) {
+            if (message.length > MAX_LOG_CHUNK_LENGTH) {
+                log(tag, message.substring(0, MAX_LOG_CHUNK_LENGTH))
+                logChunked(tag, message.substring(MAX_LOG_CHUNK_LENGTH), log)
             } else {
-                Log.d(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message);
+                log(tag, message)
             }
         }
     }
-
-    @Override
-    public void debug(String suffix, String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message, t);
-        }
-    }
-
-    @Override
-    @SuppressWarnings("unused")
-    public void debug(String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.d(Constants.CLEVERTAP_LOG_TAG, message, t);
-        }
-    }
-
-    @Override
-    @SuppressWarnings("unused")
-    public void info(String message) {
-        if (getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG, message);
-        }
-    }
-
-    @Override
-    public void info(String suffix, String message) {
-        if (getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message);
-        }
-    }
-
-    @Override
-    @SuppressWarnings("unused")
-    public void info(String suffix, String message, Throwable t) {
-        if (getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message, t);
-        }
-    }
-
-    @Override
-    @SuppressWarnings("unused")
-    public void info(String message, Throwable t) {
-        if (getDebugLevel() >= CleverTapAPI.LogLevel.INFO.intValue()) {
-            Log.i(Constants.CLEVERTAP_LOG_TAG, message, t);
-        }
-    }
-
-    @Override
-    public void verbose(String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG, message);
-        }
-    }
-
-    @Override
-    public void verbose(String suffix, String message) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            if (message.length() > 4000) {
-                Log.v(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message.substring(0, 4000));
-                verbose(suffix, message.substring(4000));
-            } else {
-                Log.v(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message);
-            }
-        }
-    }
-
-    @Override
-    public void verbose(String suffix, String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG + ":" + suffix, message, t);
-        }
-    }
-
-    @Override
-    public void verbose(String message, Throwable t) {
-        if (getStaticDebugLevel() > CleverTapAPI.LogLevel.DEBUG.intValue()) {
-            Log.v(Constants.CLEVERTAP_LOG_TAG, message, t);
-        }
-    }
-
-    private int getDebugLevel() {
-        return debugLevel;
-    }
-
-    public void setDebugLevel(int level){
-        this.debugLevel = level;
-    }
-
-    private static int getStaticDebugLevel() {
-        return CleverTapAPI.getDebugLevel();
-    }
-
 }

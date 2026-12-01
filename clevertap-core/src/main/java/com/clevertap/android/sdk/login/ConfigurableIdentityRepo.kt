@@ -1,50 +1,28 @@
-package com.clevertap.android.sdk.login;
+package com.clevertap.android.sdk.login
 
-import static com.clevertap.android.sdk.login.LoginConstants.LOG_TAG_ON_USER_LOGIN;
+import com.clevertap.android.sdk.CleverTapInstanceConfig
+import com.clevertap.android.sdk.login.LoginConstants.LOG_TAG_ON_USER_LOGIN
+import com.clevertap.android.sdk.validation.ValidationError
+import com.clevertap.android.sdk.validation.ValidationResultFactory
+import com.clevertap.android.sdk.validation.ValidationResultStack
+import androidx.annotation.RestrictTo
 
-import androidx.annotation.NonNull;
-import androidx.annotation.RestrictTo;
-
-import com.clevertap.android.sdk.CleverTapInstanceConfig;
-import com.clevertap.android.sdk.validation.ValidationError;
-import com.clevertap.android.sdk.validation.ValidationResult;
-import com.clevertap.android.sdk.validation.ValidationResultFactory;
-import com.clevertap.android.sdk.validation.ValidationResultStack;
-
-@RestrictTo(RestrictTo.Scope.LIBRARY)
-public class ConfigurableIdentityRepo implements IdentityRepo {
-
-    private static final String TAG = "ConfigurableIdentityRepo";
-
-    private IdentitySet identitySet;
-
-    private final LoginInfoProvider infoProvider;
-
-    private final CleverTapInstanceConfig config;
-
-    private final ValidationResultStack validationResultStack;
-
-    public ConfigurableIdentityRepo(CleverTapInstanceConfig config, LoginInfoProvider loginInfoProvider, ValidationResultStack mValidationResultStack) {
-        this.config = config;
-        this.infoProvider = loginInfoProvider;
-        this.validationResultStack = mValidationResultStack;
-        loadIdentitySet();
-    }
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal open class ConfigurableIdentityRepo(
+    private val config: CleverTapInstanceConfig,
+    private val infoProvider: LoginInfoProvider,
+    private val validationResultStack: ValidationResultStack
+) : IdentityRepo {
 
     /**
-     * Returns the loaded identity set. checkout the loadIdentitySet() for implementation
-     * */
-    @Override
-    public IdentitySet getIdentitySet() {
-        return identitySet;
-    }
+     * The loaded identity set. checkout the loadIdentitySet() for implementation
+     */
+    override val identitySet: IdentitySet = loadIdentitySet()
 
-    @Override
-    public boolean hasIdentity(@NonNull String Key) {
-        boolean hasIdentity = identitySet.contains(Key);
-        config.log(LOG_TAG_ON_USER_LOGIN,
-                TAG + "isIdentity [Key: " + Key + " , Value: " + hasIdentity + "]");
-        return hasIdentity;
+    override fun hasIdentity(key: String): Boolean {
+        val hasIdentity = identitySet.contains(key)
+        config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}isIdentity [Key: $key , Value: $hasIdentity]")
+        return hasIdentity
     }
 
     /**
@@ -68,7 +46,7 @@ public class ConfigurableIdentityRepo implements IdentityRepo {
      * ---------------------------------------------------------------------------
      * 3. validate sets  : handleError(prefKeySet, configKeySet)
      *   3.1 note that : the validation criteria is simply that KeySet must not be empty
-     *   3.2 if prefKeySet.isValid() AND configKeySet.isValid() AND !prefKeySet.equals(configKeySet),
+     *   3.2 if prefKeySet.isValid AND configKeySet.isValid AND !prefKeySet.equals(configKeySet),
      *      it will generate a validation error on vr stack passed via external dependency
      * ---------------------------------------------------------------------------
      * 4. setting identity set
@@ -80,50 +58,53 @@ public class ConfigurableIdentityRepo implements IdentityRepo {
      *   5.1 if prefKeySet was not valid, loginInfoProvider.saveIdentityKeysForAccount(identitySet)
      *       is also called on the newly initialised identitySet
      */
-    void loadIdentitySet() {
+    private fun loadIdentitySet(): IdentitySet {
         // Read from Pref
-        IdentitySet prefKeySet = IdentitySet.from(infoProvider.getCachedIdentityKeysForAccount());
+        val prefKeySet = IdentitySet.from(infoProvider.cachedIdentityKeysForAccount)
 
-        config.log(LOG_TAG_ON_USER_LOGIN, TAG + "PrefIdentitySet [" + prefKeySet + "]");
+        config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}PrefIdentitySet [$prefKeySet]")
 
         /* ----------------------------------------------------------------
          *   For Default Instance - Get Identity Set configured via Manifest
          *   For Multi Instance - Get Identity Set configured via the setter
          * ---------------------------------------------------------------- */
-        IdentitySet configKeySet = IdentitySet.from(config.getIdentityKeys());
+        val configKeySet = IdentitySet.from(config.identityKeys)
 
-        config.log(LOG_TAG_ON_USER_LOGIN, TAG + "ConfigIdentitySet [" + configKeySet + "]");
+        config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}ConfigIdentitySet [$configKeySet]")
 
         /* ---------------------------------------------------
          *    Push error to LC in-case the data available
          *   in the config & preferences are not matching
          * --------------------------------------------------- */
-        handleError(prefKeySet, configKeySet);
+        handleError(prefKeySet, configKeySet)
 
         /* ---------------------------------------------------
          *      If data is available from Pref, use
          *      else data is available via from config use
          *      else use legacy key set
          * --------------------------------------------------- */
-        if (prefKeySet.isValid()) {
-            identitySet = prefKeySet;
-            config.log(LOG_TAG_ON_USER_LOGIN, TAG + "Identity Set activated from Pref[" + identitySet + "]");
-        } else if (configKeySet.isValid()) {
-            identitySet = configKeySet;
-            config.log(LOG_TAG_ON_USER_LOGIN, TAG + "Identity Set activated from Config[" + identitySet + "]");
-        } else {
-            identitySet = IdentitySet.getDefault();
-            config.log(LOG_TAG_ON_USER_LOGIN, TAG + "Identity Set activated from Default[" + identitySet + "]");
+        val identitySet = when {
+            prefKeySet.isValid -> prefKeySet.also {
+                config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}Identity Set activated from Pref[$it]")
+            }
+
+            configKeySet.isValid -> configKeySet.also {
+                config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}Identity Set activated from Config[$it]")
+            }
+
+            else -> IdentitySet.default().also {
+                config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}Identity Set activated from Default[$it]")
+            }
         }
-        boolean isSavedInPref = prefKeySet.isValid();
-        if (!isSavedInPref) {
+        if (!prefKeySet.isValid) {
             /* -------------------------------------------------------------------------
              *  If Config data is available, save in the preference if not saved already.
              * ------------------------------------------------------------------------ */
-            String storedValue = identitySet.toString();
-            infoProvider.saveIdentityKeysForAccount(storedValue);
-            config.log(LOG_TAG_ON_USER_LOGIN, TAG + "Saving Identity Keys in Pref[" + storedValue + "]");
+            val storedValue = identitySet.toString()
+            infoProvider.saveIdentityKeysForAccount(storedValue)
+            config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}Saving Identity Keys in Pref[$storedValue]")
         }
+        return identitySet
     }
 
     /**
@@ -133,15 +114,23 @@ public class ConfigurableIdentityRepo implements IdentityRepo {
      * @param prefKeySet   - key set in the preference
      * @param configKeySet - key set in the config
      */
-    private void handleError(final IdentitySet prefKeySet, final IdentitySet configKeySet) {
-        if (prefKeySet.isValid() && configKeySet.isValid() && !prefKeySet.equals(configKeySet)) {
-            ValidationResult error = ValidationResultFactory.create(ValidationError.PROFILE_IDENTIFIERS_MISMATCH);
-            validationResultStack.pushValidationResult(error);
-            config.log(LOG_TAG_ON_USER_LOGIN,
-                    TAG + "pushing error due to mismatch [Pref:" + prefKeySet + "], [Config:" + configKeySet + "]");
+    private fun handleError(prefKeySet: IdentitySet, configKeySet: IdentitySet) {
+        if (prefKeySet.isValid && configKeySet.isValid && prefKeySet != configKeySet) {
+            val error = ValidationResultFactory.create(ValidationError.PROFILE_IDENTIFIERS_MISMATCH)
+            validationResultStack.pushValidationResult(error)
+            config.log(
+                LOG_TAG_ON_USER_LOGIN,
+                "${TAG}pushing error due to mismatch [Pref:$prefKeySet], [Config:$configKeySet]"
+            )
         } else {
-            config.log(LOG_TAG_ON_USER_LOGIN,
-                    TAG + "No error found while comparing [Pref:" + prefKeySet + "], [Config:" + configKeySet + "]");
+            config.log(
+                LOG_TAG_ON_USER_LOGIN,
+                "${TAG}No error found while comparing [Pref:$prefKeySet], [Config:$configKeySet]"
+            )
         }
+    }
+
+    private companion object {
+        private const val TAG = "ConfigurableIdentityRepo"
     }
 }
