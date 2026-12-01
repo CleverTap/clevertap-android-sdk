@@ -51,8 +51,15 @@ val title: String = inboxMessage.title
 // 9.0
 val id = cleverTapAPI.cleverTapID ?: ""
 val title = inboxMessage.title.orEmpty()
+
+// 8.x
+val config = CleverTapInstanceConfig.createInstance(context, "ACCOUNT_ID", "ACCOUNT_TOKEN")
+config.setDebugLevel(CleverTapAPI.LogLevel.DEBUG)
+// 9.0: null only when accountId or accountToken is null
+val config = CleverTapInstanceConfig.createInstance(context, "ACCOUNT_ID", "ACCOUNT_TOKEN") ?: return
+config.setDebugLevel(CleverTapAPI.LogLevel.DEBUG)
 ```
-This applies to `cleverTapID`, `getDefaultInstance(context, accountId)` and `instanceWithConfig`,
+This applies to `cleverTapID`, `CleverTapInstanceConfig.createInstance`, `getDefaultInstance(context, accountId)` and `instanceWithConfig`,
 `getProperty` and `getProfile`, `getInboxMessageForId` and the inbox and display unit model getters
 (`CTInboxMessage.title`, `CTInboxMessageContent.message`, `CleverTapDisplayUnit.contents`, ...),
 `defineVariable`, `defineFileVariable` and `getVariable`, `productConfig()` and `featureFlag()`,
