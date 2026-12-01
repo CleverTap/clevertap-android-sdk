@@ -69,7 +69,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     private WeakReference<CTInboxListViewFragment> parentWeakReference;
 
     private boolean requiresMediaPlayer;
-    private ImageView playButton;
+    private ImageView playButton; // declared in the row layouts; null in a layout of the app that has none
     private final Runnable hideProgress = () -> {
         if (progressBarFrameLayout != null) {
             progressBarFrameLayout.setVisibility(View.GONE);
@@ -307,28 +307,22 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
             hidePlayButton();
             return;
         }
-        if (playButton == null) {
-            playButton = new ImageView(mediaLayout.getContext());
-            int size = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 64,
-                    mediaLayout.getResources().getDisplayMetrics());
-            RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(size, size);
-            params.addRule(RelativeLayout.CENTER_IN_PARENT);
-            playButton.setLayoutParams(params);
-            playButton.setImageResource(R.drawable.ct_ic_play);
-            playButton.setContentDescription(
-                    mediaLayout.getContext().getString(R.string.ct_inbox_play_video_content_description));
-            playButton.setOnClickListener(v -> {
+        if (playButton != null) {
+            playButton.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** Takes the play button that the row layout declares and makes it start the row. */
+    void bindPlayButton(@Nullable ImageView button) {
+        playButton = button;
+        if (button != null) {
+            button.setOnClickListener(v -> {
                 CTInboxListViewFragment parent = getParent();
                 if (parent != null) {
                     parent.onPlayButtonClicked(this);
                 }
             });
-            // Below the player container, so a video that is ready always covers the button
-            FrameLayout playerContainer = getLayoutForMediaPlayer();
-            int index = playerContainer != null ? mediaLayout.indexOfChild(playerContainer) : -1;
-            mediaLayout.addView(playButton, index >= 0 ? index : mediaLayout.getChildCount());
         }
-        playButton.setVisibility(View.VISIBLE);
     }
 
     /** Without ExoPlayer or Media3 the list has no player, so a play button could not do anything. */

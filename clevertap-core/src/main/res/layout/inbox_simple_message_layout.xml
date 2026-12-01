@@ -43,6 +43,16 @@
 
                 android:visibility="gone" />
 
+            <!-- Below the player container, so a video that is ready covers the button -->
+            <ImageView
+                android:id="@+id/play_button"
+                android:layout_width="@dimen/ct_inbox_play_button_size"
+                android:layout_height="@dimen/ct_inbox_play_button_size"
+                android:layout_centerInParent="true"
+                android:contentDescription="@string/ct_inbox_play_video_content_description"
+                android:src="@drawable/ct_ic_play"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:id="@+id/simple_message_frame_layout"
                 android:layout_width="match_parent"

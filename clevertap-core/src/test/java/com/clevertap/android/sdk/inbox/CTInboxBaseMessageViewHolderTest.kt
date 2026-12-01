@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.inbox
 
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -25,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
@@ -254,11 +256,17 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
     private fun bindWithMediaArea(message: CTInboxMessage): MediaViews {
         val container = FrameLayout(appCtx).apply { visibility = View.GONE }
+        val button = ImageView(appCtx).apply {
+            contentDescription = appCtx.getString(R.string.ct_inbox_play_video_content_description)
+            visibility = View.GONE // as the row layouts declare it
+        }
         val mediaLayout = RelativeLayout(appCtx).apply {
             addView(View(appCtx)) // the poster or placeholder
+            addView(button)
             addView(container)
         }
         holder.mediaLayout = mediaLayout
+        holder.bindPlayButton(button)
         holder.frameLayout = container
         holder.progressBarFrameLayout = FrameLayout(appCtx)
         holder.configureWithMessage(message, fragmentSpy, 0)
@@ -276,27 +284,54 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         holder.addMediaPlayer(0f, { 0f }, { _, _, _ -> null }, View(appCtx))
 
     @Test
-    fun `a video row shows a play button below its player container`() {
+    fun `a video row shows its play button`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
 
-        val button = playButton(views)
+        val button = playButton(views)!!
 
-        assertTrue("no play button on a video row", button != null)
-        assertEquals(View.VISIBLE, button!!.visibility)
+        assertEquals(View.VISIBLE, button.visibility)
+        assertTrue(button.isClickable)
+    }
+
+    private fun assertPlayButtonIsDeclaredBelowThePlayerContainer(layoutId: Int, containerId: Int) {
+        val row = android.view.LayoutInflater.from(appCtx).inflate(layoutId, null)
+        val button = row.findViewById<View>(R.id.play_button)
+        val container = row.findViewById<View>(containerId)
+
+        assertTrue("the layout has no play button", button != null)
+        assertEquals("the button starts hidden", View.GONE, button.visibility)
+        assertTrue("the button is in the media area", button.parent === container.parent)
+        val area = button.parent as ViewGroup
         assertTrue(
             "the button must sit below the player container, so a ready video covers it",
-            views.mediaLayout.indexOfChild(button) < views.mediaLayout.indexOfChild(views.container)
+            area.indexOfChild(button) < area.indexOfChild(container)
         )
-        assertTrue(button.isClickable)
+    }
+
+    @Test
+    fun `the simple row layout declares the play button below the player container`() {
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_simple_message_layout, R.id.simple_message_frame_layout)
+    }
+
+    @Test
+    fun `the icon row layout declares the play button below the player container`() {
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_icon_message_layout, R.id.icon_message_frame_layout)
+    }
+
+    @Test
+    @Config(qualifiers = "land")
+    fun `the landscape row layouts declare the play button below the player container`() {
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_simple_message_layout, R.id.simple_message_frame_layout)
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_icon_message_layout, R.id.icon_message_frame_layout)
     }
 
     @Test
     fun `an audio row and a row without media have no play button`() {
         val audio = bindWithMediaArea(videoMessage("msg_A", contentType = "audio/mpeg"))
-        assertNull(playButton(audio))
+        assertEquals(View.GONE, playButton(audio)!!.visibility)
 
         val text = bindWithMediaArea(unreadMessage("msg_text"))
-        assertNull(playButton(text))
+        assertEquals(View.GONE, playButton(text)!!.visibility)
     }
 
     @Test
@@ -362,13 +397,12 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     }
 
     @Test
-    fun `binding a row many times creates one play button`() {
-        val views = bindWithMediaArea(videoMessage("msg_V"))
-        val childrenWithButton = views.mediaLayout.childCount
+    fun `a row whose layout has no play button binds and loses its player without a problem`() {
+        bindWithMediaArea(videoMessage("msg_V"))
+        holder.bindPlayButton(null)
 
-        repeat(5) { holder.configureWithMessage(videoMessage("msg_V$it"), fragmentSpy, 0) }
-
-        assertEquals(childrenWithButton, views.mediaLayout.childCount)
+        holder.configureWithMessage(videoMessage("msg_V2"), fragmentSpy, 0)
+        holder.playerRemoved()
     }
 
     @Test
@@ -444,7 +478,7 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
         val views = bindWithMediaArea(videoMessage("msg_V"))
 
-        assertNull("a play button here could not do anything", playButton(views))
+        assertEquals("a play button here could not do anything", View.GONE, playButton(views)!!.visibility)
     }
 
     @Test
