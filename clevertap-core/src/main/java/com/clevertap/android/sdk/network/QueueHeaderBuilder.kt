@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.network
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
@@ -16,14 +17,11 @@ import com.clevertap.android.sdk.utils.CTJsonConverter
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /** Int value of [CleverTapAPI.LogLevel.VERBOSE]. */
 private const val DEBUG_LEVEL_VERBOSE = 3
 
-/**
- * Generates JsonObject of the header to be sent with the request for clevertap apis
- */
+/** Generates JsonObject of the header to be sent with the request for clevertap apis */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class QueueHeaderBuilder(
     private val context: Context,
@@ -37,7 +35,7 @@ internal class QueueHeaderBuilder(
     private val validationResultStack: ValidationResultStack,
     private val firstRequestTs: () -> Int,
     private val lastRequestTs: () -> Int,
-    private val logger: ILogger
+    private val logger: ILogger,
 ) {
     fun buildHeader(caller: String?): JSONObject? {
         val accountId = config.accountId
@@ -87,7 +85,7 @@ internal class QueueHeaderBuilder(
         } else {
             logger.verbose(
                 config.accountId,
-                "CRITICAL: Couldn't finalise on a device ID! Using error device ID instead!"
+                "CRITICAL: Couldn't finalise on a device ID! Using error device ID instead!",
             )
         }
     }
@@ -134,7 +132,7 @@ internal class QueueHeaderBuilder(
         header.put(
             "ddnd",
             !(context.areAppNotificationsEnabled() &&
-                (controllerManager.pushProviders?.isNotificationSupported ?: true))
+                (controllerManager.pushProviders?.isNotificationSupported ?: true)),
         )
     }
 
@@ -185,17 +183,21 @@ internal class QueueHeaderBuilder(
 
     private fun addReferrerInfo(header: JSONObject) {
         try {
-            val ref = JSONObject().apply {
-                coreMetaData.source?.let { put("us", it) }
-                coreMetaData.medium?.let { put("um", it) }
-                coreMetaData.campaign?.let { put("uc", it) }
-            }
+            val ref = buildReferrer()
 
             if (ref.length() > 0) {
                 header.put("ref", ref)
             }
         } catch (e: JSONException) {
             logger.verbose(config.accountId, "Failed to attach ref", e)
+        }
+    }
+
+    private fun buildReferrer(): JSONObject {
+        return JSONObject().apply {
+            coreMetaData.source?.let { put("us", it) }
+            coreMetaData.medium?.let { put("um", it) }
+            coreMetaData.campaign?.let { put("uc", it) }
         }
     }
 
@@ -211,26 +213,28 @@ internal class QueueHeaderBuilder(
             Logger.v("Attaching InAppFC to Header")
             header.put("imp", it.shownTodayCount)
             header.put("tlc", it.getInAppsCount(context))
-        } ?: logger.verbose(
-            config.accountId,
-            "controllerManager.getInAppFCManager() is NULL, not Attaching InAppFC to Header"
-        )
+        }
+            ?: logger.verbose(
+                config.accountId,
+                "controllerManager.getInAppFCManager() is NULL, not Attaching InAppFC to Header",
+            )
     }
 
     /**
-     * Native Display (ND) frequency-cap counters (SDK-6055). Mirrors [addInAppFC] but in ND's own
-     * keyspace: `ndmp` = SDK's ND render count today, `ndtlc` = [[ti, today, lifetime], ...].
-     * The `adUnit_eval` / `adUnit_suppressed` meta are attached separately by the ND evaluator's
-     * NetworkHeadersListener (they are populated by local evaluation, not by the counter store).
+     * Native Display (ND) frequency-cap counters (SDK-6055). Mirrors [addInAppFC] but in ND's own keyspace: `ndmp` =
+     * SDK's ND render count today, `ndtlc` = [[ti, today, lifetime], ...]. The `adUnit_eval` / `adUnit_suppressed` meta
+     * are attached separately by the ND evaluator's NetworkHeadersListener (they are populated by local evaluation, not
+     * by the counter store).
      */
     private fun addNdFC(header: JSONObject) {
         controllerManager.ndFCManager?.let {
             Logger.v("Attaching NdFC to Header")
             header.put(Constants.ND_MAX_PER_DAY_KEY, it.shownTodayCount)
             header.put(Constants.ND_TARGET_SHOWN_LIST, it.getNdCounts())
-        } ?: logger.verbose(
-            config.accountId,
-            "controllerManager.getNdFCManager() is NULL, not Attaching NdFC to Header"
-        )
+        }
+            ?: logger.verbose(
+                config.accountId,
+                "controllerManager.getNdFCManager() is NULL, not Attaching NdFC to Header",
+            )
     }
 }

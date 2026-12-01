@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.task
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
@@ -8,17 +9,16 @@ import java.util.concurrent.Future
 import java.util.concurrent.FutureTask
 import java.util.concurrent.RunnableFuture
 import java.util.concurrent.TimeUnit
-import androidx.annotation.RestrictTo
 
 /**
- * Post async safely executor is nothing but a single thread pool executor
- * It's a single pipeline to execute task sequentially.
+ * Post async safely executor is nothing but a single thread pool executor It's a single pipeline to execute task
+ * sequentially.
  *
  * A task submitted from the executor's own thread runs synchronously (re-entrancy without deadlock).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PostAsyncSafelyExecutor(
-    internal val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    internal val executor: ExecutorService = Executors.newSingleThreadExecutor(),
 ) : ExecutorService {
 
     private var executorThreadId: Long = 0
@@ -48,7 +48,7 @@ internal class PostAsyncSafelyExecutor(
     override fun <T> invokeAll(
         tasks: MutableCollection<out Callable<T>>?,
         timeout: Long,
-        unit: TimeUnit?
+        unit: TimeUnit?,
     ): MutableList<Future<T>> =
         throw UnsupportedOperationException("PostAsyncSafelyExecutor#invokeAll: This method is not supported")
 
@@ -78,10 +78,12 @@ internal class PostAsyncSafelyExecutor(
             }
             return null
         }
-        return executor.submit(Callable {
-            executorThreadId = Thread.currentThread().id
-            task.call()
-        })
+        return executor.submit(
+            Callable {
+                executorThreadId = Thread.currentThread().id
+                task.call()
+            },
+        )
     }
 
     override fun <T> submit(task: Runnable?, result: T): Future<T> {

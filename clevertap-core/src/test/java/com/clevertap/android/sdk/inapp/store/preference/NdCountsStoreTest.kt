@@ -8,9 +8,9 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
 
 class NdCountsStoreTest {
 
@@ -51,14 +51,15 @@ class NdCountsStoreTest {
 
     @Test
     fun `allTargetCounts excludes global keys and malformed entries`() {
-        every { ctPreference.readAll() } returns mapOf(
-            "70001" to "1,4",
-            "70002" to "0,2",
-            Constants.KEY_ND_COUNTS_SHOWN_TODAY to 5,        // global int -> excluded
-            Constants.KEY_ND_MAX_PER_DAY to 10,              // global int -> excluded
-            Constants.KEY_ND_LAST_RESET_DATE to "25082026",  // global string, not a pair -> excluded
-            "malformed" to "oops",
-        )
+        every { ctPreference.readAll() } returns
+            mapOf(
+                "70001" to "1,4",
+                "70002" to "0,2",
+                Constants.KEY_ND_COUNTS_SHOWN_TODAY to 5, // global int -> excluded
+                Constants.KEY_ND_MAX_PER_DAY to 10, // global int -> excluded
+                Constants.KEY_ND_LAST_RESET_DATE to "25082026", // global string, not a pair -> excluded
+                "malformed" to "oops",
+            )
 
         val result = store.allTargetCounts()
 
@@ -104,5 +105,4 @@ class NdCountsStoreTest {
         verify(exactly = 1) { ctPreference.remove("70001") }
         confirmVerified(ctPreference)
     }
-
 }

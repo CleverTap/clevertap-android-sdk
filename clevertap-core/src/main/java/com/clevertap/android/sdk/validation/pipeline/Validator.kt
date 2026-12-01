@@ -5,8 +5,7 @@ import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.ValidationOutcome
 
 /**
- * Base interface for all validators.
- * Validators evaluate normalized data against business rules and limits.
+ * Base interface for all validators. Validators evaluate normalized data against business rules and limits.
  *
  * @param I Input type to validate (typically a normalization result)
  */

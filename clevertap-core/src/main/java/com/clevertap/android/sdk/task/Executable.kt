@@ -1,10 +1,11 @@
 package com.clevertap.android.sdk.task
 
-import java.util.concurrent.Executor
 import androidx.annotation.RestrictTo
+import java.util.concurrent.Executor
 
 /**
  * Stuffs which can be executed on an executor with certain input parameter
+ *
  * @param TResult
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)

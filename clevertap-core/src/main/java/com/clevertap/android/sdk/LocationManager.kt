@@ -3,18 +3,18 @@ package com.clevertap.android.sdk
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI.Companion.isAppForeground
 import com.clevertap.android.sdk.events.BaseEventQueueManager
 import java.util.concurrent.Future
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class LocationManager(
     private val context: Context,
     private val config: CleverTapInstanceConfig,
     private val coreMetaData: CoreMetaData,
-    private val baseEventQueueManager: BaseEventQueueManager
+    private val baseEventQueueManager: BaseEventQueueManager,
 ) : BaseLocationManager() {
 
     var lastLocationPingTime: Int = 0
@@ -24,29 +24,30 @@ internal open class LocationManager(
     private val logger: Logger = config.logger
 
     @SuppressLint("MissingPermission")
-    override fun findBestLocation(): Location? = try {
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager?
-        if (lm == null) {
-            Logger.d("Location Manager is null.")
-            null
-        } else {
-            // The first location with the best (lowest) accuracy value wins, as in the Java loop.
-            lm.getProviders(true)
-                .mapNotNull { provider ->
-                    try {
-                        lm.getLastKnownLocation(provider)
-                    } catch (e: SecurityException) {
-                        //no-op
-                        Logger.v("Location security exception", e)
-                        null
+    override fun findBestLocation(): Location? =
+        try {
+            val lm = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager?
+            if (lm == null) {
+                Logger.d("Location Manager is null.")
+                null
+            } else {
+                // The first location with the best (lowest) accuracy value wins, as in the Java loop.
+                lm.getProviders(true)
+                    .mapNotNull { provider ->
+                        try {
+                            lm.getLastKnownLocation(provider)
+                        } catch (e: SecurityException) {
+                            // no-op
+                            Logger.v("Location security exception", e)
+                            null
+                        }
                     }
-                }
-                .minByOrNull { it.accuracy }
+                    .minByOrNull { it.accuracy }
+            }
+        } catch (t: Throwable) {
+            Logger.v("Couldn't get user's location", t)
+            null
         }
-    } catch (t: Throwable) {
-        Logger.v("Couldn't get user's location", t)
-        null
-    }
 
     override fun updateLocation(location: Location?): Future<*>? {
         if (location == null) {
@@ -65,7 +66,12 @@ internal open class LocationManager(
         // min 10 second interval between location pings
         val now = now
         val forGeofence = coreMetaData.isLocationForGeofence
-        val lastPing = if (forGeofence) { lastLocationPingTimeForGeofence } else { lastLocationPingTime }
+        val lastPing =
+            if (forGeofence) {
+                lastLocationPingTimeForGeofence
+            } else {
+                lastLocationPingTime
+            }
         if (now <= lastPing + Constants.LOCATION_PING_INTERVAL_IN_SECONDS) {
             return null
         }
@@ -75,13 +81,13 @@ internal open class LocationManager(
             lastLocationPingTimeForGeofence = now
             logger.verbose(
                 config.accountId,
-                "Queuing location ping event for geofence location (${location.latitude}, ${location.longitude})"
+                "Queuing location ping event for geofence location (${location.latitude}, ${location.longitude})",
             )
         } else {
             lastLocationPingTime = now
             logger.verbose(
                 config.accountId,
-                "Queuing location ping event for location (${location.latitude}, ${location.longitude})"
+                "Queuing location ping event for location (${location.latitude}, ${location.longitude})",
             )
         }
         return future

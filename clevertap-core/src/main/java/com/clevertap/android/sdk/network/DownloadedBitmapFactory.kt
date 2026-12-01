@@ -1,13 +1,11 @@
 package com.clevertap.android.sdk.network
 
-import androidx.annotation.RestrictTo
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.network.DownloadedBitmap.Status
 import com.clevertap.android.sdk.network.DownloadedBitmap.Status.SUCCESS
 
-/**
- * Factory class for creating instances of DownloadedBitmap.
- */
+/** Factory class for creating instances of DownloadedBitmap. */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public object DownloadedBitmapFactory {
 
@@ -23,35 +21,35 @@ public object DownloadedBitmapFactory {
         return DownloadedBitmap(null, status, -1, null, failureReason)
     }
 
-
     /**
      * Creates a DownloadedBitmap object with the specified bitmap, success status, and download time.
      *
-     * @param bitmap      The downloaded bitmap.
+     * @param bitmap The downloaded bitmap.
      * @param downloadTime The time taken for the download operation in millis.
      * @return The DownloadedBitmap object with the specified bitmap, success status, and download time.
      */
     public fun successBitmap(
         bitmap: Bitmap,
         downloadTime: Long,
-        data: ByteArray? = null
+        data: ByteArray? = null,
     ): DownloadedBitmap {
         return DownloadedBitmap(
             bitmap = bitmap,
             status = SUCCESS,
             downloadTime = downloadTime,
-            bytes = data
+            bytes = data,
         )
     }
+
     public fun successBytes(
         downloadTime: Long,
-        data: ByteArray
+        data: ByteArray,
     ): DownloadedBitmap {
         return DownloadedBitmap(
             bitmap = null,
             status = SUCCESS,
             downloadTime = downloadTime,
-            bytes = data
+            bytes = data,
         )
     }
 }

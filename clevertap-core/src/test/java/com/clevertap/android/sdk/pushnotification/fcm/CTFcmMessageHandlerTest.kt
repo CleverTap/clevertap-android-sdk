@@ -1,7 +1,6 @@
 package com.clevertap.android.sdk.pushnotification.fcm
 
 import android.os.Bundle
-import io.mockk.mockkObject
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.pushnotification.PushConstants.FCM
@@ -9,13 +8,15 @@ import com.clevertap.android.sdk.pushnotification.fcm.TestFcmConstants.Companion
 import com.clevertap.android.shared.test.BaseTestCase
 import com.google.firebase.messaging.RemoteMessage
 import io.mockk.every
-import io.mockk.mockkStatic
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.verify
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class CTFcmMessageHandlerTest : BaseTestCase() {
@@ -36,7 +37,7 @@ class CTFcmMessageHandlerTest : BaseTestCase() {
 
     @Test
     fun testCreateNotification_Invalid_Message() {
-        //empty bundle
+        // empty bundle
         assertFalse(mHandlerCT.createNotification(application, RemoteMessage(Bundle())))
     }
 
@@ -70,10 +71,21 @@ class CTFcmMessageHandlerTest : BaseTestCase() {
                 CleverTapAPI.tokenRefresh(
                     any(),
                     FCM_TOKEN,
-                    FCM
+                    FCM,
                 )
             } throws RuntimeException("Something Went Wrong")
             assertFalse(mHandlerCT.onNewToken(application, FCM_TOKEN))
+        }
+    }
+
+    @Test
+    fun testProcessPushAmp_Null_Message_IsNoOp() {
+        val parser = mockk<FcmNotificationParser>(relaxed = true)
+        mockkObject(CleverTapAPI.Companion) {
+            CTFcmMessageHandler(parser).processPushAmp(application, null)
+
+            verify(exactly = 0) { parser.toBundle(any()) }
+            verify(exactly = 0) { CleverTapAPI.processPushNotification(any(), any()) }
         }
     }
 }

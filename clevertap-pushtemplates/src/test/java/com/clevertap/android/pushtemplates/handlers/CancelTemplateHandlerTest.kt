@@ -38,10 +38,11 @@ class CancelTemplateHandlerTest {
         // Given
         val notificationIdString = "123"
         val expectedNotificationId = 123
-        val templateData = CancelTemplateData(
-            cancelNotificationId = notificationIdString,
-            cancelNotificationIds = arrayListOf()
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = notificationIdString,
+                cancelNotificationIds = arrayListOf(),
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -54,10 +55,11 @@ class CancelTemplateHandlerTest {
     fun `renderCancelNotification should cancel multiple notifications when cancelNotificationId is null and cancelNotificationIds has values`() {
         // Given
         val notificationIds = arrayListOf(100, 200, 300)
-        val templateData = CancelTemplateData(
-            cancelNotificationId = null,
-            cancelNotificationIds = notificationIds
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = null,
+                cancelNotificationIds = notificationIds,
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -72,10 +74,11 @@ class CancelTemplateHandlerTest {
     fun `renderCancelNotification should cancel multiple notifications when cancelNotificationId is empty and cancelNotificationIds has values`() {
         // Given
         val notificationIds = arrayListOf(400, 500)
-        val templateData = CancelTemplateData(
-            cancelNotificationId = "",
-            cancelNotificationIds = notificationIds
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = "",
+                cancelNotificationIds = notificationIds,
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -90,10 +93,11 @@ class CancelTemplateHandlerTest {
         // Given
         val singleNotificationId = "999"
         val multipleNotificationIds = arrayListOf(100, 200, 300)
-        val templateData = CancelTemplateData(
-            cancelNotificationId = singleNotificationId,
-            cancelNotificationIds = multipleNotificationIds
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = singleNotificationId,
+                cancelNotificationIds = multipleNotificationIds,
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -108,10 +112,11 @@ class CancelTemplateHandlerTest {
     @Test
     fun `renderCancelNotification should not cancel any notification when both cancelNotificationId and cancelNotificationIds are invalid`() {
         // Given
-        val templateData = CancelTemplateData(
-            cancelNotificationId = null,
-            cancelNotificationIds = arrayListOf()
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = null,
+                cancelNotificationIds = arrayListOf(),
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -123,10 +128,11 @@ class CancelTemplateHandlerTest {
     @Test
     fun `renderCancelNotification should not cancel any notification when cancelNotificationId is empty and cancelNotificationIds is empty`() {
         // Given
-        val templateData = CancelTemplateData(
-            cancelNotificationId = "",
-            cancelNotificationIds = arrayListOf()
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = "",
+                cancelNotificationIds = arrayListOf(),
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -139,10 +145,11 @@ class CancelTemplateHandlerTest {
     fun `renderCancelNotification should handle single notification in cancelNotificationIds list`() {
         // Given
         val singleNotificationId = arrayListOf(777)
-        val templateData = CancelTemplateData(
-            cancelNotificationId = null,
-            cancelNotificationIds = singleNotificationId
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = null,
+                cancelNotificationIds = singleNotificationId,
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)
@@ -155,10 +162,11 @@ class CancelTemplateHandlerTest {
     @Test
     fun `renderCancelNotification should properly get NotificationManager from context`() {
         // Given
-        val templateData = CancelTemplateData(
-            cancelNotificationId = "123",
-            cancelNotificationIds = arrayListOf()
-        )
+        val templateData =
+            CancelTemplateData(
+                cancelNotificationId = "123",
+                cancelNotificationIds = arrayListOf(),
+            )
 
         // When
         CancelTemplateHandler.renderCancelNotification(mockContext, templateData)

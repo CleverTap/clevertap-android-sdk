@@ -1,11 +1,11 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
-import com.clevertap.android.sdk.store.preference.ICTPreference
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.store.preference.ICTPreference
 
 /**
- * This is a pref based store backed by a shared-pref file. This file contains only KV pairs for
- * the url assets and their data.
+ * This is a pref based store backed by a shared-pref file. This file contains only KV pairs for the url assets and
+ * their data.
  *
  * Note : do not save anything else in this preference
  */
@@ -26,7 +26,7 @@ internal class InAppAssetsStore(
         return ctPreference.readAll()?.keys.orEmpty()
     }
 
-    fun expiryForUrl(url: String) : Long {
+    fun expiryForUrl(url: String): Long {
         return ctPreference.readLong(url, 0)
     }
 }

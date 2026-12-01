@@ -6,8 +6,8 @@ import com.clevertap.android.sdk.ControllerManager
 import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.MockDeviceInfo
 import com.clevertap.android.sdk.TestLogger
-import com.clevertap.android.sdk.db.DBAdapter
 import com.clevertap.android.sdk.db.DBManager
+import com.clevertap.android.sdk.db.QueueData
 import com.clevertap.android.sdk.events.EventGroup.PUSH_NOTIFICATION_VIEWED
 import com.clevertap.android.sdk.events.EventGroup.REGULAR
 import com.clevertap.android.sdk.events.EventGroup.VARIABLES
@@ -20,7 +20,6 @@ import com.clevertap.android.sdk.network.api.CtApiTestProvider
 import com.clevertap.android.sdk.network.api.CtApiWrapper
 import com.clevertap.android.sdk.network.api.EncryptionFailure
 import com.clevertap.android.sdk.network.api.EncryptionSuccess
-import com.clevertap.android.sdk.db.QueueData
 import com.clevertap.android.sdk.network.http.MockHttpClient
 import com.clevertap.android.sdk.response.ARPResponse
 import com.clevertap.android.sdk.response.ClevertapResponseHandler
@@ -28,6 +27,9 @@ import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -35,9 +37,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 // Note: this could be verified without manipulating shared prefs.
@@ -98,10 +97,11 @@ class NetworkManagerTest : BaseTestCase() {
         val spikyDomain = "region-spiky.header-domain.com"
         // we only use changed domain when region is not configured
         ctApi.region = null
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_DOMAIN_NAME to listOf(domain),
-            SPIKY_HEADER_DOMAIN_NAME to listOf(spikyDomain)
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_DOMAIN_NAME to listOf(domain),
+                SPIKY_HEADER_DOMAIN_NAME to listOf(spikyDomain),
+            )
         networkManager.initHandshake(REGULAR, callback)
 
         verify { callback.run() }
@@ -113,7 +113,9 @@ class NetworkManagerTest : BaseTestCase() {
     fun test_sendQueue_requestFailure_returnFalse() {
         mockHttpClient.alwaysThrowOnExecute = true
         assertFalse(networkManager.sendQueue(appCtx, REGULAR, getSampleJsonArrayOfJsonObjects(2), null))
-        assertFalse(networkManager.sendQueue(appCtx, PUSH_NOTIFICATION_VIEWED, getSampleJsonArrayOfJsonObjects(2), null))
+        assertFalse(
+            networkManager.sendQueue(appCtx, PUSH_NOTIFICATION_VIEWED, getSampleJsonArrayOfJsonObjects(2), null),
+        )
     }
 
     @Test
@@ -127,10 +129,11 @@ class NetworkManagerTest : BaseTestCase() {
     fun test_sendQueue_successResponseNullBody_returnTrue() {
         mockHttpClient.responseBody = null
         mockHttpClient.responseCode = 200
-        val queue = getSampleJsonArrayOfJsonObjects(
-            totalJsonObjects = 4,
-            printGenArray = true
-        )
+        val queue =
+            getSampleJsonArrayOfJsonObjects(
+                totalJsonObjects = 4,
+                printGenArray = true,
+            )
         assertTrue(networkManager.sendQueue(appCtx, REGULAR, queue, null))
         assertTrue(networkManager.sendQueue(appCtx, PUSH_NOTIFICATION_VIEWED, queue, null))
 
@@ -155,9 +158,7 @@ class NetworkManagerTest : BaseTestCase() {
         assertFalse(networkManager.sendQueue(appCtx, VARIABLES, getSampleJsonArrayOfJsonObjects(1), null))
     }
 
-    /**
-     * Test that when domain changes in the response, sendQueue returns false
-     */
+    /** Test that when domain changes in the response, sendQueue returns false */
     @Test
     fun test_sendQueue_domainChanges_returnFalse() {
         // Arrange
@@ -165,9 +166,10 @@ class NetworkManagerTest : BaseTestCase() {
         val originalDomain = "original-domain.clevertap.com"
 
         mockHttpClient.responseCode = 200
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_DOMAIN_NAME to listOf(newDomain)
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_DOMAIN_NAME to listOf(newDomain),
+            )
 
         every { networkRepo.getDomain() } returns originalDomain
         every { networkRepo.setDomain(any()) } returns Unit
@@ -193,16 +195,15 @@ class NetworkManagerTest : BaseTestCase() {
         verify { networkRepo.setDomain(newDomain) }
     }
 
-    /**
-     * Test that when processIncomingHeaders returns false (muted), sendQueue returns false
-     */
+    /** Test that when processIncomingHeaders returns false (muted), sendQueue returns false */
     @Test
     fun test_sendQueue_processingMuteHeaders_returnFalse() {
         // Arrange
         mockHttpClient.responseCode = 200
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_MUTE to listOf("true") // This will cause processIncomingHeaders to return false
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_MUTE to listOf("true"), // This will cause processIncomingHeaders to return false
+            )
 
         val queue = getSampleJsonArrayOfJsonObjects(2)
 
@@ -221,9 +222,10 @@ class NetworkManagerTest : BaseTestCase() {
     fun test_sendQueue_processingMuteHeaders_returnTrue() {
         // Arrange
         mockHttpClient.responseCode = 200
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_MUTE to listOf("false") // This will cause processIncomingHeaders to return false
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_MUTE to listOf("false"), // This will cause processIncomingHeaders to return false
+            )
 
         val queue = getSampleJsonArrayOfJsonObjects(2)
 
@@ -234,17 +236,16 @@ class NetworkManagerTest : BaseTestCase() {
 
         // Arrange
         mockHttpClient.responseCode = 200
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_MUTE to listOf("some-garbage") // This will cause processIncomingHeaders to return false
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_MUTE to listOf("some-garbage"), // This will cause processIncomingHeaders to return false
+            )
 
         // Act & Assert
         assertTrue(networkManager.sendQueue(appCtx, REGULAR, queue, null))
     }
 
-    /**
-     * Test that when everything is successful, sendQueue saves request timestamps
-     */
+    /** Test that when everything is successful, sendQueue saves request timestamps */
     @Test
     fun test_sendQueue_success_firstTime_savesRequestTs() {
         // Arrange
@@ -274,9 +275,7 @@ class NetworkManagerTest : BaseTestCase() {
         verify { networkRepo.setFirstRequestTs(any()) }
     }
 
-    /**
-     * Test that when everything is successful (not first time), sendQueue saves request last timestamp
-     */
+    /** Test that when everything is successful (not first time), sendQueue saves request last timestamp */
     @Test
     fun test_sendQueue_success_savesLastRequestTs() {
         // Arrange
@@ -306,9 +305,7 @@ class NetworkManagerTest : BaseTestCase() {
         verify(exactly = 0) { networkRepo.setFirstRequestTs(any()) }
     }
 
-    /**
-     * Test that when body contains app launched event, processors receive full response flag
-     */
+    /** Test that when body contains app launched event, processors receive full response flag */
     @Test
     fun test_sendQueue_withAppLaunchedEvent_processesWithFullResponse() {
         // Arrange
@@ -337,9 +334,7 @@ class NetworkManagerTest : BaseTestCase() {
         verify { clevertapResponseHandler.handleResponse(any(), any(), any(), any()) }
     }
 
-    /**
-     * Test that when body contains wzrk_fetch event, processors receive full response flag
-     */
+    /** Test that when body contains wzrk_fetch event, processors receive full response flag */
     @Test
     fun test_sendQueue_withWzrkFetchEvent_processesWithFullResponse() {
         // Arrange
@@ -369,8 +364,7 @@ class NetworkManagerTest : BaseTestCase() {
     }
 
     /**
-     * Test that when body does not contain app launched or wzrk_fetch events,
-     * processors receive non-full response flag
+     * Test that when body does not contain app launched or wzrk_fetch events, processors receive non-full response flag
      */
     @Test
     fun test_sendQueue_withoutSpecialEvents_processesWithNonFullResponse() {
@@ -401,8 +395,8 @@ class NetworkManagerTest : BaseTestCase() {
     }
 
     /**
-     * Test that when encryption is enabled in the response header, the response gets decrypted
-     * before being passed to response processors
+     * Test that when encryption is enabled in the response header, the response gets decrypted before being passed to
+     * response processors
      */
     @Test
     fun test_sendQueue_whenEncryptionEnabledHeaderTrue_decryptsResponse() {
@@ -410,13 +404,13 @@ class NetworkManagerTest : BaseTestCase() {
         mockHttpClient.responseCode = 200
         // We'll use a simple JSON string for testing
         mockHttpClient.responseBody = JSONObject().toString()
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_ENCRYPTION_ENABLED to listOf("true")
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_ENCRYPTION_ENABLED to listOf("true"),
+            )
 
         // Setup the encryption manager to handle decryption
-        every { networkEncryptionManager.decryptResponse(any()) } returns
-            EncryptionSuccess("{}", "iv")
+        every { networkEncryptionManager.decryptResponse(any()) } returns EncryptionSuccess("{}", "iv")
 
         // Create a simple queue with a regular event
         val queue = getSampleJsonArrayOfJsonObjects(1)
@@ -434,17 +428,16 @@ class NetworkManagerTest : BaseTestCase() {
         verify { clevertapResponseHandler.handleResponse(eq(false), any(), eq("{}"), any()) }
     }
 
-    /**
-     * Test that when encryption is enabled but decryption fails, sendQueue returns false
-     */
+    /** Test that when encryption is enabled but decryption fails, sendQueue returns false */
     @Test
     fun test_sendQueue_whenEncryptionEnabledButDecryptionFails_returnsFalse() {
         // Arrange
         mockHttpClient.responseCode = 200
         mockHttpClient.responseBody = JSONObject().toString()
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_ENCRYPTION_ENABLED to listOf("true")
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_ENCRYPTION_ENABLED to listOf("true"),
+            )
 
         // Setup the encryption manager to simulate decryption failure
         every { networkEncryptionManager.decryptResponse(any()) } returns EncryptionFailure
@@ -462,9 +455,7 @@ class NetworkManagerTest : BaseTestCase() {
         verify { networkEncryptionManager.decryptResponse(any<String>()) }
     }
 
-    /**
-     * Test that when encryption header is not present, the response is not decrypted
-     */
+    /** Test that when encryption header is not present, the response is not decrypted */
     @Test
     fun test_sendQueue_whenEncryptionEnabledHeaderNotPresent_doesNotDecryptResponse() {
         // Arrange
@@ -485,17 +476,16 @@ class NetworkManagerTest : BaseTestCase() {
         verify(exactly = 0) { networkEncryptionManager.decryptResponse(any()) }
     }
 
-    /**
-     * Test that when encryption header is false, the response is not decrypted
-     */
+    /** Test that when encryption header is false, the response is not decrypted */
     @Test
     fun test_sendQueue_whenEncryptionEnabledHeaderFalse_doesNotDecryptResponse() {
         // Arrange
         mockHttpClient.responseCode = 200
         mockHttpClient.responseBody = JSONObject().toString()
-        mockHttpClient.responseHeaders = mapOf(
-            HEADER_ENCRYPTION_ENABLED to listOf("false")
-        )
+        mockHttpClient.responseHeaders =
+            mapOf(
+                HEADER_ENCRYPTION_ENABLED to listOf("false"),
+            )
 
         // Create a simple queue
         val queue = getSampleJsonArrayOfJsonObjects(1)
@@ -568,10 +558,11 @@ class NetworkManagerTest : BaseTestCase() {
     @Test
     fun test_flushDBQueue_emptyQueue_shouldExitImmediately() {
         // Given
-        val emptyQueueData = createQueueData(
-            eventCount = 0,
-            hasMore = false
-        )
+        val emptyQueueData =
+            createQueueData(
+                eventCount = 0,
+                hasMore = false,
+            )
 
         every { dbManager.getQueuedEvents(any(), any(), any()) } returns emptyQueueData
 
@@ -589,10 +580,11 @@ class NetworkManagerTest : BaseTestCase() {
     @Test
     fun test_flushDBQueue_singleBatch_successfulSend() {
         // Given
-        val queueData = createQueueData(
-            eventCount = 5,
-            hasMore = false
-        )
+        val queueData =
+            createQueueData(
+                eventCount = 5,
+                hasMore = false,
+            )
         // queueData will have 3 event IDs (indices 0, 2, 4) and 2 profile IDs (indices 1, 3)
         val eventIds = queueData.eventIds.toList()
         val profileEventIds = queueData.profileEventIds.toList()
@@ -616,18 +608,21 @@ class NetworkManagerTest : BaseTestCase() {
     @Test
     fun test_flushDBQueue_multipleBatches_shouldProcessAll() {
         // Given
-        val batch1 = createQueueData(
-            eventCount = 50,
-            hasMore = true
-        )
-        val batch2 = createQueueData(
-            eventCount = 50,
-            hasMore = true
-        )
-        val batch3 = createQueueData(
-            eventCount = 25,
-            hasMore = false
-        )
+        val batch1 =
+            createQueueData(
+                eventCount = 50,
+                hasMore = true,
+            )
+        val batch2 =
+            createQueueData(
+                eventCount = 50,
+                hasMore = true,
+            )
+        val batch3 =
+            createQueueData(
+                eventCount = 25,
+                hasMore = false,
+            )
 
         every { dbManager.getQueuedEvents(any(), any(), any()) } returnsMany listOf(batch1, batch2, batch3)
 
@@ -652,10 +647,11 @@ class NetworkManagerTest : BaseTestCase() {
     @Test
     fun test_flushDBQueue_networkFailure_shouldStopProcessing() {
         // Given
-        val batch1 = createQueueData(
-            eventCount = 50,
-            hasMore = true
-        )
+        val batch1 =
+            createQueueData(
+                eventCount = 50,
+                hasMore = true,
+            )
 
         every { dbManager.getQueuedEvents(any(), any(), any()) } returns batch1
 
@@ -677,22 +673,28 @@ class NetworkManagerTest : BaseTestCase() {
     fun test_flushDBQueue_pushNotificationEvents_shouldUseSpecialCleanup() {
         // Given
         val eventIds = listOf("push1", "push2", "push3")
-        val pushData = QueueData().apply {
-            // Add push notification events to the data
-            eventIds.forEach { id ->
-                data.put(JSONObject().apply {
-                    put("type", "event")
-                    put("evtName", Constants.NOTIFICATION_VIEWED_EVENT_NAME)
-                    put("evtData", JSONObject().apply {
-                        put(Constants.WZRK_PUSH_ID, "push_$id")
-                        put(Constants.WZRK_ACCT_ID_KEY, "account_$id")
-                    })
-                })
+        val pushData =
+            QueueData().apply {
+                // Add push notification events to the data
+                eventIds.forEach { id ->
+                    data.put(
+                        JSONObject().apply {
+                            put("type", "event")
+                            put("evtName", Constants.NOTIFICATION_VIEWED_EVENT_NAME)
+                            put(
+                                "evtData",
+                                JSONObject().apply {
+                                    put(Constants.WZRK_PUSH_ID, "push_$id")
+                                    put(Constants.WZRK_ACCT_ID_KEY, "account_$id")
+                                },
+                            )
+                        },
+                    )
+                }
+                // Add the event IDs
+                this.eventIds.addAll(eventIds)
+                this.hasMore = false
             }
-            // Add the event IDs
-            this.eventIds.addAll(eventIds)
-            this.hasMore = false
-        }
 
         every { dbManager.getQueuedEvents(any(), any(), any()) } returns pushData
 
@@ -712,10 +714,9 @@ class NetworkManagerTest : BaseTestCase() {
         verify(exactly = 0) { controllerManager.invokeCallbacksForNetworkError() }
     }
 
-
     private fun createQueueData(
         eventCount: Int,
-        hasMore: Boolean = false
+        hasMore: Boolean = false,
     ): QueueData {
         val queueData = QueueData()
 
@@ -725,13 +726,16 @@ class NetworkManagerTest : BaseTestCase() {
             val type = if (isEvent) "event" else "profile"
             val id = "${type}_id_$i"
 
-            queueData.data.put(JSONObject().apply {
-                put("type", type)
-                put("evtName", "test_${type}_$i")
-                put("evtData", JSONObject().apply {
-                    put("key", "value_$i")
-                })
-            })
+            queueData.data.put(
+                JSONObject().apply {
+                    put("type", type)
+                    put("evtName", "test_${type}_$i")
+                    put(
+                        "evtData",
+                        JSONObject().apply { put("key", "value_$i") },
+                    )
+                },
+            )
 
             // Add ID to appropriate list based on type
             if (isEvent) {
@@ -745,7 +749,6 @@ class NetworkManagerTest : BaseTestCase() {
 
         return queueData
     }
-
 
     private fun provideNetworkManager(): NetworkManager {
         val metaData = CoreMetaData()
@@ -767,18 +770,16 @@ class NetworkManagerTest : BaseTestCase() {
             callbackManager = callbackManager,
             ctApiWrapper = ctApiWrapper,
             encryptionManager = networkEncryptionManager,
-            arpResponse = mockk<ARPResponse>(relaxed =  true),
+            arpResponse = mockk<ARPResponse>(relaxed = true),
             networkRepo = networkRepo,
             queueHeaderBuilder = queueHeaderBuilder,
             cleverTapResponseHandler = clevertapResponseHandler,
-            logger = TestLogger()
+            logger = TestLogger(),
         )
     }
 
     private fun getErrorJson(): JSONObject {
-        return JSONObject().apply {
-            put("error", "Error")
-        }
+        return JSONObject().apply { put("error", "Error") }
     }
 
     // fetchInAppPreviewPayloadFromUrl tests
@@ -786,16 +787,23 @@ class NetworkManagerTest : BaseTestCase() {
     fun test_fetchInAppPreviewPayloadFromUrl_successResponse_returnsJsonObject() {
         // Given
         val testUrl = "https://example.com/inapp/preview.json"
-        val expectedJson = JSONObject().apply {
-            put("type", "custom-html")
-            put("layout_type", "half-interstitial")
-            put("adonis", false)
-            put("inlineHtml", true)
-            put("format", "custom-html")
-            put("d", JSONObject().apply {
-                put("html", "<!DOCTYPE html>\n<html>\n<head>\n<title> </title>\n</head>\n<body> hello </body>\n</html>")
-            })
-        }
+        val expectedJson =
+            JSONObject().apply {
+                put("type", "custom-html")
+                put("layout_type", "half-interstitial")
+                put("adonis", false)
+                put("inlineHtml", true)
+                put("format", "custom-html")
+                put(
+                    "d",
+                    JSONObject().apply {
+                        put(
+                            "html",
+                            "<!DOCTYPE html>\n<html>\n<head>\n<title> </title>\n</head>\n<body> hello </body>\n</html>",
+                        )
+                    },
+                )
+            }
         mockHttpClient.responseCode = 200
         mockHttpClient.responseBody = expectedJson.toString()
 
@@ -847,7 +855,6 @@ class NetworkManagerTest : BaseTestCase() {
         // Then
         assertEquals(null, result)
     }
-
 
     @Test
     fun test_fetchInAppPreviewPayloadFromUrl_invalidJsonResponse_returnsNull() {

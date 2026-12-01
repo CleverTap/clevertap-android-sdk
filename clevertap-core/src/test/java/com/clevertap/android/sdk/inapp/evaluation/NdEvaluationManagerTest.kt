@@ -10,13 +10,13 @@ import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class NdEvaluationManagerTest {
 
@@ -113,7 +113,7 @@ class NdEvaluationManagerTest {
         val header = manager.onAttachHeaders(EndpointId.ENDPOINT_A1)
         assertEquals(
             JSONArray().put(70001L).toString(),
-            header!!.optJSONArray(Constants.ND_SS_EVAL_META).toString()
+            header!!.optJSONArray(Constants.ND_SS_EVAL_META).toString(),
         )
         assertNull(manager.onAttachHeaders(EndpointId.ENDPOINT_SPIKY))
     }
@@ -130,9 +130,7 @@ class NdEvaluationManagerTest {
 
     @Test
     fun `recordCgSuppressed adds a bare ack entry`() {
-        val stub = JSONObject()
-            .put(Constants.NOTIFICATION_ID_TAG, "70004_20260810")
-            .put(Constants.INAPP_WZRK_CGID, 0)
+        val stub = JSONObject().put(Constants.NOTIFICATION_ID_TAG, "70004_20260810").put(Constants.INAPP_WZRK_CGID, 0)
 
         manager.recordCgSuppressed(stub)
 
@@ -147,12 +145,13 @@ class NdEvaluationManagerTest {
     // on the unit itself, NOT in the ss-bundle.
 
     /** An app-launched unit carrying an inline advanced rule (so EvalRules.whenLimits is non-empty). */
-    private fun appLaunchedUnitWithRule(ti: String) = JSONObject()
-        .put(Constants.INAPP_ID_IN_PAYLOAD, ti)
-        .put(
-            Constants.INAPP_FC_LIMITS,
-            JSONArray().put(JSONObject().put("type", "session").put("limit", 1)),
-        )
+    private fun appLaunchedUnitWithRule(ti: String) =
+        JSONObject()
+            .put(Constants.INAPP_ID_IN_PAYLOAD, ti)
+            .put(
+                Constants.INAPP_FC_LIMITS,
+                JSONArray().put(JSONObject().put("type", "session").put("limit", 1)),
+            )
 
     @Test
     fun `retainAppLaunchedWithinLimits keeps units within whenLimits and drops over-cap ones`() {
@@ -188,25 +187,27 @@ class NdEvaluationManagerTest {
 
     @Test
     fun `retainAppLaunchedWithinLimits drops a unit whose whenTriggers do not match (eg firstTimeOnly)`() {
-        val unit = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "70001")
-            .put(Constants.INAPP_WHEN_TRIGGERS, JSONArray().put(JSONObject().put("eventName", "App Launched")))
+        val unit =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "70001")
+                .put(Constants.INAPP_WHEN_TRIGGERS, JSONArray().put(JSONObject().put("eventName", "App Launched")))
         every { triggersMatcher.matchEvent(any(), any()) } returns false // trigger condition not satisfied
 
         val kept = manager.retainAppLaunchedWithinLimits(listOf(unit), emptyMap(), null)
 
         assertTrue(kept.isEmpty())
         verify(exactly = 1) { triggersMatcher.matchEvent(any(), any()) }
-        verify(exactly = 0) { ndTriggersManager.increment(any()) }           // no match -> no occurrence count
-        confirmVerified(ndTriggersManager, ndLimitsMatcher)                  // whenLimits never reached
+        verify(exactly = 0) { ndTriggersManager.increment(any()) } // no match -> no occurrence count
+        confirmVerified(ndTriggersManager, ndLimitsMatcher) // whenLimits never reached
     }
 
     @Test
     fun `retainAppLaunchedWithinLimits honors whenTriggers then whenLimits when both present`() {
-        val unit = JSONObject()
-            .put(Constants.INAPP_ID_IN_PAYLOAD, "70001")
-            .put(Constants.INAPP_WHEN_TRIGGERS, JSONArray().put(JSONObject().put("eventName", "App Launched")))
-            .put(Constants.INAPP_FC_LIMITS, JSONArray().put(JSONObject().put("type", "session").put("limit", 1)))
+        val unit =
+            JSONObject()
+                .put(Constants.INAPP_ID_IN_PAYLOAD, "70001")
+                .put(Constants.INAPP_WHEN_TRIGGERS, JSONArray().put(JSONObject().put("eventName", "App Launched")))
+                .put(Constants.INAPP_FC_LIMITS, JSONArray().put(JSONObject().put("type", "session").put("limit", 1)))
         every { triggersMatcher.matchEvent(any(), any()) } returns true
         every { ndLimitsMatcher.matchWhenLimits(any(), "70001") } returns true
 
@@ -234,8 +235,9 @@ class NdEvaluationManagerTest {
     // ---- selectTopPriorityBand: "all ties at the top priority band" (server priority-flag parity) ----
 
     private fun pbUnit(ti: String, priority: Int, suppressed: Boolean = false) =
-        JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, ti).put(Constants.INAPP_PRIORITY, priority)
-            .apply { if (suppressed) put(Constants.INAPP_SUPPRESSED, true) }
+        JSONObject().put(Constants.INAPP_ID_IN_PAYLOAD, ti).put(Constants.INAPP_PRIORITY, priority).apply {
+            if (suppressed) put(Constants.INAPP_SUPPRESSED, true)
+        }
 
     private fun tis(units: List<JSONObject>) = units.map { it.optString(Constants.INAPP_ID_IN_PAYLOAD) }
 
@@ -256,30 +258,33 @@ class NdEvaluationManagerTest {
 
     @Test
     fun `selectTopPriorityBand falls through an all-stub top band and acks it`() {
-        val sel = manager.selectTopPriorityBand(
-            content = listOf(pbUnit("c5", 5)),
-            stubs = listOf(pbUnit("s10", 10, suppressed = true)),
-        )
-        assertEquals(listOf("c5"), tis(sel.winners))  // CG top band doesn't latch -> fall through to content
-        assertEquals(listOf("s10"), tis(sel.cgAcks))  // top stub would have shown -> acked
+        val sel =
+            manager.selectTopPriorityBand(
+                content = listOf(pbUnit("c5", 5)),
+                stubs = listOf(pbUnit("s10", 10, suppressed = true)),
+            )
+        assertEquals(listOf("c5"), tis(sel.winners)) // CG top band doesn't latch -> fall through to content
+        assertEquals(listOf("s10"), tis(sel.cgAcks)) // top stub would have shown -> acked
     }
 
     @Test
     fun `selectTopPriorityBand acks only the delivering band stubs, not lower ones`() {
-        val sel = manager.selectTopPriorityBand(
-            content = listOf(pbUnit("c10", 10)),
-            stubs = listOf(pbUnit("s10", 10, suppressed = true), pbUnit("s3", 3, suppressed = true)),
-        )
+        val sel =
+            manager.selectTopPriorityBand(
+                content = listOf(pbUnit("c10", 10)),
+                stubs = listOf(pbUnit("s10", 10, suppressed = true), pbUnit("s3", 3, suppressed = true)),
+            )
         assertEquals(listOf("c10"), tis(sel.winners))
         assertEquals(listOf("s10"), tis(sel.cgAcks)) // s3 is below the delivering band -> not acked
     }
 
     @Test
     fun `selectTopPriorityBand with only stubs delivers nothing and acks all`() {
-        val sel = manager.selectTopPriorityBand(
-            content = emptyList(),
-            stubs = listOf(pbUnit("s10", 10, suppressed = true), pbUnit("s5", 5, suppressed = true)),
-        )
+        val sel =
+            manager.selectTopPriorityBand(
+                content = emptyList(),
+                stubs = listOf(pbUnit("s10", 10, suppressed = true), pbUnit("s5", 5, suppressed = true)),
+            )
         assertTrue(sel.winners.isEmpty())
         assertEquals(setOf("s10", "s5"), tis(sel.cgAcks).toSet()) // no delivery ever latches -> all acked
     }

@@ -3,17 +3,17 @@ package com.clevertap.android.sdk.inapp.media
 import android.view.View
 import android.widget.ImageView
 import android.widget.RelativeLayout
+import androidx.annotation.RestrictTo
 import androidx.lifecycle.LifecycleOwner
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.gif.GifImageView
 import com.clevertap.android.sdk.inapp.CTInAppNotificationMedia
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppGifHandler(
     private val media: CTInAppNotificationMedia,
-    private val resourceProvider: FileResourceProvider
+    private val resourceProvider: FileResourceProvider,
 ) : InAppMediaHandler {
 
     private var gifImageView: GifImageView? = null
@@ -21,7 +21,7 @@ internal class InAppGifHandler(
     override fun setup(
         relativeLayout: RelativeLayout?,
         config: InAppMediaConfig,
-        clickListener: View.OnClickListener?
+        clickListener: View.OnClickListener?,
     ) {
         if (config.gifImageId == 0) {
             return
@@ -31,7 +31,7 @@ internal class InAppGifHandler(
         gifImageView?.let { view ->
             view.setContentDescriptionOrDefault(
                 media.contentDescription,
-                view.context.getString(R.string.ct_inapp_gif)
+                view.context.getString(R.string.ct_inapp_gif),
             )
         }
         gifImageView?.visibility = View.VISIBLE

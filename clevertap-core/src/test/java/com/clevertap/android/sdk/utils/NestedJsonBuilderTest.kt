@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.utils
 
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class NestedJsonBuilderTest {
@@ -126,10 +126,11 @@ class NestedJsonBuilderTest {
 
     @Test
     fun `buildFromPath handles JSONObject value`() {
-        val json = JSONObject().apply {
-            put("x", 10)
-            put("y", 20)
-        }
+        val json =
+            JSONObject().apply {
+                put("x", 10)
+                put("y", 20)
+            }
         val result = builder.buildFromPath("position", json)
 
         val position = result.getJSONObject("position")
@@ -139,11 +140,12 @@ class NestedJsonBuilderTest {
 
     @Test
     fun `buildFromPath handles JSONArray value`() {
-        val array = JSONArray().apply {
-            put(1)
-            put(2)
-            put(3)
-        }
+        val array =
+            JSONArray().apply {
+                put(1)
+                put(2)
+                put(3)
+            }
         val result = builder.buildFromPath("numbers", array)
 
         val numbers = result.getJSONArray("numbers")
@@ -154,9 +156,7 @@ class NestedJsonBuilderTest {
     @Test
     fun `buildFromPath handles integer overflow in array index`() {
         // The regex matches digits, but toIntOrNull catches overflow
-        assertFailsWith<IllegalArgumentException> {
-            builder.buildFromPath("items[99999999999999999999]", "value")
-        }
+        assertFailsWith<IllegalArgumentException> { builder.buildFromPath("items[99999999999999999999]", "value") }
     }
 
     @Test

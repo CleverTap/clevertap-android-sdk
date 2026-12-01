@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.product_config
 
-import java.util.concurrent.TimeUnit
 import androidx.annotation.RestrictTo
+import java.util.concurrent.TimeUnit
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object CTProductConfigConstants {
@@ -20,7 +20,7 @@ internal object CTProductConfigConstants {
     val DEFAULT_MIN_FETCH_INTERVAL_SECONDS: Long =
         TimeUnit.MINUTES.toSeconds((DEFAULT_WINDOW_LENGTH_MINS / DEFAULT_NO_OF_CALLS).toLong())
 
-    //static values
+    // static values
     const val DEFAULT_VALUE_FOR_STRING = ""
 
     const val DEFAULT_VALUE_FOR_BOOLEAN = false
@@ -29,7 +29,7 @@ internal object CTProductConfigConstants {
 
     const val DEFAULT_VALUE_FOR_DOUBLE = 0.0
 
-    //arp
+    // arp
     const val PRODUCT_CONFIG_NO_OF_CALLS = "rc_n"
     const val PRODUCT_CONFIG_WINDOW_LENGTH_MINS = "rc_w"
     const val PRODUCT_CONFIG_MIN_INTERVAL_IN_SECONDS = "fetch_min_interval_seconds"

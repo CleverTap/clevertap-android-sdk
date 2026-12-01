@@ -8,12 +8,12 @@ import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.MockAnalyticsManager
 import com.clevertap.android.sdk.MockDeviceInfo
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.*
-import org.junit.runner.*
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.junit.*
+import org.junit.runner.*
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 internal class CTFeatureFlagFactoryTest : BaseTestCase() {
@@ -34,26 +34,28 @@ internal class CTFeatureFlagFactoryTest : BaseTestCase() {
 
     @Test
     fun test_getInstance_shouldNotReturnNull() {
-        val controller = CTFeatureFlagsFactory.getInstance(
-            application,
-            guid,
-            cleverTapInstanceConfig,
-            callbackManager,
-            analyticsManager
-        )
+        val controller =
+            CTFeatureFlagsFactory.getInstance(
+                application,
+                guid,
+                cleverTapInstanceConfig,
+                callbackManager,
+                analyticsManager,
+            )
         assertNotNull(controller)
         assertTrue(controller is CTFeatureFlagsController)
     }
 
     @Test
     fun test_getInstance_instanceInitializedProperly() {
-        val controller = CTFeatureFlagsFactory.getInstance(
-            application,
-            guid,
-            cleverTapInstanceConfig,
-            callbackManager,
-            analyticsManager
-        )
+        val controller =
+            CTFeatureFlagsFactory.getInstance(
+                application,
+                guid,
+                cleverTapInstanceConfig,
+                callbackManager,
+                analyticsManager,
+            )
         assertNotNull(controller.fileUtils)
         assertEquals(controller.config, cleverTapInstanceConfig)
         assertEquals(controller.callbackManager, callbackManager)

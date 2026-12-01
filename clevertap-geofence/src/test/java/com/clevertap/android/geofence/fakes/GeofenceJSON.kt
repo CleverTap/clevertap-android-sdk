@@ -5,7 +5,8 @@ import org.json.JSONObject
 
 object GeofenceJSON {
 
-    const val GEOFENCE_JSON_STRING = """
+    const val GEOFENCE_JSON_STRING =
+        """
 	{
 	   "geofences":[
 	      {

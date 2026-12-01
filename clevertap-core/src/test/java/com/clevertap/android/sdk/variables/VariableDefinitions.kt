@@ -5,8 +5,8 @@ import com.clevertap.android.sdk.variables.annotations.Variable
 /**
  * Variable holders read by [Parser] through reflection (`Class.getFields()`).
  *
- * `object` + `@JvmField` keeps these as public **static** fields with the original names (the
- * parser reads them with a null instance); the nested holder classes keep **instance** fields.
+ * `object` + `@JvmField` keeps these as public **static** fields with the original names (the parser reads them with a
+ * null instance); the nested holder classes keep **instance** fields.
  */
 object VariableDefinitions {
     @Variable @JvmField var welcomeMsg: String = "Hello User"
@@ -30,12 +30,13 @@ object VariableDefinitions {
 
         @Variable
         @JvmField
-        var group1: MutableMap<String, Any> = hashMapOf(
-            "var_int1" to 1,
-            "var_string2" to "str2",
-            // nested map
-            "group2" to hashMapOf<String, Any>("var_int2" to 2)
-        )
+        var group1: MutableMap<String, Any> =
+            hashMapOf(
+                "var_int1" to 1,
+                "var_string2" to "str2",
+                // nested map
+                "group2" to hashMapOf<String, Any>("var_int2" to 2),
+            )
 
         @Variable @JvmField var var_int3: Int = 3
     }

@@ -5,13 +5,11 @@ import androidx.annotation.RestrictTo
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ValidationResultStack {
 
-    /**
-     * The pending results, oldest first. Returned as the live list outside the lock (as before).
-     */
+    /** The pending results, oldest first. Returned as the live list outside the lock (as before). */
     var pendingValidationResults = ArrayList<ValidationResult>()
         private set
 
-    //Validation
+    // Validation
     open fun pushValidationResult(vr: ValidationResult) {
         synchronized(pendingValidationResultsLock) {
             try {
@@ -45,13 +43,14 @@ internal open class ValidationResultStack {
                 }
                 // Keep the newest 40 results: skip the oldest ones from the existing list first
                 val skipCount = newSize - RESULTS_KEPT_AFTER_TRIM
-                pendingValidationResults = if (skipCount >= currentSize) {
-                    // Everything existing is dropped; take only the last 40 items from the new list
-                    ArrayList(vrList.takeLast(RESULTS_KEPT_AFTER_TRIM))
-                } else {
-                    // Keep some from existing, add all new ones
-                    ArrayList(pending.subList(skipCount, currentSize)).apply { addAll(vrList) }
-                }
+                pendingValidationResults =
+                    if (skipCount >= currentSize) {
+                        // Everything existing is dropped; take only the last 40 items from the new list
+                        ArrayList(vrList.takeLast(RESULTS_KEPT_AFTER_TRIM))
+                    } else {
+                        // Keep some from existing, add all new ones
+                        ArrayList(pending.subList(skipCount, currentSize)).apply { addAll(vrList) }
+                    }
             } catch (e: Exception) {
                 // no-op
             }
@@ -59,13 +58,14 @@ internal open class ValidationResultStack {
     }
 
     // really a shift
-    open fun popValidationResult(): ValidationResult? = synchronized(pendingValidationResultsLock) {
-        try {
-            pendingValidationResults.removeFirstOrNull()
-        } catch (e: Exception) {
-            null
+    open fun popValidationResult(): ValidationResult? =
+        synchronized(pendingValidationResultsLock) {
+            try {
+                pendingValidationResults.removeFirstOrNull()
+            } catch (e: Exception) {
+                null
+            }
         }
-    }
 
     private companion object {
         private const val MAX_PENDING_RESULTS = 50

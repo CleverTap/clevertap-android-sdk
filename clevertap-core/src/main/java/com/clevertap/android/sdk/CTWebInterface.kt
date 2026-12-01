@@ -13,14 +13,15 @@ import org.json.JSONObject
 /**
  * This class helps WebViews to interact with CleverTapAPI via pre-defined methods
  *
- * @constructor Internal constructor used by the SDK's own in-app WebViews. Kotlin `internal` (not
- * mangled, still JVM-public) because [InAppWebInteraction] is an internal type; it was
- * `@RestrictTo(LIBRARY_GROUP)` in Java.
+ * @constructor Internal constructor used by the SDK's own in-app WebViews. Kotlin `internal` (not mangled, still
+ *   JVM-public) because [InAppWebInteraction] is an internal type; it was `@RestrictTo(LIBRARY_GROUP)` in Java.
  */
 @Suppress("MemberVisibilityCanBePrivate")
-public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal constructor(
+public open class CTWebInterface
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal constructor(
     instance: CleverTapAPI?,
-    host: InAppWebInteraction?
+    host: InAppWebInteraction?,
 ) {
 
     private val cleverTapWr: WeakReference<CleverTapAPI> = WeakReference(instance)
@@ -31,26 +32,21 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
         instance?.let { it.coreState.coreMetaData.isWebInterfaceInitializedExternally = true }
     }
 
-    /**
-     * Method to be called from WebView Javascript to request permission for notification
-     * for Android 13 and above
-     */
+    /** Method to be called from WebView Javascript to request permission for notification for Android 13 and above */
     @JavascriptInterface
     public open fun promptPushPermission(shouldShowFallbackSettings: Boolean) {
         withCleverTap { cleverTapAPI ->
-            //Dismisses current IAM and proceeds to call promptForPushPermission()
+            // Dismisses current IAM and proceeds to call promptForPushPermission()
             dismissInAppNotification()
             cleverTapAPI.promptForPushPermission(shouldShowFallbackSettings)
         }
     }
 
-    /**
-     * Method to be called from WebView Javascript to dismiss the InApp notification
-     */
+    /** Method to be called from WebView Javascript to dismiss the InApp notification */
     @JavascriptInterface
     public open fun dismissInAppNotification() {
         withCleverTap {
-            //Dismisses current IAM and proceeds to call promptForPushPermission()
+            // Dismisses current IAM and proceeds to call promptForPushPermission()
             hostWr.get()?.didDismiss(null)
         }
     }
@@ -58,7 +54,7 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     /**
      * Method to be called from WebView Javascript to add profile properties in CleverTap
      *
-     * @param key   [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param value [String] value of profile property value
      */
     @JavascriptInterface
@@ -67,10 +63,10 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     }
 
     /**
-     * Method to be called from WebView Javascript to increase the value of a particular property.
-     * The key must hold numeric value
+     * Method to be called from WebView Javascript to increase the value of a particular property. The key must hold
+     * numeric value
      *
-     * @param key   [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param value [Double] value of increment
      */
     @JavascriptInterface
@@ -79,10 +75,10 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     }
 
     /**
-     * Method to be called from WebView Javascript to decrease the value of a particular property.
-     * The key must hold numeric value
+     * Method to be called from WebView Javascript to decrease the value of a particular property. The key must hold
+     * numeric value
      *
-     * @param key   [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param value [Double] value of decrement
      */
     @JavascriptInterface
@@ -93,7 +89,7 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     /**
      * Method to be called from WebView Javascript to add profile properties in CleverTap
      *
-     * @param key    [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param values Stringified [JSONArray] of profile property values
      */
     @JavascriptInterface
@@ -108,12 +104,11 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     /**
      * Method to be called from WebView Javascript to raise Charged event in CleverTap
      *
-     * @param chargeDetails Stringified [JSONObject] of charged event details
-     *                      Stringified [JSONObject] will be converted to a HashMap<String,Object>
-     * @param items         A Stringified [JSONArray] which contains up to 15 JSON Object objects,
-     *                      where each JSON Object object describes a particular item purchased
-     *                      [JSONArray] of [JSONObject]s will be converted to an [ArrayList] of
-     *                      [HashMap]<String,Object>
+     * @param chargeDetails Stringified [JSONObject] of charged event details Stringified [JSONObject] will be converted
+     *   to a HashMap<String,Object>
+     * @param items A Stringified [JSONArray] which contains up to 15 JSON Object objects, where each JSON Object object
+     *   describes a particular item purchased [JSONArray] of [JSONObject]s will be converted to an [ArrayList] of
+     *   [HashMap]<String,Object>
      */
     @JavascriptInterface
     public open fun pushChargedEvent(chargeDetails: String?, items: String?) {
@@ -122,21 +117,23 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
                 Logger.v("chargeDetails passed to CTWebInterface is null")
                 return
             }
-            val chargeDetailsHashMap: HashMap<String, Any> = try {
-                Utils.convertJSONObjectToHashMap(JSONObject(chargeDetails))
-            } catch (e: JSONException) {
-                Logger.v("Unable to parse chargeDetails for Charged Event from WebView ${e.localizedMessage}")
-                HashMap()
-            }
+            val chargeDetailsHashMap: HashMap<String, Any> =
+                try {
+                    Utils.convertJSONObjectToHashMap(JSONObject(chargeDetails))
+                } catch (e: JSONException) {
+                    Logger.v("Unable to parse chargeDetails for Charged Event from WebView ${e.localizedMessage}")
+                    HashMap()
+                }
             if (items == null) {
                 return
             }
-            val itemsArrayList: ArrayList<HashMap<String, Any>>? = try {
-                Utils.convertJSONArrayOfJSONObjectsToArrayListOfHashMaps(JSONArray(items))
-            } catch (e: JSONException) {
-                Logger.v("Unable to parse items for Charged Event from WebView ${e.localizedMessage}")
-                null
-            }
+            val itemsArrayList: ArrayList<HashMap<String, Any>>? =
+                try {
+                    Utils.convertJSONArrayOfJSONObjectsToArrayListOfHashMaps(JSONArray(items))
+                } catch (e: JSONException) {
+                    Logger.v("Unable to parse items for Charged Event from WebView ${e.localizedMessage}")
+                    null
+                }
             cleverTapAPI.pushChargedEvent(chargeDetailsHashMap, itemsArrayList)
         }
     }
@@ -154,7 +151,7 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     /**
      * Method to be called from WebView Javascript to raise event with event properties in CleverTap
      *
-     * @param eventName    [String] value of event name
+     * @param eventName [String] value of event name
      * @param eventActions Stringified [JSONObject] of event properties
      */
     @JavascriptInterface
@@ -179,15 +176,13 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
      */
     @JavascriptInterface
     public open fun pushProfile(profile: String?) {
-        withCleverTap { cleverTapAPI ->
-            withProfile(profile) { cleverTapAPI.pushProfile(it) }
-        }
+        withCleverTap { cleverTapAPI -> withProfile(profile) { cleverTapAPI.pushProfile(it) } }
     }
 
     /**
      * Method to be called from WebView Javascript to remove profile properties in CleverTap
      *
-     * @param key   [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param value [String] value of profile property value
      */
     @JavascriptInterface
@@ -208,7 +203,7 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     /**
      * Method to be called from WebView Javascript to remove profile properties in CleverTap
      *
-     * @param key    [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param values Stringified [JSONArray] of profile property values
      */
     @JavascriptInterface
@@ -239,7 +234,7 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     /**
      * Method to be called from WebView Javascript to set profile properties in CleverTap
      *
-     * @param key    [String] value of profile property key
+     * @param key [String] value of profile property key
      * @param values Stringified [JSONArray] of profile property values
      */
     @JavascriptInterface
@@ -252,26 +247,23 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     }
 
     /**
-     * Method to be called from WebView Javascript to push profile/properties in CleverTap after
-     * User Login
+     * Method to be called from WebView Javascript to push profile/properties in CleverTap after User Login
      *
      * @param profile Stringified [JSONObject] of profile properties
      */
     @JavascriptInterface
     public open fun onUserLogin(profile: String?) {
-        withCleverTap { cleverTapAPI ->
-            withProfile(profile) { cleverTapAPI.onUserLogin(it) }
-        }
+        withCleverTap { cleverTapAPI -> withProfile(profile) { cleverTapAPI.onUserLogin(it) } }
     }
 
     /**
-     * Trigger an in-app action (close, open url, button click, custom template, key-value). This method will also
-     * push a "Notification Clicked" event for the currently displayed in-app notification. The notification will be
+     * Trigger an in-app action (close, open url, button click, custom template, key-value). This method will also push
+     * a "Notification Clicked" event for the currently displayed in-app notification. The notification will be
      * dismissed after the action is triggered.
      *
-     * @param actionJson   Stringified JSON of the action that is triggered
+     * @param actionJson Stringified JSON of the action that is triggered
      * @param callToAction A string that will be stored as param to the "Notification Clicked" event
-     * @param buttonId     A string that will be stored as param to the "Notification Clicked" event
+     * @param buttonId A string that will be stored as param to the "Notification Clicked" event
      */
     @JavascriptInterface
     public open fun triggerInAppAction(actionJson: String?, callToAction: String?, buttonId: String?) {
@@ -308,11 +300,8 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
         }
     }
 
-    /**
-     * Retrieve the version code of the CleverTap SDK.
-     */
-    @JavascriptInterface
-    public open fun getSdkVersion(): Int = BuildConfig.VERSION_CODE
+    /** Retrieve the version code of the CleverTap SDK. */
+    @JavascriptInterface public open fun getSdkVersion(): Int = BuildConfig.VERSION_CODE
 
     /** Kotlin property syntax, equivalent to [getSdkVersion]. */
     public val sdkVersion: Int
@@ -329,13 +318,13 @@ public open class CTWebInterface @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) int
     }
 
     /**
-     * Validates a JS multi-value call (non-null key, stringified [JSONArray] of values) and passes the
-     * parsed values on, logging what was wrong otherwise.
+     * Validates a JS multi-value call (non-null key, stringified [JSONArray] of values) and passes the parsed values
+     * on, logging what was wrong otherwise.
      */
     private inline fun withMultiValues(
         key: String?,
         values: String?,
-        action: (key: String, values: ArrayList<String>) -> Unit
+        action: (key: String, values: ArrayList<String>) -> Unit,
     ) {
         if (key == null) {
             Logger.v("Key passed to CTWebInterface is null")

@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk.inapp.pipsdk
 
 import android.graphics.Color
-import com.clevertap.android.sdk.inapp.CTInAppAction
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.inapp.CTInAppAction
 
 /**
  * Immutable configuration for a PIP session.
@@ -13,12 +13,13 @@ import androidx.annotation.RestrictTo
  * ```
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal data class PIPConfig internal constructor(
+internal data class PIPConfig
+internal constructor(
     // Media
     val mediaUrl: String,
     val mediaType: PIPMediaType,
-    val fallbackUrl: String? = null,            // static image shown if primary media fails
-    val mediaContentDescription: String = "",  // from media.alt_text JSON field (accessibility)
+    val fallbackUrl: String? = null, // static image shown if primary media fails
+    val mediaContentDescription: String = "", // from media.alt_text JSON field (accessibility)
 
     // Sizing
     val widthPercent: Int = DEFAULT_WIDTH_PERCENT,
@@ -35,7 +36,7 @@ internal data class PIPConfig internal constructor(
 
     // Controls
     internal val action: CTInAppAction? = null, // null = action button hidden
-    val showCloseButton: Boolean = true,        // false = close button hidden everywhere
+    val showCloseButton: Boolean = true, // false = close button hidden everywhere
 
     // Controls visibility (from server "controls" JSON object)
     val dragEnabled: Boolean = true,
