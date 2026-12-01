@@ -1,22 +1,20 @@
 package com.clevertap.android.sdk.featureFlags
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.BaseAnalyticsManager
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.utils.FileUtils
-import androidx.annotation.RestrictTo
 
-/**
- * Factory class to get [CTFeatureFlagsController] instance for a particular configuration
- */
+/** Factory class to get [CTFeatureFlagsController] instance for a particular configuration */
 @Suppress("DEPRECATION")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object CTFeatureFlagsFactory {
 
     /**
-     * The nullable parameters mirror the (still nullable) SDK call sites; every caller passes real
-     * instances, which the controller requires.
+     * The nullable parameters mirror the (still nullable) SDK call sites; every caller passes real instances, which the
+     * controller requires.
      */
     @JvmStatic
     fun getInstance(
@@ -24,12 +22,13 @@ internal object CTFeatureFlagsFactory {
         guid: String?,
         config: CleverTapInstanceConfig,
         callbackManager: BaseCallbackManager?,
-        analyticsManager: BaseAnalyticsManager?
-    ): CTFeatureFlagsController = CTFeatureFlagsController(
-        guid,
-        config,
-        requireNotNull(callbackManager) { "callbackManager is required" },
-        requireNotNull(analyticsManager) { "analyticsManager is required" },
-        FileUtils(requireNotNull(context) { "context is required" }, config)
-    )
+        analyticsManager: BaseAnalyticsManager?,
+    ): CTFeatureFlagsController =
+        CTFeatureFlagsController(
+            guid,
+            config,
+            requireNotNull(callbackManager) { "callbackManager is required" },
+            requireNotNull(analyticsManager) { "analyticsManager is required" },
+            FileUtils(requireNotNull(context) { "context is required" }, config),
+        )
 }

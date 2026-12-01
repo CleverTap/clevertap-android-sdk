@@ -2,12 +2,12 @@ package com.clevertap.android.sdk.inapp
 
 import android.os.Parcel
 import com.clevertap.android.shared.test.AndroidTest
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Test
 
-class CTInAppNotificationButtonTest: AndroidTest() {
+class CTInAppNotificationButtonTest : AndroidTest() {
 
     @Test
     fun `constructor should parse json objects into field values`() {
@@ -59,6 +59,7 @@ class CTInAppNotificationButtonTest: AndroidTest() {
         "ios": "",
         "kv": {}
     }
-}""".trimIndent()
+}"""
+                .trimIndent()
     }
 }

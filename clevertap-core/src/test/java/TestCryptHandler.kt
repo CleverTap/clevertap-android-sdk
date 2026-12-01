@@ -32,7 +32,7 @@ internal class TestCryptHandler : ICryptHandler {
 
     override fun decryptWithAlgorithm(
         cipherText: String,
-        algorithm: CryptHandler.EncryptionAlgorithm
+        algorithm: CryptHandler.EncryptionAlgorithm,
     ): String? {
         println("called decrypt with algo")
         return cipherText

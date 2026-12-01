@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.login
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.AnalyticsManager
 import com.clevertap.android.sdk.BaseCallbackManager
@@ -23,7 +24,6 @@ import com.clevertap.android.sdk.product_config.CTProductConfigFactory
 import com.clevertap.android.sdk.pushnotification.PushProviders
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.validation.ValidationResultStack
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class LoginController(
@@ -42,7 +42,7 @@ internal open class LoginController(
     private val ctLockManager: CTLockManager,
     private val loginInfoProvider: LoginInfoProvider,
     private val contentFetchManager: ContentFetchManager,
-    private val inboxV2Bridge: InboxV2Bridge
+    private val inboxV2Bridge: InboxV2Bridge,
 ) {
 
     private var cachedGUID: String? = null
@@ -54,12 +54,17 @@ internal open class LoginController(
         task.execute("resetProfile") {
             try {
                 // Logs the cachedGUID field rather than the cacheGuid param, as the Java original did.
-                val cachedGuidLog = if (cacheGuid != null) { cachedGUID } else { "NULL and cleverTapID $cleverTapID" }
+                val cachedGuidLog =
+                    if (cacheGuid != null) {
+                        cachedGUID
+                    } else {
+                        "NULL and cleverTapID $cleverTapID"
+                    }
                 config.logger.verbose(
                     config.accountId,
-                    "asyncProfileSwitchUser:[profile $profile with Cached GUID $cachedGuidLog"
+                    "asyncProfileSwitchUser:[profile $profile with Cached GUID $cachedGuidLog",
                 )
-                //set optOut to false on the current user to unregister the device token
+                // set optOut to false on the current user to unregister the device token
                 coreMetaData.isCurrentUserOptedOut = false
                 // unregister the device token on the current user
                 checkNotNull(pushProviders).forcePushDeviceToken(false)
@@ -142,11 +147,11 @@ internal open class LoginController(
     open fun onUserLogin(profile: Map<String, Any?>?, cleverTapID: String?) {
         if (config.enableCustomCleverTapId && cleverTapID == null) {
             Logger.i(
-                "CLEVERTAP_USE_CUSTOM_ID has been specified in the AndroidManifest.xml Please call onUserlogin() and pass a custom CleverTap ID"
+                "CLEVERTAP_USE_CUSTOM_ID has been specified in the AndroidManifest.xml Please call onUserlogin() and pass a custom CleverTap ID",
             )
         } else if (!config.enableCustomCleverTapId && cleverTapID != null) {
             Logger.i(
-                "CLEVERTAP_USE_CUSTOM_ID has not been specified in the AndroidManifest.xml Please call CleverTapAPI.defaultInstance() without a custom CleverTap ID"
+                "CLEVERTAP_USE_CUSTOM_ID has not been specified in the AndroidManifest.xml Please call CleverTapAPI.defaultInstance() without a custom CleverTap ID",
             )
         }
         val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Void?>()
@@ -183,7 +188,7 @@ internal open class LoginController(
                     if (value !is Number && value !is String && value !is Boolean) {
                         config.logger.debug(
                             config.accountId,
-                            "onUserLogin: Aborting the operation. Non-primitive value for the identifier key = $key"
+                            "onUserLogin: Aborting the operation. Non-primitive value for the identifier key = $key",
                         )
                         return
                     }
@@ -200,11 +205,12 @@ internal open class LoginController(
                 }
             }
 
-            // if no valid identifier provided or there are no identified users on the device; just push on the current profile
+            // if no valid identifier provided or there are no identified users on the device; just push on the current
+            // profile
             if (!deviceInfo.isErrorDeviceId && (!haveIdentifier || loginInfoProvider.isAnonymousDevice)) {
                 config.logger.debug(
                     config.accountId,
-                    "onUserLogin: no identifier provided or device is anonymous, pushing on current user profile"
+                    "onUserLogin: no identifier provided or device is anonymous, pushing on current user profile",
                 )
                 analyticsManager.pushProfile(profile)
                 return
@@ -214,7 +220,7 @@ internal open class LoginController(
             if (cachedGUID != null && cachedGUID == currentGUID) {
                 config.logger.debug(
                     config.accountId,
-                    "onUserLogin: $profile maps to current device id $currentGUID pushing on current profile"
+                    "onUserLogin: $profile maps to current device id $currentGUID pushing on current profile",
                 )
                 analyticsManager.pushProfile(profile)
                 return
@@ -222,7 +228,7 @@ internal open class LoginController(
 
             config.logger.verbose(
                 config.accountId,
-                "onUserLogin: queuing reset profile for $profile with Cached GUID ${cachedGUID ?: "NULL"}"
+                "onUserLogin: queuing reset profile for $profile with Cached GUID ${cachedGUID ?: "NULL"}",
             )
 
             asyncProfileSwitchUser(profile, cachedGUID, cleverTapID)
@@ -231,9 +237,7 @@ internal open class LoginController(
         }
     }
 
-    /**
-     * Resets the Display Units in the cache
-     */
+    /** Resets the Display Units in the cache */
     private fun resetDisplayUnits() {
         val cache = controllerManager.displayUnitCache
         if (cache != null) {
@@ -241,7 +245,7 @@ internal open class LoginController(
         } else {
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Can't reset Display Units, DisplayUnitcontroller is null"
+                "${Constants.FEATURE_DISPLAY_UNIT}Can't reset Display Units, DisplayUnitcontroller is null",
             )
         }
     }
@@ -254,16 +258,14 @@ internal open class LoginController(
         } else {
             config.logger.verbose(
                 config.accountId,
-                "${Constants.FEATURE_DISPLAY_UNIT}Can't reset Display Units, CTFeatureFlagsController is null"
+                "${Constants.FEATURE_DISPLAY_UNIT}Can't reset Display Units, CTFeatureFlagsController is null",
             )
         }
     }
 
     // always call async
     private fun resetInbox() {
-        synchronized(ctLockManager.inboxControllerLock) {
-            controllerManager.ctInboxController = null
-        }
+        synchronized(ctLockManager.inboxControllerLock) { controllerManager.ctInboxController = null }
         controllerManager.initializeInbox()
         // New user gets an independent fetch window — clear the previous user's throttle timestamp.
         inboxV2Bridge.resetThrottle()
@@ -272,34 +274,36 @@ internal open class LoginController(
     /**
      * Enqueues a post-user-switch inbox fetch on the PostAsyncSafely executor.
      *
-     * Ordering guarantee: PostAsyncSafely is a single-thread executor.
-     * By the time this task runs, the "profilePush" task queued by
-     * `analyticsManager.pushProfile` will already have completed,
-     * so new-user events are in the DB. Flushing synchronously here lets
-     * the server return the new user's ARP *before*
-     * [InboxV2Bridge.submit] builds the inbox FETCH request header.
-     * Without this flush the first FETCH goes out with stale/missing ARP
-     * and returns no inbox messages.
+     * Ordering guarantee: PostAsyncSafely is a single-thread executor. By the time this task runs, the "profilePush"
+     * task queued by `analyticsManager.pushProfile` will already have completed, so new-user events are in the DB.
+     * Flushing synchronously here lets the server return the new user's ARP *before* [InboxV2Bridge.submit] builds the
+     * inbox FETCH request header. Without this flush the first FETCH goes out with stale/missing ARP and returns no
+     * inbox messages.
      */
     private fun schedulePostSwitchInboxFetch() {
-        CTExecutorFactory.executors(config).postAsyncSafelyTask<Void?>()
-            .execute("postSwitchInboxFetch") {
-                baseEventQueueManager.flushQueueSync(context, EventGroup.REGULAR)
-                inboxV2Bridge.submit(FetchTrigger.SYSTEM, null)
-                null
-            }
+        CTExecutorFactory.executors(config).postAsyncSafelyTask<Void?>().execute("postSwitchInboxFetch") {
+            baseEventQueueManager.flushQueueSync(context, EventGroup.REGULAR)
+            inboxV2Bridge.submit(FetchTrigger.SYSTEM, null)
+            null
+        }
     }
 
-    //Session
+    // Session
     private fun resetProductConfigs() {
         if (config.isAnalyticsOnly) {
             config.logger.debug(config.accountId, "Product Config is not enabled for this instance")
             return
         }
         controllerManager.ctProductConfigController?.resetSettings()
-        controllerManager.ctProductConfigController = CTProductConfigFactory.getInstance(
-            context, deviceInfo, config, analyticsManager, coreMetaData, callbackManager
-        )
+        controllerManager.ctProductConfigController =
+            CTProductConfigFactory.getInstance(
+                context,
+                deviceInfo,
+                config,
+                analyticsManager,
+                coreMetaData,
+                callbackManager,
+            )
         config.logger.verbose(config.accountId, "Product Config reset")
     }
 
@@ -308,8 +312,8 @@ internal open class LoginController(
     }
 
     /**
-     * Cancels all scheduled in-apps (delayed and in-action).
-     * Called during user switch to clear previous user's scheduled in-apps.
+     * Cancels all scheduled in-apps (delayed and in-action). Called during user switch to clear previous user's
+     * scheduled in-apps.
      */
     @WorkerThread
     private fun cancelScheduledInApps() {

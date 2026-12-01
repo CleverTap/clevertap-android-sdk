@@ -1,19 +1,19 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ControllerManager
 import com.clevertap.android.sdk.CoreMetaData
 import com.clevertap.android.sdk.Logger
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ProductConfigResponse(
     private val config: CleverTapInstanceConfig,
     private val coreMetaData: CoreMetaData,
-    private val controllerManager: ControllerManager
+    private val controllerManager: ControllerManager,
 ) : CleverTapResponseDecorator() {
 
     private val logger: Logger = config.logger
@@ -24,7 +24,7 @@ internal open class ProductConfigResponse(
         if (config.isAnalyticsOnly) {
             logger.verbose(
                 config.accountId,
-                "CleverTap instance is configured to analytics only, not processing Product Config response"
+                "CleverTap instance is configured to analytics only, not processing Product Config response",
             )
             return
         }
@@ -32,7 +32,7 @@ internal open class ProductConfigResponse(
         if (jsonBody == null) {
             logger.verbose(
                 config.accountId,
-                "${Constants.LOG_TAG_PRODUCT_CONFIG}Can't parse Product Config Response, JSON response object is null"
+                "${Constants.LOG_TAG_PRODUCT_CONFIG}Can't parse Product Config Response, JSON response object is null",
             )
             onProductConfigFailed()
             return
@@ -41,7 +41,7 @@ internal open class ProductConfigResponse(
         if (!jsonBody.has(Constants.REMOTE_CONFIG_FLAG_JSON_RESPONSE_KEY)) {
             logger.verbose(
                 config.accountId,
-                "${Constants.LOG_TAG_PRODUCT_CONFIG}JSON object doesn't contain the Product Config key"
+                "${Constants.LOG_TAG_PRODUCT_CONFIG}JSON object doesn't contain the Product Config key",
             )
             onProductConfigFailed()
             return
@@ -54,7 +54,7 @@ internal open class ProductConfigResponse(
             logger.verbose(
                 config.accountId,
                 "${Constants.LOG_TAG_PRODUCT_CONFIG}Failed to parse Product Config response",
-                t
+                t,
             )
         }
     }

@@ -5,9 +5,9 @@ import com.google.android.gms.common.GoogleApiAvailability
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import kotlin.test.assertNotNull
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertNotNull
 
 class CTGeofenceFactoryTest : BaseTestCase() {
 
@@ -28,7 +28,8 @@ class CTGeofenceFactoryTest : BaseTestCase() {
 
             mockkStatic(GoogleApiAvailability::class) {
                 every { GoogleApiAvailability.getInstance() } returns googleApiAvailability
-                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns ConnectionResult.SUCCESS
+                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns
+                    ConnectionResult.SUCCESS
 
                 val geofenceAdapter = CTGeofenceFactory.createGeofenceAdapter(application)
                 assertNotNull(geofenceAdapter)
@@ -45,7 +46,8 @@ class CTGeofenceFactoryTest : BaseTestCase() {
 
             mockkStatic(GoogleApiAvailability::class) {
                 every { GoogleApiAvailability.getInstance() } returns googleApiAvailability
-                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns ConnectionResult.SERVICE_MISSING
+                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns
+                    ConnectionResult.SERVICE_MISSING
 
                 CTGeofenceFactory.createGeofenceAdapter(application)
             }
@@ -61,7 +63,8 @@ class CTGeofenceFactoryTest : BaseTestCase() {
 
             mockkStatic(GoogleApiAvailability::class) {
                 every { GoogleApiAvailability.getInstance() } returns googleApiAvailability
-                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns ConnectionResult.SERVICE_DISABLED
+                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns
+                    ConnectionResult.SERVICE_DISABLED
 
                 CTGeofenceFactory.createGeofenceAdapter(application)
             }

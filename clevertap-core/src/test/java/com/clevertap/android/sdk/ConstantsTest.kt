@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk
 
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 class ConstantsTest {
 

@@ -1,10 +1,10 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.*
 
 class TriggerValueTest {
 

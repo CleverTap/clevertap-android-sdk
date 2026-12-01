@@ -3,14 +3,14 @@ package com.clevertap.android.sdk.displayunits.model
 import android.os.Parcel
 import android.text.TextUtils
 import com.clevertap.android.shared.test.BaseTestCase
-import org.json.JSONObject
-import org.junit.*
-import org.junit.runner.*
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.*
+import org.junit.runner.*
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class CleverTapDisplayUnitContentTest : BaseTestCase() {
@@ -139,7 +139,7 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
         if (androidUrl != null) {
             json.put(
                 "action",
-                JSONObject().put("url", JSONObject().put("android", JSONObject().put("text", androidUrl)))
+                JSONObject().put("url", JSONObject().put("android", JSONObject().put("text", androidUrl))),
             )
         }
         if (metadata != null) {
@@ -148,10 +148,8 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
         return json
     }
 
-    private fun serverMetadata(): JSONObject = JSONObject()
-        .put("wzrk_element_id", "1907971814")
-        .put("wzrk_index", "0")
-        .put("wzrk_c2a", "Title1")
+    private fun serverMetadata(): JSONObject =
+        JSONObject().put("wzrk_element_id", "1907971814").put("wzrk_index", "0").put("wzrk_c2a", "Title1")
 
     @Test
     fun test_toContent_copiesServerMetadataVerbatim() {
@@ -163,9 +161,10 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
 
     @Test
     fun test_toContent_withAndroidUrl_derivesActionAndData() {
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(serverMetadata(), "https://www.android.com")
-        )
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(serverMetadata(), "https://www.android.com"),
+            )
         assertEquals("url", content.metaData!!["wzrk_action"])
         assertEquals("https://www.android.com", content.metaData!!["wzrk_data"])
     }
@@ -187,26 +186,25 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
 
     @Test
     fun test_toContent_trimsAndroidUrlBeforeUsingItAsData() {
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(serverMetadata(), "  https://www.android.com  ")
-        )
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(serverMetadata(), "  https://www.android.com  "),
+            )
         assertEquals("https://www.android.com", content.metaData!!["wzrk_data"])
     }
 
     /**
-     * Pins the merge order: the SDK-derived pair is written last, so it wins over
-     * anything the BE sends for wzrk_action / wzrk_data. Only the SDK knows which
-     * platform url actually ran, so a BE-sent pair would be the wrong platform's.
+     * Pins the merge order: the SDK-derived pair is written last, so it wins over anything the BE sends for wzrk_action
+     * / wzrk_data. Only the SDK knows which platform url actually ran, so a BE-sent pair would be the wrong platform's.
      * Reordering the two blocks in parseMetaData must fail this test.
      */
     @Test
     fun test_toContent_derivedActionAndData_overrideServerPair() {
-        val metadata = serverMetadata()
-            .put("wzrk_action", "none")
-            .put("wzrk_data", "myapp://offers/50-ios")
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(metadata, "https://www.android.com")
-        )
+        val metadata = serverMetadata().put("wzrk_action", "none").put("wzrk_data", "myapp://offers/50-ios")
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(metadata, "https://www.android.com"),
+            )
         assertEquals("url", content.metaData!!["wzrk_action"])
         assertEquals("https://www.android.com", content.metaData!!["wzrk_data"])
         // Identity keys still come from the server untouched.
@@ -223,18 +221,19 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
     }
 
     /**
-     * getString() would coerce this to "12345" and report it as the tapped url.
-     * Only a real JSON string counts, matching the iOS isKindOfClass: guard.
+     * getString() would coerce this to "12345" and report it as the tapped url. Only a real JSON string counts,
+     * matching the iOS isKindOfClass: guard.
      */
     @Test
     fun test_toContent_nonStringAndroidUrl_omitsActionAndData() {
-        val json = JSONObject()
-            .put("title", JSONObject().put("text", "Title1"))
-            .put(
-                "action",
-                JSONObject().put("url", JSONObject().put("android", JSONObject().put("text", 12345)))
-            )
-            .put("metadata", serverMetadata())
+        val json =
+            JSONObject()
+                .put("title", JSONObject().put("text", "Title1"))
+                .put(
+                    "action",
+                    JSONObject().put("url", JSONObject().put("android", JSONObject().put("text", 12345))),
+                )
+                .put("metadata", serverMetadata())
         val content = CleverTapDisplayUnitContent.toContent(json)
         assertNull(content.metaData!!["wzrk_action"])
         assertNull(content.metaData!!["wzrk_data"])
@@ -243,21 +242,23 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
     }
 
     /**
-     * The realistic version of the case above - the BE sends "text": null when a slide
-     * has no url, and getString() would turn that into the literal string "null".
+     * The realistic version of the case above - the BE sends "text": null when a slide has no url, and getString()
+     * would turn that into the literal string "null".
      */
     @Test
     fun test_toContent_nullAndroidUrl_omitsActionAndData() {
-        val json = JSONObject()
-            .put("title", JSONObject().put("text", "Title1"))
-            .put(
-                "action",
-                JSONObject().put(
-                    "url",
-                    JSONObject().put("android", JSONObject().put("text", JSONObject.NULL))
+        val json =
+            JSONObject()
+                .put("title", JSONObject().put("text", "Title1"))
+                .put(
+                    "action",
+                    JSONObject()
+                        .put(
+                            "url",
+                            JSONObject().put("android", JSONObject().put("text", JSONObject.NULL)),
+                        ),
                 )
-            )
-            .put("metadata", serverMetadata())
+                .put("metadata", serverMetadata())
         val content = CleverTapDisplayUnitContent.toContent(json)
         assertNull(content.metaData!!["wzrk_action"])
         assertNull(content.metaData!!["wzrk_data"])
@@ -265,28 +266,30 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
     }
 
     /**
-     * The url pair does not depend on BE metadata: an item with an Android url but no
-     * `metadata` still carries the SDK-derived action and data, and nothing else. Matches iOS.
+     * The url pair does not depend on BE metadata: an item with an Android url but no `metadata` still carries the
+     * SDK-derived action and data, and nothing else. Matches iOS.
      */
     @Test
     fun test_toContent_noMetadataWithAndroidUrl_metaDataHasOnlyDerivedPair() {
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(null, "https://www.android.com")
-        )
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(null, "https://www.android.com"),
+            )
         assertEquals(
             hashMapOf<String, Any>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
-            content.metaData
+            content.metaData,
         )
     }
 
     @Test
     fun test_toContent_emptyMetadataWithAndroidUrl_metaDataHasOnlyDerivedPair() {
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(JSONObject(), "https://www.android.com")
-        )
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(JSONObject(), "https://www.android.com"),
+            )
         assertEquals(
             hashMapOf<String, Any>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
-            content.metaData
+            content.metaData,
         )
     }
 
@@ -296,7 +299,7 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
         val content = CleverTapDisplayUnitContent.toContent(json)
         assertEquals(
             hashMapOf<String, Any>("wzrk_action" to "url", "wzrk_data" to "https://www.android.com"),
-            content.metaData
+            content.metaData,
         )
     }
 
@@ -322,9 +325,10 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
     /** The derived pair alone must still survive parcelling. */
     @Test
     fun test_toContent_noMetadataWithAndroidUrl_survivesParcelling() {
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(null, "https://www.android.com")
-        )
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(null, "https://www.android.com"),
+            )
         val parcel = Parcel.obtain()
         content.writeToParcel(parcel, 0)
         parcel.setDataPosition(0)
@@ -342,8 +346,8 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
     }
 
     /**
-     * Android-only guard: a nested value cannot be written to a Parcel, and the unit is
-     * Parcelable, so it is dropped rather than crashing the host app on the next parcel.
+     * Android-only guard: a nested value cannot be written to a Parcel, and the unit is Parcelable, so it is dropped
+     * rather than crashing the host app on the next parcel.
      */
     @Test
     fun test_toContent_nestedMetadataValue_isSkipped() {
@@ -354,8 +358,8 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
     }
 
     /**
-     * An explicit "key": null comes back from opt() as the JSONObject.NULL sentinel, which
-     * is not Parcel-writable either, so it must be dropped too.
+     * An explicit "key": null comes back from opt() as the JSONObject.NULL sentinel, which is not Parcel-writable
+     * either, so it must be dropped too.
      */
     @Test
     fun test_toContent_jsonNullMetadataValue_isSkippedAndParcels() {
@@ -384,9 +388,10 @@ class CleverTapDisplayUnitContentTest : BaseTestCase() {
 
     @Test
     fun test_metaData_survivesParcelling() {
-        val content = CleverTapDisplayUnitContent.toContent(
-            contentJson(serverMetadata(), "https://www.android.com")
-        )
+        val content =
+            CleverTapDisplayUnitContent.toContent(
+                contentJson(serverMetadata(), "https://www.android.com"),
+            )
         val parcel = Parcel.obtain()
         content.writeToParcel(parcel, 0)
         parcel.setDataPosition(0)

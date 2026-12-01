@@ -1,8 +1,8 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
-import org.json.JSONObject
 import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
 /**
  * Abstract Decorator that will be used to decorate

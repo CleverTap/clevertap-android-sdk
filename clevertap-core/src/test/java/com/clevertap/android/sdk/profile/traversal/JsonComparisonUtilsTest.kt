@@ -1,10 +1,10 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class JsonComparisonUtilsTest {
 
@@ -102,61 +102,74 @@ class JsonComparisonUtilsTest {
 
     @Test
     fun `areEqual returns true for JSONObjects with multiple properties`() {
-        val obj1 = JSONObject().apply {
-            put("name", "John")
-            put("age", 30)
-            put("active", true)
-        }
-        val obj2 = JSONObject().apply {
-            put("name", "John")
-            put("age", 30)
-            put("active", true)
-        }
+        val obj1 =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 30)
+                put("active", true)
+            }
+        val obj2 =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 30)
+                put("active", true)
+            }
         assertTrue(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
     @Test
     fun `areEqual returns true for JSONObjects with properties in different order`() {
-        val obj1 = JSONObject().apply {
-            put("a", 1)
-            put("b", 2)
-        }
-        val obj2 = JSONObject().apply {
-            put("b", 2)
-            put("a", 1)
-        }
+        val obj1 =
+            JSONObject().apply {
+                put("a", 1)
+                put("b", 2)
+            }
+        val obj2 =
+            JSONObject().apply {
+                put("b", 2)
+                put("a", 1)
+            }
         assertTrue(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
     @Test
     fun `areEqual returns false for JSONObjects with different number of keys`() {
-        val obj1 = JSONObject().apply {
-            put("a", 1)
-            put("b", 2)
-        }
-        val obj2 = JSONObject().apply {
-            put("a", 1)
-        }
+        val obj1 =
+            JSONObject().apply {
+                put("a", 1)
+                put("b", 2)
+            }
+        val obj2 = JSONObject().apply { put("a", 1) }
         assertFalse(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
     // areEqual tests - nested JSONObject
     @Test
     fun `areEqual returns true for deeply nested equal JSONObjects`() {
-        val obj1 = JSONObject().apply {
-            put("level1", JSONObject().apply {
-                put("level2", JSONObject().apply {
-                    put("level3", "value")
-                })
-            })
-        }
-        val obj2 = JSONObject().apply {
-            put("level1", JSONObject().apply {
-                put("level2", JSONObject().apply {
-                    put("level3", "value")
-                })
-            })
-        }
+        val obj1 =
+            JSONObject().apply {
+                put(
+                    "level1",
+                    JSONObject().apply {
+                        put(
+                            "level2",
+                            JSONObject().apply { put("level3", "value") },
+                        )
+                    },
+                )
+            }
+        val obj2 =
+            JSONObject().apply {
+                put(
+                    "level1",
+                    JSONObject().apply {
+                        put(
+                            "level2",
+                            JSONObject().apply { put("level3", "value") },
+                        )
+                    },
+                )
+            }
         assertTrue(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
@@ -177,208 +190,265 @@ class JsonComparisonUtilsTest {
 
     @Test
     fun `areEqual returns true for JSONArrays with multiple elements`() {
-        val arr1 = JSONArray().apply {
-            put("a")
-            put("b")
-            put("c")
-        }
-        val arr2 = JSONArray().apply {
-            put("a")
-            put("b")
-            put("c")
-        }
+        val arr1 =
+            JSONArray().apply {
+                put("a")
+                put("b")
+                put("c")
+            }
+        val arr2 =
+            JSONArray().apply {
+                put("a")
+                put("b")
+                put("c")
+            }
         assertTrue(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     @Test
     fun `areEqual returns false for JSONArrays with different element order`() {
-        val arr1 = JSONArray().apply {
-            put("a")
-            put("b")
-        }
-        val arr2 = JSONArray().apply {
-            put("b")
-            put("a")
-        }
+        val arr1 =
+            JSONArray().apply {
+                put("a")
+                put("b")
+            }
+        val arr2 =
+            JSONArray().apply {
+                put("b")
+                put("a")
+            }
         assertFalse(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     @Test
     fun `areEqual returns false for JSONArrays with different lengths`() {
-        val arr1 = JSONArray().apply {
-            put("a")
-            put("b")
-        }
-        val arr2 = JSONArray().apply {
-            put("a")
-        }
+        val arr1 =
+            JSONArray().apply {
+                put("a")
+                put("b")
+            }
+        val arr2 = JSONArray().apply { put("a") }
         assertFalse(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     @Test
     fun `areEqual returns true for JSONArrays with mixed types`() {
-        val arr1 = JSONArray().apply {
-            put("string")
-            put(42)
-            put(true)
-            put(3.14)
-        }
-        val arr2 = JSONArray().apply {
-            put("string")
-            put(42)
-            put(true)
-            put(3.14)
-        }
+        val arr1 =
+            JSONArray().apply {
+                put("string")
+                put(42)
+                put(true)
+                put(3.14)
+            }
+        val arr2 =
+            JSONArray().apply {
+                put("string")
+                put(42)
+                put(true)
+                put(3.14)
+            }
         assertTrue(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     // areEqual tests - nested JSONArray
     @Test
     fun `areEqual returns true for equal nested JSONArrays`() {
-        val arr1 = JSONArray().apply {
-            put(JSONArray().apply {
-                put("nested1")
-                put("nested2")
-            })
-        }
-        val arr2 = JSONArray().apply {
-            put(JSONArray().apply {
-                put("nested1")
-                put("nested2")
-            })
-        }
+        val arr1 =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply {
+                        put("nested1")
+                        put("nested2")
+                    },
+                )
+            }
+        val arr2 =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply {
+                        put("nested1")
+                        put("nested2")
+                    },
+                )
+            }
         assertTrue(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     @Test
     fun `areEqual returns false for different nested JSONArrays`() {
-        val arr1 = JSONArray().apply {
-            put(JSONArray().apply {
-                put("nested1")
-            })
-        }
-        val arr2 = JSONArray().apply {
-            put(JSONArray().apply {
-                put("nested2")
-            })
-        }
+        val arr1 =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply { put("nested1") },
+                )
+            }
+        val arr2 =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply { put("nested2") },
+                )
+            }
         assertFalse(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     // areEqual tests - JSONArray containing JSONObject
     @Test
     fun `areEqual returns true for JSONArrays containing equal JSONObjects`() {
-        val arr1 = JSONArray().apply {
-            put(JSONObject().apply {
-                put("key", "value")
-            })
-        }
-        val arr2 = JSONArray().apply {
-            put(JSONObject().apply {
-                put("key", "value")
-            })
-        }
+        val arr1 =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put("key", "value") },
+                )
+            }
+        val arr2 =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put("key", "value") },
+                )
+            }
         assertTrue(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     @Test
     fun `areEqual returns false for JSONArrays containing different JSONObjects`() {
-        val arr1 = JSONArray().apply {
-            put(JSONObject().apply {
-                put("key", "value1")
-            })
-        }
-        val arr2 = JSONArray().apply {
-            put(JSONObject().apply {
-                put("key", "value2")
-            })
-        }
+        val arr1 =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put("key", "value1") },
+                )
+            }
+        val arr2 =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put("key", "value2") },
+                )
+            }
         assertFalse(JsonComparisonUtils.areEqual(arr1, arr2))
     }
 
     // areEqual tests - JSONObject containing JSONArray
     @Test
     fun `areEqual returns true for JSONObjects containing equal JSONArrays`() {
-        val obj1 = JSONObject().apply {
-            put("array", JSONArray().apply {
-                put("a")
-                put("b")
-            })
-        }
-        val obj2 = JSONObject().apply {
-            put("array", JSONArray().apply {
-                put("a")
-                put("b")
-            })
-        }
+        val obj1 =
+            JSONObject().apply {
+                put(
+                    "array",
+                    JSONArray().apply {
+                        put("a")
+                        put("b")
+                    },
+                )
+            }
+        val obj2 =
+            JSONObject().apply {
+                put(
+                    "array",
+                    JSONArray().apply {
+                        put("a")
+                        put("b")
+                    },
+                )
+            }
         assertTrue(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
     @Test
     fun `areEqual returns false for JSONObjects containing different JSONArrays`() {
-        val obj1 = JSONObject().apply {
-            put("array", JSONArray().apply {
-                put("a")
-            })
-        }
-        val obj2 = JSONObject().apply {
-            put("array", JSONArray().apply {
-                put("b")
-            })
-        }
+        val obj1 =
+            JSONObject().apply {
+                put(
+                    "array",
+                    JSONArray().apply { put("a") },
+                )
+            }
+        val obj2 =
+            JSONObject().apply {
+                put(
+                    "array",
+                    JSONArray().apply { put("b") },
+                )
+            }
         assertFalse(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
     // areEqual tests - complex nested structures
     @Test
     fun `areEqual returns true for complex equal nested structures`() {
-        val obj1 = JSONObject().apply {
-            put("string", "value")
-            put("number", 42)
-            put("nested", JSONObject().apply {
-                put("array", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("deep", "value")
-                    })
-                    put("element")
-                })
-            })
-        }
-        val obj2 = JSONObject().apply {
-            put("string", "value")
-            put("number", 42)
-            put("nested", JSONObject().apply {
-                put("array", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("deep", "value")
-                    })
-                    put("element")
-                })
-            })
-        }
+        val obj1 =
+            JSONObject().apply {
+                put("string", "value")
+                put("number", 42)
+                put(
+                    "nested",
+                    JSONObject().apply {
+                        put(
+                            "array",
+                            JSONArray().apply {
+                                put(
+                                    JSONObject().apply { put("deep", "value") },
+                                )
+                                put("element")
+                            },
+                        )
+                    },
+                )
+            }
+        val obj2 =
+            JSONObject().apply {
+                put("string", "value")
+                put("number", 42)
+                put(
+                    "nested",
+                    JSONObject().apply {
+                        put(
+                            "array",
+                            JSONArray().apply {
+                                put(
+                                    JSONObject().apply { put("deep", "value") },
+                                )
+                                put("element")
+                            },
+                        )
+                    },
+                )
+            }
         assertTrue(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 
     @Test
     fun `areEqual returns false for complex structures with deep difference`() {
-        val obj1 = JSONObject().apply {
-            put("nested", JSONObject().apply {
-                put("array", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("deep", "value1")
-                    })
-                })
-            })
-        }
-        val obj2 = JSONObject().apply {
-            put("nested", JSONObject().apply {
-                put("array", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("deep", "value2")
-                    })
-                })
-            })
-        }
+        val obj1 =
+            JSONObject().apply {
+                put(
+                    "nested",
+                    JSONObject().apply {
+                        put(
+                            "array",
+                            JSONArray().apply {
+                                put(
+                                    JSONObject().apply { put("deep", "value1") },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
+        val obj2 =
+            JSONObject().apply {
+                put(
+                    "nested",
+                    JSONObject().apply {
+                        put(
+                            "array",
+                            JSONArray().apply {
+                                put(
+                                    JSONObject().apply { put("deep", "value2") },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
         assertFalse(JsonComparisonUtils.areEqual(obj1, obj2))
     }
 }

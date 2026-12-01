@@ -3,8 +3,8 @@ package com.clevertap.android.sdk
 import com.clevertap.android.sdk.inbox.CTInboxMessage
 
 /**
- * Receives App Inbox lifecycle callbacks. Register it with
- * [CleverTapAPI.setCTNotificationInboxListener] before calling [CleverTapAPI.initializeInbox].
+ * Receives App Inbox lifecycle callbacks. Register it with [CleverTapAPI.setCTNotificationInboxListener] before calling
+ * [CleverTapAPI.initializeInbox].
  */
 public interface CTInboxListener {
 

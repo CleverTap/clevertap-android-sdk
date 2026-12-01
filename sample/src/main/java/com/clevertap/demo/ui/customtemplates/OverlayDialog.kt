@@ -42,7 +42,7 @@ data class OverlayDialogConfig(
     val secondaryButtonText: String,
     val onPrimaryClick: () -> Unit = {},
     val onSecondaryClick: () -> Unit = {},
-    val onDismiss: () -> Unit = {}
+    val onDismiss: () -> Unit = {},
 )
 
 @OptIn(ExperimentalGlideComposeApi::class)
@@ -50,7 +50,7 @@ data class OverlayDialogConfig(
 fun CustomTemplateImage(
     imageUrl: String?,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Fit
+    contentScale: ContentScale = ContentScale.Fit,
 ) {
     if (imageUrl != null) {
         GlideImage(
@@ -58,29 +58,31 @@ fun CustomTemplateImage(
             contentDescription = null,
             modifier = modifier,
             contentScale = contentScale,
-            loading = placeholder {
-                Box(
-                    modifier = modifier,
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = Color(0xFF6200EA)
-                    )
-                }
-            },
-            failure = placeholder {
-                Box(
-                    modifier = modifier,
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "Image Unavailable",
-                        color = Color.Red,
-                        fontSize = 16.sp
-                    )
-                }
-            }
+            loading =
+                placeholder {
+                    Box(
+                        modifier = modifier,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color(0xFF6200EA),
+                        )
+                    }
+                },
+            failure =
+                placeholder {
+                    Box(
+                        modifier = modifier,
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "Image Unavailable",
+                            color = Color.Red,
+                            fontSize = 16.sp,
+                        )
+                    }
+                },
         )
     }
 }
@@ -88,42 +90,33 @@ fun CustomTemplateImage(
 @Composable
 fun OverlayDialog(
     config: OverlayDialogConfig,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.7f)
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(0.7f).padding(16.dp),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = Color.White,
+                ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Content section (image, title, message) - takes available space
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = Arrangement.Center,
                 ) {
                     // Image with proper loading support
                     CustomTemplateImage(
                         imageUrl = config.image,
-                        modifier = Modifier
-                            .size(160.dp)
-                            .padding(bottom = 16.dp),
-                        contentScale = ContentScale.Fit
+                        modifier = Modifier.size(160.dp).padding(bottom = 16.dp),
+                        contentScale = ContentScale.Fit,
                     )
 
                     // Title
@@ -133,7 +126,7 @@ fun OverlayDialog(
                         fontWeight = FontWeight.Bold,
                         color = Color.Black,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(bottom = 12.dp)
+                        modifier = Modifier.padding(bottom = 12.dp),
                     )
 
                     // Message
@@ -143,23 +136,22 @@ fun OverlayDialog(
                         color = Color.Gray,
                         textAlign = TextAlign.Center,
                         lineHeight = 22.sp,
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.padding(bottom = 16.dp),
                     )
                 }
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    if(config.secondaryButtonText.isNotEmpty()) {
+                    if (config.secondaryButtonText.isNotEmpty()) {
                         OutlinedButton(
                             onClick = config.onSecondaryClick,
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Color.Gray
-                            )
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Color.Gray,
+                                ),
                         ) {
                             Text(config.secondaryButtonText)
                         }
@@ -169,9 +161,10 @@ fun OverlayDialog(
                     Button(
                         onClick = config.onPrimaryClick,
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF6200EA)
-                        )
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF6200EA),
+                            ),
                     ) {
                         Text(config.primaryButtonText, color = Color.White)
                     }
@@ -187,27 +180,21 @@ fun OverlayScreen(
     showDialog: Boolean = false,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize(),
     ) {
         // Semi-transparent overlay background
         if (showDialog) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.5f))
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)),
             )
 
             // Dialog
             dialogConfig?.let { config ->
                 OverlayDialog(
                     config = config,
-                    onDismiss = {
-                        config.onDismiss()
-                    }
+                    onDismiss = { config.onDismiss() },
                 )
             }
         }
-
     }
 }
-

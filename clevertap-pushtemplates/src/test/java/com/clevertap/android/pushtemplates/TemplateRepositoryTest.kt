@@ -10,12 +10,12 @@ import com.clevertap.android.sdk.bitmap.HttpBitmapLoader
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import com.clevertap.android.sdk.network.DownloadedBitmapFactory
 import io.mockk.*
+import kotlin.test.assertEquals
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class TemplateRepositoryTest {
@@ -98,11 +98,11 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.gif"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
+
+        every {
             PTHttpBitmapLoader.getHttpBitmap(
                 PTHttpBitmapLoader.PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
-                any()
+                any(),
             )
         } returns expectedDownloadedBitmap
 
@@ -111,18 +111,18 @@ class TemplateRepositoryTest {
 
         // Then
         assertEquals(expectedDownloadedBitmap, result)
-        
+
         // Verify PTHttpBitmapLoader was called with correct parameters
-        verify { 
+        verify {
             PTHttpBitmapLoader.getHttpBitmap(
                 PTHttpBitmapLoader.PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
                 match { request ->
                     request.bitmapPath == url &&
-                    !request.fallbackToAppIcon &&
-                    request.context == mockContext &&
-                    request.instanceConfig == mockConfig &&
-                    request.downloadTimeLimitInMillis == 5000L
-                }
+                        !request.fallbackToAppIcon &&
+                        request.context == mockContext &&
+                        request.instanceConfig == mockConfig &&
+                        request.downloadTimeLimitInMillis == 5000L
+                },
             )
         }
     }
@@ -130,18 +130,19 @@ class TemplateRepositoryTest {
     @Test
     fun `getBytes should work with different valid URLs`() {
         // Given
-        val urls = listOf(
-            "https://example.com/animation.gif",
-            "https://cdn.example.com/files/image.gif",
-            "https://sub.domain.example.com/path/to/file.gif?param=value",
-            "http://example.com/image.gif" // even http should work (validation happens elsewhere)
-        )
+        val urls =
+            listOf(
+                "https://example.com/animation.gif",
+                "https://cdn.example.com/files/image.gif",
+                "https://sub.domain.example.com/path/to/file.gif?param=value",
+                "http://example.com/image.gif", // even http should work (validation happens elsewhere)
+            )
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
+
+        every {
             PTHttpBitmapLoader.getHttpBitmap(
                 PTHttpBitmapLoader.PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
-                any()
+                any(),
             )
         } returns expectedDownloadedBitmap
 
@@ -151,10 +152,10 @@ class TemplateRepositoryTest {
 
             // Then
             assertEquals(expectedDownloadedBitmap, result)
-            verify { 
+            verify {
                 PTHttpBitmapLoader.getHttpBitmap(
                     PTHttpBitmapLoader.PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
-                    match { request -> request.bitmapPath == url }
+                    match { request -> request.bitmapPath == url },
                 )
             }
         }
@@ -165,19 +166,17 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.gif"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
-            PTHttpBitmapLoader.getHttpBitmap(any(), any())
-        } returns expectedDownloadedBitmap
+
+        every { PTHttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
         // When
         templateRepository.getBytes(url)
 
         // Then
-        verify { 
+        verify {
             PTHttpBitmapLoader.getHttpBitmap(
                 any(),
-                match { request -> request.downloadTimeLimitInMillis == 5000L }
+                match { request -> request.downloadTimeLimitInMillis == 5000L },
             )
         }
     }
@@ -187,23 +186,20 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.gif"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
-            PTHttpBitmapLoader.getHttpBitmap(any(), any())
-        } returns expectedDownloadedBitmap
+
+        every { PTHttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
         // When
         templateRepository.getBytes(url)
 
         // Then
-        verify { 
+        verify {
             PTHttpBitmapLoader.getHttpBitmap(
                 any(),
-                match { request -> !request.fallbackToAppIcon }
+                match { request -> !request.fallbackToAppIcon },
             )
         }
     }
-    
 
     @Test
     fun `getBitmap should return NO_IMAGE status when url is empty string`() {
@@ -238,11 +234,11 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.jpg"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
+
+        every {
             HttpBitmapLoader.getHttpBitmap(
                 HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
-                any()
+                any(),
             )
         } returns expectedDownloadedBitmap
 
@@ -251,17 +247,17 @@ class TemplateRepositoryTest {
 
         // Then
         assertEquals(expectedDownloadedBitmap, result)
-        
+
         // Verify HttpBitmapLoader was called with correct parameters
-        verify { 
+        verify {
             HttpBitmapLoader.getHttpBitmap(
                 HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
                 match { request ->
                     request.bitmapPath == url &&
-                    !request.fallbackToAppIcon &&
-                    request.context == mockContext &&
-                    request.instanceConfig == null
-                }
+                        !request.fallbackToAppIcon &&
+                        request.context == mockContext &&
+                        request.instanceConfig == null
+                },
             )
         }
     }
@@ -269,18 +265,19 @@ class TemplateRepositoryTest {
     @Test
     fun `getBitmap should work with different valid URLs`() {
         // Given
-        val urls = listOf(
-            "https://example.com/image.jpg",
-            "https://cdn.example.com/files/image.png",
-            "https://sub.domain.example.com/path/to/file.webp?param=value&another=test",
-            "http://example.com/image.jpeg" // even http should work
-        )
+        val urls =
+            listOf(
+                "https://example.com/image.jpg",
+                "https://cdn.example.com/files/image.png",
+                "https://sub.domain.example.com/path/to/file.webp?param=value&another=test",
+                "http://example.com/image.jpeg", // even http should work
+            )
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
+
+        every {
             HttpBitmapLoader.getHttpBitmap(
                 HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
-                any()
+                any(),
             )
         } returns expectedDownloadedBitmap
 
@@ -290,10 +287,10 @@ class TemplateRepositoryTest {
 
             // Then
             assertEquals(expectedDownloadedBitmap, result)
-            verify { 
+            verify {
                 HttpBitmapLoader.getHttpBitmap(
                     HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
-                    match { request -> request.bitmapPath == url }
+                    match { request -> request.bitmapPath == url },
                 )
             }
         }
@@ -304,22 +301,17 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.jpg"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
-            HttpBitmapLoader.getHttpBitmap(any(), any())
-        } returns expectedDownloadedBitmap
+
+        every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
         // When
         templateRepository.getBitmap(url)
 
         // Then
-        verify { 
+        verify {
             HttpBitmapLoader.getHttpBitmap(
                 any(),
-                match { request -> 
-                    request.context == mockContext && 
-                    request.instanceConfig == null 
-                }
+                match { request -> request.context == mockContext && request.instanceConfig == null },
             )
         }
     }
@@ -329,19 +321,17 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.jpg"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
-        every { 
-            HttpBitmapLoader.getHttpBitmap(any(), any())
-        } returns expectedDownloadedBitmap
+
+        every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
         // When
         templateRepository.getBitmap(url)
 
         // Then
-        verify { 
+        verify {
             HttpBitmapLoader.getHttpBitmap(
                 any(),
-                match { request -> !request.fallbackToAppIcon }
+                match { request -> !request.fallbackToAppIcon },
             )
         }
     }
@@ -360,7 +350,6 @@ class TemplateRepositoryTest {
         verify(exactly = 0) { HttpBitmapLoader.getHttpBitmap(any(), any()) }
     }
 
-
     // Integration tests for mixed scenarios
     @Test
     fun `should handle different types of blank URLs correctly for getBytes`() {
@@ -375,7 +364,7 @@ class TemplateRepositoryTest {
             // Then
             assertEquals(expectedDownloadedBitmap, result)
         }
-        
+
         // Verify that PTHttpBitmapLoader was never called for any blank URL
         verify(exactly = 0) { PTHttpBitmapLoader.getHttpBitmap(any(), any()) }
     }
@@ -393,7 +382,7 @@ class TemplateRepositoryTest {
             // Then
             assertEquals(expectedDownloadedBitmap, result)
         }
-        
+
         // Verify that HttpBitmapLoader was never called for any blank URL
         verify(exactly = 0) { HttpBitmapLoader.getHttpBitmap(any(), any()) }
     }
@@ -403,7 +392,7 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.jpg"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
+
         every { PTHttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
@@ -413,21 +402,18 @@ class TemplateRepositoryTest {
 
         // Then
         // getBytes should use PTHttpBitmapLoader with DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT and config
-        verify { 
+        verify {
             PTHttpBitmapLoader.getHttpBitmap(
                 PTHttpBitmapLoader.PTHttpBitmapOperation.DOWNLOAD_GIF_BYTES_WITH_TIME_LIMIT,
-                match { request -> 
-                    request.instanceConfig == mockConfig && 
-                    request.downloadTimeLimitInMillis == 5000L
-                }
+                match { request -> request.instanceConfig == mockConfig && request.downloadTimeLimitInMillis == 5000L },
             )
         }
-        
+
         // getBitmap should use HttpBitmapLoader with DOWNLOAD_ANY_BITMAP and null config
-        verify { 
+        verify {
             HttpBitmapLoader.getHttpBitmap(
                 HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
-                match { request -> request.instanceConfig == null }
+                match { request -> request.instanceConfig == null },
             )
         }
     }
@@ -435,16 +421,17 @@ class TemplateRepositoryTest {
     @Test
     fun `should handle URLs with special characters and encoding`() {
         // Given
-        val specialUrls = listOf(
-            "https://example.com/image with spaces.jpg",
-            "https://example.com/image%20encoded.jpg",
-            "https://example.com/image-with-dashes.jpg",
-            "https://example.com/image_with_underscores.jpg",
-            "https://example.com/image.jpg?param=value&other=test",
-            "https://example.com/image.jpg#fragment"
-        )
+        val specialUrls =
+            listOf(
+                "https://example.com/image with spaces.jpg",
+                "https://example.com/image%20encoded.jpg",
+                "https://example.com/image-with-dashes.jpg",
+                "https://example.com/image_with_underscores.jpg",
+                "https://example.com/image.jpg?param=value&other=test",
+                "https://example.com/image.jpg#fragment",
+            )
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
+
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
         every { PTHttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
@@ -464,7 +451,7 @@ class TemplateRepositoryTest {
         // Given
         val url = "https://example.com/image.jpg"
         val expectedDownloadedBitmap = mockk<DownloadedBitmap>()
-        
+
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns expectedDownloadedBitmap
 
         // When
@@ -473,10 +460,10 @@ class TemplateRepositoryTest {
 
         // Then
         // Should create separate request instances for each call
-        verify(exactly = 2) { 
+        verify(exactly = 2) {
             HttpBitmapLoader.getHttpBitmap(
                 HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_ANY_BITMAP,
-                any()
+                any(),
             )
         }
     }

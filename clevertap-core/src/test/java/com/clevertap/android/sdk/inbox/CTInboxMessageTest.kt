@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.inbox
 
 import com.clevertap.android.sdk.Constants
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
 class CTInboxMessageTest {
 
@@ -22,7 +22,7 @@ class CTInboxMessageTest {
         val messageJson = JSONObject()
         messageJson.put(
             Constants.KEY_MSG,
-            JSONObject().put(Constants.KEY_CUSTOM_KV, JSONArray().put(customDataJson))
+            JSONObject().put(Constants.KEY_CUSTOM_KV, JSONArray().put(customDataJson)),
         )
 
         // Create the CTInboxMessage instance using the constructor
@@ -53,10 +53,14 @@ class CTInboxMessageTest {
         val messageJson = JSONObject()
         messageJson.put(
             Constants.KEY_MSG,
-            JSONObject().put(Constants.KEY_CUSTOM_KV, JSONArray().apply {
-                put(customDataJson)
-                put(customDataJson1)
-            })
+            JSONObject()
+                .put(
+                    Constants.KEY_CUSTOM_KV,
+                    JSONArray().apply {
+                        put(customDataJson)
+                        put(customDataJson1)
+                    },
+                ),
         )
 
         // Create the CTInboxMessage instance using the constructor
@@ -83,7 +87,7 @@ class CTInboxMessageTest {
         val messageJson = JSONObject()
         messageJson.put(
             Constants.KEY_MSG,
-            JSONObject().put(Constants.KEY_CUSTOM_KV, JSONArray().put(customDataJson))
+            JSONObject().put(Constants.KEY_CUSTOM_KV, JSONArray().put(customDataJson)),
         )
 
         // Create the CTInboxMessage instance using the constructor
@@ -119,22 +123,27 @@ class CTInboxMessageTest {
 
     @Test
     fun `getters are reachable as both Java-style calls and Kotlin properties`() {
-        val json = JSONObject()
-            .put(Constants.KEY_ID, "msg-1")
-            .put(Constants.KEY_IS_READ, true)
-            .put(
-                Constants.KEY_MSG, JSONObject()
-                    .put(Constants.KEY_TYPE, "simple")
-                    .put(Constants.KEY_BG, "#FFFFFF")
-                    .put(
-                        Constants.KEY_CONTENT, JSONArray().put(
-                            JSONObject().put(
-                                Constants.KEY_TITLE,
-                                JSONObject().put(Constants.KEY_TEXT, "hello")
-                            )
-                        )
-                    )
-            )
+        val json =
+            JSONObject()
+                .put(Constants.KEY_ID, "msg-1")
+                .put(Constants.KEY_IS_READ, true)
+                .put(
+                    Constants.KEY_MSG,
+                    JSONObject()
+                        .put(Constants.KEY_TYPE, "simple")
+                        .put(Constants.KEY_BG, "#FFFFFF")
+                        .put(
+                            Constants.KEY_CONTENT,
+                            JSONArray()
+                                .put(
+                                    JSONObject()
+                                        .put(
+                                            Constants.KEY_TITLE,
+                                            JSONObject().put(Constants.KEY_TEXT, "hello"),
+                                        ),
+                                ),
+                        ),
+                )
         val message = CTInboxMessage(json)
 
         assertEquals("msg-1", message.getMessageId())

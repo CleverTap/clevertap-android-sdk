@@ -3,11 +3,11 @@ package com.clevertap.android.sdk.utils
 import android.net.Uri
 import android.net.UrlQuerySanitizer
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
-import org.json.JSONObject
 import java.net.URLDecoder
-import androidx.annotation.RestrictTo
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object UriHelper {
@@ -19,11 +19,12 @@ internal object UriHelper {
             return customPairs
         }
         try {
-            val sanitizer = UrlQuerySanitizer().apply {
-                allowUnregisteredParamaters = true
-                unregisteredParameterValueSanitizer = UrlQuerySanitizer.getAllButNulLegal()
-                parseUrl(url)
-            }
+            val sanitizer =
+                UrlQuerySanitizer().apply {
+                    allowUnregisteredParamaters = true
+                    unregisteredParameterValueSanitizer = UrlQuerySanitizer.getAllButNulLegal()
+                    parseUrl(url)
+                }
             for (key in sanitizer.parameterSet) {
                 val value = valueForKey(key, sanitizer, false) ?: continue
                 // Don't encode wzrk_c2a - as the URL must be preserved
@@ -44,11 +45,12 @@ internal object UriHelper {
     fun getUrchinFromUri(uri: Uri?): JSONObject {
         val referrer = JSONObject()
         try {
-            val sanitizer = UrlQuerySanitizer().apply {
-                allowUnregisteredParamaters = true
-                // a null uri fails here and yields the empty referrer (caught below), as before
-                parseUrl(checkNotNull(uri).toString())
-            }
+            val sanitizer =
+                UrlQuerySanitizer().apply {
+                    allowUnregisteredParamaters = true
+                    // a null uri fails here and yields the empty referrer (caught below), as before
+                    parseUrl(checkNotNull(uri).toString())
+                }
 
             // Don't care for null values - they won't be added anyway
             referrer.put("us", utmOrWzrkValue("source", sanitizer))
@@ -71,21 +73,21 @@ internal object UriHelper {
     private fun utmOrWzrkValue(utmKey: String, sanitizer: UrlQuerySanitizer): String? =
         utmValue(utmKey, sanitizer) ?: wzrkValue(utmKey, sanitizer)
 
-    private fun utmValue(key: String, sanitizer: UrlQuerySanitizer): String? =
-        valueForKey("utm_$key", sanitizer, true)
+    private fun utmValue(key: String, sanitizer: UrlQuerySanitizer): String? = valueForKey("utm_$key", sanitizer, true)
 
     private fun wzrkValue(key: String, sanitizer: UrlQuerySanitizer): String? =
         valueForKey("wzrk_$key", sanitizer, true)
 
-    private fun valueForKey(key: String, sanitizer: UrlQuerySanitizer, truncate: Boolean): String? = try {
-        val value = sanitizer.getValue(key)
-        if (value != null && truncate) {
-            value.take(Constants.MAX_KEY_LENGTH)
-        } else {
-            value
+    private fun valueForKey(key: String, sanitizer: UrlQuerySanitizer, truncate: Boolean): String? =
+        try {
+            val value = sanitizer.getValue(key)
+            if (value != null && truncate) {
+                value.take(Constants.MAX_KEY_LENGTH)
+            } else {
+                value
+            }
+        } catch (t: Throwable) {
+            Logger.v("Couldn't parse the URI", t)
+            null
         }
-    } catch (t: Throwable) {
-        Logger.v("Couldn't parse the URI", t)
-        null
-    }
 }

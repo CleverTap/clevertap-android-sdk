@@ -16,20 +16,20 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 /**
- * The input box notification shows its image as a big picture, and falls back to big text when
- * there is no http image or it cannot be fetched.
+ * The input box notification shows its image as a big picture, and falls back to big text when there is no http image
+ * or it cannot be fetched.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
@@ -95,18 +95,21 @@ class InputBoxStyleTest {
     private fun bitmap(): Bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
 
     private fun build(imageUrl: String?, messageSummary: String?): Bundle {
-        val data = InputBoxTemplateData(
-            textData = BaseTextData(title = "title", message = MESSAGE, messageSummary = messageSummary),
-            deepLinkList = arrayListOf(),
-            imageData = ImageData(url = imageUrl, altText = "alt"),
-            notificationBehavior = NotificationBehavior()
-        )
-        val renderer = spyk(TemplateRenderer(context, Bundle())).also {
-            it.smallIcon = android.R.drawable.ic_dialog_info
-            every { it.templateMediaManager } returns mediaManager
-        }
-        val builder = InputBoxStyle(data, renderer)
-            .builderFromStyle(context, Bundle(), 1, NotificationCompat.Builder(context, "test_channel"))
+        val data =
+            InputBoxTemplateData(
+                textData = BaseTextData(title = "title", message = MESSAGE, messageSummary = messageSummary),
+                deepLinkList = arrayListOf(),
+                imageData = ImageData(url = imageUrl, altText = "alt"),
+                notificationBehavior = NotificationBehavior(),
+            )
+        val renderer =
+            spyk(TemplateRenderer(context, Bundle())).also {
+                it.smallIcon = android.R.drawable.ic_dialog_info
+                every { it.templateMediaManager } returns mediaManager
+            }
+        val builder =
+            InputBoxStyle(data, renderer)
+                .builderFromStyle(context, Bundle(), 1, NotificationCompat.Builder(context, "test_channel"))
         return builder.build().extras
     }
 

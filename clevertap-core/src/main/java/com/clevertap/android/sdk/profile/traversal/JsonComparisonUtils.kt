@@ -1,19 +1,18 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import androidx.annotation.RestrictTo
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
- * Utilities for comparing JSON objects and arrays for equality.
- * Provides deep equality checks that work correctly with nested structures.
+ * Utilities for comparing JSON objects and arrays for equality. Provides deep equality checks that work correctly with
+ * nested structures.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object JsonComparisonUtils {
 
     /**
-     * Deep equality check for JSON values.
-     * Handles JSONObject, JSONArray, and primitive types.
+     * Deep equality check for JSON values. Handles JSONObject, JSONArray, and primitive types.
      *
      * @param obj1 First value to compare
      * @param obj2 Second value to compare
@@ -35,10 +34,7 @@ internal object JsonComparisonUtils {
         }
     }
 
-    /**
-     * Checks if two JSONObjects are deeply equal.
-     * Compares all keys and recursively checks nested structures.
-     */
+    /** Checks if two JSONObjects are deeply equal. Compares all keys and recursively checks nested structures. */
     private fun jsonObjectsEqual(obj1: JSONObject, obj2: JSONObject): Boolean {
         if (obj1.length() != obj2.length()) {
             return false
@@ -60,10 +56,7 @@ internal object JsonComparisonUtils {
         return true
     }
 
-    /**
-     * Checks if two JSONArrays are deeply equal.
-     * Compares element-by-element in order.
-     */
+    /** Checks if two JSONArrays are deeply equal. Compares element-by-element in order. */
     private fun jsonArraysEqual(arr1: JSONArray, arr2: JSONArray): Boolean {
         if (arr1.length() != arr2.length()) {
             return false

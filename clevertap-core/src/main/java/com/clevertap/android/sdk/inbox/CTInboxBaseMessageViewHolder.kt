@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
+import androidx.annotation.RestrictTo
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
@@ -25,13 +26,12 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.Utils
-import org.json.JSONException
-import org.json.JSONObject
 import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.roundToInt
-import androidx.annotation.RestrictTo
+import org.json.JSONException
+import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -45,11 +45,14 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     var progressBarFrameLayout: FrameLayout? = null
 
     /** Media views of the rows that can show media; the player is sized after the one in use. */
-    protected open val mediaImage: ImageView? get() = null
+    protected open val mediaImage: ImageView?
+        get() = null
 
-    protected open val squareImage: ImageView? get() = null
+    protected open val squareImage: ImageView?
+        get() = null
 
-    protected open val defaultImage: ImageView? get() = null
+    protected open val defaultImage: ImageView?
+        get() = null
 
     private var firstContentItem: CTInboxMessageContent? = null
 
@@ -79,7 +82,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         currentVolume: Float,
         muteClick: Function0<Float>,
         playMedia: Function3<String, Boolean, Boolean, Void?>,
-        videoSurfaceView: View
+        videoSurfaceView: View,
     ): Boolean {
         if (!requiresMediaPlayer) {
             return false
@@ -95,11 +98,12 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         val firstContentItem = checkNotNull(firstContentItem)
         val displayMetrics = context.resources.displayMetrics
 
-        val (width, height) = if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            landscapeMediaPlayerSize(message = message, displayMetrics = displayMetrics)
-        } else {
-            portraitMediaPlayerSize(message = message, displayMetrics = displayMetrics)
-        }
+        val (width, height) =
+            if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                landscapeMediaPlayerSize(message = message, displayMetrics = displayMetrics)
+            } else {
+                portraitMediaPlayerSize(message = message, displayMetrics = displayMetrics)
+            }
 
         videoSurfaceView.layoutParams = FrameLayout.LayoutParams(width, height)
 
@@ -115,7 +119,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 context = context,
                 displayMetrics = displayMetrics,
                 currentVolume = currentVolume,
-                muteClick = muteClick
+                muteClick = muteClick,
             )
         }
 
@@ -123,7 +127,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         playMedia.invoke(
             checkNotNull(firstContentItem.media),
             firstContentItem.mediaIsAudio(),
-            firstContentItem.mediaIsVideo()
+            firstContentItem.mediaIsVideo(),
         )
         return true
     }
@@ -160,12 +164,14 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     private fun portraitMediaPlayerSize(message: CTInboxMessage, displayMetrics: DisplayMetrics): Pair<Int, Int> {
         val fullWidth = displayMetrics.widthPixels
         val orientation = message.requireOrientation()
-        val rowHeight = when {
-            orientation.equals("l", ignoreCase = true) -> (fullWidth * LANDSCAPE_HEIGHT_TO_WIDTH_RATIO).roundToInt()
-            orientation.equals("p", ignoreCase = true) -> fullWidth
-            else -> defaultImage?.measuredHeight?.takeIf { it != 0 }
-                ?: (fullWidth * LANDSCAPE_HEIGHT_TO_WIDTH_RATIO).roundToInt()
-        }
+        val rowHeight =
+            when {
+                orientation.equals("l", ignoreCase = true) -> (fullWidth * LANDSCAPE_HEIGHT_TO_WIDTH_RATIO).roundToInt()
+                orientation.equals("p", ignoreCase = true) -> fullWidth
+                else ->
+                    defaultImage?.measuredHeight?.takeIf { it != 0 }
+                        ?: (fullWidth * LANDSCAPE_HEIGHT_TO_WIDTH_RATIO).roundToInt()
+            }
         return fullWidth to rowHeight
     }
 
@@ -175,7 +181,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         context: Context,
         displayMetrics: DisplayMetrics,
         currentVolume: Float,
-        muteClick: Function0<Float>
+        muteClick: Function0<Float>,
     ) {
         val muteIcon = ImageView(context).also { muteIcon = it }
         muteIcon.visibility = View.GONE
@@ -184,23 +190,40 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         setMuteIconState(muteIcon, context, currentVolume)
 
         // 48dp tap target; 9dp padding keeps the visual icon at 30dp
-        val iconSize = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, MUTE_ICON_SIZE_DP, displayMetrics
-        ).toInt()
-        val iconPadding = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, MUTE_ICON_PADDING_DP, displayMetrics
-        ).toInt()
+        val iconSize =
+            TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    MUTE_ICON_SIZE_DP,
+                    displayMetrics,
+                )
+                .toInt()
+        val iconPadding =
+            TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    MUTE_ICON_PADDING_DP,
+                    displayMetrics,
+                )
+                .toInt()
         muteIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
-        val iconTop = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, MUTE_ICON_TOP_MARGIN_DP, displayMetrics
-        ).toInt()
-        val iconRight = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, MUTE_ICON_END_MARGIN_DP, displayMetrics
-        ).toInt()
-        muteIcon.layoutParams = FrameLayout.LayoutParams(iconSize, iconSize).apply {
-            setMargins(0, iconTop, iconRight, 0)
-            gravity = Gravity.END
-        }
+        val iconTop =
+            TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    MUTE_ICON_TOP_MARGIN_DP,
+                    displayMetrics,
+                )
+                .toInt()
+        val iconRight =
+            TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP,
+                    MUTE_ICON_END_MARGIN_DP,
+                    displayMetrics,
+                )
+                .toInt()
+        muteIcon.layoutParams =
+            FrameLayout.LayoutParams(iconSize, iconSize).apply {
+                setMargins(0, iconTop, iconRight, 0)
+                gravity = Gravity.END
+            }
 
         muteIcon.setOnClickListener {
             val volume = muteClick.invoke()
@@ -211,13 +234,19 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
 
     private fun setMuteIconState(icon: ImageView, context: Context, volume: Float) {
         val isMuted = volume <= 0
-        val drawableRes = if (isMuted) { R.drawable.ct_volume_off } else { R.drawable.ct_volume_on }
+        val drawableRes =
+            if (isMuted) {
+                R.drawable.ct_volume_off
+            } else {
+                R.drawable.ct_volume_on
+            }
         // When muted, the action available is "Unmute"; when audible, the action is "Mute"
-        val contentDescRes = if (isMuted) {
-            R.string.ct_unmute_button_content_description
-        } else {
-            R.string.ct_mute_button_content_description
-        }
+        val contentDescRes =
+            if (isMuted) {
+                R.string.ct_unmute_button_content_description
+            } else {
+                R.string.ct_mute_button_content_description
+            }
 
         icon.contentDescription = context.getString(contentDescRes)
         icon.setImageDrawable(ResourcesCompat.getDrawable(context.resources, drawableRes, null))
@@ -237,11 +266,14 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
             diff < SECONDS_PER_MINUTE -> "Just Now"
             diff > SECONDS_PER_MINUTE && diff < MINUTES_AGO_LIMIT_SECONDS -> "${diff / SECONDS_PER_MINUTE} mins ago"
             diff > MINUTES_AGO_LIMIT_SECONDS && diff < HOURS_AGO_LIMIT_SECONDS ->
-                if (hours > 1) { "$hours hours ago" } else { "$hours hour ago" }
+                if (hours > 1) {
+                    "$hours hours ago"
+                } else {
+                    "$hours hour ago"
+                }
             diff > YESTERDAY_START_SECONDS && diff < YESTERDAY_END_SECONDS -> "Yesterday"
             else -> {
-                @SuppressLint("SimpleDateFormat")
-                val sdf = SimpleDateFormat("dd MMM")
+                @SuppressLint("SimpleDateFormat") val sdf = SimpleDateFormat("dd MMM")
                 sdf.format(Date(time * 1000L))
             }
         }
@@ -250,56 +282,55 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     open fun configureWithMessage(
         inboxMessage: CTInboxMessage,
         parent: CTInboxListViewFragment,
-        position: Int
+        position: Int,
     ) {
         context = parent.context
         parentWeakReference = WeakReference(parent)
         message = inboxMessage
-        firstContentItem = inboxMessage.inboxMessageContents[0].also {
-            requiresMediaPlayer = it.mediaIsStreamable()
-        }
+        firstContentItem = inboxMessage.inboxMessageContents[0].also { requiresMediaPlayer = it.mediaIsStreamable() }
     }
 
     /**
-     * Shows the video thumbnail for a message without a poster, fitted inside the media area.
-     * Set directly rather than through Glide, which rasterises the vector at its 32x18dp intrinsic
-     * size and lets the scale type blow that bitmap up into a blurry circle; set as a drawable,
-     * the vector redraws sharp at the view's size. The clear() cancels any request still pending
-     * from this recycled view's previous message.
+     * Shows the video thumbnail for a message without a poster, fitted inside the media area. Set directly rather than
+     * through Glide, which rasterises the vector at its 32x18dp intrinsic size and lets the scale type blow that bitmap
+     * up into a blurry circle; set as a drawable, the vector redraws sharp at the view's size. The clear() cancels any
+     * request still pending from this recycled view's previous message.
      */
     fun showVideoPlaceholder(imageView: ImageView) {
         Glide.with(imageView.context).clear(imageView)
         imageView.scaleType = ImageView.ScaleType.FIT_CENTER
         val drawableId = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL)
-        val icon = if (drawableId != -1) {
-            ContextCompat.getDrawable(checkNotNull(context) { "Inbox row bound without a context" }, drawableId)
-        } else {
-            null
-        }
+        val icon =
+            if (drawableId != -1) {
+                ContextCompat.getDrawable(checkNotNull(context) { "Inbox row bound without a context" }, drawableId)
+            } else {
+                null
+            }
         // Muted grey rather than solid black, matching the iOS inbox placeholder.
         icon?.mutate()?.alpha = VIDEO_PLACEHOLDER_ALPHA
         imageView.setImageDrawable(icon)
     }
 
     /**
-     * Loads [model] into [target], showing the [thumbnail] placeholder while loading and on error.
-     * Glide older than 4.9.0 has no [RequestOptions]; it then loads without them, after logging a
-     * notice ([logNoticeFirst] logs that notice up front instead, on every load).
+     * Loads [model] into [target], showing the [thumbnail] placeholder while loading and on error. Glide older than
+     * 4.9.0 has no [RequestOptions]; it then loads without them, after logging a notice ([logNoticeFirst] logs that
+     * notice up front instead, on every load).
      */
     protected fun loadWithPlaceholder(
         target: ImageView,
         model: String?,
         thumbnail: String,
         asGif: Boolean = false,
-        logNoticeFirst: Boolean = false
+        logNoticeFirst: Boolean = false,
     ) {
         try {
             if (logNoticeFirst) {
                 Logger.d(GLIDE_VERSION_MESSAGE)
             }
-            val options = RequestOptions()
-                .placeholder(Utils.getThumbnailImage(context, thumbnail))
-                .error(Utils.getThumbnailImage(context, thumbnail))
+            val options =
+                RequestOptions()
+                    .placeholder(Utils.getThumbnailImage(context, thumbnail))
+                    .error(Utils.getThumbnailImage(context, thumbnail))
             if (asGif) {
                 Glide.with(target.context).asGif().load(model).apply(options).into(target)
             } else {
@@ -353,8 +384,8 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     }
 
     /**
-     * Shows the call-to-action buttons for the content's links (one to three of them), or hides
-     * [ctaLayout] when the content has no links.
+     * Shows the call-to-action buttons for the content's links (one to three of them), or hides [ctaLayout] when the
+     * content has no links.
      */
     protected fun bindCtas(
         content: CTInboxMessageContent,
@@ -362,7 +393,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         ctas: Array<Button>,
         inboxMessage: CTInboxMessage,
         position: Int,
-        parent: CTInboxListViewFragment
+        parent: CTInboxListViewFragment,
     ) {
         val links = content.links
         if (links == null) {
@@ -398,8 +429,8 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                         buttonText = ctas[i].text.toString(),
                         buttonObject = ctaObject,
                         fragment = parent,
-                        buttonIndex = CTA_INDEXES[i]
-                    )
+                        buttonIndex = CTA_INDEXES[i],
+                    ),
                 )
             }
         } catch (e: JSONException) {
@@ -408,12 +439,12 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     }
 
     /**
-     * Shows the first content's media in the view for the message's orientation ("l": [mediaImage],
-     * "p": [squareImage], anything else: [defaultImage]) and gives [progressBar] the matching size.
+     * Shows the first content's media in the view for the message's orientation ("l": [mediaImage], "p": [squareImage],
+     * anything else: [defaultImage]) and gives [progressBar] the matching size.
      *
-     * [squarePosterLogsGlideNotice] and [transparentSquarePlaceholder] keep two differences the icon
-     * row has always had over the simple row: it logs the Glide version notice before every square
-     * poster load, and clears the background behind a square video placeholder.
+     * [squarePosterLogsGlideNotice] and [transparentSquarePlaceholder] keep two differences the icon row has always had
+     * over the simple row: it logs the Glide version notice before every square poster load, and clears the background
+     * behind a square video placeholder.
      */
     protected fun bindMedia(
         inboxMessage: CTInboxMessage,
@@ -424,7 +455,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         defaultImage: ImageView,
         progressBar: FrameLayout,
         squarePosterLogsGlideNotice: Boolean = false,
-        transparentSquarePlaceholder: Boolean = false
+        transparentSquarePlaceholder: Boolean = false,
     ) {
         resetMediaView(mediaImage, inboxMessage.bgColor)
         resetMediaView(squareImage, inboxMessage.bgColor)
@@ -433,48 +464,64 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         progressBar.visibility = View.GONE
         try {
             when (inboxMessage.requireOrientation()) {
-                "l" -> showMedia(
-                    content, mediaLayout, mediaImage,
-                    imageScale = ImageView.ScaleType.CENTER_CROP,
-                    posterScale = ImageView.ScaleType.CENTER_CROP,
-                    audioScale = ImageView.ScaleType.CENTER_CROP
-                )
-
-                "p" -> showMedia(
-                    content, mediaLayout, squareImage,
-                    imageScale = ImageView.ScaleType.CENTER_CROP,
-                    posterScale = if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                        ImageView.ScaleType.CENTER_CROP
-                    } else {
-                        ImageView.ScaleType.FIT_CENTER
-                    },
-                    audioScale = ImageView.ScaleType.FIT_CENTER,
-                    posterLogsGlideNotice = squarePosterLogsGlideNotice,
-                    transparentPlaceholder = transparentSquarePlaceholder
-                )
-
-                else -> if (!content.media.isNullOrEmpty()) {
+                "l" ->
                     showMedia(
-                        content, mediaLayout, defaultImage,
-                        imageScale = ImageView.ScaleType.FIT_CENTER,
-                        posterScale = ImageView.ScaleType.FIT_CENTER,
-                        audioScale = ImageView.ScaleType.FIT_CENTER
+                        content,
+                        mediaLayout,
+                        mediaImage,
+                        imageScale = ImageView.ScaleType.CENTER_CROP,
+                        posterScale = ImageView.ScaleType.CENTER_CROP,
+                        audioScale = ImageView.ScaleType.CENTER_CROP,
                     )
-                }
+
+                "p" ->
+                    showMedia(
+                        content,
+                        mediaLayout,
+                        squareImage,
+                        imageScale = ImageView.ScaleType.CENTER_CROP,
+                        posterScale =
+                            if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                                ImageView.ScaleType.CENTER_CROP
+                            } else {
+                                ImageView.ScaleType.FIT_CENTER
+                            },
+                        audioScale = ImageView.ScaleType.FIT_CENTER,
+                        posterLogsGlideNotice = squarePosterLogsGlideNotice,
+                        transparentPlaceholder = transparentSquarePlaceholder,
+                    )
+
+                else ->
+                    if (!content.media.isNullOrEmpty()) {
+                        showMedia(
+                            content,
+                            mediaLayout,
+                            defaultImage,
+                            imageScale = ImageView.ScaleType.FIT_CENTER,
+                            posterScale = ImageView.ScaleType.FIT_CENTER,
+                            audioScale = ImageView.ScaleType.FIT_CENTER,
+                        )
+                    }
             }
         } catch (error: NoClassDefFoundError) {
             Logger.d(GLIDE_MISSING_MESSAGE)
         }
 
-        //Set the height and width of Progress Bar Frame to match the thumbnail size
+        // Set the height and width of Progress Bar Frame to match the thumbnail size
         val displayMetrics = checkNotNull(context) { "Inbox row bound without a context" }.resources.displayMetrics
-        val (width, height) = if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            displayMetrics.widthPixels / 2 to displayMetrics.heightPixels / 2
-        } else {
-            val fullWidth = displayMetrics.widthPixels
-            val isSquare = inboxMessage.requireOrientation().equals("p", ignoreCase = true)
-            fullWidth to if (isSquare) { fullWidth } else { (fullWidth * LANDSCAPE_HEIGHT_TO_WIDTH_RATIO).roundToInt() }
-        }
+        val (width, height) =
+            if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                displayMetrics.widthPixels / 2 to displayMetrics.heightPixels / 2
+            } else {
+                val fullWidth = displayMetrics.widthPixels
+                val isSquare = inboxMessage.requireOrientation().equals("p", ignoreCase = true)
+                fullWidth to
+                    if (isSquare) {
+                        fullWidth
+                    } else {
+                        (fullWidth * LANDSCAPE_HEIGHT_TO_WIDTH_RATIO).roundToInt()
+                    }
+            }
         progressBar.layoutParams = RelativeLayout.LayoutParams(width, height)
     }
 
@@ -486,7 +533,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         posterScale: ImageView.ScaleType,
         audioScale: ImageView.ScaleType,
         posterLogsGlideNotice: Boolean = false,
-        transparentPlaceholder: Boolean = false
+        transparentPlaceholder: Boolean = false,
     ) {
         describeMedia(target, content)
         when {
@@ -512,8 +559,10 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                     target.visibility = View.VISIBLE
                     target.scaleType = posterScale
                     loadWithPlaceholder(
-                        target, content.posterUrl, Constants.VIDEO_THUMBNAIL,
-                        logNoticeFirst = posterLogsGlideNotice
+                        target,
+                        content.posterUrl,
+                        Constants.VIDEO_THUMBNAIL,
+                        logNoticeFirst = posterLogsGlideNotice,
                     )
                 } else {
                     target.visibility = View.VISIBLE
@@ -536,9 +585,8 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
 
     fun hideOneButton(mainButton: Button, secondaryButton: Button, tertiaryButton: Button) {
         tertiaryButton.visibility = View.GONE
-        mainButton.layoutParams = 
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, TWO_BUTTONS_WEIGHT)
-        secondaryButton.layoutParams = 
+        mainButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, TWO_BUTTONS_WEIGHT)
+        secondaryButton.layoutParams =
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, TWO_BUTTONS_WEIGHT)
         tertiaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
     }
@@ -552,8 +600,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     fun hideTwoButtons(mainButton: Button, secondaryButton: Button, tertiaryButton: Button) {
         secondaryButton.visibility = View.GONE
         tertiaryButton.visibility = View.GONE
-        mainButton.layoutParams = 
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, ONE_BUTTON_WEIGHT)
+        mainButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, ONE_BUTTON_WEIGHT)
         secondaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
         tertiaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
     }
@@ -597,13 +644,14 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
             val dot = ImageView(appContext)
             dot.visibility = View.VISIBLE
             dot.setImageDrawable(
-                ResourcesCompat.getDrawable(appContext.resources, R.drawable.ct_unselected_dot, null)
+                ResourcesCompat.getDrawable(appContext.resources, R.drawable.ct_unselected_dot, null),
             )
             ViewCompat.setImportantForAccessibility(dot, ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO)
-            val params = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            val params =
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                )
             params.setMargins(DOT_MARGIN_START_PX, DOT_MARGIN_VERTICAL_PX, DOT_MARGIN_END_PX, DOT_MARGIN_VERTICAL_PX)
             params.gravity = Gravity.CENTER
             if (sliderDots.childCount < dotsCount) {
@@ -617,32 +665,34 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
 
     protected fun markItemAsRead(
         inboxMessage: CTInboxMessage,
-        position: Int
+        position: Int,
     ) {
-        @Suppress("DEPRECATION")
-        val handler = Handler()
-        handler.postDelayed({
-            val parent = parent ?: return@postDelayed
-            val activity = parent.activity ?: return@postDelayed
-            activity.runOnUiThread {
-                // The holder may have been rebound to a different message while this
-                // timer was pending (list refresh or recycling); the rebind schedules
-                // its own timer, so this stale one must do nothing.
-                if (message !== inboxMessage) {
-                    Logger.v(
-                        "markItemAsRead: holder rebound (timer for [${inboxMessage.messageId}], now showing " +
-                                "[${message?.messageId}]) — skipping stale mark-read"
-                    )
-                    return@runOnUiThread
+        @Suppress("DEPRECATION") val handler = Handler()
+        handler.postDelayed(
+            {
+                val parent = parent ?: return@postDelayed
+                val activity = parent.activity ?: return@postDelayed
+                activity.runOnUiThread {
+                    // The holder may have been rebound to a different message while this
+                    // timer was pending (list refresh or recycling); the rebind schedules
+                    // its own timer, so this stale one must do nothing.
+                    if (message !== inboxMessage) {
+                        Logger.v(
+                            "markItemAsRead: holder rebound (timer for [${inboxMessage.messageId}], now showing " +
+                                "[${message?.messageId}]) — skipping stale mark-read",
+                        )
+                        return@runOnUiThread
+                    }
+                    val readDot = checkNotNull(readDot) { "Inbox row layout without a read dot" }
+                    if (readDot.visibility == View.VISIBLE) {
+                        parent.didShow(null, inboxMessage)
+                    }
+                    readDot.visibility = View.GONE
+                    inboxMessage.setRead(true)
                 }
-                val readDot = checkNotNull(readDot) { "Inbox row layout without a read dot" }
-                if (readDot.visibility == View.VISIBLE) {
-                    parent.didShow(null, inboxMessage)
-                }
-                readDot.visibility = View.GONE
-                inboxMessage.setRead(true)
-            }
-        }, MARK_READ_DELAY_MS)
+            },
+            MARK_READ_DELAY_MS,
+        )
     }
 
     protected companion object {
@@ -685,11 +735,12 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         const val GLIDE_VERSION_MESSAGE =
             "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info"
 
-        private val CTA_INDEXES = intArrayOf(
-            Constants.APP_INBOX_CTA1_INDEX,
-            Constants.APP_INBOX_CTA2_INDEX,
-            Constants.APP_INBOX_CTA3_INDEX
-        )
+        private val CTA_INDEXES =
+            intArrayOf(
+                Constants.APP_INBOX_CTA1_INDEX,
+                Constants.APP_INBOX_CTA2_INDEX,
+                Constants.APP_INBOX_CTA3_INDEX,
+            )
 
         const val GLIDE_MISSING_MESSAGE =
             "CleverTap SDK requires Glide dependency. Please refer CleverTap Documentation for more info"

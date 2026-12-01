@@ -2,41 +2,42 @@ package com.clevertap.android.sdk.inapp.customtemplates
 
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.inapp.CTInAppNotification
 import com.clevertap.android.sdk.inapp.InAppActionType.CUSTOM_CODE
 import com.clevertap.android.sdk.inapp.InAppListener
-import com.clevertap.android.sdk.inapp.CTInAppNotification
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.FunctionContext
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import io.mockk.called
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.After
-import org.junit.Test
 import java.lang.reflect.Proxy
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Test
 
 class TemplatesManagerTest {
 
     private val mockTemplatePresenter = mockk<TemplatePresenter>()
     private val mockFunctionPresenter = mockk<FunctionPresenter>()
-    private val systemTemplates = setOf(
-        template {
-            isSystemDefined = true
-            name(SYSTEM_TEMPLATE_NAME)
-            presenter(mockTemplatePresenter)
-        },
-        function(isVisual = true) {
-            isSystemDefined = true
-            name(SYSTEM_FUNCTION_NAME)
-            presenter(mockFunctionPresenter)
-        }
-    )
+    private val systemTemplates =
+        setOf(
+            template {
+                isSystemDefined = true
+                name(SYSTEM_TEMPLATE_NAME)
+                presenter(mockTemplatePresenter)
+            },
+            function(isVisual = true) {
+                isSystemDefined = true
+                name(SYSTEM_FUNCTION_NAME)
+                presenter(mockFunctionPresenter)
+            },
+        )
 
     @After
     fun cleanUp() {
@@ -66,7 +67,7 @@ class TemplatesManagerTest {
                     name(functionName1)
                     presenter(mockFunctionPresenter)
                     intArgument("int", 10)
-                }
+                },
             )
         }
 
@@ -93,17 +94,20 @@ class TemplatesManagerTest {
     @Test
     fun `createInstance() should skip a producer whose defineTemplates returns null`() {
         // A Java producer can return null although the Kotlin return type is non-null.
-        val nullProducer = Proxy.newProxyInstance(
-            TemplateProducer::class.java.classLoader,
-            arrayOf(TemplateProducer::class.java)
-        ) { _, _, _ -> null } as TemplateProducer
+        val nullProducer =
+            Proxy.newProxyInstance(
+                TemplateProducer::class.java.classLoader,
+                arrayOf(TemplateProducer::class.java),
+            ) { _, _, _ ->
+                null
+            } as TemplateProducer
         TemplatesManager.register(nullProducer)
         TemplatesManager.register {
             templatesSet(
                 template {
                     name("template1")
                     presenter(mockTemplatePresenter)
-                }
+                },
             )
         }
         val ctConfig = getMockedCtInstanceConfig("account", "token")
@@ -134,7 +138,7 @@ class TemplatesManagerTest {
                 template {
                     name(templateName)
                     presenter(mockTemplatePresenter)
-                }
+                },
             )
         }
 
@@ -143,7 +147,7 @@ class TemplatesManagerTest {
                 template {
                     name(templateName)
                     presenter(mockTemplatePresenter)
-                }
+                },
             )
         }
         assertFailsWith<CustomTemplateException> {
@@ -158,7 +162,7 @@ class TemplatesManagerTest {
                 template {
                     name(SYSTEM_TEMPLATE_NAME)
                     presenter(mockTemplatePresenter)
-                }
+                },
             )
         }
 
@@ -177,7 +181,7 @@ class TemplatesManagerTest {
                     isSystemDefined = true
                     name("Custom system template")
                     presenter(mockTemplatePresenter)
-                }
+                },
             )
         }
 
@@ -185,7 +189,6 @@ class TemplatesManagerTest {
             createTemplatesManager(getMockedCtInstanceConfig("account", "token"))
         }
     }
-
 
     @Test
     fun `getTemplate should return registered templates by name`() {
@@ -200,7 +203,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_TEMPLATE_NAME)
                     presenter(mockk())
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -227,7 +230,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_TEMPLATE_NAME)
                     presenter(templatePresenter)
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -238,14 +241,14 @@ class TemplatesManagerTest {
         templatesManager.presentTemplate(
             notification = CTInAppNotification(simpleFunctionNotificationJson, false),
             inAppListener = mockInAppListener,
-            resourceProvider = mockFileResourceProvider
+            resourceProvider = mockFileResourceProvider,
         )
         verify { functionPresenter.onPresent(any()) }
 
         templatesManager.presentTemplate(
             notification = CTInAppNotification(simpleTemplateNotificationJson, false),
             inAppListener = mockInAppListener,
-            resourceProvider = mockFileResourceProvider
+            resourceProvider = mockFileResourceProvider,
         )
         verify { templatePresenter.onPresent(any()) }
     }
@@ -260,7 +263,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_FUNCTION_NAME)
                     presenter(functionPresenter)
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -271,7 +274,7 @@ class TemplatesManagerTest {
         templatesManager.presentTemplate(
             CTInAppNotification(simpleTemplateNotificationJson, false),
             mockInAppListener,
-            mockFileResourceProvider
+            mockFileResourceProvider,
         )
 
         verify { functionPresenter wasNot called }
@@ -279,13 +282,14 @@ class TemplatesManagerTest {
 
     @Test
     fun `getActiveContextForTemplate should return the same context for currently active templates until they are dismissed`() {
-        val functionPresenter = object : FunctionPresenter {
-            var templatesManager: TemplatesManager? = null
+        val functionPresenter =
+            object : FunctionPresenter {
+                var templatesManager: TemplatesManager? = null
 
-            override fun onPresent(context: FunctionContext) {
-                assertTrue { context === templatesManager?.getActiveContextForTemplate(SIMPLE_FUNCTION_NAME) }
+                override fun onPresent(context: FunctionContext) {
+                    assertTrue { context === templatesManager?.getActiveContextForTemplate(SIMPLE_FUNCTION_NAME) }
+                }
             }
-        }
 
         TemplatesManager.register {
             templatesSet(
@@ -293,7 +297,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_FUNCTION_NAME)
                     presenter(functionPresenter)
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -305,7 +309,7 @@ class TemplatesManagerTest {
         templatesManager.presentTemplate(
             CTInAppNotification(simpleFunctionNotificationJson, false),
             mockInAppListener,
-            mockFileResourceProvider
+            mockFileResourceProvider,
         )
         val context = templatesManager.getActiveContextForTemplate(SIMPLE_FUNCTION_NAME)!!
         assertEquals(SIMPLE_FUNCTION_NAME, context.templateName)
@@ -322,7 +326,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_FUNCTION_NAME)
                     presenter(mockk(relaxed = true))
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -341,7 +345,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_TEMPLATE_NAME)
                     presenter(templatePresenter)
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -365,7 +369,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_TEMPLATE_NAME)
                     presenter(templatePresenter)
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
         val templatesManager = createTemplatesManager(getMockedCtInstanceConfig("account", "token"))
@@ -391,7 +395,7 @@ class TemplatesManagerTest {
                     name(SIMPLE_TEMPLATE_NAME)
                     presenter(mockTemplatePresenter)
                     stringArgument("string", "Default")
-                }
+                },
             )
         }
 
@@ -411,8 +415,9 @@ class TemplatesManagerTest {
         return TemplatesManager.createInstance(ctConfig, HashSet(systemTemplates))
     }
 
-    private val simpleTemplateNotificationJson = JSONObject(
-        """
+    private val simpleTemplateNotificationJson =
+        JSONObject(
+            """
         {
             "templateName": "$SIMPLE_TEMPLATE_NAME",
             "type": "$CUSTOM_CODE",
@@ -420,11 +425,13 @@ class TemplatesManagerTest {
                 "string": "Template"
             }
         }
-        """.trimIndent()
-    )
-
-    private val simpleFunctionNotificationJson = JSONObject(
         """
+                .trimIndent(),
+        )
+
+    private val simpleFunctionNotificationJson =
+        JSONObject(
+            """
         {
             "templateName": "$SIMPLE_FUNCTION_NAME",
             "type": "$CUSTOM_CODE",
@@ -432,8 +439,9 @@ class TemplatesManagerTest {
                 "string": "Function"
             }
         }
-        """.trimIndent()
-    )
+        """
+                .trimIndent(),
+        )
 
     private companion object {
 

@@ -1,14 +1,12 @@
 package com.clevertap.android.sdk.inbox
 
 import android.view.ViewGroup
+import androidx.annotation.RestrictTo
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
-import androidx.annotation.RestrictTo
 
-/**
- * Custom PagerAdapter for Notification Inbox tabs
- */
+/** Custom PagerAdapter for Notification Inbox tabs */
 @Suppress("DEPRECATION")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class CTInboxTabAdapter(fm: FragmentManager, size: Int) :
@@ -21,12 +19,14 @@ internal open class CTInboxTabAdapter(fm: FragmentManager, size: Int) :
     override fun getCount(): Int = fragmentList.size
 
     override fun getItem(position: Int): Fragment =
-        checkNotNull(fragmentList[position]) { "Every slot is filled through addFragment() before the adapter is attached" }
+        checkNotNull(fragmentList[position]) {
+            "Every slot is filled through addFragment() before the adapter is attached"
+        }
 
     /**
-     * The fragment in [position], or null while that slot is still empty. The page-change listener
-     * uses this instead of [getItem] (which must be non-null for FragmentPagerAdapter): like the
-     * original Java adapter, a not-yet-filled tab is simply skipped.
+     * The fragment in [position], or null while that slot is still empty. The page-change listener uses this instead of
+     * [getItem] (which must be non-null for FragmentPagerAdapter): like the original Java adapter, a not-yet-filled tab
+     * is simply skipped.
      */
     fun fragmentAt(position: Int): Fragment? = fragmentList[position]
 

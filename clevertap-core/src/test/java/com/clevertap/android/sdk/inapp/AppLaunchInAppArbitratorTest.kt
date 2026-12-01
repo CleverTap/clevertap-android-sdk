@@ -3,6 +3,8 @@ package com.clevertap.android.sdk.inapp
 import TestDispatchers
 import com.clevertap.android.sdk.Logger
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.json.JSONObject
@@ -10,8 +12,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @ExperimentalCoroutinesApi
 @RunWith(RobolectricTestRunner::class)
@@ -24,8 +24,7 @@ class AppLaunchInAppArbitratorTest {
     // Mirrors EvaluationManager.sortByPriority: priority DESC, then ti ASC.
     private val sortByPriority: (List<JSONObject>) -> List<JSONObject> = { list ->
         list.sortedWith(
-            compareByDescending<JSONObject> { it.optInt("priority", 1) }
-                .thenBy { it.optString("ti") }
+            compareByDescending<JSONObject> { it.optInt("priority", 1) }.thenBy { it.optString("ti") },
         )
     }
 
@@ -34,15 +33,16 @@ class AppLaunchInAppArbitratorTest {
     @Before
     fun setUp() {
         shown.clear()
-        arbitrator = AppLaunchInAppArbitrator(
-            logger = mockk<Logger>(relaxed = true),
-            logTag = "test",
-            timeoutMs = 3000L,
-            hardTeardownMs = 15000L,
-            sortByPriority = sortByPriority,
-            showWinner = { shown.add(it) },
-            dispatchers = dispatchers
-        )
+        arbitrator =
+            AppLaunchInAppArbitrator(
+                logger = mockk<Logger>(relaxed = true),
+                logTag = "test",
+                timeoutMs = 3000L,
+                hardTeardownMs = 15000L,
+                sortByPriority = sortByPriority,
+                showWinner = { shown.add(it) },
+                dispatchers = dispatchers,
+            )
     }
 
     // Fire only the 3s show-timeout, leaving the window in its CLOSED-suppressing phase (the hard
@@ -52,8 +52,7 @@ class AppLaunchInAppArbitratorTest {
         scheduler.runCurrent()
     }
 
-    private fun inApp(ti: String, priority: Int) =
-        JSONObject().put("ti", ti).put("priority", priority)
+    private fun inApp(ti: String, priority: Int) = JSONObject().put("ti", ti).put("priority", priority)
 
     @Test
     fun `no window - winners are returned to caller unchanged`() {
@@ -189,7 +188,7 @@ class AppLaunchInAppArbitratorTest {
 
         arbitrator.abandon()
 
-        assertTrue(shown.isEmpty())                  // nothing shown
+        assertTrue(shown.isEmpty()) // nothing shown
         val next = listOf(inApp("300", 1))
         assertEquals(next, arbitrator.routeWinners(next)) // passthrough again (phase == null)
     }
@@ -208,15 +207,16 @@ class AppLaunchInAppArbitratorTest {
 
     @Test
     fun `a throwing showWinner does not propagate and the window still tears down`() {
-        val throwingArbitrator = AppLaunchInAppArbitrator(
-            logger = mockk<Logger>(relaxed = true),
-            logTag = "test",
-            timeoutMs = 3000L,
-            hardTeardownMs = 15000L,
-            sortByPriority = sortByPriority,
-            showWinner = { throw RuntimeException("boom") }, // SDK crash simulation
-            dispatchers = dispatchers
-        )
+        val throwingArbitrator =
+            AppLaunchInAppArbitrator(
+                logger = mockk<Logger>(relaxed = true),
+                logTag = "test",
+                timeoutMs = 3000L,
+                hardTeardownMs = 15000L,
+                sortByPriority = sortByPriority,
+                showWinner = { throw RuntimeException("boom") }, // SDK crash simulation
+                dispatchers = dispatchers,
+            )
         throwingArbitrator.openWindow()
         throwingArbitrator.routeWinners(listOf(inApp("100", 1)))
 

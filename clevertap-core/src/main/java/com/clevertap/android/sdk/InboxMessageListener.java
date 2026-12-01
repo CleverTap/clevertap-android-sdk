@@ -21,6 +21,8 @@ public interface InboxMessageListener {
      *   <li>CTA clicks for which no custom key-value pairs are associated, i.e., DeepLink and
      *   Clipboard CTAs.</li>
      * </ul>
+     * <p>
+     * Called on the main thread.
      *
      * @param message          the instance of {@link CTInboxMessage}; never null
      * @param contentPageIndex the page index of the content. It makes sense for the carousel templates.
@@ -28,8 +30,6 @@ public interface InboxMessageListener {
      * @param buttonIndex      the button index corresponds to the CTA button clicked (0, 1, or 2) in
      *                         the App Inbox, which supports up to three CTAs.
      *                         A value of -1 indicates an app inbox item click.
-     *                         <p>
-     *                         Called on the main thread.
      */
     void onInboxItemClicked(CTInboxMessage message, int contentPageIndex, int buttonIndex);
 }

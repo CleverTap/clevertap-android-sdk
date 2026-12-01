@@ -23,9 +23,7 @@ internal abstract class BaseCallbackManager {
 
     internal abstract var failureFlushListener: FailureFlushListener?
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     abstract var featureFlagListener: CTFeatureFlagsListener?
 
@@ -41,9 +39,7 @@ internal abstract class BaseCallbackManager {
 
     abstract var inboxListener: CTInboxListener?
 
-    /**
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     abstract var productConfigListener: CTProductConfigListener?
 
@@ -55,7 +51,7 @@ internal abstract class BaseCallbackManager {
 
     abstract fun notifyDisplayUnitsLoaded(displayUnits: ArrayList<CleverTapDisplayUnit>?)
 
-    //Profile
+    // Profile
     abstract fun notifyUserProfileInitialized(deviceID: String?)
 
     abstract fun notifyUserProfileInitialized()
@@ -63,7 +59,7 @@ internal abstract class BaseCallbackManager {
     abstract fun setDisplayUnitListener(listener: DisplayUnitListener?)
 
     abstract fun unregisterPushPermissionResponseListener(
-        pushPermissionResponseListener: PushPermissionResponseListener?
+        pushPermissionResponseListener: PushPermissionResponseListener?,
     )
 
     abstract fun registerPushPermissionResponseListener(pushPermissionResponseListener: PushPermissionResponseListener?)

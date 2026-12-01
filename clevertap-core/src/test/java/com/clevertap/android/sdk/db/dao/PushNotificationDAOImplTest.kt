@@ -5,11 +5,11 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.TestClock
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.shared.test.BaseTestCase
+import java.util.concurrent.TimeUnit
+import kotlin.test.*
 import org.junit.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.util.concurrent.TimeUnit
-import kotlin.test.*
 
 @RunWith(RobolectricTestRunner::class)
 class PushNotificationDAOImplTest : BaseTestCase() {
@@ -27,17 +27,19 @@ class PushNotificationDAOImplTest : BaseTestCase() {
         super.setUp()
         instanceConfig = CleverTapInstanceConfig.createInstance(appCtx, accID, accToken, accRegion)!!
         testClock = TestClock()
-        dbHelper = DatabaseHelper(
-            context = appCtx,
-            accountId = instanceConfig.accountId,
-            dbName = "test_db",
-            logger = instanceConfig.logger
-        )
-        pushNotificationDAO = PushNotificationDAOImpl(
-            dbHelper = dbHelper,
-            logger = instanceConfig.logger,
-            clock = testClock
-        )
+        dbHelper =
+            DatabaseHelper(
+                context = appCtx,
+                accountId = instanceConfig.accountId,
+                dbName = "test_db",
+                logger = instanceConfig.logger,
+            )
+        pushNotificationDAO =
+            PushNotificationDAOImpl(
+                dbHelper = dbHelper,
+                logger = instanceConfig.logger,
+                clock = testClock,
+            )
     }
 
     @After
@@ -59,9 +61,7 @@ class PushNotificationDAOImplTest : BaseTestCase() {
         val result = pushNotificationDAO.fetchPushNotificationIds()
 
         assertEquals(ids.size, result.size)
-        result.forEach {
-            assertTrue(it in ids)
-        }
+        result.forEach { assertTrue(it in ids) }
     }
 
     @Test
@@ -76,13 +76,14 @@ class PushNotificationDAOImplTest : BaseTestCase() {
     @Test
     fun test_updatePushNotificationIds_when_CalledWithAListOfIds_should_MarkAssociatedEntriesInTableAsRead() {
         // Store unread notifications to database. fetchPushNotificationIds returns the list of unread notifications
-        val notifPairs = listOf(
-            "pn1" to TimeUnit.DAYS.toMillis(1),
-            "pn2" to TimeUnit.DAYS.toMillis(2),
-            "pn3" to TimeUnit.DAYS.toMillis(0),
-            "pn4" to TimeUnit.DAYS.toMillis(-1),
-            "pn5" to TimeUnit.DAYS.toMillis(-2),
-        )
+        val notifPairs =
+            listOf(
+                "pn1" to TimeUnit.DAYS.toMillis(1),
+                "pn2" to TimeUnit.DAYS.toMillis(2),
+                "pn3" to TimeUnit.DAYS.toMillis(0),
+                "pn4" to TimeUnit.DAYS.toMillis(-1),
+                "pn5" to TimeUnit.DAYS.toMillis(-2),
+            )
         notifPairs.forEach { pushNotificationDAO.storePushNotificationId(it.first, it.second) }
         println(pushNotificationDAO.fetchPushNotificationIds().toList())
 
@@ -121,12 +122,10 @@ class PushNotificationDAOImplTest : BaseTestCase() {
     fun test_storePushNotificationId_when_called_should_storeWithCorrectTTL() {
         val ids = arrayOf("id1", "id2", "id3")
         ids.forEach { pushNotificationDAO.storePushNotificationId(it, TimeUnit.DAYS.toMillis(1)) }
-        
+
         val result = pushNotificationDAO.fetchPushNotificationIds()
         assertEquals(ids.size, result.size)
-        result.forEach { id ->
-            assertTrue(id in ids)
-        }
+        result.forEach { id -> assertTrue(id in ids) }
     }
 
     @Test
@@ -213,9 +212,18 @@ class PushNotificationDAOImplTest : BaseTestCase() {
         testClock.setCurrentTime(currentTime)
 
         // Store all notifications with past TTL (all expired)
-        pushNotificationDAO.storePushNotificationId("expired1", testClock.currentTimeSeconds() - TimeUnit.DAYS.toSeconds(1))
-        pushNotificationDAO.storePushNotificationId("expired2", testClock.currentTimeSeconds() - TimeUnit.HOURS.toSeconds(1))
-        pushNotificationDAO.storePushNotificationId("expired3", testClock.currentTimeSeconds() - TimeUnit.MINUTES.toSeconds(1))
+        pushNotificationDAO.storePushNotificationId(
+            "expired1",
+            testClock.currentTimeSeconds() - TimeUnit.DAYS.toSeconds(1),
+        )
+        pushNotificationDAO.storePushNotificationId(
+            "expired2",
+            testClock.currentTimeSeconds() - TimeUnit.HOURS.toSeconds(1),
+        )
+        pushNotificationDAO.storePushNotificationId(
+            "expired3",
+            testClock.currentTimeSeconds() - TimeUnit.MINUTES.toSeconds(1),
+        )
 
         // Clean up
         pushNotificationDAO.cleanUpPushNotifications()
@@ -281,7 +289,7 @@ class PushNotificationDAOImplTest : BaseTestCase() {
         assertEquals("default_ttl", result[0])
 
         // Now advance time beyond the default TTL
-        testClock.setCurrentTime(currentTime + TimeUnit.SECONDS.toMillis(Constants.DEFAULT_PUSH_TTL_SECONDS )+ 1)
+        testClock.setCurrentTime(currentTime + TimeUnit.SECONDS.toMillis(Constants.DEFAULT_PUSH_TTL_SECONDS) + 1)
 
         // Clean up - notification should now be expired
         pushNotificationDAO.cleanUpPushNotifications()

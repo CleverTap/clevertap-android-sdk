@@ -8,16 +8,12 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-/**
- * Public model class for the "msg" object from notification inbox payload
- */
+/** Public model class for the "msg" object from notification inbox payload */
 public open class CTInboxMessageContent : Parcelable {
 
     private var _actionUrl: String? = null
 
-    /**
-     * Return the action URL of the body of the inbox message
-     */
+    /** Return the action URL of the body of the inbox message */
     public open fun getActionUrl(): String? = _actionUrl
 
     /** Kotlin property syntax, equivalent to [getActionUrl]. */
@@ -26,9 +22,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _contentType: String? = null
 
-    /**
-     * Returns the content type of the media
-     */
+    /** Returns the content type of the media */
     public open fun getContentType(): String? = _contentType
 
     /** Kotlin property syntax, equivalent to [getContentType]. */
@@ -41,9 +35,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _icon: String? = null
 
-    /**
-     * Returns the URL as String for the icon in case of Icon Message template
-     */
+    /** Returns the URL as String for the icon in case of Icon Message template */
     public open fun getIcon(): String? = _icon
 
     /** Kotlin property syntax, equivalent to [getIcon]. */
@@ -52,9 +44,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _iconContentDescription: String? = null
 
-    /**
-     * Returns the content description for the icon in case of an Icon Message template.
-     */
+    /** Returns the content description for the icon in case of an Icon Message template. */
     public open fun getIconContentDescription(): String? = _iconContentDescription
 
     /** Kotlin property syntax, equivalent to [getIconContentDescription]. */
@@ -63,9 +53,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _links: JSONArray? = null
 
-    /**
-     * Returns a JSONArray of Call to Action buttons
-     */
+    /** Returns a JSONArray of Call to Action buttons */
     public open fun getLinks(): JSONArray? = _links
 
     /** Kotlin property syntax, equivalent to [getLinks]. */
@@ -74,9 +62,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _media: String? = null
 
-    /**
-     * Returns the media URL of the inbox message
-     */
+    /** Returns the media URL of the inbox message */
     public open fun getMedia(): String? = _media
 
     /** Kotlin property syntax, equivalent to [getMedia]. */
@@ -85,9 +71,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _mediaContentDescription: String? = null
 
-    /**
-     * Returns the content description of the media in the inbox message.
-     */
+    /** Returns the content description of the media in the inbox message. */
     public open fun getMediaContentDescription(): String? = _mediaContentDescription
 
     /** Kotlin property syntax, equivalent to [getMediaContentDescription]. */
@@ -96,9 +80,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _message: String? = null
 
-    /**
-     * Returns the message section of the inbox message
-     */
+    /** Returns the message section of the inbox message */
     public open fun getMessage(): String? = _message
 
     /** Kotlin property syntax, equivalent to [getMessage]. */
@@ -107,9 +89,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _messageColor: String? = null
 
-    /**
-     * Returns the hexcode value of the message color as String
-     */
+    /** Returns the hexcode value of the message color as String */
     public open fun getMessageColor(): String? = _messageColor
 
     /** Kotlin property syntax, equivalent to [getMessageColor]. */
@@ -118,9 +98,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _posterUrl: String? = null
 
-    /**
-     * Returns URL for the thumbnail of the video
-     */
+    /** Returns URL for the thumbnail of the video */
     public open fun getPosterUrl(): String? = _posterUrl
 
     /**
@@ -139,9 +117,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _title: String? = null
 
-    /**
-     * Returns the title section of the inbox message
-     */
+    /** Returns the title section of the inbox message */
     public open fun getTitle(): String? = _title
 
     /** Kotlin property syntax, equivalent to [getTitle]. */
@@ -150,9 +126,7 @@ public open class CTInboxMessageContent : Parcelable {
 
     private var _titleColor: String? = null
 
-    /**
-     * Returns the hexcode value of the title color as String
-     */
+    /** Returns the hexcode value of the title color as String */
     public open fun getTitleColor(): String? = _titleColor
 
     /** Kotlin property syntax, equivalent to [getTitleColor]. */
@@ -174,7 +148,12 @@ public open class CTInboxMessageContent : Parcelable {
         _icon = `in`.readString()
         _iconContentDescription = `in`.readString()
         try {
-            _links = if (`in`.readByte().toInt() == 0x00) { null } else { JSONArray(`in`.readString()) }
+            _links =
+                if (`in`.readByte().toInt() == 0x00) {
+                    null
+                } else {
+                    JSONArray(`in`.readString())
+                }
         } catch (e: JSONException) {
             Logger.v("Unable to init CTInboxMessageContent with Parcel - ${e.localizedMessage}")
         }
@@ -229,8 +208,7 @@ public open class CTInboxMessageContent : Parcelable {
     }
 
     /**
-     * Returns the text for the JSONObject of Link provided
-     * The JSONObject of Link provided should be of the type "copy"
+     * Returns the text for the JSONObject of Link provided The JSONObject of Link provided should be of the type "copy"
      *
      * @param jsonObject of Link
      * @return String
@@ -240,7 +218,12 @@ public open class CTInboxMessageContent : Parcelable {
             return ""
         }
         return try {
-            val copyObject = if (jsonObject.has("copyText")) { jsonObject.getJSONObject("copyText") } else { null }
+            val copyObject =
+                if (jsonObject.has("copyText")) {
+                    jsonObject.getJSONObject("copyText")
+                } else {
+                    null
+                }
             if (copyObject != null) {
                 if (copyObject.has(Constants.KEY_TEXT)) {
                     copyObject.getString(Constants.KEY_TEXT)
@@ -256,9 +239,7 @@ public open class CTInboxMessageContent : Parcelable {
         }
     }
 
-    /**
-     * Returns the Key Value pair with for the JSONObject of Link provided
-     */
+    /** Returns the Key Value pair with for the JSONObject of Link provided */
     public open fun getLinkKeyValue(jsonObject: JSONObject?): HashMap<String, String>? {
         if (jsonObject == null || !jsonObject.has(Constants.KEY_KV)) {
             return null
@@ -302,8 +283,7 @@ public open class CTInboxMessageContent : Parcelable {
     }
 
     /**
-     * Returns the text for the JSONObject of Link provided
-     * The JSONObject of Link provided should be of the type "url"
+     * Returns the text for the JSONObject of Link provided The JSONObject of Link provided should be of the type "url"
      *
      * @param jsonObject of Link
      * @return String
@@ -313,16 +293,18 @@ public open class CTInboxMessageContent : Parcelable {
             return null
         }
         return try {
-            val urlObject = (if (jsonObject.has(Constants.KEY_URL)) {
-                jsonObject.getJSONObject(Constants.KEY_URL)
-            } else {
-                null
-            }) ?: return null
-            val androidObject = if (urlObject.has(Constants.KEY_ANDROID)) {
-                urlObject.getJSONObject(Constants.KEY_ANDROID)
-            } else {
-                null
-            }
+            val urlObject =
+                (if (jsonObject.has(Constants.KEY_URL)) {
+                    jsonObject.getJSONObject(Constants.KEY_URL)
+                } else {
+                    null
+                }) ?: return null
+            val androidObject =
+                if (urlObject.has(Constants.KEY_ANDROID)) {
+                    urlObject.getJSONObject(Constants.KEY_ANDROID)
+                } else {
+                    null
+                }
             if (androidObject != null) {
                 if (androidObject.has(Constants.KEY_TEXT)) {
                     androidObject.getString(Constants.KEY_TEXT)
@@ -342,8 +324,7 @@ public open class CTInboxMessageContent : Parcelable {
      * Returns the type for the JSONObject of Link provided
      *
      * @param jsonObject of Link
-     * @return String "copy" for Copy Text
-     * String "url" for URLs
+     * @return String "copy" for Copy Text String "url" for URLs
      */
     public open fun getLinktype(jsonObject: JSONObject?): String? {
         if (jsonObject == null) {
@@ -362,12 +343,12 @@ public open class CTInboxMessageContent : Parcelable {
     }
 
     /**
-     * Returns whether the given link asks to open the app's notification settings when the push
-     * permission was already denied (the link's `fbSettings` flag).
+     * Returns whether the given link asks to open the app's notification settings when the push permission was already
+     * denied (the link's `fbSettings` flag).
      *
      * @param jsonObject of Link
-     * @return the `fbSettings` value, or `false` if [jsonObject] is `null`, has no such key, or it is
-     * not a boolean
+     * @return the `fbSettings` value (the strings "true" and "false" are accepted as well), or `false` if [jsonObject]
+     *   is `null`, has no such key, or the value is not a boolean
      */
     public open fun isFallbackSettingsEnabled(jsonObject: JSONObject?): Boolean {
         if (jsonObject == null) {
@@ -388,8 +369,7 @@ public open class CTInboxMessageContent : Parcelable {
     /**
      * Method to check whether media in the [CTInboxMessageContent] object is an audio.
      *
-     * @return true if the media type is audio
-     * false if the media type is not an audio
+     * @return true if the media type is audio false if the media type is not an audio
      */
     public open fun mediaIsAudio(): Boolean {
         val contentType = this.getContentType()
@@ -399,8 +379,7 @@ public open class CTInboxMessageContent : Parcelable {
     /**
      * Method to check whether media in the [CTInboxMessageContent] object is an GIF.
      *
-     * @return true if the media type is GIF
-     * false if the media type is not an GIF
+     * @return true if the media type is GIF false if the media type is not an GIF
      */
     public open fun mediaIsGIF(): Boolean {
         val contentType = this.getContentType()
@@ -410,20 +389,20 @@ public open class CTInboxMessageContent : Parcelable {
     /**
      * Method to check whether media in the [CTInboxMessageContent] object is an image.
      *
-     * @return true if the media type is image
-     * false if the media type is not an image
+     * @return true if the media type is image false if the media type is not an image
      */
     public open fun mediaIsImage(): Boolean {
         val contentType = this.getContentType()
-        return contentType != null && this._media != null && contentType.startsWith("image") &&
-                contentType != "image/gif"
+        return contentType != null &&
+            this._media != null &&
+            contentType.startsWith("image") &&
+            contentType != "image/gif"
     }
 
     /**
      * Method to check whether media in the [CTInboxMessageContent] object is a video.
      *
-     * @return true if the media type is video
-     * false if the media type is not a video
+     * @return true if the media type is video false if the media type is not a video
      */
     public open fun mediaIsVideo(): Boolean {
         val contentType = this.getContentType()
@@ -447,8 +426,22 @@ public open class CTInboxMessageContent : Parcelable {
         // Unboxes like the Java code did: throws (NullPointerException) if the payload had no "action" object.
         val hasUrl = hasUrl ?: throw NullPointerException("CTInboxMessageContent without an action object")
         val hasLinks = hasLinks ?: throw NullPointerException("CTInboxMessageContent without an action object")
-        dest.writeByte((if (hasUrl) { 0x01 } else { 0x00 }).toByte())
-        dest.writeByte((if (hasLinks) { 0x01 } else { 0x00 }).toByte())
+        dest.writeByte(
+            (if (hasUrl) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
+        dest.writeByte(
+            (if (hasLinks) {
+                    0x01
+                } else {
+                    0x00
+                })
+                .toByte(),
+        )
         dest.writeString(_actionUrl)
         dest.writeString(_icon)
         dest.writeString(_iconContentDescription)
@@ -465,117 +458,132 @@ public open class CTInboxMessageContent : Parcelable {
 
     internal fun initWithJSON(contentObject: JSONObject): CTInboxMessageContent {
         try {
-            val titleObject = if (contentObject.has(Constants.KEY_TITLE)) {
-                contentObject.getJSONObject(Constants.KEY_TITLE)
-            } else {
-                null
-            }
-            if (titleObject != null) {
-                this._title = if (titleObject.has(Constants.KEY_TEXT)) {
-                    titleObject.getString(Constants.KEY_TEXT)
-                } else {
-                    ""
-                }
-                this._titleColor = if (titleObject.has(Constants.KEY_COLOR)) {
-                    titleObject.getString(Constants.KEY_COLOR)
-                } else {
-                    ""
-                }
-            }
-            val msgObject = if (contentObject.has(Constants.KEY_MESSAGE)) {
-                contentObject.getJSONObject(Constants.KEY_MESSAGE)
-            } else {
-                null
-            }
-            if (msgObject != null) {
-                this._message = if (msgObject.has(Constants.KEY_TEXT)) {
-                    msgObject.getString(Constants.KEY_TEXT)
-                } else {
-                    ""
-                }
-                this._messageColor = if (msgObject.has(Constants.KEY_COLOR)) {
-                    msgObject.getString(Constants.KEY_COLOR)
-                } else {
-                    ""
-                }
-            }
-            val iconObject = if (contentObject.has(Constants.KEY_ICON)) {
-                contentObject.getJSONObject(Constants.KEY_ICON)
-            } else {
-                null
-            }
-            if (iconObject != null) {
-                this._icon = if (iconObject.has(Constants.KEY_URL)) {
-                    iconObject.getString(Constants.KEY_URL)
-                } else {
-                    ""
-                }
-                this._iconContentDescription = iconObject.optString(Constants.KEY_ALT_TEXT, "")
-            }
-            val mediaObject = if (contentObject.has(Constants.KEY_MEDIA)) {
-                contentObject.getJSONObject(Constants.KEY_MEDIA)
-            } else {
-                null
-            }
-            if (mediaObject != null) {
-                this._media = if (mediaObject.has(Constants.KEY_URL)) {
-                    mediaObject.getString(Constants.KEY_URL)
-                } else {
-                    ""
-                }
-                this._mediaContentDescription = mediaObject.optString(Constants.KEY_ALT_TEXT, "")
-                this._contentType = if (mediaObject.has(Constants.KEY_CONTENT_TYPE)) {
-                    mediaObject.getString(Constants.KEY_CONTENT_TYPE)
-                } else {
-                    ""
-                }
-                this._posterUrl = if (mediaObject.has(Constants.KEY_POSTER_URL)) {
-                    mediaObject.getString(Constants.KEY_POSTER_URL)
-                } else {
-                    ""
-                }
-            }
-
-            val actionObject = if (contentObject.has(Constants.KEY_ACTION)) {
-                contentObject.getJSONObject(Constants.KEY_ACTION)
-            } else {
-                null
-            }
-            if (actionObject != null) {
-                val hasUrl = actionObject.has(Constants.KEY_HAS_URL) && actionObject
-                    .getBoolean(Constants.KEY_HAS_URL)
-                this.hasUrl = hasUrl
-                val hasLinks = actionObject.has(Constants.KEY_HAS_LINKS) && actionObject
-                    .getBoolean(Constants.KEY_HAS_LINKS)
-                this.hasLinks = hasLinks
-                val urlObject = if (actionObject.has(Constants.KEY_URL)) {
-                    actionObject.getJSONObject(Constants.KEY_URL)
+            val titleObject =
+                if (contentObject.has(Constants.KEY_TITLE)) {
+                    contentObject.getJSONObject(Constants.KEY_TITLE)
                 } else {
                     null
                 }
-                if (urlObject != null && hasUrl) {
-                    val androidObject = if (urlObject.has(Constants.KEY_ANDROID)) {
-                        urlObject.getJSONObject(Constants.KEY_ANDROID)
+            if (titleObject != null) {
+                this._title =
+                    if (titleObject.has(Constants.KEY_TEXT)) {
+                        titleObject.getString(Constants.KEY_TEXT)
+                    } else {
+                        ""
+                    }
+                this._titleColor =
+                    if (titleObject.has(Constants.KEY_COLOR)) {
+                        titleObject.getString(Constants.KEY_COLOR)
+                    } else {
+                        ""
+                    }
+            }
+            val msgObject =
+                if (contentObject.has(Constants.KEY_MESSAGE)) {
+                    contentObject.getJSONObject(Constants.KEY_MESSAGE)
+                } else {
+                    null
+                }
+            if (msgObject != null) {
+                this._message =
+                    if (msgObject.has(Constants.KEY_TEXT)) {
+                        msgObject.getString(Constants.KEY_TEXT)
+                    } else {
+                        ""
+                    }
+                this._messageColor =
+                    if (msgObject.has(Constants.KEY_COLOR)) {
+                        msgObject.getString(Constants.KEY_COLOR)
+                    } else {
+                        ""
+                    }
+            }
+            val iconObject =
+                if (contentObject.has(Constants.KEY_ICON)) {
+                    contentObject.getJSONObject(Constants.KEY_ICON)
+                } else {
+                    null
+                }
+            if (iconObject != null) {
+                this._icon =
+                    if (iconObject.has(Constants.KEY_URL)) {
+                        iconObject.getString(Constants.KEY_URL)
+                    } else {
+                        ""
+                    }
+                this._iconContentDescription = iconObject.optString(Constants.KEY_ALT_TEXT, "")
+            }
+            val mediaObject =
+                if (contentObject.has(Constants.KEY_MEDIA)) {
+                    contentObject.getJSONObject(Constants.KEY_MEDIA)
+                } else {
+                    null
+                }
+            if (mediaObject != null) {
+                this._media =
+                    if (mediaObject.has(Constants.KEY_URL)) {
+                        mediaObject.getString(Constants.KEY_URL)
+                    } else {
+                        ""
+                    }
+                this._mediaContentDescription = mediaObject.optString(Constants.KEY_ALT_TEXT, "")
+                this._contentType =
+                    if (mediaObject.has(Constants.KEY_CONTENT_TYPE)) {
+                        mediaObject.getString(Constants.KEY_CONTENT_TYPE)
+                    } else {
+                        ""
+                    }
+                this._posterUrl =
+                    if (mediaObject.has(Constants.KEY_POSTER_URL)) {
+                        mediaObject.getString(Constants.KEY_POSTER_URL)
+                    } else {
+                        ""
+                    }
+            }
+
+            val actionObject =
+                if (contentObject.has(Constants.KEY_ACTION)) {
+                    contentObject.getJSONObject(Constants.KEY_ACTION)
+                } else {
+                    null
+                }
+            if (actionObject != null) {
+                val hasUrl = actionObject.has(Constants.KEY_HAS_URL) && actionObject.getBoolean(Constants.KEY_HAS_URL)
+                this.hasUrl = hasUrl
+                val hasLinks =
+                    actionObject.has(Constants.KEY_HAS_LINKS) && actionObject.getBoolean(Constants.KEY_HAS_LINKS)
+                this.hasLinks = hasLinks
+                val urlObject =
+                    if (actionObject.has(Constants.KEY_URL)) {
+                        actionObject.getJSONObject(Constants.KEY_URL)
                     } else {
                         null
                     }
-                    if (androidObject != null) {
-                        this._actionUrl = if (androidObject.has(Constants.KEY_TEXT)) {
-                            androidObject.getString(Constants.KEY_TEXT)
+                if (urlObject != null && hasUrl) {
+                    val androidObject =
+                        if (urlObject.has(Constants.KEY_ANDROID)) {
+                            urlObject.getJSONObject(Constants.KEY_ANDROID)
                         } else {
-                            ""
+                            null
                         }
+                    if (androidObject != null) {
+                        this._actionUrl =
+                            if (androidObject.has(Constants.KEY_TEXT)) {
+                                androidObject.getString(Constants.KEY_TEXT)
+                            } else {
+                                ""
+                            }
                     }
                 }
                 if (urlObject != null && hasLinks) {
-                    this._links = if (actionObject.has(Constants.KEY_LINKS)) {
-                        actionObject.getJSONArray(Constants.KEY_LINKS)
-                    } else {
-                        null
-                    }
+                    this._links =
+                        if (actionObject.has(Constants.KEY_LINKS)) {
+                            actionObject.getJSONArray(Constants.KEY_LINKS)
+                        } else {
+                            null
+                        }
                 }
             }
-
         } catch (e: JSONException) {
             Logger.v("Unable to init CTInboxMessageContent with JSON - ${e.localizedMessage}")
         }
@@ -588,9 +596,9 @@ public open class CTInboxMessageContent : Parcelable {
         @JvmField
         public val CREATOR: Parcelable.Creator<CTInboxMessageContent> =
             object : Parcelable.Creator<CTInboxMessageContent> {
-            override fun createFromParcel(`in`: Parcel): CTInboxMessageContent = CTInboxMessageContent(`in`)
+                override fun createFromParcel(`in`: Parcel): CTInboxMessageContent = CTInboxMessageContent(`in`)
 
-            override fun newArray(size: Int): Array<CTInboxMessageContent?> = arrayOfNulls(size)
-        }
+                override fun newArray(size: Int): Array<CTInboxMessageContent?> = arrayOfNulls(size)
+            }
     }
 }

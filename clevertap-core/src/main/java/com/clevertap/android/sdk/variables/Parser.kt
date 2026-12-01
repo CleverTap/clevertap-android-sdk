@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.variables
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.variables.CTVariableUtils.Companion.BOOLEAN
@@ -10,11 +11,9 @@ import com.clevertap.android.sdk.variables.annotations.Variable
 import com.clevertap.android.sdk.variables.callbacks.VariableCallback
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
-import androidx.annotation.RestrictTo
 
 /**
- * Parses CleverTap annotations when called via Parser.parseVariables(...)
- * or Parser.parseVariablesForClasses(...).
+ * Parses CleverTap annotations when called via Parser.parseVariables(...) or Parser.parseVariablesForClasses(...).
  *
  * @author Ansh Sachdeva
  */
@@ -22,8 +21,8 @@ import androidx.annotation.RestrictTo
 internal open class Parser(private val ctVariables: CTVariables) {
 
     /**
-     * Parses annotations for all given object instances(eg, if variables are defined in
-     * Activity class, then Parser.parseVariables(activityObj) can be called).
+     * Parses annotations for all given object instances(eg, if variables are defined in Activity class, then
+     * Parser.parseVariables(activityObj) can be called).
      *
      * @param instances Objects of a class
      */
@@ -39,9 +38,8 @@ internal open class Parser(private val ctVariables: CTVariables) {
     }
 
     /**
-     * Parses annotations for all given classes.(eg, if variables are defined in a
-     * separate 'MyVariables' class, then Parser.parseVariablesForClasses(MyVariables.class) can be
-     * called)
+     * Parses annotations for all given classes.(eg, if variables are defined in a separate 'MyVariables' class, then
+     * Parser.parseVariablesForClasses(MyVariables.class) can be called)
      */
     open fun parseVariablesForClasses(vararg classes: Class<*>?) {
         try {
@@ -57,11 +55,11 @@ internal open class Parser(private val ctVariables: CTVariables) {
     /**
      * Generic function to parse variables defined in a class or an object
      *
-     * For each field defined in the class (i.e clazz instance) with @[Variable] annotation, this function
-     * calls [defineVariable], where:
+     * For each field defined in the class (i.e clazz instance) with @[Variable] annotation, this function calls
+     * [defineVariable], where:
      *
      * @param instance object of a class
-     * @param clazz    class instance of a class
+     * @param clazz class instance of a class
      */
     @VisibleForTesting
     internal fun parseVariablesHelper(instance: Any?, clazz: Class<*>) {
@@ -84,7 +82,12 @@ internal open class Parser(private val ctVariables: CTVariables) {
         val name = annotation?.name.orEmpty()
 
         val baseName = name.ifEmpty { field.name }
-        val variableName = if (group.isNotEmpty()) { "$group.$baseName" } else { baseName }
+        val variableName =
+            if (group.isNotEmpty()) {
+                "$group.$baseName"
+            } else {
+                baseName
+            }
 
         defineFieldVariable(instance = instance, variableName = variableName, field = field)
     }
@@ -121,16 +124,14 @@ internal open class Parser(private val ctVariables: CTVariables) {
     }
 
     /**
-     * This function simply calls [Var.define] and attached a
-     * variable
-     * update listener. When variable update listener is called, it sets the values in the field with
-     * new data using reflection.
+     * This function simply calls [Var.define] and attached a variable update listener. When variable update listener is
+     * called, it sets the values in the field with new data using reflection.
      *
      * @param instance obj of a class
-     * @param name     name of the field from class
-     * @param value    value of the field
-     * @param kind     a string representing the type of field
-     * @param field    instance of field itself
+     * @param name name of the field from class
+     * @param value value of the field
+     * @param kind a string representing the type of field
+     * @param field instance of field itself
      */
     @VisibleForTesting
     internal fun <T> defineVariable(instance: Any?, name: String?, value: T, kind: String?, field: Field?) {
@@ -144,29 +145,31 @@ internal open class Parser(private val ctVariables: CTVariables) {
         val hasInstance = instance != null
         val weakInstance = WeakReference(instance)
 
-        definedVar.addValueChangedCallback(object : VariableCallback<T>() {
-            override fun onValueChanged(variable: Var<T>) {
-                val instanceFromWeakRef = weakInstance.get()
-                if ((hasInstance && instanceFromWeakRef == null) || field == null) {
-                    definedVar.removeValueChangedHandler(this)
-                    return
-                }
-                try {
-                    val accessible = field.isAccessible
-                    if (!accessible) {
-                        field.isAccessible = true
+        definedVar.addValueChangedCallback(
+            object : VariableCallback<T>() {
+                override fun onValueChanged(variable: Var<T>) {
+                    val instanceFromWeakRef = weakInstance.get()
+                    if ((hasInstance && instanceFromWeakRef == null) || field == null) {
+                        definedVar.removeValueChangedHandler(this)
+                        return
                     }
-                    field.set(instanceFromWeakRef, definedVar.value())
-                    if (!accessible) {
-                        field.isAccessible = false
+                    try {
+                        val accessible = field.isAccessible
+                        if (!accessible) {
+                            field.isAccessible = true
+                        }
+                        field.set(instanceFromWeakRef, definedVar.value())
+                        if (!accessible) {
+                            field.isAccessible = false
+                        }
+                    } catch (e: IllegalArgumentException) {
+                        log("Invalid value ${definedVar.value()} for field ${definedVar.name()}", e)
+                    } catch (e: IllegalAccessException) {
+                        log("Error setting value for field ${definedVar.name()}", e)
                     }
-                } catch (e: IllegalArgumentException) {
-                    log("Invalid value ${definedVar.value()} for field ${definedVar.name()}", e)
-                } catch (e: IllegalAccessException) {
-                    log("Error setting value for field ${definedVar.name()}", e)
                 }
-            }
-        })
+            },
+        )
     }
 
     private companion object {

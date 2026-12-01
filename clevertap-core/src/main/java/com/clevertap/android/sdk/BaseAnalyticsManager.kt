@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk
 
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.CTInAppNotification
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @Suppress("UnnecessaryAbstractClass") // intentional base of AnalyticsManager, config/flag controllers, fakes
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -17,7 +17,7 @@ internal abstract class BaseAnalyticsManager {
 
     abstract fun fetchFeatureFlags()
 
-    //Event
+    // Event
     abstract fun forcePushAppLaunchedEvent()
 
     abstract fun pushAppLaunchedEvent()
@@ -27,11 +27,13 @@ internal abstract class BaseAnalyticsManager {
     abstract fun pushDisplayUnitClickedEventForID(unitID: String?)
 
     abstract fun pushDisplayUnitElementClickedEventForID(
-        unitID: String?, additionalProperties: Map<String, Any>?
+        unitID: String?,
+        additionalProperties: Map<String, Any>?,
     )
 
     abstract fun pushDisplayUnitElementViewedEventForID(
-        unitID: String?, additionalProperties: Map<String, Any>?
+        unitID: String?,
+        additionalProperties: Map<String, Any>?,
     )
 
     abstract fun pushDisplayUnitViewedEventForID(unitID: String?)
@@ -41,8 +43,9 @@ internal abstract class BaseAnalyticsManager {
     abstract fun pushEvent(eventName: String?, eventActions: Map<String, Any?>?)
 
     abstract fun pushInAppNotificationStateEvent(
-        clicked: Boolean, data: CTInAppNotification?,
-        customData: Bundle?
+        clicked: Boolean,
+        data: CTInAppNotification?,
+        customData: Bundle?,
     )
 
     abstract fun pushInstallReferrer(url: String?)

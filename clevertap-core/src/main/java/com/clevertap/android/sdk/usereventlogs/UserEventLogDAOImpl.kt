@@ -3,9 +3,9 @@ package com.clevertap.android.sdk.usereventlogs
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.ILogger
-import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.db.Column
 import com.clevertap.android.sdk.db.DBAdapter.Companion.DB_OUT_OF_MEMORY_ERROR
@@ -14,13 +14,12 @@ import com.clevertap.android.sdk.db.DBAdapter.Companion.NOT_ENOUGH_SPACE_LOG
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.sdk.db.Table
 import com.clevertap.android.sdk.db.Table.USER_EVENT_LOGS_TABLE
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class UserEventLogDAOImpl(
     private val db: DatabaseHelper,
     private val logger: ILogger,
-    private val table: Table = USER_EVENT_LOGS_TABLE
+    private val table: Table = USER_EVENT_LOGS_TABLE,
 ) : UserEventLogDAO {
 
     // Replace multiple params with single POJO param if param length increases
@@ -28,7 +27,7 @@ internal class UserEventLogDAOImpl(
     override fun insertEvent(
         deviceID: String,
         eventName: String,
-        normalizedEventName: String
+        normalizedEventName: String,
     ): Long {
         if (!db.belowMemThreshold()) {
             logger.verbose(NOT_ENOUGH_SPACE_LOG)
@@ -37,20 +36,21 @@ internal class UserEventLogDAOImpl(
         val tableName = table.tableName
         logger.verbose("Inserting event $eventName with deviceID = $deviceID in $tableName")
         val now = Utils.getNowInMillis()
-        val values = ContentValues().apply {
-            put(Column.EVENT_NAME, eventName)
-            put(Column.NORMALIZED_EVENT_NAME, normalizedEventName)
-            put(Column.FIRST_TS, now)
-            put(Column.LAST_TS, now)
-            put(Column.COUNT, 1)
-            put(Column.DEVICE_ID, deviceID)
-        }
+        val values =
+            ContentValues().apply {
+                put(Column.EVENT_NAME, eventName)
+                put(Column.NORMALIZED_EVENT_NAME, normalizedEventName)
+                put(Column.FIRST_TS, now)
+                put(Column.LAST_TS, now)
+                put(Column.COUNT, 1)
+                put(Column.DEVICE_ID, deviceID)
+            }
         return try {
             db.writableDatabase.insertWithOnConflict(
                 tableName,
                 null,
                 values,
-                SQLiteDatabase.CONFLICT_REPLACE
+                SQLiteDatabase.CONFLICT_REPLACE,
             )
         } catch (e: Exception) {
             logger.verbose("Error adding row to table $tableName Recreating DB. Exception: $e")
@@ -65,14 +65,16 @@ internal class UserEventLogDAOImpl(
         val now = Utils.getNowInMillis()
 
         return try {
-            val query = """
+            val query =
+                """
             UPDATE $tableName 
             SET 
                 ${Column.COUNT} = ${Column.COUNT} + 1,
                 ${Column.LAST_TS} = ?
             WHERE ${Column.DEVICE_ID} = ? 
             AND ${Column.NORMALIZED_EVENT_NAME} = ?;
-        """.trimIndent()
+        """
+                    .trimIndent()
 
             logger.verbose("Updating event $normalizedEventName with deviceID = $deviceID in $tableName")
             db.writableDatabase.execSQL(query, arrayOf(now, deviceID, normalizedEventName))
@@ -86,7 +88,7 @@ internal class UserEventLogDAOImpl(
     @WorkerThread
     override fun upsertEventsByDeviceIdAndNormalizedEventName(
         deviceID: String,
-        setOfActualAndNormalizedEventNamePair: Set<Pair<String, String>>
+        setOfActualAndNormalizedEventNamePair: Set<Pair<String, String>>,
     ): Boolean {
         val tableName = table.tableName
         logger.verbose("UserEventLog: upsert EventLog for bulk events")
@@ -112,15 +114,24 @@ internal class UserEventLogDAOImpl(
     @WorkerThread
     override fun readEventByDeviceIdAndNormalizedEventName(
         deviceID: String,
-        normalizedEventName: String
+        normalizedEventName: String,
     ): UserEventLog? {
         val tName = table.tableName
         val selection = "${Column.DEVICE_ID} = ? AND ${Column.NORMALIZED_EVENT_NAME} = ?"
         val selectionArgs = arrayOf(deviceID, normalizedEventName)
         return try {
-            db.readableDatabase.query(
-                tName, null, selection, selectionArgs, null, null, null, null
-            ).use { cursor -> readFirstEventLog(cursor) }
+            db.readableDatabase
+                .query(
+                    tName,
+                    null,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    null,
+                    null,
+                )
+                .use { cursor -> readFirstEventLog(cursor) }
         } catch (e: Exception) {
             logger.verbose("Could not fetch records out of database $tName.", e)
             null
@@ -135,9 +146,18 @@ internal class UserEventLogDAOImpl(
         val projection = arrayOf(Column.COUNT)
 
         return try {
-            db.readableDatabase.query(
-                tName, projection, selection, selectionArgs, null, null, null, null
-            ).use { cursor -> readFirstCount(cursor) }
+            db.readableDatabase
+                .query(
+                    tName,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    null,
+                    null,
+                )
+                .use { cursor -> readFirstCount(cursor) }
         } catch (e: Exception) {
             logger.verbose("Could not fetch records out of database $tName.", e)
             -1
@@ -151,13 +171,15 @@ internal class UserEventLogDAOImpl(
         val selectionArgs = arrayOf(deviceID, normalizedEventName)
         val resultColumn = "eventExists"
 
-        val query = """
+        val query =
+            """
             SELECT EXISTS(
                 SELECT 1 
                 FROM $tName 
                 WHERE $selection
             ) AS $resultColumn;
-        """.trimIndent()
+        """
+                .trimIndent()
 
         return try {
             db.readableDatabase.rawQuery(query, selectionArgs).use { cursor ->
@@ -173,20 +195,22 @@ internal class UserEventLogDAOImpl(
     override fun eventExistsByDeviceIdAndNormalizedEventNameAndCount(
         deviceID: String,
         normalizedEventName: String,
-        count: Int
+        count: Int,
     ): Boolean {
         val tName = table.tableName
         val selection = "${Column.DEVICE_ID} = ? AND ${Column.NORMALIZED_EVENT_NAME} = ? AND ${Column.COUNT} = ?"
         val selectionArgs = arrayOf(deviceID, normalizedEventName, count.toString())
         val resultColumn = "eventExists"
 
-        val query = """
+        val query =
+            """
             SELECT EXISTS(
                 SELECT 1 
                 FROM $tName 
                 WHERE $selection
                 ) AS $resultColumn;
-        """.trimIndent()
+        """
+                .trimIndent()
         return try {
             db.readableDatabase.rawQuery(query, selectionArgs).use { cursor ->
                 readExistsFlag(cursor = cursor, resultColumn = resultColumn)
@@ -207,9 +231,18 @@ internal class UserEventLogDAOImpl(
         val orderBy = "${Column.LAST_TS} ASC"
 
         return try {
-            db.readableDatabase.query(
-                tName, null, selection, selectionArgs, null, null, orderBy, null
-            ).use { cursor -> readAllEventLogs(cursor = cursor, eventList = eventList) }
+            db.readableDatabase
+                .query(
+                    tName,
+                    null,
+                    selection,
+                    selectionArgs,
+                    null,
+                    null,
+                    orderBy,
+                    null,
+                )
+                .use { cursor -> readAllEventLogs(cursor = cursor, eventList = eventList) }
         } catch (e: Exception) {
             logger.verbose("Could not fetch records out of database $tName.", e)
             emptyList()
@@ -224,9 +257,17 @@ internal class UserEventLogDAOImpl(
         val orderBy = "${Column.LAST_TS} ASC"
 
         return try {
-            db.readableDatabase.query(
-                tName, null, null, null, null, null, orderBy
-            ).use { cursor -> readAllEventLogs(cursor = cursor, eventList = eventList) }
+            db.readableDatabase
+                .query(
+                    tName,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    orderBy,
+                )
+                .use { cursor -> readAllEventLogs(cursor = cursor, eventList = eventList) }
         } catch (e: Exception) {
             logger.verbose("Could not fetch records out of database $tName.", e)
             emptyList()
@@ -240,11 +281,15 @@ internal class UserEventLogDAOImpl(
             return false
         }
         if (numberOfRowsToCleanup < 0) {
-            logger.verbose("Invalid numberOfRowsToCleanup value: $numberOfRowsToCleanup. Should be greater than or equal to 0")
+            logger.verbose(
+                "Invalid numberOfRowsToCleanup value: $numberOfRowsToCleanup. Should be greater than or equal to 0",
+            )
             return false
         }
         if (numberOfRowsToCleanup >= threshold) {
-            logger.verbose("Invalid numberOfRowsToCleanup value: $numberOfRowsToCleanup. Should be less than threshold: $threshold")
+            logger.verbose(
+                "Invalid numberOfRowsToCleanup value: $numberOfRowsToCleanup. Should be less than threshold: $threshold",
+            )
             return false
         }
 
@@ -253,8 +298,10 @@ internal class UserEventLogDAOImpl(
 
         return try {
             // SQL query to delete only the least recently used rows, using a subquery with LIMIT
-            // When above threshold is reached, delete in such a way that (threshold - numberOfRowsToCleanup) rows exists after cleanup
-            val query = """
+            // When above threshold is reached, delete in such a way that (threshold - numberOfRowsToCleanup) rows
+            // exists after cleanup
+            val query =
+                """
             DELETE FROM $tName
             WHERE (${Column.NORMALIZED_EVENT_NAME}, ${Column.DEVICE_ID}) IN (
                 SELECT ${Column.NORMALIZED_EVENT_NAME}, ${Column.DEVICE_ID}
@@ -268,10 +315,11 @@ internal class UserEventLogDAOImpl(
                 FROM $tName
                 )
             );
-        """.trimIndent()
+        """
+                    .trimIndent()
 
             // Execute the delete query with the threshold as an argument
-            db.writableDatabase.execSQL(query, arrayOf(threshold,numberOfRowsToKeep))
+            db.writableDatabase.execSQL(query, arrayOf(threshold, numberOfRowsToKeep))
             logger.verbose("If row count is above $threshold then only keep $numberOfRowsToKeep rows in $tName")
             true
         } catch (e: Exception) {
@@ -290,16 +338,18 @@ internal class UserEventLogDAOImpl(
         }
     }
 
-    private fun readEventLog(cursor: Cursor): UserEventLog = UserEventLog(
-        eventName = cursor.getString(cursor.getColumnIndexOrThrow(Column.EVENT_NAME)),
-        normalizedEventName = cursor.getString(
-            cursor.getColumnIndexOrThrow(Column.NORMALIZED_EVENT_NAME)
-        ),
-        firstTs = cursor.getLong(cursor.getColumnIndexOrThrow(Column.FIRST_TS)),
-        lastTs = cursor.getLong(cursor.getColumnIndexOrThrow(Column.LAST_TS)),
-        countOfEvents = cursor.getInt(cursor.getColumnIndexOrThrow(Column.COUNT)),
-        deviceID = cursor.getString(cursor.getColumnIndexOrThrow(Column.DEVICE_ID))
-    )
+    private fun readEventLog(cursor: Cursor): UserEventLog =
+        UserEventLog(
+            eventName = cursor.getString(cursor.getColumnIndexOrThrow(Column.EVENT_NAME)),
+            normalizedEventName =
+                cursor.getString(
+                    cursor.getColumnIndexOrThrow(Column.NORMALIZED_EVENT_NAME),
+                ),
+            firstTs = cursor.getLong(cursor.getColumnIndexOrThrow(Column.FIRST_TS)),
+            lastTs = cursor.getLong(cursor.getColumnIndexOrThrow(Column.LAST_TS)),
+            countOfEvents = cursor.getInt(cursor.getColumnIndexOrThrow(Column.COUNT)),
+            deviceID = cursor.getString(cursor.getColumnIndexOrThrow(Column.DEVICE_ID)),
+        )
 
     private fun readFirstEventLog(cursor: Cursor): UserEventLog? {
         return if (cursor.moveToFirst()) {

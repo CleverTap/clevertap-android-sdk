@@ -36,9 +36,8 @@ class CTHtmlBannerCallbacksBridgeTest {
 
     @Test
     fun `openActionUrl triggers open-url action then dismisses the overlay`() {
-        val url = Uri.parse("https://clevertap.com").buildUpon()
-            .appendQueryParameter("param1", "value")
-            .build().toString()
+        val url =
+            Uri.parse("https://clevertap.com").buildUpon().appendQueryParameter("param1", "value").build().toString()
 
         bridge.openActionUrl(url)
 
@@ -48,7 +47,7 @@ class CTHtmlBannerCallbacksBridgeTest {
                 match { it.type == InAppActionType.OPEN_URL && it.actionUrl == url },
                 any(),
                 match { it.getString("param1") == "value" },
-                any()
+                any(),
             )
             overlay.dismiss()
         }
@@ -64,7 +63,7 @@ class CTHtmlBannerCallbacksBridgeTest {
                 match { it.type == InAppActionType.CLOSE },
                 Constants.INAPP_CTA_SWIPE_DISMISS,
                 any(),
-                any()
+                any(),
             )
             overlay.dismiss()
         }
@@ -85,9 +84,7 @@ class CTHtmlBannerCallbacksBridgeTest {
     @Test
     fun `dismiss data resolved by the action is reported only once the overlay is removed`() {
         val resolved = Bundle().apply { putString("resolved", "yes") }
-        every {
-            listener.inAppNotificationActionTriggered(any(), any(), any(), any(), any())
-        } returns resolved
+        every { listener.inAppNotificationActionTriggered(any(), any(), any(), any(), any()) } returns resolved
 
         bridge.openActionUrl("https://clevertap.com")
         // No dismiss reported yet — only the action has fired.

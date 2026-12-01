@@ -70,10 +70,10 @@ complexity:
   active: true
   LongMethod:
     active: true
-    threshold: 50                 # default 60; 30 forced fragmenting methods into meaningless pieces
+    threshold: 60                 # detekt default; 30 forced fragmenting methods into meaningless pieces. Was 50 before ktfmt (SDK-6430), which lays code out ~20% taller
   LargeClass:
     active: true
-    threshold: 300                # default 600
+    threshold: 360                # default 600. Was 300 before ktfmt (SDK-6430), scaled for its taller layout
   LongParameterList:
     active: true
     functionThreshold: 6          # detekt default

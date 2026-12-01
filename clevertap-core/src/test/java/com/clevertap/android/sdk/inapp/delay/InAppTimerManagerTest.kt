@@ -6,6 +6,11 @@ import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.TestClock
 import io.mockk.clearAllMocks
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -24,19 +29,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
-import java.util.Date
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
-/**
- * Test Rule to replace Main dispatcher with TestDispatcher
- */
+/** Test Rule to replace Main dispatcher with TestDispatcher */
 @ExperimentalCoroutinesApi
 class TimerManagerMainDispatcherRule(
-    private val testDispatcher: TestDispatcher = UnconfinedTestDispatcher()
+    private val testDispatcher: TestDispatcher = UnconfinedTestDispatcher(),
 ) : TestWatcher() {
     override fun starting(description: Description) {
         Dispatchers.setMain(testDispatcher)
@@ -50,8 +47,7 @@ class TimerManagerMainDispatcherRule(
 @ExperimentalCoroutinesApi
 class InAppTimerManagerTest {
 
-    @get:Rule
-    val mainDispatcherRule = TimerManagerMainDispatcherRule()
+    @get:Rule val mainDispatcherRule = TimerManagerMainDispatcherRule()
 
     private lateinit var timerManager: InAppTimerManager
     private lateinit var mockLogger: ILogger
@@ -78,7 +74,7 @@ class InAppTimerManagerTest {
     // ==================== HELPER METHODS ====================
 
     private fun createTimerManager(
-        tagSuffix: String = "Test"
+        tagSuffix: String = "Test",
     ): InAppTimerManager {
         return InAppTimerManager(
             accountId = accountId,
@@ -86,7 +82,7 @@ class InAppTimerManagerTest {
             clock = testClock,
             scope = testScope,
             lifecycleOwner = testLifecycleOwner,
-            tagSuffix = tagSuffix
+            tagSuffix = tagSuffix,
         )
     }
 
@@ -126,9 +122,7 @@ class InAppTimerManagerTest {
         handleLifecycleStates()
 
         // Act
-        timerManager.scheduleTimer("timer-1", 5000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 5000L) { result -> callbackResult = result }
 
         // Assert - Before delay
         assertNull(callbackResult)
@@ -148,49 +142,48 @@ class InAppTimerManagerTest {
     }
 
     @Test
-    fun `scheduleTimer - multiple timers with different delays fire in order`() =
-        testScope.runTest {
-            // Arrange
-            val callbackResults = mutableListOf<InAppTimerManager.TimerResult>()
+    fun `scheduleTimer - multiple timers with different delays fire in order`() = testScope.runTest {
+        // Arrange
+        val callbackResults = mutableListOf<InAppTimerManager.TimerResult>()
 
-            timerManager = createTimerManager()
-            handleLifecycleStates()
+        timerManager = createTimerManager()
+        handleLifecycleStates()
 
-            // Act - Schedule timers with different delays
-            timerManager.scheduleTimer("timer-3sec", 3000L) { callbackResults.add(it) }
-            timerManager.scheduleTimer("timer-5sec", 5000L) { callbackResults.add(it) }
-            timerManager.scheduleTimer("timer-1sec", 1000L) { callbackResults.add(it) }
+        // Act - Schedule timers with different delays
+        timerManager.scheduleTimer("timer-3sec", 3000L) { callbackResults.add(it) }
+        timerManager.scheduleTimer("timer-5sec", 5000L) { callbackResults.add(it) }
+        timerManager.scheduleTimer("timer-1sec", 1000L) { callbackResults.add(it) }
 
-            // Assert - All scheduled
-            assertEquals(3, timerManager.getActiveTimerCount())
+        // Assert - All scheduled
+        assertEquals(3, timerManager.getActiveTimerCount())
 
-            // Fast forward 1 second - timer-1sec fires
-            advanceTimeBy(1001)
-            assertEquals(1, callbackResults.size)
-            assertEquals(
-                "timer-1sec",
-                (callbackResults[0] as InAppTimerManager.TimerResult.Completed).id
-            )
+        // Fast forward 1 second - timer-1sec fires
+        advanceTimeBy(1001)
+        assertEquals(1, callbackResults.size)
+        assertEquals(
+            "timer-1sec",
+            (callbackResults[0] as InAppTimerManager.TimerResult.Completed).id,
+        )
 
-            // Fast forward 2 more seconds - timer-3sec fires
-            advanceTimeBy(2000)
-            assertEquals(2, callbackResults.size)
-            assertEquals(
-                "timer-3sec",
-                (callbackResults[1] as InAppTimerManager.TimerResult.Completed).id
-            )
+        // Fast forward 2 more seconds - timer-3sec fires
+        advanceTimeBy(2000)
+        assertEquals(2, callbackResults.size)
+        assertEquals(
+            "timer-3sec",
+            (callbackResults[1] as InAppTimerManager.TimerResult.Completed).id,
+        )
 
-            // Fast forward 2 more seconds - timer-5sec fires
-            advanceTimeBy(2000)
-            assertEquals(3, callbackResults.size)
-            assertEquals(
-                "timer-5sec",
-                (callbackResults[2] as InAppTimerManager.TimerResult.Completed).id
-            )
+        // Fast forward 2 more seconds - timer-5sec fires
+        advanceTimeBy(2000)
+        assertEquals(3, callbackResults.size)
+        assertEquals(
+            "timer-5sec",
+            (callbackResults[2] as InAppTimerManager.TimerResult.Completed).id,
+        )
 
-            assertEquals(0, timerManager.getActiveTimerCount())
-            destroyApp()
-        }
+        assertEquals(0, timerManager.getActiveTimerCount())
+        destroyApp()
+    }
 
     @Test
     fun `scheduleTimer - duplicate id keeps existing timer`() = testScope.runTest {
@@ -252,9 +245,7 @@ class InAppTimerManagerTest {
         handleLifecycleStates()
 
         // Act
-        timerManager.scheduleTimer("timer-1", 3000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 3000L) { result -> callbackResult = result }
 
         advanceTimeBy(3001)
 
@@ -275,9 +266,7 @@ class InAppTimerManagerTest {
         handleLifecycleStates()
 
         // Act - Schedule with negative delay
-        timerManager.scheduleTimer("timer-1", -5000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", -5000L) { result -> callbackResult = result }
 
         // Note: Kotlin's delay() treats negative values as 0, so it should complete immediately
         advanceUntilIdle()
@@ -300,9 +289,7 @@ class InAppTimerManagerTest {
         handleLifecycleStates()
 
         // Act - Schedule with zero delay
-        timerManager.scheduleTimer("timer-1", 0L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 0L) { result -> callbackResult = result }
 
         advanceUntilIdle()
 
@@ -563,9 +550,7 @@ class InAppTimerManagerTest {
         moveAppToForeground()
 
         // Schedule timer for 10 seconds
-        timerManager.scheduleTimer("timer-1", 10000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 10000L) { result -> callbackResult = result }
 
         // Fast forward 3 seconds
         advanceTimeBy(3000)
@@ -604,9 +589,7 @@ class InAppTimerManagerTest {
         moveAppToForeground()
 
         // Schedule timer for 5 seconds
-        timerManager.scheduleTimer("timer-1", 5000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 5000L) { result -> callbackResult = result }
 
         // Fast forward 2 seconds
         advanceTimeBy(2000)
@@ -638,8 +621,8 @@ class InAppTimerManagerTest {
         moveAppToForeground()
 
         // Schedule timers with different delays
-        timerManager.scheduleTimer("timer-short", 5000L) { callbackResults.add(it) }  // 5s
-        timerManager.scheduleTimer("timer-long", 20000L) { callbackResults.add(it) }  // 20s
+        timerManager.scheduleTimer("timer-short", 5000L) { callbackResults.add(it) } // 5s
+        timerManager.scheduleTimer("timer-long", 20000L) { callbackResults.add(it) } // 20s
 
         // Fast forward 3 seconds in foreground
         advanceTimeBy(3000)
@@ -660,7 +643,7 @@ class InAppTimerManagerTest {
         assertTrue(callbackResults[0] is InAppTimerManager.TimerResult.Discarded)
         assertEquals(
             "timer-short",
-            (callbackResults[0] as InAppTimerManager.TimerResult.Discarded).id
+            (callbackResults[0] as InAppTimerManager.TimerResult.Discarded).id,
         )
 
         // Fast forward remaining time for timer-long (20s - 10s = 10s)
@@ -671,7 +654,7 @@ class InAppTimerManagerTest {
         assertTrue(callbackResults[1] is InAppTimerManager.TimerResult.Completed)
         assertEquals(
             "timer-long",
-            (callbackResults[1] as InAppTimerManager.TimerResult.Completed).id
+            (callbackResults[1] as InAppTimerManager.TimerResult.Completed).id,
         )
 
         destroyApp()
@@ -688,9 +671,7 @@ class InAppTimerManagerTest {
         moveAppToForeground()
 
         // Schedule timer for 10 seconds
-        timerManager.scheduleTimer("timer-1", 10000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 10000L) { result -> callbackResult = result }
 
         // Fast forward 5 seconds
         advanceTimeBy(5000)
@@ -721,9 +702,7 @@ class InAppTimerManagerTest {
         moveAppToForeground()
 
         // Schedule timer for 30 seconds
-        timerManager.scheduleTimer("timer-1", 30000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 30000L) { result -> callbackResult = result }
 
         // Cycle 1: 5s foreground, 3s background
         advanceTimeBy(5000)
@@ -795,9 +774,7 @@ class InAppTimerManagerTest {
         handleLifecycleStates()
 
         // Act - Schedule with 1ms delay
-        timerManager.scheduleTimer("timer-1", 1L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 1L) { result -> callbackResult = result }
 
         advanceTimeBy(2)
 
@@ -817,9 +794,7 @@ class InAppTimerManagerTest {
         handleLifecycleStates()
 
         // Act - Schedule with 1 hour delay
-        timerManager.scheduleTimer("timer-1", 3600000L) { result ->
-            callbackResult = result
-        }
+        timerManager.scheduleTimer("timer-1", 3600000L) { result -> callbackResult = result }
 
         // Assert - Timer is scheduled
         assertTrue(timerManager.isTimerScheduled("timer-1"))
@@ -834,7 +809,6 @@ class InAppTimerManagerTest {
 
         destroyApp()
     }
-
 
     @Test
     fun `concurrent timers with same delay complete together`() = testScope.runTest {

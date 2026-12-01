@@ -8,6 +8,11 @@ import com.clevertap.android.pushtemplates.TemplateRenderer
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -15,16 +20,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /**
- * Exercises the pre-16 fallback rendering path (Robolectric runs below API 36 / has no
- * NotificationCompat.ProgressStyle on the classpath, so the reflective native path falls back).
- * Verifies both the segmented (dots/connectors) and the plain-bar branches build without error.
+ * Exercises the pre-16 fallback rendering path (Robolectric runs below API 36 / has no NotificationCompat.ProgressStyle
+ * on the classpath, so the reflective native path falls back). Verifies both the segmented (dots/connectors) and the
+ * plain-bar branches build without error.
  */
 @RunWith(RobolectricTestRunner::class)
 class ProgressStyleTest {
@@ -42,18 +42,21 @@ class ProgressStyleTest {
         // intent is harmless; mocking an object fn with default args crashes mockk's recorder.
     }
 
-    @After
-    fun tearDown() = unmockkAll()
+    @After fun tearDown() = unmockkAll()
 
     private fun newBuilder() = NotificationCompat.Builder(context, "live_updates")
 
     @Test
     fun `segmented fallback builds a notification without crashing`() {
-        val data = ProgressTemplateData(
-            title = "Order #1", progress = 40, progressMax = 100, indeterminate = false,
-            segments = listOf(ProgressPayloadParser.SegmentData(1, null)),
-            points = listOf(ProgressPayloadParser.PointData(0, null, "Start"))
-        )
+        val data =
+            ProgressTemplateData(
+                title = "Order #1",
+                progress = 40,
+                progressMax = 100,
+                indeterminate = false,
+                segments = listOf(ProgressPayloadParser.SegmentData(1, null)),
+                points = listOf(ProgressPayloadParser.PointData(0, null, "Start")),
+            )
         val nb = newBuilder()
 
         val result = ProgressStyle(data, renderer).builderFromStyle(context, Bundle(), 1, nb)
@@ -64,11 +67,15 @@ class ProgressStyleTest {
 
     @Test
     fun `fallback leaves the collapsed view to the system template and sets only a custom expanded view`() {
-        val data = ProgressTemplateData(
-            title = "Order #1", progress = 40, progressMax = 100, indeterminate = false,
-            segments = listOf(ProgressPayloadParser.SegmentData(1, null)),
-            points = listOf(ProgressPayloadParser.PointData(0, null, "Start"))
-        )
+        val data =
+            ProgressTemplateData(
+                title = "Order #1",
+                progress = 40,
+                progressMax = 100,
+                indeterminate = false,
+                segments = listOf(ProgressPayloadParser.SegmentData(1, null)),
+                points = listOf(ProgressPayloadParser.PointData(0, null, "Start")),
+            )
         val nb = newBuilder()
 
         val result = ProgressStyle(data, renderer).builderFromStyle(context, Bundle(), 1, nb)
@@ -78,23 +85,32 @@ class ProgressStyleTest {
         assertNull(result.contentView)
         assertNotNull(result.bigContentView)
         assertEquals("Order #1", result.build().extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
-        assertEquals("Out for delivery", result.build().extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString())
+        assertEquals(
+            "Out for delivery",
+            result.build().extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString(),
+        )
     }
 
-    private fun plainBarData() = ProgressTemplateData(
-        title = "Order #1", progress = 40, progressMax = 100, indeterminate = false,
-        segments = emptyList(), points = emptyList()
-    )
+    private fun plainBarData() =
+        ProgressTemplateData(
+            title = "Order #1",
+            progress = 40,
+            progressMax = 100,
+            indeterminate = false,
+            segments = emptyList(),
+            points = emptyList(),
+        )
 
     @Test
     @Config(sdk = [Build.VERSION_CODES.N])
     fun `fallback countdown chip shows a running countdown in the header`() {
         val whenMs = System.currentTimeMillis() + 600_000L
-        val extras = Bundle().apply {
-            putString("pt_chip_type", "countdown")
-            putString("pt_when", whenMs.toString())
-            putString("pt_countdown", "true")
-        }
+        val extras =
+            Bundle().apply {
+                putString("pt_chip_type", "countdown")
+                putString("pt_when", whenMs.toString())
+                putString("pt_countdown", "true")
+            }
 
         val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
 
@@ -107,11 +123,12 @@ class ProgressStyleTest {
     fun `fallback countdown on Android 6 still shows a running timer without crashing`() {
         // setChronometerCountDown only exists from API 24; on API 23 the timer still runs.
         val whenMs = System.currentTimeMillis() + 600_000L
-        val extras = Bundle().apply {
-            putString("pt_chip_type", "countdown")
-            putString("pt_when", whenMs.toString())
-            putString("pt_countdown", "true")
-        }
+        val extras =
+            Bundle().apply {
+                putString("pt_chip_type", "countdown")
+                putString("pt_when", whenMs.toString())
+                putString("pt_countdown", "true")
+            }
 
         val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
 
@@ -123,10 +140,11 @@ class ProgressStyleTest {
     @Config(sdk = [Build.VERSION_CODES.N])
     fun `fallback timer chip counts up when pt_countdown is not set`() {
         val whenMs = System.currentTimeMillis() - 60_000L
-        val extras = Bundle().apply {
-            putString("pt_chip_type", "timer")
-            putString("pt_when", whenMs.toString())
-        }
+        val extras =
+            Bundle().apply {
+                putString("pt_chip_type", "timer")
+                putString("pt_when", whenMs.toString())
+            }
 
         val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
 
@@ -137,15 +155,17 @@ class ProgressStyleTest {
 
     @Test
     fun `fallback does not start a timer for a text chip or a bad pt_when`() {
-        val textChip = Bundle().apply {
-            putString("pt_chip_type", "text")
-            putString("pt_chip_text", "12 min")
-            putString("pt_when", (System.currentTimeMillis() + 600_000L).toString())
-        }
-        val badWhen = Bundle().apply {
-            putString("pt_chip_type", "countdown")
-            putString("pt_when", "not-a-number")
-        }
+        val textChip =
+            Bundle().apply {
+                putString("pt_chip_type", "text")
+                putString("pt_chip_text", "12 min")
+                putString("pt_when", (System.currentTimeMillis() + 600_000L).toString())
+            }
+        val badWhen =
+            Bundle().apply {
+                putString("pt_chip_type", "countdown")
+                putString("pt_when", "not-a-number")
+            }
 
         for (extras in listOf(textChip, badWhen)) {
             val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
@@ -157,17 +177,19 @@ class ProgressStyleTest {
     @Config(sdk = [Build.VERSION_CODES.N])
     fun `no running timer or countdown after the live update ends`() {
         val now = System.currentTimeMillis()
-        val endedTimer = Bundle().apply {
-            putString("pt_chip_type", "timer")
-            putString("pt_when", (now - 300_000L).toString())
-            putString("wzrk_la_event", "end")
-        }
-        val endedCountdown = Bundle().apply {
-            putString("pt_chip_type", "countdown")
-            putString("pt_when", (now + 240_000L).toString())
-            putString("pt_countdown", "true")
-            putString("wzrk_la_event", "end")
-        }
+        val endedTimer =
+            Bundle().apply {
+                putString("pt_chip_type", "timer")
+                putString("pt_when", (now - 300_000L).toString())
+                putString("wzrk_la_event", "end")
+            }
+        val endedCountdown =
+            Bundle().apply {
+                putString("pt_chip_type", "countdown")
+                putString("pt_when", (now + 240_000L).toString())
+                putString("pt_countdown", "true")
+                putString("wzrk_la_event", "end")
+            }
 
         for (extras in listOf(endedTimer, endedCountdown)) {
             val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
@@ -180,11 +202,12 @@ class ProgressStyleTest {
     fun `a countdown that is past or has under 10 seconds left is not started`() {
         val now = System.currentTimeMillis()
         for (whenMs in listOf(now - 60_000L, now + 5_000L)) {
-            val extras = Bundle().apply {
-                putString("pt_chip_type", "countdown")
-                putString("pt_when", whenMs.toString())
-                putString("pt_countdown", "true")
-            }
+            val extras =
+                Bundle().apply {
+                    putString("pt_chip_type", "countdown")
+                    putString("pt_when", whenMs.toString())
+                    putString("pt_countdown", "true")
+                }
             val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
             assertFalse(n.extras.getBoolean(NotificationCompat.EXTRA_SHOW_CHRONOMETER))
         }
@@ -194,12 +217,13 @@ class ProgressStyleTest {
     @Config(sdk = [Build.VERSION_CODES.N])
     fun `a countdown with a minute left still runs`() {
         val whenMs = System.currentTimeMillis() + 60_000L
-        val extras = Bundle().apply {
-            putString("pt_chip_type", "countdown")
-            putString("pt_when", whenMs.toString())
-            putString("pt_countdown", "true")
-            putString("wzrk_la_event", "update")
-        }
+        val extras =
+            Bundle().apply {
+                putString("pt_chip_type", "countdown")
+                putString("pt_when", whenMs.toString())
+                putString("pt_countdown", "true")
+                putString("wzrk_la_event", "update")
+            }
 
         val n = ProgressStyle(plainBarData(), renderer).builderFromStyle(context, extras, 1, newBuilder()).build()
 
@@ -216,17 +240,19 @@ class ProgressStyleTest {
 
     @Test
     fun `fallback shows chip text only for chip type text`() {
-        val text = Bundle().apply {
-            putString("pt_chip_type", "text")
-            putString("pt_chip_text", "12 min")
-        }
+        val text =
+            Bundle().apply {
+                putString("pt_chip_type", "text")
+                putString("pt_chip_text", "12 min")
+            }
         assertEquals(android.view.View.VISIBLE, chipVisibility(text))
 
         for (type in listOf("none", "timer", "countdown", null)) {
-            val extras = Bundle().apply {
-                type?.let { putString("pt_chip_type", it) }
-                putString("pt_chip_text", "12 min")
-            }
+            val extras =
+                Bundle().apply {
+                    type?.let { putString("pt_chip_type", it) }
+                    putString("pt_chip_text", "12 min")
+                }
             assertEquals(android.view.View.GONE, chipVisibility(extras), "type=$type")
         }
     }
@@ -237,21 +263,33 @@ class ProgressStyleTest {
         every { media.getNotificationBitmap(any(), any(), any()) } returns
             android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888)
         every { renderer.templateMediaManager } returns media
-        val extras = Bundle().apply {
-            putString("pt_progress_start_icon", "https://example.com/start.png")
-            putString("pt_progress_end_icon", "https://example.com/end.png")
-        }
-        val milestone = ProgressTemplateData(
-            title = "Order #1", progress = 1, progressMax = null, indeterminate = false,
-            segments = listOf(ProgressPayloadParser.SegmentData(1, null), ProgressPayloadParser.SegmentData(1, null)),
-            points = emptyList()
-        )
+        val extras =
+            Bundle().apply {
+                putString("pt_progress_start_icon", "https://example.com/start.png")
+                putString("pt_progress_end_icon", "https://example.com/end.png")
+            }
+        val milestone =
+            ProgressTemplateData(
+                title = "Order #1",
+                progress = 1,
+                progressMax = null,
+                indeterminate = false,
+                segments =
+                    listOf(ProgressPayloadParser.SegmentData(1, null), ProgressPayloadParser.SegmentData(1, null)),
+                points = emptyList(),
+            )
 
         for (data in listOf(plainBarData(), milestone)) {
             val nb = ProgressStyle(data, renderer).builderFromStyle(context, extras, 1, newBuilder())
             val view = nb.bigContentView!!.apply(context, android.widget.FrameLayout(context))
-            assertEquals(android.view.View.VISIBLE, view.findViewById<android.view.View>(com.clevertap.android.pushtemplates.R.id.pt_start_icon).visibility)
-            assertEquals(android.view.View.VISIBLE, view.findViewById<android.view.View>(com.clevertap.android.pushtemplates.R.id.pt_end_icon).visibility)
+            assertEquals(
+                android.view.View.VISIBLE,
+                view.findViewById<android.view.View>(com.clevertap.android.pushtemplates.R.id.pt_start_icon).visibility,
+            )
+            assertEquals(
+                android.view.View.VISIBLE,
+                view.findViewById<android.view.View>(com.clevertap.android.pushtemplates.R.id.pt_end_icon).visibility,
+            )
         }
     }
 
@@ -264,7 +302,11 @@ class ProgressStyleTest {
         every { renderer.templateMediaManager } returns media
         val withIcon = plainBarData().copy(largeIcon = "https://example.com/logo.png")
 
-        val icon = ProgressStyle(withIcon, renderer).builderFromStyle(context, Bundle(), 1, newBuilder()).build().getLargeIcon()
+        val icon =
+            ProgressStyle(withIcon, renderer)
+                .builderFromStyle(context, Bundle(), 1, newBuilder())
+                .build()
+                .getLargeIcon()
 
         assertNotNull(icon)
         val drawable = icon!!.loadDrawable(context)!!
@@ -307,16 +349,20 @@ class ProgressStyleTest {
     @Test
     @Config(sdk = [Build.VERSION_CODES.N])
     fun `subtitle is set as the sub text below Android 12 too, since the header is the system's`() {
-        val n = ProgressStyle(plainBarData().copy(subtitle = "Burger Palace"), renderer)
-            .builderFromStyle(context, Bundle(), 1, newBuilder()).build()
+        val n =
+            ProgressStyle(plainBarData().copy(subtitle = "Burger Palace"), renderer)
+                .builderFromStyle(context, Bundle(), 1, newBuilder())
+                .build()
 
         assertEquals("Burger Palace", n.extras.getCharSequence(NotificationCompat.EXTRA_SUB_TEXT).toString())
     }
 
     @Test
     fun `subtitle is set as the sub text on the default test SDK`() {
-        val n = ProgressStyle(plainBarData().copy(subtitle = "Burger Palace"), renderer)
-            .builderFromStyle(context, Bundle(), 1, newBuilder()).build()
+        val n =
+            ProgressStyle(plainBarData().copy(subtitle = "Burger Palace"), renderer)
+                .builderFromStyle(context, Bundle(), 1, newBuilder())
+                .build()
 
         assertEquals("Burger Palace", n.extras.getCharSequence(NotificationCompat.EXTRA_SUB_TEXT).toString())
     }
@@ -330,20 +376,26 @@ class ProgressStyleTest {
 
     @Test
     fun `fallback hides chip text after the live update ends`() {
-        val extras = Bundle().apply {
-            putString("pt_chip_type", "text")
-            putString("pt_chip_text", "0 min")
-            putString("wzrk_la_event", "end")
-        }
+        val extras =
+            Bundle().apply {
+                putString("pt_chip_type", "text")
+                putString("pt_chip_text", "0 min")
+                putString("wzrk_la_event", "end")
+            }
         assertEquals(android.view.View.GONE, chipVisibility(extras))
     }
 
     @Test
     fun `plain indeterminate bar fallback builds a notification without crashing`() {
-        val data = ProgressTemplateData(
-            title = "Order #1", progress = null, progressMax = null, indeterminate = true,
-            segments = emptyList(), points = emptyList()
-        )
+        val data =
+            ProgressTemplateData(
+                title = "Order #1",
+                progress = null,
+                progressMax = null,
+                indeterminate = true,
+                segments = emptyList(),
+                points = emptyList(),
+            )
         val nb = newBuilder()
 
         val result = ProgressStyle(data, renderer).builderFromStyle(context, Bundle(), 1, nb)
@@ -356,11 +408,16 @@ class ProgressStyleTest {
         progress: Int?,
         progressMax: Int?,
         segments: List<ProgressPayloadParser.SegmentData> = emptyList(),
-        points: List<ProgressPayloadParser.PointData> = emptyList()
-    ) = ProgressTemplateData(
-        title = "Order #1", progress = progress, progressMax = progressMax, indeterminate = false,
-        segments = segments, points = points
-    )
+        points: List<ProgressPayloadParser.PointData> = emptyList(),
+    ) =
+        ProgressTemplateData(
+            title = "Order #1",
+            progress = progress,
+            progressMax = progressMax,
+            indeterminate = false,
+            segments = segments,
+            points = points,
+        )
 
     @Test
     fun `native plain bar uses pt_progress_max as its total, so 3 of 5 is 60 percent as below 16`() {

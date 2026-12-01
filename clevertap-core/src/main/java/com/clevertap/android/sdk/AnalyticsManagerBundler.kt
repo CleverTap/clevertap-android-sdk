@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk
 
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import org.json.JSONException
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object AnalyticsManagerBundler {
@@ -40,7 +40,7 @@ internal object AnalyticsManagerBundler {
             event.put("evtName", Constants.NOTIFICATION_VIEWED_EVENT_NAME)
             event.put("evtData", root)
         } catch (ignored: Throwable) {
-            //no-op
+            // no-op
         }
         return event
     }
@@ -52,14 +52,14 @@ internal object AnalyticsManagerBundler {
             event.put("evtName", Constants.NOTIFICATION_CLICKED_EVENT_NAME)
             event.put("evtData", root)
         } catch (ignored: Throwable) {
-            //no-op
+            // no-op
         }
         return event
     }
 
     /**
-     * Builds the single "Live Activity" lifecycle event (mirrors iOS `recordLiveActivityEventNamed`).
-     * evtData is the wzrk payload plus a `state` field ("Started"/"Updated"/"Ended"/"Dismissed").
+     * Builds the single "Live Activity" lifecycle event (mirrors iOS `recordLiveActivityEventNamed`). evtData is the
+     * wzrk payload plus a `state` field ("Started"/"Updated"/"Ended"/"Dismissed").
      */
     @JvmStatic
     fun liveUpdateEventJson(root: JSONObject, state: String): JSONObject {
@@ -69,7 +69,7 @@ internal object AnalyticsManagerBundler {
             event.put("evtName", Constants.LIVE_UPDATE_EVENT_NAME)
             event.put("evtData", root)
         } catch (ignored: Throwable) {
-            //no-op
+            // no-op
         }
         return event
     }

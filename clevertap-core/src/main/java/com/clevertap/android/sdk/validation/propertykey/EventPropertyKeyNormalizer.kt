@@ -9,8 +9,7 @@ import com.clevertap.android.sdk.validation.pipeline.PropertyKeyNormalizationRes
 import com.clevertap.android.sdk.validation.pipeline.RemovalReason
 
 /**
- * Normalizes event property keys according to ValidationConfig.
- * Only performs normalization - does not validate.
+ * Normalizes event property keys according to ValidationConfig. Only performs normalization - does not validate.
  *
  * Normalization includes:
  * - Removing disallowed characters
@@ -62,8 +61,8 @@ internal class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNorma
                 KeyModification(
                     originalKey = original,
                     cleanedKey = result,
-                    reasons = reasons
-                )
+                    reasons = reasons,
+                ),
             )
         }
 
@@ -72,7 +71,7 @@ internal class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNorma
             cleanedKey = result,
             modifications = modifications,
             wasRemoved = false,
-            removalReason = null
+            removalReason = null,
         )
     }
 
@@ -83,7 +82,7 @@ internal class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNorma
             cleanedKey = "",
             modifications = emptySet(),
             wasRemoved = true,
-            removalReason = RemovalReason.EMPTY_KEY
+            removalReason = RemovalReason.EMPTY_KEY,
         )
     }
 }

@@ -37,8 +37,8 @@ public abstract class VariableCallback<T> implements Runnable {
     /**
      * Called with the variable when its value changed (or, for a file ready handler, when its file is
      * ready). Runs on the main thread, except the immediate call made by
-     * {@link Var#addValueChangedCallback(VariableCallback)} when variables were already fetched, which
-     * runs on the thread that registered the callback.
+     * {@link Var#addValueChangedCallback(VariableCallback)} when the first fetch request had already
+     * completed (successfully or not), which runs on the thread that registered the callback.
      *
      * @param variable the variable; never null
      */

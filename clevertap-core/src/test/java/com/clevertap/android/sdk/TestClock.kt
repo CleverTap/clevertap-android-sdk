@@ -6,6 +6,7 @@ import java.util.Date
 // Test Clock implementation that allows controlling time
 class TestClock(private var currentTime: Long = System.currentTimeMillis()) : Clock {
     override fun currentTimeMillis(): Long = currentTime
+
     override fun newDate(): Date = Date(currentTime)
 
     fun setCurrentTime(timeMillis: Long) {

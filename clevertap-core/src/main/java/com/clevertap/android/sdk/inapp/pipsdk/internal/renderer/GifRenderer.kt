@@ -2,18 +2,18 @@ package com.clevertap.android.sdk.inapp.pipsdk.internal.renderer
 
 import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.gif.GifImageView
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
 import java.util.concurrent.ExecutorService
-import androidx.annotation.RestrictTo
 
 /**
  * Renderer for [com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType.GIF].
  *
- * Uses [GifImageView] from the shared media module for animated GIF playback,
- * and [FileResourceProvider] for cache-first byte[] loading.
+ * Uses [GifImageView] from the shared media module for animated GIF playback, and [FileResourceProvider] for
+ * cache-first byte[] loading.
  *
  * Cache-first pattern:
  * 1. Try [FileResourceProvider.cachedInAppGifV1] on main thread (fast memory lookup)
@@ -35,18 +35,21 @@ internal class GifRenderer(
 
     override var onMediaReady: (() -> Unit)? = null
     override var onAllMediaFailed: (() -> Unit)? = null
-    //The flag is written on main thread (`release()`) and read on main thread (`view.post {}` callback), but the write could happen between the executor submitting the `post` and the `post` actually running. `@Volatile` ensures visibility across the handler message queue boundary.
+    // The flag is written on main thread (`release()`) and read on main thread (`view.post {}` callback), but the write
+    // could happen between the executor submitting the `post` and the `post` actually running. `@Volatile` ensures
+    // visibility across the handler message queue boundary.
     @Volatile private var released = false
 
     override fun attach(container: ViewGroup, config: PIPConfig, session: PIPSession) {
         released = false
         this.config = config
-        val gv = GifImageView(container.context).apply {
-            scaleType = currentScaleType
-            if (config.mediaContentDescription.isNotBlank()) {
-                contentDescription = config.mediaContentDescription
+        val gv =
+            GifImageView(container.context).apply {
+                scaleType = currentScaleType
+                if (config.mediaContentDescription.isNotBlank()) {
+                    contentDescription = config.mediaContentDescription
+                }
             }
-        }
         gifView = gv
         container.addView(
             gv,
@@ -92,9 +95,9 @@ internal class GifRenderer(
     /**
      * Called after the PIPMediaView container is moved to a new parent (expand/collapse).
      *
-     * GifImageView.onDetachedFromWindow() calls clear() which posts a cleanupRunnable that
-     * nullifies gifDecoder asynchronously. Reusing the same GifImageView would race with that
-     * pending cleanup. Instead, we replace it with a fresh instance using cached bytes.
+     * GifImageView.onDetachedFromWindow() calls clear() which posts a cleanupRunnable that nullifies gifDecoder
+     * asynchronously. Reusing the same GifImageView would race with that pending cleanup. Instead, we replace it with a
+     * fresh instance using cached bytes.
      */
     override fun onContainerChanged() {
         val container = gifView?.parent as? ViewGroup ?: return
@@ -104,9 +107,7 @@ internal class GifRenderer(
         gifView?.let { (it.parent as? ViewGroup)?.removeView(it) }
 
         // Create a fresh GifImageView — no stale cleanupRunnables
-        val gv = GifImageView(container.context).apply {
-            scaleType = currentScaleType
-        }
+        val gv = GifImageView(container.context).apply { scaleType = currentScaleType }
         gifView = gv
         container.addView(
             gv,
@@ -132,7 +133,9 @@ internal class GifRenderer(
     }
 
     override fun togglePlayPause() = Unit
+
     override fun toggleMute() = Unit
+
     override val currentPositionMs: Long = 0L
     override val isMuted: Boolean = false
     override val isPlaying: Boolean = false
@@ -156,7 +159,7 @@ internal class GifRenderer(
                 },
                 onSuccess = { onMediaReady?.invoke() },
                 onTotalFailure = { onAllMediaFailed?.invoke() },
-            )
+            ),
         )
     }
 }

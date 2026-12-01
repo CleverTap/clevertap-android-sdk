@@ -9,14 +9,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
 
 /**
- * Verifies ND evaluation is driven by its own controller: each hook merges the
- * app-launched fields with the event props, delegates to [NdEvaluationManager], and swallows faults.
+ * Verifies ND evaluation is driven by its own controller: each hook merges the app-launched fields with the event
+ * props, delegates to [NdEvaluationManager], and swallows faults.
  */
 class NativeDisplayControllerTest {
 

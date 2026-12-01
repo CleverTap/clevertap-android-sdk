@@ -2,7 +2,7 @@ package com.clevertap.android.sdk.utils
 
 import java.util.Date
 
-class FakeClock(var timeMillis: Long = 1735686000000L/* 01.01.2025 */) : Clock {
+class FakeClock(var timeMillis: Long = 1735686000000L /* 01.01.2025 */) : Clock {
     override fun currentTimeMillis(): Long {
         return timeMillis
     }

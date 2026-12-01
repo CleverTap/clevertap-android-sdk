@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ControllerManager
@@ -19,7 +20,6 @@ import com.clevertap.android.sdk.network.ContentFetchItem
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import org.json.JSONArray
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class InAppResponse(
@@ -29,7 +29,7 @@ internal open class InAppResponse(
     private val storeRegistry: StoreRegistry,
     private val triggerManager: TriggerManager,
     private val templatesManager: TemplatesManager,
-    private val coreMetaData: CoreMetaData
+    private val coreMetaData: CoreMetaData,
 ) : CleverTapResponseDecorator() {
 
     private val logger: Logger = config.logger
@@ -41,7 +41,7 @@ internal open class InAppResponse(
     override fun processResponse(
         jsonBody: JSONObject?,
         stringBody: String?,
-        context: Context
+        context: Context,
     ) {
         processResponse(jsonBody, stringBody, context, ResponseContext.DEFAULT)
     }
@@ -50,13 +50,13 @@ internal open class InAppResponse(
         jsonBody: JSONObject?,
         stringBody: String?,
         context: Context,
-        responseContext: ResponseContext
+        responseContext: ResponseContext,
     ) {
         try {
             if (config.isAnalyticsOnly) {
                 logger.verbose(
                     config.accountId,
-                    "CleverTap instance is configured to analytics only, not processing inapp messages"
+                    "CleverTap instance is configured to analytics only, not processing inapp messages",
                 )
                 // process metadata response
                 return
@@ -65,7 +65,7 @@ internal open class InAppResponse(
             if (jsonBody == null || jsonBody.length() == 0) {
                 logger.verbose(
                     config.accountId,
-                    "There is no inapps data to handle"
+                    "There is no inapps data to handle",
                 )
                 return
             }
@@ -77,8 +77,12 @@ internal open class InAppResponse(
             val fileStore = storeRegistry.filesStore
             val legacyInAppStore = storeRegistry.legacyInAppStore
 
-            if (impressionStore == null || inAppStore == null || inAppAssetStore == null ||
-                legacyInAppStore == null || fileStore == null
+            if (
+                impressionStore == null ||
+                    inAppStore == null ||
+                    inAppAssetStore == null ||
+                    legacyInAppStore == null ||
+                    fileStore == null
             ) {
                 logger.verbose(config.accountId, "Stores are not initialised, ignoring inapps!!!!")
                 return
@@ -97,7 +101,7 @@ internal open class InAppResponse(
             } else {
                 logger.verbose(
                     config.accountId,
-                    "controllerManager.getInAppFCManager() is NULL, not Updating InAppFC Limits"
+                    "controllerManager.getInAppFCManager() is NULL, not Updating InAppFC Limits",
                 )
             }
 
@@ -161,13 +165,13 @@ internal open class InAppResponse(
             inAppController.onAppLaunchServerSideInAppsResponse(
                 partitionedAppLaunchServerSideInApps.immediateInApps,
                 contentFetchItems,
-                coreMetaData.locationFromUser
+                coreMetaData.locationFromUser,
             )
         }
         if (partitionedAppLaunchServerSideInApps.hasDelayedInApps()) {
             inAppController.onAppLaunchServerSideDelayedInAppsResponse(
                 partitionedAppLaunchServerSideInApps.delayedInApps,
-                coreMetaData.locationFromUser
+                coreMetaData.locationFromUser,
             )
         }
 
@@ -175,7 +179,7 @@ internal open class InAppResponse(
         if (partitionedAppLaunchServerSideMetaInApps.hasInActionInApps()) {
             inAppController.onAppLaunchServerSideInactionInAppsResponse(
                 partitionedAppLaunchServerSideMetaInApps.inActionInApps,
-                coreMetaData.locationFromUser
+                coreMetaData.locationFromUser,
             )
         }
     }
@@ -187,7 +191,7 @@ internal open class InAppResponse(
         if (source == CTResponseSource.CONTENT_FETCH) {
             logger.verbose(
                 config.accountId,
-                "Ignoring inapp_notifs_cs from a content fetch response to protect the client-side store"
+                "Ignoring inapp_notifs_cs from a content fetch response to protect the client-side store",
             )
             return
         }
@@ -231,9 +235,9 @@ internal open class InAppResponse(
     private fun clearStaleInAppCache(
         inappStaleList: JSONArray,
         impressionStore: ImpressionStore,
-        triggerManager: TriggerManager
+        triggerManager: TriggerManager,
     ) {
-        //Stale in-app ids used to remove in-app counts and triggers
+        // Stale in-app ids used to remove in-app counts and triggers
         for (i in 0 until inappStaleList.length()) {
             val inappStaleId = inappStaleList.optString(i)
             impressionStore.clear(inappStaleId)
@@ -259,7 +263,7 @@ internal open class InAppResponse(
         val activeDelays = controller.getActiveDelayedInAppsCount()
         logger.verbose(
             config.accountId,
-            "InApp: scheduling ${delayedLegacyInApps.size} delayed in-apps. Active delays: $activeDelays"
+            "InApp: scheduling ${delayedLegacyInApps.size} delayed in-apps. Active delays: $activeDelays",
         )
     }
 }

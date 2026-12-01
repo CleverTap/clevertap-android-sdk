@@ -2,6 +2,7 @@ package com.clevertap.android.hms
 
 import android.content.Context
 import android.text.TextUtils
+import androidx.annotation.RestrictTo
 import com.clevertap.android.hms.HmsConstants.APP_ID_KEY
 import com.clevertap.android.hms.HmsConstants.HCM_SCOPE
 import com.clevertap.android.hms.HmsConstants.HMS_LOG_TAG
@@ -13,21 +14,17 @@ import com.huawei.agconnect.AGConnectOptionsBuilder
 import com.huawei.hms.aaid.HmsInstanceId
 import com.huawei.hms.api.HuaweiApiAvailability
 import org.jetbrains.annotations.TestOnly
-import androidx.annotation.RestrictTo
 
-/**
- * Implementation of [IHmsSdkHandler]
- */
+/** Implementation of [IHmsSdkHandler] */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class HmsSdkHandler(
     context: Context,
-    private val mConfig: CleverTapInstanceConfig?
+    private val mConfig: CleverTapInstanceConfig?,
 ) : IHmsSdkHandler {
 
     private val context: Context = context.applicationContext
 
-    @Volatile
-    private var options: AGConnectOptions? = null
+    @Volatile private var options: AGConnectOptions? = null
 
     @TestOnly
     constructor(context: Context, config: CleverTapInstanceConfig?, op: AGConnectOptions?) : this(context, config) {
@@ -79,12 +76,13 @@ internal class HmsSdkHandler(
         get() = !TextUtils.isEmpty(appId())
 
     override val isSupported: Boolean
-        get() = try {
-            HuaweiApiAvailability.getInstance().isHuaweiMobileNoticeAvailable(context) == 0
-        } catch (e: Throwable) {
-            mConfig!!.log(LOG_TAG, HMS_LOG_TAG + "HMS is supported check failed.")
-            false
-        }
+        get() =
+            try {
+                HuaweiApiAvailability.getInstance().isHuaweiMobileNoticeAvailable(context) == 0
+            } catch (e: Throwable) {
+                mConfig!!.log(LOG_TAG, HMS_LOG_TAG + "HMS is supported check failed.")
+                false
+            }
 
     override fun onNewToken(): String? {
         var token: String? = null

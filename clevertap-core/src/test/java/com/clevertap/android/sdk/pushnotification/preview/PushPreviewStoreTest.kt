@@ -12,15 +12,15 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.util.concurrent.TimeUnit
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 class PushPreviewStoreTest : BaseTestCase() {
@@ -40,25 +40,27 @@ class PushPreviewStoreTest : BaseTestCase() {
         every { databaseManager.loadDBAdapter(any()) } returns dbAdapter
         every { dbAdapter.savePushPreview(any(), any(), any(), any()) } returns true
         clock = TestClock(nowMillis)
-        store = PushPreviewStore(
-            context = appCtx,
-            databaseManager = databaseManager,
-            executors = MockCTExecutors(),
-            clock = clock,
-            logger = TestLogger(),
-            accountId = "ACC-1",
-        )
+        store =
+            PushPreviewStore(
+                context = appCtx,
+                databaseManager = databaseManager,
+                executors = MockCTExecutors(),
+                clock = clock,
+                logger = TestLogger(),
+                accountId = "ACC-1",
+            )
     }
 
     private val customHtml = """{"type":"custom-html"}"""
 
-    private fun sendTest(inApp: String = customHtml): Bundle = Bundle().apply {
-        putString(Constants.NOTIFICATION_TAG, "true")
-        putString(Constants.NOTIFICATION_ID_TAG, "0_0")
-        putString(Constants.WZRK_COLLAPSE, "1699358338_1793896187")
-        putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY, "custom-html")
-        putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY, inApp)
-    }
+    private fun sendTest(inApp: String = customHtml): Bundle =
+        Bundle().apply {
+            putString(Constants.NOTIFICATION_TAG, "true")
+            putString(Constants.NOTIFICATION_ID_TAG, "0_0")
+            putString(Constants.WZRK_COLLAPSE, "1699358338_1793896187")
+            putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY, "custom-html")
+            putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY, inApp)
+        }
 
     private fun keyOf(extras: Bundle) = PushPreviewKey.of(PushPreviewPayload.fromBundle(extras)!!)
 
@@ -66,10 +68,11 @@ class PushPreviewStoreTest : BaseTestCase() {
 
     @Test
     fun `remember does nothing for a push without preview fields`() {
-        val ordinary = Bundle().apply {
-            putString(Constants.NOTIFICATION_TAG, "true")
-            putString(Constants.NOTIFICATION_ID_TAG, "campaign-1")
-        }
+        val ordinary =
+            Bundle().apply {
+                putString(Constants.NOTIFICATION_TAG, "true")
+                putString(Constants.NOTIFICATION_ID_TAG, "campaign-1")
+            }
 
         store.remember(ordinary)
 
@@ -140,9 +143,9 @@ class PushPreviewStoreTest : BaseTestCase() {
     fun `second sighting of the same push within the window does not touch the database`() {
         val extras = sendTest()
 
-        store.remember(extras)          // _createNotification
+        store.remember(extras) // _createNotification
         clock.advanceTime(220)
-        store.remember(sendTest())      // pushNotificationViewedEvent, same content
+        store.remember(sendTest()) // pushNotificationViewedEvent, same content
 
         verify(exactly = 1) { dbAdapter.savePushPreview(any(), any(), any(), any()) }
     }
@@ -246,11 +249,11 @@ class PushPreviewStoreTest : BaseTestCase() {
         val now = 1_000_000L
         val cap = now + PushPreviewStore.MAX_TTL_SECONDS
 
-        assertEquals(cap, PushPreviewStore.expiresAtSeconds(null, now))                 // missing
-        assertEquals(cap, PushPreviewStore.expiresAtSeconds(now - 5, now))              // in the past
-        assertEquals(cap, PushPreviewStore.expiresAtSeconds(now, now))                  // exactly now
-        assertEquals(now + 7200, PushPreviewStore.expiresAtSeconds(now + 7200, now))    // shorter wins
-        assertEquals(cap, PushPreviewStore.expiresAtSeconds(cap, now))                  // equal to cap
-        assertEquals(cap, PushPreviewStore.expiresAtSeconds(now + 315_360_000L, now))   // ten years
+        assertEquals(cap, PushPreviewStore.expiresAtSeconds(null, now)) // missing
+        assertEquals(cap, PushPreviewStore.expiresAtSeconds(now - 5, now)) // in the past
+        assertEquals(cap, PushPreviewStore.expiresAtSeconds(now, now)) // exactly now
+        assertEquals(now + 7200, PushPreviewStore.expiresAtSeconds(now + 7200, now)) // shorter wins
+        assertEquals(cap, PushPreviewStore.expiresAtSeconds(cap, now)) // equal to cap
+        assertEquals(cap, PushPreviewStore.expiresAtSeconds(now + 315_360_000L, now)) // ten years
     }
 }

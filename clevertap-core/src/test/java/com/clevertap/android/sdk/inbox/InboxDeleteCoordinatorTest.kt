@@ -13,6 +13,7 @@ import com.clevertap.android.sdk.network.http.Response
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -24,7 +25,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -32,82 +32,87 @@ import kotlin.test.assertEquals
 class InboxDeleteCoordinatorTest {
 
     private class StubHttpClient(val code: Int) : CtHttpClient {
-        override fun execute(request: Request): Response = Response(
-            request = request,
-            code = code,
-            headers = emptyMap(),
-            bodyStream = "".byteInputStream()
-        ) {}
+        override fun execute(request: Request): Response =
+            Response(
+                request = request,
+                code = code,
+                headers = emptyMap(),
+                bodyStream = "".byteInputStream(),
+            ) {}
     }
 
     private class CapturingHttpClient(
         var responseCode: Int = 200,
-        var responseBody: String? = ""
+        var responseBody: String? = "",
     ) : CtHttpClient {
         var lastRequest: Request? = null
+
         override fun execute(request: Request): Response {
             lastRequest = request
             return Response(
                 request = request,
                 code = responseCode,
                 headers = emptyMap(),
-                bodyStream = responseBody?.byteInputStream()
+                bodyStream = responseBody?.byteInputStream(),
             ) {}
         }
     }
 
-    private fun ctApi(httpClient: CtHttpClient): CtApi = CtApi(
-        httpClient = httpClient,
-        defaultDomain = "domain.com",
-        cachedDomain = null,
-        cachedSpikyDomain = null,
-        region = "region",
-        proxyDomain = null,
-        spikyProxyDomain = null,
-        customHandshakeDomain = null,
-        accountId = "acct",
-        accountToken = "token",
-        sdkVersion = "x.x.x-test",
-        logger = mockk(relaxed = true),
-        logTag = "testCtApi"
-    )
+    private fun ctApi(httpClient: CtHttpClient): CtApi =
+        CtApi(
+            httpClient = httpClient,
+            defaultDomain = "domain.com",
+            cachedDomain = null,
+            cachedSpikyDomain = null,
+            region = "region",
+            proxyDomain = null,
+            spikyProxyDomain = null,
+            customHandshakeDomain = null,
+            accountId = "acct",
+            accountToken = "token",
+            sdkVersion = "x.x.x-test",
+            logger = mockk(relaxed = true),
+            logTag = "testCtApi",
+        )
 
     private fun ctApi(code: Int): CtApi = ctApi(StubHttpClient(code))
 
-    private fun headerBuilder(): QueueHeaderBuilder = mockk<QueueHeaderBuilder>(relaxed = true).apply {
-        every { buildHeader(null) } returns JSONObject().put("g", "guid-xyz")
-    }
+    private fun headerBuilder(): QueueHeaderBuilder =
+        mockk<QueueHeaderBuilder>(relaxed = true).apply {
+            every { buildHeader(null) } returns JSONObject().put("g", "guid-xyz")
+        }
 
-    private fun message(id: String): CTInboxMessage =
-        CTInboxMessage(JSONObject().put("id", id))
+    private fun message(id: String): CTInboxMessage = CTInboxMessage(JSONObject().put("id", id))
 
     private fun TestScope.coordinator(
         code: Int,
-        dbAdapter: DBAdapter
-    ): InboxDeleteCoordinator = InboxDeleteCoordinator(
-        networkScope = NetworkScope(StandardTestDispatcher(testScheduler)),
-        ctApiProvider = { ctApi(code) },
-        queueHeaderBuilder = headerBuilder(),
-        dbAdapterProvider = { dbAdapter },
-        coreMetaData = mockk<CoreMetaData>(relaxed = true),
-        packageName = "com.example.app",
-        logger = mockk<Logger>(relaxed = true),
-        httpDispatcher = UnconfinedTestDispatcher(testScheduler)
-    )
+        dbAdapter: DBAdapter,
+    ): InboxDeleteCoordinator =
+        InboxDeleteCoordinator(
+            networkScope = NetworkScope(StandardTestDispatcher(testScheduler)),
+            ctApiProvider = { ctApi(code) },
+            queueHeaderBuilder = headerBuilder(),
+            dbAdapterProvider = { dbAdapter },
+            coreMetaData = mockk<CoreMetaData>(relaxed = true),
+            packageName = "com.example.app",
+            logger = mockk<Logger>(relaxed = true),
+            httpDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
 
     private fun TestScope.capturingCoordinator(
         http: CapturingHttpClient,
-        dbAdapter: DBAdapter
-    ): InboxDeleteCoordinator = InboxDeleteCoordinator(
-        networkScope = NetworkScope(StandardTestDispatcher(testScheduler)),
-        ctApiProvider = { ctApi(http) },
-        queueHeaderBuilder = headerBuilder(),
-        dbAdapterProvider = { dbAdapter },
-        coreMetaData = mockk<CoreMetaData>(relaxed = true),
-        packageName = "com.example.app",
-        logger = mockk<Logger>(relaxed = true),
-        httpDispatcher = UnconfinedTestDispatcher(testScheduler)
-    )
+        dbAdapter: DBAdapter,
+    ): InboxDeleteCoordinator =
+        InboxDeleteCoordinator(
+            networkScope = NetworkScope(StandardTestDispatcher(testScheduler)),
+            ctApiProvider = { ctApi(http) },
+            queueHeaderBuilder = headerBuilder(),
+            dbAdapterProvider = { dbAdapter },
+            coreMetaData = mockk<CoreMetaData>(relaxed = true),
+            packageName = "com.example.app",
+            logger = mockk<Logger>(relaxed = true),
+            httpDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
 
     @Test
     fun `syncDelete with empty list is a no-op and does not transition pending rows`() = runTest {
@@ -129,9 +134,7 @@ class InboxDeleteCoordinatorTest {
         coordinator.syncDelete(listOf(message("m1"), message("m2"), message("m3")), "u")
         advanceUntilIdle()
 
-        verify(exactly = 1) {
-            dbAdapter.markPendingDeletesAwaitingConfirm(listOf("m1", "m2", "m3"), "u")
-        }
+        verify(exactly = 1) { dbAdapter.markPendingDeletesAwaitingConfirm(listOf("m1", "m2", "m3"), "u") }
         verify(exactly = 0) { dbAdapter.removePendingDeletes(any<List<String>>(), any()) }
     }
 
@@ -149,9 +152,7 @@ class InboxDeleteCoordinatorTest {
 
     @Test
     fun `retryPending sweeps expired rows BEFORE reading PENDING_SEND list`() = runTest {
-        val dbAdapter = mockk<DBAdapter>(relaxed = true).apply {
-            every { getPendingDeletes("u") } returns emptyList()
-        }
+        val dbAdapter = mockk<DBAdapter>(relaxed = true).apply { every { getPendingDeletes("u") } returns emptyList() }
         val coordinator = coordinator(200, dbAdapter)
 
         coordinator.retryPending("u")
@@ -165,12 +166,14 @@ class InboxDeleteCoordinatorTest {
 
     @Test
     fun `retryPending sends only PENDING_SEND rows and transitions on 200`() = runTest {
-        val dbAdapter = mockk<DBAdapter>(relaxed = true).apply {
-            every { getPendingDeletes("u") } returns listOf(
-                PendingDelete("m1", null, 1L),
-                PendingDelete("m2", null, 1L)
-            )
-        }
+        val dbAdapter =
+            mockk<DBAdapter>(relaxed = true).apply {
+                every { getPendingDeletes("u") } returns
+                    listOf(
+                        PendingDelete("m1", null, 1L),
+                        PendingDelete("m2", null, 1L),
+                    )
+            }
         val coordinator = coordinator(200, dbAdapter)
 
         coordinator.retryPending("u")
@@ -185,12 +188,14 @@ class InboxDeleteCoordinatorTest {
     @Test
     fun `retryPending replays original wzrkParams on each message`() = runTest {
         val capturing = CapturingHttpClient(responseCode = 200)
-        val dbAdapter = mockk<DBAdapter>(relaxed = true).apply {
-            every { getPendingDeletes("u") } returns listOf(
-                PendingDelete("m1", JSONObject().put("wzrk_id", "c1").put("wzrk_pivot", "default"), 1L),
-                PendingDelete("m2", JSONObject().put("wzrk_id", "c2"), 1L)
-            )
-        }
+        val dbAdapter =
+            mockk<DBAdapter>(relaxed = true).apply {
+                every { getPendingDeletes("u") } returns
+                    listOf(
+                        PendingDelete("m1", JSONObject().put("wzrk_id", "c1").put("wzrk_pivot", "default"), 1L),
+                        PendingDelete("m2", JSONObject().put("wzrk_id", "c2"), 1L),
+                    )
+            }
         val coordinator = capturingCoordinator(capturing, dbAdapter)
 
         coordinator.retryPending("u")
@@ -212,16 +217,20 @@ class InboxDeleteCoordinatorTest {
         // so it must stay deferred to the network dispatcher, never construction time.
         val dbAdapter = mockk<DBAdapter>(relaxed = true)
         var providerCalls = 0
-        val coordinator = InboxDeleteCoordinator(
-            networkScope = NetworkScope(StandardTestDispatcher(testScheduler)),
-            ctApiProvider = { providerCalls++; ctApi(200) },
-            queueHeaderBuilder = headerBuilder(),
-            dbAdapterProvider = { dbAdapter },
-            coreMetaData = mockk<CoreMetaData>(relaxed = true),
-            packageName = "com.example.app",
-            logger = mockk<Logger>(relaxed = true),
-            httpDispatcher = UnconfinedTestDispatcher(testScheduler)
-        )
+        val coordinator =
+            InboxDeleteCoordinator(
+                networkScope = NetworkScope(StandardTestDispatcher(testScheduler)),
+                ctApiProvider = {
+                    providerCalls++
+                    ctApi(200)
+                },
+                queueHeaderBuilder = headerBuilder(),
+                dbAdapterProvider = { dbAdapter },
+                coreMetaData = mockk<CoreMetaData>(relaxed = true),
+                packageName = "com.example.app",
+                logger = mockk<Logger>(relaxed = true),
+                httpDispatcher = UnconfinedTestDispatcher(testScheduler),
+            )
 
         assertEquals(0, providerCalls)
 
@@ -233,9 +242,7 @@ class InboxDeleteCoordinatorTest {
 
     @Test
     fun `retryPending with no pending rows still sweeps`() = runTest {
-        val dbAdapter = mockk<DBAdapter>(relaxed = true).apply {
-            every { getPendingDeletes("u") } returns emptyList()
-        }
+        val dbAdapter = mockk<DBAdapter>(relaxed = true).apply { every { getPendingDeletes("u") } returns emptyList() }
         val coordinator = coordinator(200, dbAdapter)
 
         coordinator.retryPending("u")

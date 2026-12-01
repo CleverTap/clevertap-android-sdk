@@ -8,7 +8,7 @@ import com.clevertap.android.sdk.network.DownloadedBitmapFactory
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public open class BitmapDownloadRequestHandler(
-    private val bitmapDownloader: BitmapDownloader
+    private val bitmapDownloader: BitmapDownloader,
 ) : IBitmapDownloadRequestHandler {
 
     override fun handleRequest(bitmapDownloadRequest: BitmapDownloadRequest): DownloadedBitmap {
@@ -21,11 +21,10 @@ public open class BitmapDownloadRequestHandler(
             return DownloadedBitmapFactory.nullBitmapWithStatus(NO_IMAGE)
         }
 
-        // Safe bet, won't have more than three /s . url must not be null since we are not handling null pointer exception that would cause otherwise
-        srcUrl = srcUrl.replace("///", "/")
-            .replace("//", "/")
-            .replace("http:/", "http://")
-            .replace("https:/", "https://")
+        // Safe bet, won't have more than three /s . url must not be null since we are not handling null pointer
+        // exception that would cause otherwise
+        srcUrl =
+            srcUrl.replace("///", "/").replace("//", "/").replace("http:/", "http://").replace("https:/", "https://")
 
         return bitmapDownloader.downloadBitmap(srcUrl)
     }

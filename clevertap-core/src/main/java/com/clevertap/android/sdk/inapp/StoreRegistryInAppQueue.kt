@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
@@ -7,39 +8,32 @@ import com.clevertap.android.sdk.inapp.store.preference.InAppStore
 import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.sdk.validation.ValidationResult
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
  * <p>
- * The queue is stored in the [InAppStore] under the server-side mode, ensuring persistent storage.
- * </p>
+ * The queue is stored in the [InAppStore] under the server-side mode, ensuring persistent storage. </p>
  *
  * <p>
- * The whole queue is decrypted on read and encrypted as one string on every save, so a very large
- * queue can fail with [OutOfMemoryError]. When that happens the queue is dropped instead of crashing
- * the app, since every later read or save would fail the same way, and the drop is reported through
- * [onQueueDropped].
- * </p>
+ * The whole queue is decrypted on read and encrypted as one string on every save, so a very large queue can fail with
+ * [OutOfMemoryError]. When that happens the queue is dropped instead of crashing the app, since every later read or
+ * save would fail the same way, and the drop is reported through [onQueueDropped]. </p>
  *
  * <p>
- * On Android 9+, if Android itself runs out of memory loading the prefs file, every access to it
- * throws [IllegalStateException] caused by [OutOfMemoryError]. The queue is then treated as empty
- * and saves are skipped. The file is not deleted, since it holds other in-app data too. This is
- * reported once per process.
- * </p>
+ * On Android 9+, if Android itself runs out of memory loading the prefs file, every access to it throws
+ * [IllegalStateException] caused by [OutOfMemoryError]. The queue is then treated as empty and saves are skipped. The
+ * file is not deleted, since it holds other in-app data too. This is reported once per process. </p>
  *
  * @property storeRegistry The registry providing access to different stores, including [InAppStore].
  * @property logTag The tag to use when logging.
- * @property onQueueDropped Receives a [ValidationResult] describing a dropped or unavailable queue,
- * reported as `wzrk_error`.
- *
+ * @property onQueueDropped Receives a [ValidationResult] describing a dropped or unavailable queue, reported as
+ *   `wzrk_error`.
  * @constructor Creates an InAppQueue with the given store registry.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class StoreRegistryInAppQueue(
     private val storeRegistry: StoreRegistry,
     private val logTag: String,
-    private val onQueueDropped: (ValidationResult) -> Unit = {}
+    private val onQueueDropped: (ValidationResult) -> Unit = {},
 ) : InAppQueue {
 
     private var prefsLoadFailureReported = false
@@ -95,8 +89,8 @@ internal class StoreRegistryInAppQueue(
     }
 
     /**
-     * Retrieves the server-side In-App queue from the [InAppStore].
-     * If the stored queue is too large to read, it is dropped and an empty queue is returned.
+     * Retrieves the server-side In-App queue from the [InAppStore]. If the stored queue is too large to read, it is
+     * dropped and an empty queue is returned.
      *
      * @return The current server-side In-App queue.
      */
@@ -119,8 +113,8 @@ internal class StoreRegistryInAppQueue(
     }
 
     /**
-     * Saves the modified server-side In-App queue back to the [InAppStore].
-     * If the queue is too large to save, it is dropped.
+     * Saves the modified server-side In-App queue back to the [InAppStore]. If the queue is too large to save, it is
+     * dropped.
      *
      * @param queue The updated server-side In-App queue.
      * @return false if the queue was dropped, true otherwise.
@@ -162,8 +156,8 @@ internal class StoreRegistryInAppQueue(
     }
 
     /**
-     * Reports a dropped queue. Runs under memory pressure, so any failure here is swallowed
-     * rather than crashing the app.
+     * Reports a dropped queue. Runs under memory pressure, so any failure here is swallowed rather than crashing the
+     * app.
      */
     private inline fun reportDroppedQueue(errorCode: Int, errorDesc: () -> String) {
         try {
