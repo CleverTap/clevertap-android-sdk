@@ -1,15 +1,15 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.StoreProvider
-import androidx.annotation.RestrictTo
 
 /**
- * Lazily creates and caches the Native Display stores ([NdStore] + ND [ImpressionStore] +
- * [NdCountsStore]), keyed by device id. Each is built on first access once the device id resolves and
- * rebuilt when it changes, so this is the single user-switch owner for every persistent ND store (none
- * is a `ChangeUserCallback`). Stores are null until the device id resolves — ND is simply inactive then.
+ * Lazily creates and caches the Native Display stores ([NdStore] + ND [ImpressionStore] + [NdCountsStore]), keyed by
+ * device id. Each is built on first access once the device id resolves and rebuilt when it changes, so this is the
+ * single user-switch owner for every persistent ND store (none is a `ChangeUserCallback`). Stores are null until the
+ * device id resolves — ND is simply inactive then.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class NdStoreProvider(

@@ -2,18 +2,18 @@ package com.clevertap.android.pushtemplates.content
 
 import android.graphics.Bitmap
 import android.graphics.Color
-import com.clevertap.android.pushtemplates.ImageBorderData
 import android.os.Build
-import org.junit.After
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import com.clevertap.android.pushtemplates.ImageBorderData
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.M])
@@ -43,13 +43,15 @@ class NotificationBitmapUtilsTest {
         // borderColor = null, borderWidth = null
 
         // When
-        val bitmap = NotificationBitmapUtils.createSolidBitmap(
-            bgColor = bgColor,
-            borderColor = null,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createSolidBitmap(
+                    bgColor = bgColor,
+                    borderColor = null,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -63,13 +65,15 @@ class NotificationBitmapUtilsTest {
         // borderColor provided
 
         // When
-        val bitmap = NotificationBitmapUtils.createSolidBitmap(
-            bgColor = bgColor,
-            borderColor = borderColor,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createSolidBitmap(
+                    bgColor = bgColor,
+                    borderColor = borderColor,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -83,14 +87,16 @@ class NotificationBitmapUtilsTest {
         // borderColor provided, borderWidth = null → BORDER_STROKE_RATIO used internally
 
         // When
-        val bitmap = NotificationBitmapUtils.createSolidBitmap(
-            bgColor = bgColor,
-            borderColor = borderColor,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius,
-            borderWidth = null
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createSolidBitmap(
+                    bgColor = bgColor,
+                    borderColor = borderColor,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                    borderWidth = null,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -104,14 +110,16 @@ class NotificationBitmapUtilsTest {
         // borderColor and explicit borderWidth provided
 
         // When
-        val bitmap = NotificationBitmapUtils.createSolidBitmap(
-            bgColor = bgColor,
-            borderColor = borderColor,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius,
-            borderWidth = 4f
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createSolidBitmap(
+                    bgColor = bgColor,
+                    borderColor = borderColor,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                    borderWidth = 4f,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -127,14 +135,16 @@ class NotificationBitmapUtilsTest {
         // direction = 90.0, no border
 
         // When
-        val bitmap = NotificationBitmapUtils.createLinearGradientBitmap(
-            color1 = color1,
-            color2 = color2,
-            direction = 90.0,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createLinearGradientBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    direction = 90.0,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -148,15 +158,17 @@ class NotificationBitmapUtilsTest {
         // direction = 90.0, borderColor provided
 
         // When
-        val bitmap = NotificationBitmapUtils.createLinearGradientBitmap(
-            color1 = color1,
-            color2 = color2,
-            direction = 90.0,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius,
-            borderColor = borderColor
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createLinearGradientBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    direction = 90.0,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                    borderColor = borderColor,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -170,14 +182,16 @@ class NotificationBitmapUtilsTest {
         // direction = 45.0 (diagonal gradient)
 
         // When
-        val bitmap = NotificationBitmapUtils.createLinearGradientBitmap(
-            color1 = color1,
-            color2 = color2,
-            direction = 45.0,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createLinearGradientBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    direction = 45.0,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -191,16 +205,18 @@ class NotificationBitmapUtilsTest {
         // borderColor and explicit borderWidth provided
 
         // When
-        val bitmap = NotificationBitmapUtils.createLinearGradientBitmap(
-            color1 = color1,
-            color2 = color2,
-            direction = 90.0,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius,
-            borderColor = borderColor,
-            borderWidth = 4f
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createLinearGradientBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    direction = 90.0,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                    borderColor = borderColor,
+                    borderWidth = 4f,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -216,13 +232,15 @@ class NotificationBitmapUtilsTest {
         // no border
 
         // When
-        val bitmap = NotificationBitmapUtils.createRadialBitmap(
-            color1 = color1,
-            color2 = color2,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createRadialBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -236,14 +254,16 @@ class NotificationBitmapUtilsTest {
         // borderColor provided
 
         // When
-        val bitmap = NotificationBitmapUtils.createRadialBitmap(
-            color1 = color1,
-            color2 = color2,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius,
-            borderColor = borderColor
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createRadialBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                    borderColor = borderColor,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -257,15 +277,17 @@ class NotificationBitmapUtilsTest {
         // borderColor and explicit borderWidth provided
 
         // When
-        val bitmap = NotificationBitmapUtils.createRadialBitmap(
-            color1 = color1,
-            color2 = color2,
-            width = width,
-            height = height,
-            cornerRadius = cornerRadius,
-            borderColor = borderColor,
-            borderWidth = 4f
-        ).also { bitmapsToRecycle.add(it) }
+        val bitmap =
+            NotificationBitmapUtils.createRadialBitmap(
+                    color1 = color1,
+                    color2 = color2,
+                    width = width,
+                    height = height,
+                    cornerRadius = cornerRadius,
+                    borderColor = borderColor,
+                    borderWidth = 4f,
+                )
+                .also { bitmapsToRecycle.add(it) }
 
         // Then
         assertNotNull(bitmap)
@@ -357,12 +379,13 @@ class NotificationBitmapUtilsTest {
     private fun style(
         radius: Float = 0f,
         borderWidth: Float = 0f,
-        borderColor: Int? = null
-    ) = ImageBorderData(
-        cornerRadiusPercent = radius,
-        borderWidthValue = borderWidth,
-        borderColor = borderColor
-    )
+        borderColor: Int? = null,
+    ) =
+        ImageBorderData(
+            cornerRadiusPercent = radius,
+            borderWidthValue = borderWidth,
+            borderColor = borderColor,
+        )
 
     @Test
     fun `should return the source untouched when no styling key is set`() {
@@ -408,9 +431,11 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap()
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(borderWidth = 5f, borderColor = borderColor)
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(borderWidth = 5f, borderColor = borderColor),
+            )
         bitmapsToRecycle.add(result)
 
         // Then
@@ -425,9 +450,11 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap()
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 20f, borderWidth = 5f, borderColor = null)
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 20f, borderWidth = 5f, borderColor = null),
+            )
         bitmapsToRecycle.add(result)
 
         // Then
@@ -448,9 +475,11 @@ class NotificationBitmapUtilsTest {
         assertTrue(strokePx / 2f > radiusPx, "this case only matters while half the stroke exceeds the radius")
 
         val source = sourceBitmap(minDimension, minDimension)
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 2f, borderWidth = 100f, borderColor = borderColor)
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 2f, borderWidth = 100f, borderColor = borderColor),
+            )
         bitmapsToRecycle.add(result)
         assertNotSame(source, result)
         assertEquals(minDimension, result.width)
@@ -464,9 +493,11 @@ class NotificationBitmapUtilsTest {
         for (radius in listOf(0f, 1f, 2f, 5f, 10f, 25f, 50f)) {
             for (width in listOf(0f, 10f, 20f, 50f, 100f)) {
                 // When
-                val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-                    source, style(radius = radius, borderWidth = width, borderColor = borderColor)
-                )
+                val result =
+                    NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                        source,
+                        style(radius = radius, borderWidth = width, borderColor = borderColor),
+                    )
                 if (result !== source) bitmapsToRecycle.add(result)
 
                 // Then
@@ -485,9 +516,11 @@ class NotificationBitmapUtilsTest {
             val source = sourceBitmap(w, h)
 
             // When
-            val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-                source, style(radius = 50f, borderWidth = 10f, borderColor = borderColor)
-            )
+            val result =
+                NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                    source,
+                    style(radius = 50f, borderWidth = 10f, borderColor = borderColor),
+                )
             bitmapsToRecycle.add(result)
 
             // Then
@@ -502,19 +535,20 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap()
 
         listOf(
-            style(radius = 1000f),
-            style(radius = -40f, borderWidth = 400f, borderColor = borderColor),
-            style(borderWidth = -5f, borderColor = borderColor),
-            style(radius = Float.MAX_VALUE, borderWidth = Float.MAX_VALUE, borderColor = borderColor)
-        ).forEach { border ->
-            // When
-            val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(source, border)
-            bitmapsToRecycle.add(result)
+                style(radius = 1000f),
+                style(radius = -40f, borderWidth = 400f, borderColor = borderColor),
+                style(borderWidth = -5f, borderColor = borderColor),
+                style(radius = Float.MAX_VALUE, borderWidth = Float.MAX_VALUE, borderColor = borderColor),
+            )
+            .forEach { border ->
+                // When
+                val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(source, border)
+                bitmapsToRecycle.add(result)
 
-            // Then
-            assertEquals(source.width, result.width)
-            assertEquals(source.height, result.height)
-        }
+                // Then
+                assertEquals(source.width, result.width)
+                assertEquals(source.height, result.height)
+            }
     }
 
     @Test
@@ -523,9 +557,11 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap(1, 1)
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 50f, borderWidth = 10f, borderColor = borderColor)
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 50f, borderWidth = 10f, borderColor = borderColor),
+            )
         bitmapsToRecycle.add(result)
 
         // Then
@@ -540,9 +576,11 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap(40, 600)
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 10f, borderWidth = 100f, borderColor = borderColor)
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 10f, borderWidth = 100f, borderColor = borderColor),
+            )
         bitmapsToRecycle.add(result)
 
         // Then
@@ -568,9 +606,12 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap(2000, 1000)
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 10f, borderWidth = 10f, borderColor = borderColor), maxHeightPx = 882
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 10f, borderWidth = 10f, borderColor = borderColor),
+                maxHeightPx = 882,
+            )
         bitmapsToRecycle.add(result)
 
         // Then
@@ -586,9 +627,12 @@ class NotificationBitmapUtilsTest {
             val source = sourceBitmap(w, h)
 
             // When
-            val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-                source, style(radius = 10f), maxHeightPx = 882
-            )
+            val result =
+                NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                    source,
+                    style(radius = 10f),
+                    maxHeightPx = 882,
+                )
             bitmapsToRecycle.add(result)
 
             // Then
@@ -617,9 +661,12 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap(2000, 1000)
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 10f), maxHeightPx = 500
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 10f),
+                maxHeightPx = 500,
+            )
         bitmapsToRecycle.add(result)
 
         // Then
@@ -643,9 +690,12 @@ class NotificationBitmapUtilsTest {
         val source = sourceBitmap(600, 1200)
 
         // When
-        val result = NotificationBitmapUtils.applyRoundedBorderToBitmap(
-            source, style(radius = 10f), maxHeightPx = 600
-        )
+        val result =
+            NotificationBitmapUtils.applyRoundedBorderToBitmap(
+                source,
+                style(radius = 10f),
+                maxHeightPx = 600,
+            )
         bitmapsToRecycle.add(result)
 
         // Then

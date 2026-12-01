@@ -1,7 +1,8 @@
 package com.clevertap.android.sdk.inapp.images.memory
 
-import java.io.File
 import androidx.annotation.RestrictTo
+import java.io.File
+
 /**
  * Configuration dataclass for memory management.
  *
@@ -17,5 +18,5 @@ internal data class MemoryConfig(
     val minInMemorySizeKB: Long,
     val optimistic: Long,
     val maxDiskSizeKB: Long,
-    val diskDirectory: File
+    val diskDirectory: File,
 )

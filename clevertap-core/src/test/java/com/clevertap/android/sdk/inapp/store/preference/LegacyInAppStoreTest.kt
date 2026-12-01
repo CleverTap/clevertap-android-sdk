@@ -3,9 +3,9 @@ package com.clevertap.android.sdk.inapp.store.preference
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.store.preference.ICTPreference
 import io.mockk.*
+import kotlin.test.assertEquals
 import org.json.JSONArray
 import org.junit.*
-import kotlin.test.assertEquals
 
 class LegacyInAppStoreTest {
 

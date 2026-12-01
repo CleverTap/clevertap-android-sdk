@@ -9,9 +9,7 @@ class MockCleverTapDisplayUnit {
 
     fun getMockResponse(noItems: Int): JSONArray {
         val jsonArray = JSONArray()
-        repeat(noItems) {
-            jsonArray.put(MockCleverTapDisplayUnit().getAUnit())
-        }
+        repeat(noItems) { jsonArray.put(MockCleverTapDisplayUnit().getAUnit()) }
         return jsonArray
     }
 
@@ -21,14 +19,12 @@ class MockCleverTapDisplayUnit {
         jsonObject.put(Constants.KEY_TYPE, CTDisplayUnitType.SIMPLE.type)
         jsonObject.put(Constants.KEY_BG, "mock-unit-bg")
         val contentArray = JSONArray()
-        repeat(3) {
-            contentArray.put(MockDisplayUnitContent().getContent())
-        }
+        repeat(3) { contentArray.put(MockDisplayUnitContent().getContent()) }
         jsonObject.put(Constants.KEY_CONTENT, contentArray)
 
         val customKV = JSONObject()
-        customKV.put("k1","v1")
-        customKV.put("k2","v2")
+        customKV.put("k1", "v1")
+        customKV.put("k2", "v2")
         jsonObject.put(Constants.KEY_CUSTOM_KV, customKV)
         return jsonObject
     }

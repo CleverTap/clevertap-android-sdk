@@ -11,6 +11,6 @@ public interface IBitmapInputStreamReader {
     public fun readInputStream(
         inputStream: InputStream,
         connection: HttpURLConnection,
-        downloadStartTimeInMilliseconds: Long
+        downloadStartTimeInMilliseconds: Long,
     ): DownloadedBitmap
 }

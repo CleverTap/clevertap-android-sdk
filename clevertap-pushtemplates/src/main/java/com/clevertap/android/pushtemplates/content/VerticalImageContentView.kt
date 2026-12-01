@@ -1,26 +1,28 @@
 package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.ButtonStyle
 import com.clevertap.android.pushtemplates.PTConstants
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_ACTION_ID
-import com.clevertap.android.pushtemplates.PTConstants.Companion.PT_NOTIF_ID
+import com.clevertap.android.pushtemplates.PTConstants.PT_ACTION_ID
+import com.clevertap.android.pushtemplates.PTConstants.PT_NOTIF_ID
 import com.clevertap.android.pushtemplates.PTLog
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.Utils
 import com.clevertap.android.pushtemplates.VerticalImageButtonData
 import com.clevertap.android.sdk.Constants
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+@Suppress("UnnecessaryAbstractClass") // base of the small/big vertical-image views, never built directly
 internal abstract class VerticalImageContentView(
     context: Context,
     renderer: TemplateRenderer,
     layoutId: Int,
-    private val extras: Bundle
+    private val extras: Bundle,
 ) : ActionButtonsContentView(context, renderer, layoutId) {
 
     protected fun setupButton(
@@ -38,82 +40,112 @@ internal abstract class VerticalImageContentView(
 
         setCustomTextColour(buttonData.textColor, R.id.vertical_img_btn)
 
-        val borderColor = buttonData.borderColor?.let { Utils.getColourOrNull(it) }
+        val bitmap = buttonBackgroundBitmap(buttonData)
+        bitmap?.let { remoteView.setImageViewBitmap(R.id.vertical_img_btn_bg, it) }
+
+        setupButtonDeepLink(extras, buttonData.deepLink, notificationId, isCollapsed)
+    }
+
+    /**
+     * The button background for [buttonData]'s style, or `null` when a color that style needs is missing or invalid.
+     */
+    private fun buttonBackgroundBitmap(buttonData: VerticalImageButtonData): Bitmap? {
+        val borderColor = colorOrNull(buttonData.borderColor)
         val borderWidth = buttonData.borderWidth
         val borderRadius = buttonData.borderRadius
-        val bitmap = when (buttonData.style) {
+        return when (buttonData.style) {
             ButtonStyle.GRADIENT_LINEAR -> {
-                val color1 = buttonData.gradientColor1?.let { Utils.getColourOrNull(it) }
-                val color2 = buttonData.gradientColor2?.let { Utils.getColourOrNull(it) }
+                val color1 = colorOrNull(buttonData.gradientColor1)
+                val color2 = colorOrNull(buttonData.gradientColor2)
                 if (color1 != null && color2 != null) {
                     NotificationBitmapUtils.createLinearGradientBitmap(
-                        color1, color2, buttonData.gradientDirection,
-                        BTN_BITMAP_WIDTH, BTN_BITMAP_HEIGHT, borderRadius,
-                        borderColor, borderWidth
+                        color1,
+                        color2,
+                        buttonData.gradientDirection,
+                        BTN_BITMAP_WIDTH,
+                        BTN_BITMAP_HEIGHT,
+                        borderRadius,
+                        borderColor,
+                        borderWidth,
                     )
                 } else {
                     null
                 }
             }
             ButtonStyle.GRADIENT_RADIAL -> {
-                val color1 = buttonData.gradientColor1?.let { Utils.getColourOrNull(it) }
-                val color2 = buttonData.gradientColor2?.let { Utils.getColourOrNull(it) }
+                val color1 = colorOrNull(buttonData.gradientColor1)
+                val color2 = colorOrNull(buttonData.gradientColor2)
                 if (color1 != null && color2 != null) {
                     NotificationBitmapUtils.createRadialBitmap(
-                        color1, color2, BTN_BITMAP_WIDTH, BTN_BITMAP_HEIGHT, borderRadius,
-                        borderColor, borderWidth
+                        color1,
+                        color2,
+                        BTN_BITMAP_WIDTH,
+                        BTN_BITMAP_HEIGHT,
+                        borderRadius,
+                        borderColor,
+                        borderWidth,
                     )
                 } else {
                     null
                 }
             }
             ButtonStyle.SOLID -> {
-                val bgColor = buttonData.buttonColor?.let { Utils.getColourOrNull(it) }
+                val bgColor = colorOrNull(buttonData.buttonColor)
                 bgColor?.let {
                     NotificationBitmapUtils.createSolidBitmap(
-                        it, borderColor, BTN_BITMAP_WIDTH, BTN_BITMAP_HEIGHT, borderRadius,
-                        borderWidth
+                        it,
+                        borderColor,
+                        BTN_BITMAP_WIDTH,
+                        BTN_BITMAP_HEIGHT,
+                        borderRadius,
+                        borderWidth,
                     )
                 }
             }
         }
-        bitmap?.let { remoteView.setImageViewBitmap(R.id.vertical_img_btn_bg, it) }
-
-        setupButtonDeepLink(extras, buttonData.deepLink, notificationId, isCollapsed)
     }
+
+    /** The parsed [colour], or `null` when it is missing or invalid. */
+    private fun colorOrNull(colour: String?): Int? = colour?.let { Utils.getColourOrNull(it) }
 
     private fun setupButtonDeepLink(
         extras: Bundle,
         buttonDeepLink: String?,
         notificationId: Int,
-        isCollapsed: Boolean
+        isCollapsed: Boolean,
     ) {
         val btnExtras = extras.clone() as Bundle
-        val actionId = if (isCollapsed) { PTConstants.PT_VT_C2A_COLLAPSED_KEY } else { PTConstants.PT_VT_C2A_KEY }
+        val actionId =
+            if (isCollapsed) {
+                PTConstants.PT_VT_C2A_COLLAPSED_KEY
+            } else {
+                PTConstants.PT_VT_C2A_KEY
+            }
 
         btnExtras.putString(
             PT_ACTION_ID,
-            actionId
+            actionId,
         )
 
         btnExtras.putString(
             Constants.KEY_C2A,
-            actionId
+            actionId,
         )
 
         btnExtras.putInt(
             PT_NOTIF_ID,
-            notificationId
+            notificationId,
         )
 
-        val pendingIntent = PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            btnExtras,
-            false,
-            VERTICAL_IMAGE_BUTTON_PENDING_INTENT,
-            buttonDeepLink
-        ) ?: return
+        val pendingIntent =
+            PendingIntentFactory.getPendingIntent(
+                context,
+                notificationId,
+                btnExtras,
+                false,
+                VERTICAL_IMAGE_BUTTON_PENDING_INTENT,
+                buttonDeepLink,
+            ) ?: return
         remoteView.setOnClickPendingIntent(R.id.vertical_img_btn_frame, pendingIntent)
     }
 

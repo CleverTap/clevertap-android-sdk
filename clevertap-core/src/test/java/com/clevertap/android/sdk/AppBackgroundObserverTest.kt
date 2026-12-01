@@ -10,6 +10,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,7 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -36,11 +36,12 @@ class AppBackgroundObserverTest : BaseTestCase() {
         lifecycleOwner = TestLifecycleOwner(Lifecycle.State.CREATED)
         backgroundCount = 0
         AppBackgroundObserver(
-            lifecycleOwner = lifecycleOwner,
-            accountId = cleverTapInstanceConfig.accountId,
-            logger = cleverTapInstanceConfig.logger,
-            onAppBackground = { backgroundCount++ }
-        ).register()
+                lifecycleOwner = lifecycleOwner,
+                accountId = cleverTapInstanceConfig.accountId,
+                logger = cleverTapInstanceConfig.logger,
+                onAppBackground = { backgroundCount++ },
+            )
+            .register()
     }
 
     @After
@@ -87,11 +88,12 @@ class AppBackgroundObserverTest : BaseTestCase() {
     fun test_callbackThrows_isSwallowed() {
         val owner = TestLifecycleOwner(Lifecycle.State.CREATED)
         AppBackgroundObserver(
-            lifecycleOwner = owner,
-            accountId = cleverTapInstanceConfig.accountId,
-            logger = cleverTapInstanceConfig.logger,
-            onAppBackground = { throw IllegalStateException("boom") }
-        ).register()
+                lifecycleOwner = owner,
+                accountId = cleverTapInstanceConfig.accountId,
+                logger = cleverTapInstanceConfig.logger,
+                onAppBackground = { throw IllegalStateException("boom") },
+            )
+            .register()
 
         owner.currentState = Lifecycle.State.RESUMED
         owner.currentState = Lifecycle.State.CREATED
@@ -100,26 +102,21 @@ class AppBackgroundObserverTest : BaseTestCase() {
     @Test
     fun test_addObserverThrows_isSwallowedAndLogged() {
         val error = IllegalStateException("addObserver failed")
-        val lifecycle = mockk<Lifecycle> {
-            every { addObserver(any()) } throws error
-        }
-        val owner = mockk<LifecycleOwner> {
-            every { this@mockk.lifecycle } returns lifecycle
-        }
-        val scope = mockk<LifecycleCoroutineScope> {
-            every { coroutineContext } returns UnconfinedTestDispatcher()
-        }
+        val lifecycle = mockk<Lifecycle> { every { addObserver(any()) } throws error }
+        val owner = mockk<LifecycleOwner> { every { this@mockk.lifecycle } returns lifecycle }
+        val scope = mockk<LifecycleCoroutineScope> { every { coroutineContext } returns UnconfinedTestDispatcher() }
         val logger = mockk<ILogger>(relaxed = true)
 
         mockkStatic("androidx.lifecycle.LifecycleOwnerKt") {
             every { owner.lifecycleScope } returns scope
 
             AppBackgroundObserver(
-                lifecycleOwner = owner,
-                accountId = cleverTapInstanceConfig.accountId,
-                logger = logger,
-                onAppBackground = {}
-            ).register()
+                    lifecycleOwner = owner,
+                    accountId = cleverTapInstanceConfig.accountId,
+                    logger = logger,
+                    onAppBackground = {},
+                )
+                .register()
         }
 
         verify { lifecycle.addObserver(any<AppBackgroundObserver>()) }
@@ -131,17 +128,16 @@ class AppBackgroundObserverTest : BaseTestCase() {
     @Test
     fun test_lifecycleScopeThrows_isSwallowedAndLogged() {
         val error = IllegalStateException("lifecycle unavailable")
-        val owner = mockk<LifecycleOwner> {
-            every { lifecycle } throws error
-        }
+        val owner = mockk<LifecycleOwner> { every { lifecycle } throws error }
         val logger = mockk<ILogger>(relaxed = true)
 
         AppBackgroundObserver(
-            lifecycleOwner = owner,
-            accountId = cleverTapInstanceConfig.accountId,
-            logger = logger,
-            onAppBackground = {}
-        ).register()
+                lifecycleOwner = owner,
+                accountId = cleverTapInstanceConfig.accountId,
+                logger = logger,
+                onAppBackground = {},
+            )
+            .register()
 
         verify {
             logger.verbose(cleverTapInstanceConfig.accountId, "Failed to register app background observer", error)

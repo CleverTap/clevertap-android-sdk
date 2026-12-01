@@ -2,24 +2,26 @@ package com.clevertap.android.geofence
 
 import android.app.PendingIntent
 import android.content.ComponentName
-import org.junit.Test
-import org.robolectric.Shadows
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.robolectric.Shadows
 
 class PendingIntentFactoryTest : BaseTestCase() {
     @Test
     fun testGetPendingIntentForFlagNoCreate() {
         // when pendingIntent flag is no create
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_NO_CREATE
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_NO_CREATE,
+            )
 
         assertNull(actual)
     }
@@ -28,10 +30,12 @@ class PendingIntentFactoryTest : BaseTestCase() {
     fun testGetPendingIntentForFlagUpdateCurrent() {
         // when pendingIntent flag is no create
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         assertNotNull(actual)
     }
@@ -40,10 +44,12 @@ class PendingIntentFactoryTest : BaseTestCase() {
     fun testGetPendingIntentForGeofence() {
         // when pendingIntent type is geofence
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         val shadowPendingIntent = Shadows.shadowOf(actual)
 
@@ -63,7 +69,8 @@ class PendingIntentFactoryTest : BaseTestCase() {
 
         PendingIntentFactory.getPendingIntent(
             application,
-            9, PendingIntent.FLAG_UPDATE_CURRENT
+            9,
+            PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 
@@ -71,10 +78,12 @@ class PendingIntentFactoryTest : BaseTestCase() {
     fun testGetPendingIntentForLocation() {
         // when pendingIntent type is location
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_LOCATION, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_LOCATION,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         val shadowPendingIntent = Shadows.shadowOf(actual)
 
@@ -90,10 +99,12 @@ class PendingIntentFactoryTest : BaseTestCase() {
 
     @Test
     fun testGetPendingIntentWhenContextIsNull() {
-        val actual = PendingIntentFactory.getPendingIntent(
-            null,
-            PendingIntentFactory.PENDING_INTENT_LOCATION, PendingIntent.FLAG_NO_CREATE
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                null,
+                PendingIntentFactory.PENDING_INTENT_LOCATION,
+                PendingIntent.FLAG_NO_CREATE,
+            )
 
         assertNull(actual)
     }
@@ -103,14 +114,18 @@ class PendingIntentFactoryTest : BaseTestCase() {
         // when pendingIntent already exists in system then it should return existing one
         // instead of creating new (update + new)
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val actual1 = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_NO_CREATE
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val actual1 =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_NO_CREATE,
+            )
 
         assertSame(actual, actual1)
     }
@@ -120,14 +135,18 @@ class PendingIntentFactoryTest : BaseTestCase() {
         // when pendingIntent already exists in system then it should return existing one
         // instead of creating new (update + update)
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
-        val actual1 = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val actual1 =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         assertSame(actual, actual1)
     }
@@ -136,17 +155,21 @@ class PendingIntentFactoryTest : BaseTestCase() {
     fun testGetPendingIntentWhenInstanceCancel() {
         // when pendingIntent already exists in system and then canceled (update + new)
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         actual!!.cancel()
 
-        val actual1 = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_NO_CREATE
-        )
+        val actual1 =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_NO_CREATE,
+            )
 
         assertNotSame(actual, actual1)
         assertNull(actual1)
@@ -156,17 +179,21 @@ class PendingIntentFactoryTest : BaseTestCase() {
     fun testGetPendingIntentWhenInstanceCancel1() {
         // when pendingIntent already exists in system and then canceled (update + update)
 
-        val actual = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         actual!!.cancel()
 
-        val actual1 = PendingIntentFactory.getPendingIntent(
-            application,
-            PendingIntentFactory.PENDING_INTENT_GEOFENCE, PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val actual1 =
+            PendingIntentFactory.getPendingIntent(
+                application,
+                PendingIntentFactory.PENDING_INTENT_GEOFENCE,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
         assertNotSame(actual, actual1)
     }

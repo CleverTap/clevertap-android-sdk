@@ -1,19 +1,18 @@
 package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.TimerTemplateData
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class TimerBigContentView(
     context: Context,
     timerEnd: Long?,
     renderer: TemplateRenderer,
-    data: TimerTemplateData
-) :
-    TimerSmallContentView(context, timerEnd, renderer, data, R.layout.timer) {
+    data: TimerTemplateData,
+) : TimerSmallContentView(context, timerEnd, renderer, data, R.layout.timer) {
 
     init {
         val baseContent = data.baseContent
@@ -26,7 +25,7 @@ internal class TimerBigContentView(
             data.mediaData.scaleType,
             data.mediaData.bigImage.altText,
             data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData
+            data.mediaData.imageBorderData,
         )
     }
 }

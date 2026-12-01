@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.pushnotification.fcm
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.ManifestInfo
@@ -13,21 +14,16 @@ import com.clevertap.android.sdk.utils.PackageUtils.isGooglePlayServicesAvailabl
 import com.clevertap.android.sdk.utils.PackageUtils.isGooglePlayStoreAvailable
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
-import androidx.annotation.RestrictTo
 
-/**
- * implementation of [IFcmMessageHandler]
- */
+/** implementation of [IFcmMessageHandler] */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class FcmSdkHandlerImpl(
     private val listener: CTPushProviderListener,
     private val context: Context,
-    private val config: CleverTapInstanceConfig
+    private val config: CleverTapInstanceConfig,
 ) : IFcmSdkHandler {
 
-    @Suppress("unused")
-    @VisibleForTesting
-    internal var manifestInfo: ManifestInfo? = ManifestInfo.getInstance(context)
+    @Suppress("unused") @VisibleForTesting internal var manifestInfo: ManifestInfo? = ManifestInfo.getInstance(context)
 
     override val pushType: PushType
         get() = FCM
@@ -57,23 +53,20 @@ internal open class FcmSdkHandlerImpl(
     override fun requestToken() {
         try {
             config.log(LOG_TAG, "${FCM_LOG_TAG}Requesting FCM token using googleservices.json")
-            FirebaseMessaging
-                .getInstance()
-                .token
-                .addOnCompleteListener { task ->
-                    if (!task.isSuccessful) {
-                        config.log(
-                            LOG_TAG,
-                            "${FCM_LOG_TAG}FCM token using googleservices.json failed",
-                            task.exception
-                        )
-                        listener.onNewToken(null, pushType)
-                        return@addOnCompleteListener
-                    }
-                    val token: String? = task.result
-                    config.log(LOG_TAG, "${FCM_LOG_TAG}FCM token using googleservices.json - $token")
-                    listener.onNewToken(token, pushType)
+            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                if (!task.isSuccessful) {
+                    config.log(
+                        LOG_TAG,
+                        "${FCM_LOG_TAG}FCM token using googleservices.json failed",
+                        task.exception,
+                    )
+                    listener.onNewToken(null, pushType)
+                    return@addOnCompleteListener
                 }
+                val token: String? = task.result
+                config.log(LOG_TAG, "${FCM_LOG_TAG}FCM token using googleservices.json - $token")
+                listener.onNewToken(token, pushType)
+            }
         } catch (t: Throwable) {
             config.log(LOG_TAG, "${FCM_LOG_TAG}Error requesting FCM token", t)
             listener.onNewToken(null, pushType)

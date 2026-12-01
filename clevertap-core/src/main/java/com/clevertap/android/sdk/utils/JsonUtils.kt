@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.utils
 
-import androidx.annotation.RestrictTo
 import android.os.Parcel
+import androidx.annotation.RestrictTo
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject

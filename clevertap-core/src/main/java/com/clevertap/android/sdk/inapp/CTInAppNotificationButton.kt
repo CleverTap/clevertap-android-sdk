@@ -6,8 +6,10 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.CTInAppAction.CREATOR.createFromJson
 import org.json.JSONObject
 
+/** A button of an in-app notification, as listed in [CTInAppNotification.buttons]. */
 public class CTInAppNotificationButton : Parcelable {
 
+    /** The button label; an empty string if none was set. */
     public val text: String
 
     internal val backgroundColor: String
@@ -18,8 +20,7 @@ public class CTInAppNotificationButton : Parcelable {
 
     internal val textColor: String
 
-    @JvmField()
-    internal val action: CTInAppAction?
+    @JvmField() internal val action: CTInAppAction?
 
     internal constructor(jsonObject: JSONObject) {
         text = jsonObject.optString(Constants.KEY_TEXT)
@@ -39,6 +40,11 @@ public class CTInAppNotificationButton : Parcelable {
         action = parcel.readParcelable<CTInAppAction?>(CTInAppAction::class.java.getClassLoader())
     }
 
+    /**
+     * Returns the custom key-value pairs of the button's action.
+     *
+     * @return the key-value pairs, or `null` if the button has no action or its action carries none
+     */
     public fun getKeyValues(): Map<String, String>? {
         return action?.keyValues
     }
@@ -98,19 +104,19 @@ public class CTInAppNotificationButton : Parcelable {
         return result
     }
 
-
     public companion object {
 
+        /** [Parcelable.Creator] that restores a [CTInAppNotificationButton] from a [Parcel]. */
         @JvmField
         public val CREATOR: Parcelable.Creator<CTInAppNotificationButton> =
             object : Parcelable.Creator<CTInAppNotificationButton> {
-            override fun createFromParcel(parcel: Parcel): CTInAppNotificationButton {
-                return CTInAppNotificationButton(parcel)
-            }
+                override fun createFromParcel(parcel: Parcel): CTInAppNotificationButton {
+                    return CTInAppNotificationButton(parcel)
+                }
 
-            override fun newArray(size: Int): Array<CTInAppNotificationButton?> {
-                return arrayOfNulls<CTInAppNotificationButton>(size)
+                override fun newArray(size: Int): Array<CTInAppNotificationButton?> {
+                    return arrayOfNulls<CTInAppNotificationButton>(size)
+                }
             }
-        }
     }
 }

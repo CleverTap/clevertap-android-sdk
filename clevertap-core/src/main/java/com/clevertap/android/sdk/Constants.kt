@@ -101,7 +101,7 @@ public object Constants {
     public const val DISPLAY_UNIT_NOTIFS_SS_KEY: String = "adUnit_notifs_ss"
     // app-launch content + CG-suppressed stubs
     public const val DISPLAY_UNIT_NOTIFS_APP_LAUNCHED_KEY: String = "adUnit_notifs_applaunched"
-    public const val DISPLAY_UNIT_NOTIFS_STALE_KEY: String = "adUnit_stale"                  // dead-target GC ids
+    public const val DISPLAY_UNIT_NOTIFS_STALE_KEY: String = "adUnit_stale" // dead-target GC ids
     // Request meta keys (SDK -> LC)
     public const val ND_SS_EVAL_META: String = "adUnit_eval" // eligible advanced ND campaign votes
     public const val ND_SUPPRESSED_META: String = "adUnit_suppressed" // CG-suppression acks (app-launch path only)
@@ -111,7 +111,7 @@ public object Constants {
     public const val ND_MAX_PER_DAY_KEY: String = "ndmp" // req: SDK daily count; resp: daily ceiling
     // ND store prefs namespace + keys
     public const val ND_KEY: String = "adUnit" // ND metadata store prefs namespace
-    public const val PREFS_ND_KEY_SS: String = DISPLAY_UNIT_NOTIFS_SS_KEY                    // metadata bundle pref key
+    public const val PREFS_ND_KEY_SS: String = DISPLAY_UNIT_NOTIFS_SS_KEY // metadata bundle pref key
     public const val PREFS_EVALUATED_ND_KEY_SS: String = "evaluated_nd_ss" // pending adUnit_eval report
     public const val PREFS_SUPPRESSED_ND_KEY: String = "suppressed_nd" // pending adUnit_suppressed report
 
@@ -191,13 +191,16 @@ public object Constants {
     public const val KEY_ND_TRIGGERS_PER_TARGET: String = "nd_triggers_per_target" // onEvery/onExactly trigger counts
     public const val INAPP_ID_IN_PAYLOAD: String = "ti"
     public const val LOCATION_PING_INTERVAL_IN_SECONDS: Int = 10
-    public val SYSTEM_EVENTS: List<String> = listOf(
-        NOTIFICATION_CLICKED_EVENT_NAME,
-        NOTIFICATION_VIEWED_EVENT_NAME,
-        GEOFENCE_ENTERED_EVENT_NAME,
-        GEOFENCE_EXITED_EVENT_NAME
-    )
-    public const val DEFAULT_PUSH_TTL_SECONDS: Long = 60 * 60 * 24 * 4// 4 days
+    // @JvmField + the Java types (String[] / HashSet) keep the former interface-field JVM shape.
+    @JvmField
+    public val SYSTEM_EVENTS: Array<String> =
+        arrayOf(
+            NOTIFICATION_CLICKED_EVENT_NAME,
+            NOTIFICATION_VIEWED_EVENT_NAME,
+            GEOFENCE_ENTERED_EVENT_NAME,
+            GEOFENCE_EXITED_EVENT_NAME,
+        )
+    public const val DEFAULT_PUSH_TTL_SECONDS: Long = 60 * 60 * 24 * 4 // 4 days
     public const val ONE_MIN_IN_MILLIS: Long = 60 * 1000L
     public const val ONE_DAY_IN_MILLIS: Long = 24 * 60 * 60 * 1000L
     public const val COPY_TYPE: String = "copy"
@@ -330,18 +333,24 @@ public object Constants {
     // pushes and carry the backend-assigned identity used for in-place updates + attribution.
     /** Marker present on a Live Update push. Value is "true". */
     public const val WZRK_LIVE_UPDATE: String = "wzrk_la"
-    /** Backend-assigned stable activity id. The SDK derives the in-place notification id from it, and
-     *  because it is `wzrk_`-prefixed it also flows into the lifecycle event `evtData`
-     *  automatically (serves both routing and attribution). */
+    /**
+     * Backend-assigned stable activity id. The SDK derives the in-place notification id from it, and because it is
+     * `wzrk_`-prefixed it also flows into the lifecycle event `evtData` automatically (serves both routing and
+     * attribution).
+     */
     public const val WZRK_LIVE_UPDATE_ID: String = "wzrk_activityId"
-    /** Single nested payload object carried by a Live Update push. Holds the render content for BOTH
-     *  modes: if it contains a `pt_id` the SDK renders it (Mode B, e.g. `{"pt_id":"pt_progress", ...}`);
-     *  otherwise it is the client factory's custom data (Mode A). Not `wzrk_`-prefixed on purpose
-     *  so the render blob never leaks into analytics evtData. */
+    /**
+     * Single nested payload object carried by a Live Update push. Holds the render content for BOTH modes: if it
+     * contains a `pt_id` the SDK renders it (Mode B, e.g. `{"pt_id":"pt_progress", ...}`); otherwise it is the client
+     * factory's custom data (Mode A). Not `wzrk_`-prefixed on purpose so the render blob never leaks into analytics
+     * evtData.
+     */
     public const val WZRK_LIVE_UPDATE_DATA: String = "data"
-    /** Lifecycle event carried by the push, sent by BE, mapped 1:1 to the analytics state:
-     *  [WZRK_LIVE_UPDATE_EVENT_START] → Started, [WZRK_LIVE_UPDATE_EVENT_UPDATE] →
-     *  Updated, [WZRK_LIVE_UPDATE_EVENT_END] → Ended. Anything else defaults to Updated. */
+    /**
+     * Lifecycle event carried by the push, sent by BE, mapped 1:1 to the analytics state:
+     * [WZRK_LIVE_UPDATE_EVENT_START] → Started, [WZRK_LIVE_UPDATE_EVENT_UPDATE] → Updated, [WZRK_LIVE_UPDATE_EVENT_END]
+     * → Ended. Anything else defaults to Updated.
+     */
     public const val WZRK_LIVE_UPDATE_EVENT: String = "wzrk_la_event"
     public const val WZRK_LIVE_UPDATE_EVENT_START: String = "start"
     public const val WZRK_LIVE_UPDATE_EVENT_UPDATE: String = "update"
@@ -391,9 +400,7 @@ public object Constants {
     public const val GREEN: String = "#00FF00"
     public const val LIGHT_BLUE: String = "#818ce5"
     public const val FALLBACK_COLOR: String = "#FFFFFF"
-    /**
-     * Profile command constants.
-     */
+    /** Profile command constants. */
     public const val COMMAND_SET: String = "\$set"
     public const val COMMAND_ADD: String = "\$add"
     public const val COMMAND_REMOVE: String = "\$remove"
@@ -465,28 +472,29 @@ public object Constants {
     public const val SP_KEY_PROFILE_IDENTITIES: String = "SP_KEY_PROFILE_IDENTITIES"
 
     // valid profile identifier keys (hash sets: callers iterate them in the former HashSet order)
-    public val LEGACY_IDENTITY_KEYS: Set<String> = hashSetOf(TYPE_IDENTITY, TYPE_EMAIL)
-    public val ALL_IDENTITY_KEYS: Set<String> = hashSetOf(TYPE_IDENTITY, TYPE_EMAIL, TYPE_PHONE)
-    public val piiDBKeys: Set<String> =
+    @JvmField public val LEGACY_IDENTITY_KEYS: HashSet<String> = hashSetOf(TYPE_IDENTITY, TYPE_EMAIL)
+
+    @JvmField public val ALL_IDENTITY_KEYS: HashSet<String> = hashSetOf(TYPE_IDENTITY, TYPE_EMAIL, TYPE_PHONE)
+
+    @JvmField
+    public val piiDBKeys: HashSet<String> =
         hashSetOf(KEY_ENCRYPTION_NAME, KEY_ENCRYPTION_EMAIL, KEY_ENCRYPTION_IDENTITY, KEY_ENCRYPTION_PHONE)
 
-    /**
-     * Valid indexes for the App Inbox item and buttons.
-     */
-    //used for non-carousel templates as they have only one page of content to display
+    /** Valid indexes for the App Inbox item and buttons. */
+    // used for non-carousel templates as they have only one page of content to display
     public const val APP_INBOX_ITEM_CONTENT_PAGE_INDEX: Int = 0
     public const val APP_INBOX_ITEM_INDEX: Int = -1
     public const val APP_INBOX_CTA1_INDEX: Int = 0
     public const val APP_INBOX_CTA2_INDEX: Int = 1
     public const val APP_INBOX_CTA3_INDEX: Int = 2
 
-    public val NULL_STRING_ARRAY: Array<String> = arrayOf()
+    @JvmField public val NULL_STRING_ARRAY: Array<String> = arrayOf()
     public const val PT_NOTIF_ID: String = "notificationId"
     public const val CLOSE_SYSTEM_DIALOGS: String = "close_system_dialogs"
     public const val KEY_CT_TYPE: String = "ct_type"
 
     // ==========Fallback keys=========
-    public const val WZRK_TSR_FB: String = "wzrk_tsr_fb"// terminate and stay resident
+    public const val WZRK_TSR_FB: String = "wzrk_tsr_fb" // terminate and stay resident
     public const val NOTIFICATION_RENDER_FALLBACK: String = "wzrk_fallback"
     public const val OMR_INVOKE_TIME_IN_MILLIS: String = "omr_invoke_time_in_millis"
     public const val WZRK_BPDS: String = "wzrk_bpds"
@@ -494,9 +502,9 @@ public object Constants {
     public const val WZRK_PN_PRT: String = "wzrk_pn_prt"
     public const val PRIORITY_NORMAL: String = "normal"
     public const val PRIORITY_UNKNOWN: String = "fcm_unknown"
-    public const val D_SRC: String = "d_src"// data source for push impressions
-    public const val D_SRC_PI_R: String = "PI_R"// push impression data source is Receiver
-    public const val D_SRC_PI_WM: String = "PI_WM"// push impression data source is work manager
+    public const val D_SRC: String = "d_src" // data source for push impressions
+    public const val D_SRC_PI_R: String = "PI_R" // push impression data source is Receiver
+    public const val D_SRC_PI_WM: String = "PI_WM" // push impression data source is work manager
     public const val META_FRESH_APP_LAUNCH: String = "fl"
 
     public const val REGION_INDIA: String = "in1"
@@ -509,7 +517,7 @@ public object Constants {
     public const val PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS: Long = 5000
     public const val PN_LARGE_ICON_DOWNLOAD_TIMEOUT_IN_MILLIS: Long = 2000
 
-    //==============
+    // ==============
 
     public const val FLUSH_PUSH_IMPRESSIONS_ONE_TIME_WORKER_NAME: String = "CTFlushPushImpressionsOneTime"
 

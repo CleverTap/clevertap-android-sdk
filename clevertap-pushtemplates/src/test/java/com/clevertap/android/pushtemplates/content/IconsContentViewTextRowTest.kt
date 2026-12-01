@@ -15,8 +15,10 @@ import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.TemplateType
 import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
 import io.mockk.every
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -24,12 +26,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
-/**
- * Collapsed shows only icons. Expanded shows the pt_* text sent, without blank lines.
- */
+/** Collapsed shows only icons. Expanded shows the pt_* text sent, without blank lines. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
 class IconsContentViewTextRowTest {
@@ -39,13 +37,12 @@ class IconsContentViewTextRowTest {
     @Before
     fun setUp() {
         context.applicationInfo.nonLocalizedLabel = "Test App"
-        mockkStatic(LaunchPendingIntentFactory::class)
+        mockkObject(LaunchPendingIntentFactory.Companion)
         every { LaunchPendingIntentFactory.getLaunchPendingIntent(any(), any()) } returns
             PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
     }
 
-    @After
-    fun tearDown() = unmockkAll()
+    @After fun tearDown() = unmockkAll()
 
     @Test
     fun `title message and summary all set shows icons only when collapsed and title with summary when expanded`() {
@@ -111,7 +108,10 @@ class IconsContentViewTextRowTest {
 
     @Test
     fun `dashboard summary does not replace pt_msg in the expanded view`() {
-        val data = dataFrom(payload(ptTitle = "PT Title", ptMsg = "PT Message", ptSummary = null, wzrkNms = "Dashboard summary"))
+        val data =
+            dataFrom(
+                payload(ptTitle = "PT Title", ptMsg = "PT Message", ptSummary = null, wzrkNms = "Dashboard summary"),
+            )
 
         val big = inflate(IconsBigContentView(context, renderer(), data, Bundle()))
 
@@ -200,8 +200,10 @@ class IconsContentViewTextRowTest {
     @Config(sdk = [Build.VERSION_CODES.TIRAMISU])
     fun `both views bind the icons when text is set`() {
         targetAndroid12OrLater()
-        val withImages = payload(ptTitle = "PT Title", ptMsg = "PT Message", ptSummary = null)
-            .apply { for (i in 1..5) putString("pt_img$i", "https://example.invalid/$i.png") }
+        val withImages =
+            payload(ptTitle = "PT Title", ptMsg = "PT Message", ptSummary = null).apply {
+                for (i in 1..5) putString("pt_img$i", "https://example.invalid/$i.png")
+            }
         val data = dataFrom(withImages)
 
         val collapsed = IconsSmallContentView(context, renderer(), data, Bundle())
@@ -253,17 +255,19 @@ class IconsContentViewTextRowTest {
         val data = dataFrom(payload(ptTitle = null, ptMsg = null, ptSummary = null))
         val root = inflate(IconsSmallContentView(context, renderer(), data, Bundle()))
 
-        val icons = listOf(R.id.cta1, R.id.cta2, R.id.cta3, R.id.cta4, R.id.cta5)
-            .map { root.findViewById<View>(it) }
+        val icons = listOf(R.id.cta1, R.id.cta2, R.id.cta3, R.id.cta4, R.id.cta5).map { root.findViewById<View>(it) }
         icons.forEach { it.visibility = View.VISIBLE }
         root.measure(
             View.MeasureSpec.makeMeasureSpec(dp(COLLAPSED_ROW_WIDTH_DP), View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(dp(COLLAPSED_ROW_DP), View.MeasureSpec.AT_MOST)
+            View.MeasureSpec.makeMeasureSpec(dp(COLLAPSED_ROW_DP), View.MeasureSpec.AT_MOST),
         )
         root.layout(0, 0, root.measuredWidth, root.measuredHeight)
 
         val iconHeight = icons.minOf { it.height }
-        assertTrue(root.measuredHeight <= dp(COLLAPSED_ROW_DP), "collapsed view is ${px(root.measuredHeight)}dp, past the ${COLLAPSED_ROW_DP}dp row")
+        assertTrue(
+            root.measuredHeight <= dp(COLLAPSED_ROW_DP),
+            "collapsed view is ${px(root.measuredHeight)}dp, past the ${COLLAPSED_ROW_DP}dp row",
+        )
         // 48dp less 8dp margins on the widest bucket.
         assertTrue(iconHeight >= dp(30), "icons measured ${px(iconHeight)}dp")
     }
@@ -285,21 +289,28 @@ class IconsContentViewTextRowTest {
 
     private fun renderer() = TemplateRenderer(context, Bundle()).apply { notificationId = 1 }
 
-    private fun dataFrom(extras: Bundle) = TemplateDataFactory.createTemplateData(
-        TemplateType.ICONS, extras, false, "alt"
-    ) { arrayListOf() } as IconsTemplateData
+    private fun dataFrom(extras: Bundle) =
+        TemplateDataFactory.createTemplateData(
+            TemplateType.ICONS,
+            extras,
+            false,
+            "alt",
+        ) {
+            arrayListOf()
+        } as IconsTemplateData
 
     // No pt_img keys, so nothing is downloaded.
-    private fun payload(ptTitle: String?, ptMsg: String?, ptSummary: String?, wzrkNms: String? = null) = Bundle().apply {
-        putString("pt_id", "pt_icons")
-        putString("nt", "base title")
-        putString("nm", "base message")
-        wzrkNms?.let { putString("wzrk_nms", it) }
-        ptTitle?.let { putString("pt_title", it) }
-        ptMsg?.let { putString("pt_msg", it) }
-        ptSummary?.let { putString("pt_msg_summary", it) }
-        for (i in 1..3) putString("pt_dl$i", "myapp://s$i")
-    }
+    private fun payload(ptTitle: String?, ptMsg: String?, ptSummary: String?, wzrkNms: String? = null) =
+        Bundle().apply {
+            putString("pt_id", "pt_icons")
+            putString("nt", "base title")
+            putString("nm", "base message")
+            wzrkNms?.let { putString("wzrk_nms", it) }
+            ptTitle?.let { putString("pt_title", it) }
+            ptMsg?.let { putString("pt_msg", it) }
+            ptSummary?.let { putString("pt_msg_summary", it) }
+            for (i in 1..3) putString("pt_dl$i", "myapp://s$i")
+        }
 
     private companion object {
 

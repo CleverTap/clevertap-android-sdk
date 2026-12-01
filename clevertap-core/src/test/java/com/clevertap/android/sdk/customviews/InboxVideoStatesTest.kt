@@ -3,12 +3,12 @@ package com.clevertap.android.sdk.customviews
 import android.os.Bundle
 import android.os.Parcel
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class InboxVideoStatesTest : BaseTestCase() {
@@ -113,11 +113,18 @@ class InboxVideoStatesTest : BaseTestCase() {
 
     @Test
     fun `restoring skips entries that are broken`() {
-        val broken = Bundle().apply {
-            putString("m1", "not a bundle")
-            putBundle("m2", Bundle()) // no media url
-            putBundle("m3", Bundle().apply { putString("mediaUrl", "url3"); putLong("positionMs", 3_000L) })
-        }
+        val broken =
+            Bundle().apply {
+                putString("m1", "not a bundle")
+                putBundle("m2", Bundle()) // no media url
+                putBundle(
+                    "m3",
+                    Bundle().apply {
+                        putString("mediaUrl", "url3")
+                        putLong("positionMs", 3_000L)
+                    },
+                )
+            }
 
         states.restore(broken)
 
@@ -129,9 +136,17 @@ class InboxVideoStatesTest : BaseTestCase() {
     @Test
     fun `restored states replace the ones remembered for the same message`() {
         states.remember("m1", state("url1", 1_000L, 0f))
-        val saved = Bundle().apply {
-            putBundle("m1", Bundle().apply { putString("mediaUrl", "url1"); putLong("positionMs", 9_000L); putFloat("volume", 1f) })
-        }
+        val saved =
+            Bundle().apply {
+                putBundle(
+                    "m1",
+                    Bundle().apply {
+                        putString("mediaUrl", "url1")
+                        putLong("positionMs", 9_000L)
+                        putFloat("volume", 1f)
+                    },
+                )
+            }
 
         states.restore(saved)
 

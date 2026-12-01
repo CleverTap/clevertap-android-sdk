@@ -18,12 +18,12 @@ import io.mockk.mockkObject
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class InAppNotificationInflaterTest {
 
@@ -35,7 +35,6 @@ class InAppNotificationInflaterTest {
     private lateinit var mockStoreRegistry: StoreRegistry
     private lateinit var mockFileResourceProvider: FileResourceProvider
     private lateinit var mockTemplateManager: TemplatesManager
-
 
     @Before
     fun setUp() {
@@ -58,11 +57,12 @@ class InAppNotificationInflaterTest {
     @Test
     fun `inflate should set error when invalid json is provided`() {
         val inflater = createInflater()
-        val listener = object : InAppNotificationInflater.InAppNotificationReadyListener {
-            override fun onNotificationReady(notification: CTInAppNotification) {
-                assertNotNull(notification.error)
+        val listener =
+            object : InAppNotificationInflater.InAppNotificationReadyListener {
+                override fun onNotificationReady(notification: CTInAppNotification) {
+                    assertNotNull(notification.error)
+                }
             }
-        }
         val listenerSpy = spyk(listener)
         inflater.inflate(JSONObject(), "Test", listenerSpy)
         verify(exactly = 1) { listenerSpy.onNotificationReady(any()) }
@@ -72,9 +72,7 @@ class InAppNotificationInflaterTest {
     fun `inflate should initiate fetch file for all custom template file args`() {
         val templateJson = setupCustomTemplateWithFileArgs()
         val inflater = createInflater()
-        inflater.inflate(templateJson, "Test") { inApp ->
-            assertNull(inApp.error)
-        }
+        inflater.inflate(templateJson, "Test") { inApp -> assertNull(inApp.error) }
 
         verify(exactly = 1) { mockFileResourceProvider.fetchFile(FILE_URL_1) }
         verify(exactly = 1) { mockFileResourceProvider.fetchFile(FILE_URL_2) }
@@ -86,22 +84,22 @@ class InAppNotificationInflaterTest {
         every { mockTemplate.args } returns emptyList()
         every { mockTemplateManager.getTemplate(any()) } returns mockTemplate
 
-        val templateJson = JSONObject(
-            """
-        {
-            "type": "custom-code",
-            "templateName": "test-template",
-            "vars": {
-                "stringArg": "string"
-            }
-        }
-        """.trimIndent()
-        )
+        val templateJson =
+            JSONObject(
+                """
+                {
+                    "type": "custom-code",
+                    "templateName": "test-template",
+                    "vars": {
+                        "stringArg": "string"
+                    }
+                }
+                """
+                    .trimIndent(),
+            )
 
         val inflater = createInflater()
-        inflater.inflate(templateJson, "Test") { inApp ->
-            assertNull(inApp.error)
-        }
+        inflater.inflate(templateJson, "Test") { inApp -> assertNull(inApp.error) }
 
         verify(exactly = 0) { mockFileResourceProvider.fetchFile(any()) }
     }
@@ -110,15 +108,14 @@ class InAppNotificationInflaterTest {
     fun `inflate should set error when custom template file is not downloaded`() {
         val templateJson = setupCustomTemplateWithFileArgs()
         val inflater = createInflater(shouldFetchFilesSuccessfully = false)
-        inflater.inflate(templateJson, "Test") { inApp ->
-            assertNotNull(inApp.error)
-        }
+        inflater.inflate(templateJson, "Test") { inApp -> assertNotNull(inApp.error) }
     }
 
     @Test
     fun `inflate should initiate media fetch for in-apps`() {
-        val inAppJson = JSONObject(
-            """
+        val inAppJson =
+            JSONObject(
+                """
             {
                 "type": "interstitial",
                 "media": {
@@ -130,13 +127,12 @@ class InAppNotificationInflaterTest {
                     "content_type": "image/gif"
                 }
             }
-        """.trimIndent()
-        )
+        """
+                    .trimIndent(),
+            )
 
         val inflater = createInflater()
-        inflater.inflate(inAppJson, "Test") { inApp ->
-            assertNull(inApp.error)
-        }
+        inflater.inflate(inAppJson, "Test") { inApp -> assertNull(inApp.error) }
 
         verify(exactly = 1) { mockFileResourceProvider.fetchInAppImageV1(FILE_URL_1) }
         verify(exactly = 1) { mockFileResourceProvider.fetchInAppGifV1(FILE_URL_2) }
@@ -144,30 +140,31 @@ class InAppNotificationInflaterTest {
 
     @Test
     fun `inflate should set error when in-apps contain video media and video is not supported`() {
-        val inAppJson = JSONObject(
-            """
-            {
-                "type": "interstitial",
-                "media": {
-                    "url": "https://example.com/video.mp4",
-                    "content_type": "video/mp4"
+        val inAppJson =
+            JSONObject(
+                """
+                {
+                    "type": "interstitial",
+                    "media": {
+                        "url": "https://example.com/video.mp4",
+                        "content_type": "video/mp4"
+                    }
                 }
-            }
-        """.trimIndent()
-        )
+                """
+                    .trimIndent(),
+            )
 
         val inflater = createInflater(isVideoSupported = false)
-        inflater.inflate(inAppJson, "Test") { inApp ->
-            assertNotNull(inApp.error)
-        }
+        inflater.inflate(inAppJson, "Test") { inApp -> assertNotNull(inApp.error) }
 
         confirmVerified(mockFileResourceProvider)
     }
 
     @Test
     fun `inflate should set error when image fetch for in-apps fails`() {
-        val inAppJson = JSONObject(
-            """
+        val inAppJson =
+            JSONObject(
+                """
             {
                 "type": "interstitial",
                 "media": {
@@ -175,21 +172,21 @@ class InAppNotificationInflaterTest {
                     "content_type": "image/jpeg"
                 }
             }
-        """.trimIndent()
-        )
+        """
+                    .trimIndent(),
+            )
 
         val inflater = createInflater(shouldFetchFilesSuccessfully = false)
-        inflater.inflate(inAppJson, "Test") { inApp ->
-            assertNotNull(inApp.error)
-        }
+        inflater.inflate(inAppJson, "Test") { inApp -> assertNotNull(inApp.error) }
 
         verify(exactly = 1) { mockFileResourceProvider.fetchInAppImageV1(FILE_URL_1) }
     }
 
     @Test
     fun `inflate should set error when gif fetch for in-apps fails`() {
-        val inAppJson = JSONObject(
-            """
+        val inAppJson =
+            JSONObject(
+                """
             {
                 "type": "interstitial",
                 "media": {
@@ -197,23 +194,23 @@ class InAppNotificationInflaterTest {
                     "content_type": "image/gif"
                 }
             }
-        """.trimIndent()
-        )
+        """
+                    .trimIndent(),
+            )
 
         val inflater = createInflater(shouldFetchFilesSuccessfully = false)
-        inflater.inflate(inAppJson, "Test") { inApp ->
-            assertNotNull(inApp.error)
-        }
+        inflater.inflate(inAppJson, "Test") { inApp -> assertNotNull(inApp.error) }
 
         verify(exactly = 1) { mockFileResourceProvider.fetchInAppGifV1(FILE_URL_1) }
     }
 
     private fun setupCustomTemplateWithFileArgs(): JSONObject {
         val mockTemplate = mockk<CustomTemplate>()
-        val fileArgs = listOf(
-            TemplateArgument("file1", TemplateArgumentType.FILE, null),
-            TemplateArgument("file2", TemplateArgumentType.FILE, null)
-        )
+        val fileArgs =
+            listOf(
+                TemplateArgument("file1", TemplateArgumentType.FILE, null),
+                TemplateArgument("file2", TemplateArgumentType.FILE, null),
+            )
         every { mockTemplate.args } returns fileArgs
         every { mockTemplateManager.getTemplate(any()) } returns mockTemplate
 
@@ -227,13 +224,14 @@ class InAppNotificationInflaterTest {
                 "file2": "$FILE_URL_2"
             }
         }
-        """.trimIndent()
+        """
+                .trimIndent(),
         )
     }
 
     private fun createInflater(
         shouldFetchFilesSuccessfully: Boolean = true,
-        isVideoSupported: Boolean = true
+        isVideoSupported: Boolean = true,
     ): InAppNotificationInflater {
         val byteArray: ByteArray?
         val bitmap: Bitmap?
@@ -253,7 +251,7 @@ class InAppNotificationInflaterTest {
             mockTemplateManager,
             MockCTExecutors(),
             { mockFileResourceProvider },
-            isVideoSupported
+            isVideoSupported,
         )
     }
 }

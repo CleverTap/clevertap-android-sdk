@@ -1,14 +1,14 @@
 package com.clevertap.android.sdk.inapp.delay
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.ILogger
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
- * Unified scheduler that combines timer management with storage strategy
- * Can be used for both delayed and in-action features
+ * Unified scheduler that combines timer management with storage strategy Can be used for both delayed and in-action
+ * features
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppScheduler<T>(
@@ -16,7 +16,7 @@ internal class InAppScheduler<T>(
     internal val storageStrategy: InAppSchedulingStrategy,
     private val dataExtractor: InAppDataExtractor<T>,
     private val logger: ILogger,
-    private val accountId: String
+    private val accountId: String,
 ) {
     companion object {
         private const val TAG = "[InAppScheduler]:"
@@ -24,13 +24,14 @@ internal class InAppScheduler<T>(
 
     /**
      * Schedule multiple in-apps with appropriate storage strategy
+     *
      * @param inApps JSONArray of in-apps to schedule
      * @param onComplete Callback when timer completes with result
      */
     @WorkerThread
     fun schedule(
         inApps: List<JSONObject>,
-        onComplete: (T) -> Unit
+        onComplete: (T) -> Unit,
     ) {
         logger.verbose(accountId, "$TAG Scheduling ${inApps.size} in-apps")
 
@@ -62,25 +63,24 @@ internal class InAppScheduler<T>(
         }
     }
 
-    /**
-     * Schedule a single in-app with timer
-     */
+    /** Schedule a single in-app with timer */
     @WorkerThread
     private fun scheduleWithTimer(
         id: String,
         delayInMs: Long,
-        onComplete: (T) -> Unit
+        onComplete: (T) -> Unit,
     ) {
         timerManager.scheduleTimer(id, delayInMs) { timerResult ->
             when (timerResult) {
                 is InAppTimerManager.TimerResult.Completed -> {
                     // Timer completed, retrieve and process
                     val data = storageStrategy.retrieveAfterTimer(id)
-                    val result = if (data != null) {
-                        dataExtractor.createSuccessResult(id, data)
-                    } else {
-                        dataExtractor.createErrorResult(id, "Data not found")
-                    }
+                    val result =
+                        if (data != null) {
+                            dataExtractor.createSuccessResult(id, data)
+                        } else {
+                            dataExtractor.createErrorResult(id, "Data not found")
+                        }
 
                     onComplete(result)
                     storageStrategy.clear(id)
@@ -90,8 +90,8 @@ internal class InAppScheduler<T>(
                     onComplete(
                         dataExtractor.createErrorResult(
                             id,
-                            timerResult.exception.message ?: "Unknown error"
-                        )
+                            timerResult.exception.message ?: "Unknown error",
+                        ),
                     )
                     storageStrategy.clear(id)
                 }
@@ -105,9 +105,7 @@ internal class InAppScheduler<T>(
         }
     }
 
-    /**
-     * Get active count
-     */
+    /** Get active count */
     fun getActiveCount(): Int = timerManager.getActiveTimerCount()
 
     suspend fun cancelAllScheduling() {

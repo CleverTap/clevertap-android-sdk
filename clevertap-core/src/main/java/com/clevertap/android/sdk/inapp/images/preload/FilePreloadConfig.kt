@@ -9,8 +9,9 @@ internal data class FilePreloadConfig(
     companion object {
         private const val DEFAULT_PARALLEL_DOWNLOAD = 4
 
-        fun default() : FilePreloadConfig = FilePreloadConfig(
-                parallelDownloads = DEFAULT_PARALLEL_DOWNLOAD
-        )
+        fun default(): FilePreloadConfig =
+            FilePreloadConfig(
+                parallelDownloads = DEFAULT_PARALLEL_DOWNLOAD,
+            )
     }
 }

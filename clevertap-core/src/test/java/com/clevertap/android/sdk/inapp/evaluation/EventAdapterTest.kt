@@ -2,13 +2,13 @@ package com.clevertap.android.sdk.inapp.evaluation
 
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.test.assertNotEquals
+import org.junit.*
 
 class EventAdapterTest : BaseTestCase() {
     @Test
@@ -32,34 +32,34 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetPropertyPresentSpecialCases() {
         // Arrange
-        val eventProperties = mapOf(
-            "name" to "John",
-            Constants.CLTAP_PROP_CAMPAIGN_ID to "cpid",
-            Constants.NOTIFICATION_ID_TAG to "some_wzrk_id",
-            Constants.CLTAP_PROP_VARIANT to "some variant",
-            Constants.INAPP_WZRK_PIVOT to "some_wzrk_pivot",
-        )
+        val eventProperties =
+            mapOf(
+                "name" to "John",
+                Constants.CLTAP_PROP_CAMPAIGN_ID to "cpid",
+                Constants.NOTIFICATION_ID_TAG to "some_wzrk_id",
+                Constants.CLTAP_PROP_VARIANT to "some variant",
+                Constants.INAPP_WZRK_PIVOT to "some_wzrk_pivot",
+            )
         val eventAdapter = EventAdapter("eventName", eventProperties)
 
-        val triggerProps = listOf(
-            Constants.CLTAP_PROP_CAMPAIGN_ID,
-            Constants.NOTIFICATION_ID_TAG,
-            Constants.CLTAP_PROP_VARIANT,
-            Constants.INAPP_WZRK_PIVOT
-        )
+        val triggerProps =
+            listOf(
+                Constants.CLTAP_PROP_CAMPAIGN_ID,
+                Constants.NOTIFICATION_ID_TAG,
+                Constants.CLTAP_PROP_VARIANT,
+                Constants.INAPP_WZRK_PIVOT,
+            )
 
-        val expectedResults = listOf(
-            TriggerValue("cpid"),
-            TriggerValue("some_wzrk_id"),
-            TriggerValue("some variant"),
-            TriggerValue("some_wzrk_pivot")
-        )
+        val expectedResults =
+            listOf(
+                TriggerValue("cpid"),
+                TriggerValue("some_wzrk_id"),
+                TriggerValue("some variant"),
+                TriggerValue("some_wzrk_pivot"),
+            )
 
-        val results = mutableListOf<TriggerValue>().apply {
-            triggerProps.forEach {
-                add(eventAdapter.getPropertyValue(it))
-            }
-        }
+        val results =
+            mutableListOf<TriggerValue>().apply { triggerProps.forEach { add(eventAdapter.getPropertyValue(it)) } }
 
         results.forEachIndexed { index, result ->
             val expected = expectedResults[index]
@@ -122,10 +122,11 @@ class EventAdapterTest : BaseTestCase() {
 
         // Act
         val result1 = eventAdapter.getPropertyValue("luckynumbers")
-        val expected1 = TriggerValue(
-            value = null,
-            listValue = listOf(1, 2)
-        )
+        val expected1 =
+            TriggerValue(
+                value = null,
+                listValue = listOf(1, 2),
+            )
 
         // Assert
         assertNotNull(result1)
@@ -138,12 +139,13 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetPropertyPresentNormalisationsExactMatch() {
         // Arrange
-        val eventProperties = mapOf(
-            "fullname" to "John",
-            "full name" to "Lenon",
-            "FullName" to "Augustus",
-            "age" to 30
-        )
+        val eventProperties =
+            mapOf(
+                "fullname" to "John",
+                "full name" to "Lenon",
+                "FullName" to "Augustus",
+                "age" to 30,
+            )
         val eventAdapter = EventAdapter("eventName", eventProperties)
 
         // Act
@@ -172,11 +174,12 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetPropertyPresentNormalisationsNormalisedMatch() {
         // Arrange
-        val eventProperties = mapOf(
-            "fullname" to "John",
-            "full-name" to "Lennon",
-            "age" to 30
-        )
+        val eventProperties =
+            mapOf(
+                "fullname" to "John",
+                "full-name" to "Lennon",
+                "age" to 30,
+            )
         val eventAdapter = EventAdapter("eventName", eventProperties)
 
         // Act
@@ -205,10 +208,11 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetPropertyPresentNormalisationsNormalisedMatchBothSides() {
         // Arrange
-        val eventProperties = mapOf(
-            "FullName" to "John",
-            "age" to 30
-        )
+        val eventProperties =
+            mapOf(
+                "FullName" to "John",
+                "age" to 30,
+            )
         val eventAdapter = EventAdapter("eventName", eventProperties)
 
         // Act
@@ -243,10 +247,11 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetItemValuePresent() {
         // Arrange
-        val items = listOf(
-            mapOf("itemName" to "item1", "itemPrice" to 10),
-            mapOf("itemName" to "item2", "itemPrice" to 20)
-        )
+        val items =
+            listOf(
+                mapOf("itemName" to "item1", "itemPrice" to 10),
+                mapOf("itemName" to "item2", "itemPrice" to 20),
+            )
         val eventAdapter = EventAdapter("eventName", emptyMap(), items)
         val expected = TriggerValue(listOf(10, 20))
 
@@ -266,12 +271,13 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetItemValuePresentNormalisation() {
         // Arrange
-        val items = listOf(
-            mapOf("i  temName" to "item1", "ite  mPrice" to 10),
-            mapOf("itemN  ame" to "item2", "   itemPrice" to 20),
-            mapOf("itemName     " to "item3", "itemPrice        " to 30),
-            mapOf("itemNameInvalid" to " item33", "itemPriceInvalid        " to 330)
-        )
+        val items =
+            listOf(
+                mapOf("i  temName" to "item1", "ite  mPrice" to 10),
+                mapOf("itemN  ame" to "item2", "   itemPrice" to 20),
+                mapOf("itemName     " to "item3", "itemPrice        " to 30),
+                mapOf("itemNameInvalid" to " item33", "itemPriceInvalid        " to 330),
+            )
         val eventAdapter = EventAdapter("eventName", emptyMap(), items)
 
         // Act
@@ -322,10 +328,11 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetItemValuePresentExactMatch() {
         // Arrange
-        val items = listOf(
-            mapOf("itemName" to "item1", "itemPrice" to 10),
-            mapOf("item mame" to "item2", "itemPrice" to 20)
-        )
+        val items =
+            listOf(
+                mapOf("itemName" to "item1", "itemPrice" to 10),
+                mapOf("item mame" to "item2", "itemPrice" to 20),
+            )
         val eventAdapter = EventAdapter("itemName", emptyMap(), items)
         val expected = TriggerValue("item1")
 
@@ -345,9 +352,10 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetItemValuePresentNormalisedMatch() {
         // Arrange
-        val items = listOf(
-            mapOf("itemName" to "item1", "itemPrice" to 10),
-        )
+        val items =
+            listOf(
+                mapOf("itemName" to "item1", "itemPrice" to 10),
+            )
         val eventAdapter = EventAdapter("item name", emptyMap(), items)
         val expected = TriggerValue("item1")
 
@@ -367,9 +375,10 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetItemValuePresentNormalisedMatchBothWays() {
         // Arrange
-        val items = listOf(
-            mapOf("item name" to "item1", "itemPrice" to 10),
-        )
+        val items =
+            listOf(
+                mapOf("item name" to "item1", "itemPrice" to 10),
+            )
         val eventAdapter = EventAdapter("ItemName", emptyMap(), items)
         val expected = TriggerValue("item1")
 
@@ -389,10 +398,11 @@ class EventAdapterTest : BaseTestCase() {
     @Test
     fun testGetItemValueMissing() {
         // Arrange
-        val items = listOf(
-            mapOf("itemName" to "item1"),
-            mapOf("itemName" to "item2")
-        )
+        val items =
+            listOf(
+                mapOf("itemName" to "item1"),
+                mapOf("itemName" to "item2"),
+            )
         val eventAdapter = EventAdapter("eventName", emptyMap(), items)
 
         // Act
@@ -430,11 +440,11 @@ class EventAdapterTest : BaseTestCase() {
         assertFalse(eventAdapter.isChargedEvent())
     }
 
-
     @Test
     fun `test isUserAttributeChangeEvent when event is for userAttributeChange`() {
         // Arrange
-        val eventAdapter = EventAdapter("userProperty_CTUserAttributeChange", emptyMap(), profileAttrName = "userProperty")
+        val eventAdapter =
+            EventAdapter("userProperty_CTUserAttributeChange", emptyMap(), profileAttrName = "userProperty")
 
         assertTrue(eventAdapter.isUserAttributeChangeEvent())
     }

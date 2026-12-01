@@ -8,6 +8,8 @@ import com.clevertap.android.sdk.network.http.MockHttpClient
 import com.clevertap.android.sdk.utils.Clock
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -18,8 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -40,7 +40,7 @@ class InboxFetchCallTest {
             accountToken = "token",
             sdkVersion = "x.x.x-test",
             logger = mockk(relaxed = true),
-            logTag = "testCtApi"
+            logTag = "testCtApi",
         )
 
     private fun newHeaderBuilder(header: JSONObject? = JSONObject().put("g", "guid-xyz")): QueueHeaderBuilder {
@@ -51,22 +51,25 @@ class InboxFetchCallTest {
 
     private fun noopLogger(): Logger = mockk(relaxed = true)
 
-    private val fixedClock = object : Clock {
-        override fun currentTimeMillis(): Long = 1_700_000_000_000L
-        override fun newDate(): java.util.Date = java.util.Date(currentTimeMillis())
-    }
+    private val fixedClock =
+        object : Clock {
+            override fun currentTimeMillis(): Long = 1_700_000_000_000L
+
+            override fun newDate(): java.util.Date = java.util.Date(currentTimeMillis())
+        }
 
     private fun newCoreMetaData(
         sessionId: Int = 99,
         firstSession: Boolean = false,
         lastSessionLength: Int = 30,
-        screenName: String? = null
-    ): CoreMetaData = mockk(relaxed = true) {
-        every { currentSessionId } returns sessionId
-        every { isFirstSession } returns firstSession
-        every { this@mockk.lastSessionLength } returns lastSessionLength
-        every { this@mockk.screenName } returns screenName
-    }
+        screenName: String? = null,
+    ): CoreMetaData =
+        mockk(relaxed = true) {
+            every { currentSessionId } returns sessionId
+            every { isFirstSession } returns firstSession
+            every { this@mockk.lastSessionLength } returns lastSessionLength
+            every { this@mockk.screenName } returns screenName
+        }
 
     @After
     fun resetActivityCount() {
@@ -77,7 +80,7 @@ class InboxFetchCallTest {
         http: MockHttpClient,
         header: JSONObject? = JSONObject().put("g", "guid-xyz"),
         coreMetaData: CoreMetaData = newCoreMetaData(),
-        packageName: String = "com.example.app"
+        packageName: String = "com.example.app",
     ): InboxFetchCall =
         InboxFetchCall(
             ctApiProvider = { newCtApi(http) },
@@ -86,7 +89,7 @@ class InboxFetchCallTest {
             packageName = packageName,
             logger = noopLogger(),
             clock = fixedClock,
-            dispatcher = UnconfinedTestDispatcher()
+            dispatcher = UnconfinedTestDispatcher(),
         )
 
     @Test
@@ -159,15 +162,19 @@ class InboxFetchCallTest {
         // so it must stay deferred to the call dispatcher, never construction time.
         val http = MockHttpClient(responseCode = 200, responseBody = """{"inbox_notifs_v2":[]}""")
         var providerCalls = 0
-        val call = InboxFetchCall(
-            ctApiProvider = { providerCalls++; newCtApi(http) },
-            queueHeaderBuilder = newHeaderBuilder(),
-            coreMetaData = newCoreMetaData(),
-            packageName = "com.example.app",
-            logger = noopLogger(),
-            clock = fixedClock,
-            dispatcher = UnconfinedTestDispatcher()
-        )
+        val call =
+            InboxFetchCall(
+                ctApiProvider = {
+                    providerCalls++
+                    newCtApi(http)
+                },
+                queueHeaderBuilder = newHeaderBuilder(),
+                coreMetaData = newCoreMetaData(),
+                packageName = "com.example.app",
+                logger = noopLogger(),
+                clock = fixedClock,
+                dispatcher = UnconfinedTestDispatcher(),
+            )
 
         assertEquals(0, providerCalls)
 
@@ -181,12 +188,13 @@ class InboxFetchCallTest {
     fun `request body carries standard event metadata fields`() = runTest {
         val http = MockHttpClient(responseCode = 200, responseBody = """{"inbox_notifs_v2":[]}""")
         CoreMetaData.setActivityCount(4)
-        val coreMetaData = newCoreMetaData(
-            sessionId = 42,
-            firstSession = true,
-            lastSessionLength = 120,
-            screenName = "Home"
-        )
+        val coreMetaData =
+            newCoreMetaData(
+                sessionId = 42,
+                firstSession = true,
+                lastSessionLength = 120,
+                screenName = "Home",
+            )
 
         newCall(http, coreMetaData = coreMetaData, packageName = "com.example.app").execute()
 

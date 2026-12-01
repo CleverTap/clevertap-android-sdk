@@ -11,14 +11,17 @@ import com.clevertap.android.sdk.task.Task
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 public class BitmapDownloadRequestHandlerWithTimeLimit(
-    private val iBitmapDownloadRequestHandler: IBitmapDownloadRequestHandler
+    private val iBitmapDownloadRequestHandler: IBitmapDownloadRequestHandler,
 ) : IBitmapDownloadRequestHandler {
 
     override fun handleRequest(bitmapDownloadRequest: BitmapDownloadRequest): DownloadedBitmap {
 
         Logger.v("handling bitmap download request in BitmapDownloadRequestHandlerWithTimeLimit....")
 
-        val (_, fallbackToAppIcon, context, instanceConfig, downloadTimeLimitInMillis) = bitmapDownloadRequest
+        val fallbackToAppIcon = bitmapDownloadRequest.fallbackToAppIcon
+        val context = bitmapDownloadRequest.context
+        val instanceConfig = bitmapDownloadRequest.instanceConfig
+        val downloadTimeLimitInMillis = bitmapDownloadRequest.downloadTimeLimitInMillis
 
         if (instanceConfig == null || downloadTimeLimitInMillis == -1L) {
             Logger.v("either config is null or downloadTimeLimitInMillis is negative.")
@@ -28,11 +31,12 @@ public class BitmapDownloadRequestHandlerWithTimeLimit(
 
         val bitmapDownloadTask: Task<DownloadedBitmap> = CTExecutorFactory.executors(instanceConfig).ioTask()
 
-        var downloadedBitmap: DownloadedBitmap? = bitmapDownloadTask.submitAndGetResult(
-            "getNotificationBitmap",
-            { iBitmapDownloadRequestHandler.handleRequest(bitmapDownloadRequest) },
-            downloadTimeLimitInMillis
-        )
+        var downloadedBitmap: DownloadedBitmap? =
+            bitmapDownloadTask.submitAndGetResult(
+                "getNotificationBitmap",
+                { iBitmapDownloadRequestHandler.handleRequest(bitmapDownloadRequest) },
+                downloadTimeLimitInMillis,
+            )
 
         if (downloadedBitmap == null) { // in case some exception in executor framework we get null result from future.
             val reason = "Task timeout or executor framework error"

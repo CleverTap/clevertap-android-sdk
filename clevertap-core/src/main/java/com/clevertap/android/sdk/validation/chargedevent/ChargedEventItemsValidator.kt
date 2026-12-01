@@ -10,9 +10,8 @@ import com.clevertap.android.sdk.validation.pipeline.ChargedEventItemsNormalizat
 import com.clevertap.android.sdk.validation.pipeline.Validator
 
 /**
- * Validates charged event items after normalization.
- * Checks if the items count exceeds the maximum allowed limit.
- * Note: Items validation never drops events, only warns.
+ * Validates charged event items after normalization. Checks if the items count exceeds the maximum allowed limit. Note:
+ * Items validation never drops events, only warns.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ChargedEventItemsValidator : Validator<ChargedEventItemsNormalizationResult> {

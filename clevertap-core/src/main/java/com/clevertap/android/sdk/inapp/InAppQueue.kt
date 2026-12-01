@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import org.json.JSONObject
-import androidx.annotation.RestrictTo
 
 /**
- * The `InAppQueue` class manages the queue of ss In-App messages.
- * It provides methods to enqueue, dequeue, and retrieve the length of the queue.
- **/
+ * The `InAppQueue` class manages the queue of ss In-App messages. It provides methods to enqueue, dequeue, and retrieve
+ * the length of the queue.
+ */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface InAppQueue {
 
@@ -16,38 +16,33 @@ internal interface InAppQueue {
      *
      * @param inApp The In-App message to enqueue.
      */
-    @WorkerThread
-    fun enqueue(inApp: JSONObject)
+    @WorkerThread fun enqueue(inApp: JSONObject)
 
     /**
      * Enqueues multiple In-App messages from a List in the queue.
      *
      * @param inApps The List containing multiple In-App messages to enqueue.
      */
-    @WorkerThread
-    fun enqueueAll(inApps: List<JSONObject>)
+    @WorkerThread fun enqueueAll(inApps: List<JSONObject>)
 
     /**
      * Insert a single In-App message in front of the queue.
      *
      * @param inApp The In-App message to insert.
      */
-    @WorkerThread
-    fun insertInFront(inApp: JSONObject)
+    @WorkerThread fun insertInFront(inApp: JSONObject)
 
     /**
      * Dequeues and removes the first In-App message from the queue.
      *
      * @return The dequeued In-App message, or null if the queue is empty.
      */
-    @WorkerThread
-    fun dequeue(): JSONObject?
+    @WorkerThread fun dequeue(): JSONObject?
 
     /**
      * Gets the current length of the In-App queue.
      *
      * @return The length of the In-App queue.
      */
-    @WorkerThread
-    fun getQueueLength(): Int
+    @WorkerThread fun getQueueLength(): Int
 }

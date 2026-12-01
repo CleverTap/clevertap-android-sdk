@@ -2,30 +2,31 @@ package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTLog
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.ZeroBezelTemplateData
-import androidx.annotation.RestrictTo
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ZeroBezelSmallContentView(
     context: Context,
     renderer: TemplateRenderer,
     data: ZeroBezelTemplateData,
-    layoutId: Int = R.layout.cv_small_zero_bezel
-) :
-    SmallContentView(context, renderer, data.baseContent, layoutId) {
+    layoutId: Int = R.layout.cv_small_zero_bezel,
+) : SmallContentView(context, renderer, data.baseContent, layoutId) {
 
     init {
-        val isMediaLoaded = data.showCollapsedBackgroundImage && setCustomContentViewMedia(
-            R.layout.image_view_dynamic_relative,
-            data.collapsedMediaData.gif.url,
-            data.collapsedMediaData.bigImage.url,
-            data.collapsedMediaData.scaleType,
-            data.collapsedMediaData.bigImage.altText,
-            data.collapsedMediaData.gif.numberOfFrames
-        )
+        val isMediaLoaded =
+            data.showCollapsedBackgroundImage &&
+                setCustomContentViewMedia(
+                    R.layout.image_view_dynamic_relative,
+                    data.collapsedMediaData.gif.url,
+                    data.collapsedMediaData.bigImage.url,
+                    data.collapsedMediaData.scaleType,
+                    data.collapsedMediaData.bigImage.altText,
+                    data.collapsedMediaData.gif.numberOfFrames,
+                )
         if (!isMediaLoaded) {
             if (data.showCollapsedBackgroundImage) {
                 PTLog.debug("Download failed for all media in ZeroBezel Collapsed Notification. Not showing the image")
