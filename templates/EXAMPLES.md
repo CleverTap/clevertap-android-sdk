@@ -208,20 +208,20 @@ implementation "${ext.viewpager}"//MANDATORY for App Inbox
 implementation "${ext.material}"//MANDATORY for App Inbox
 implementation "${ext.glide}"//MANDATORY for App Inbox
 
-//Optional ExoPlayer Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
-implementation "${ext.exoplayer}"
-implementation "${ext.exoplayer_hls}"
-implementation "${ext.exoplayer_ui}"
+//Optional Media3 Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
+implementation "${ext.media3}"
+implementation "${ext.media3_hls}"
+implementation "${ext.media3_ui}"
 ```
 
 #### Migrating from `Exoplayer` to `AndroidX Media3`
-Clevertap supports `AndroidX Media3` from `v7.0.0+` to replace the deprecated `ExoPlayer` libraries. For migration change the following dependencies.
+Clevertap supports `AndroidX Media3` from `v7.0.0+`. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`: without Media3, Audio/Video Inbox messages and video In-Apps are not shown. For migration change the following dependencies.
 
-|         Old Dependency | New Dependency      |
-|-----------------------:|:--------------------|
-|     `${ext.exoplayer}` | `${ext.media3}`     |
-| `${ext.exoplayer_hls}` | `${ext.media3_hls}` |
-|  `${ext.exoplayer_ui}` | `${ext.media3_ui}`  |
+|                                         Old Dependency | New Dependency      |
+|-------------------------------------------------------:|:--------------------|
+|     `com.google.android.exoplayer:exoplayer:2.19.1`    | `${ext.media3}`     |
+| `com.google.android.exoplayer:exoplayer-hls:2.19.1`    | `${ext.media3_hls}` |
+|  `com.google.android.exoplayer:exoplayer-ui:2.19.1`    | `${ext.media3_ui}`  |
 
 #### Initializing the Inbox
 
