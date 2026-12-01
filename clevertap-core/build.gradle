@@ -39,7 +39,6 @@ dependencies {
     compileOnly(libs.firebase.messaging)
 
     // For Media
-    compileOnly(libs.bundles.exoplayer)
     compileOnly(libs.glide)
     compileOnly(libs.bundles.media3)
 
