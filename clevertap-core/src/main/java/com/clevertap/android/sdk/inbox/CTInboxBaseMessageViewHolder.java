@@ -7,6 +7,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.util.DisplayMetrics;
@@ -28,6 +29,11 @@ import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.request.target.Target;
 import com.clevertap.android.sdk.Constants;
 import com.clevertap.android.sdk.Logger;
 import com.clevertap.android.sdk.R;
@@ -251,6 +257,55 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         imageView.setImageDrawable(icon);
         // The row binds the background again, so this grey stays with the placeholder only
         imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR);
+    }
+
+    /**
+     * Loads the poster of a video message. Until the poster is there, and if it cannot be loaded, the media area
+     * shows the same grey as the placeholder of a video without a poster, with the video drawable of the app or the
+     * SDK on it. Once the poster is there the area gets back its own background.
+     */
+    void loadVideoPoster(final ImageView imageView, String posterUrl) {
+        final int areaColor = backgroundColorOf(imageView);
+        imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR);
+        int placeholder = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL);
+        try {
+            Glide.with(imageView.getContext())
+                    .load(posterUrl)
+                    .apply(new RequestOptions().placeholder(placeholder).error(placeholder))
+                    .listener(posterListener(imageView, areaColor))
+                    .into(imageView);
+        } catch (NoSuchMethodError error) {
+            Logger.d(
+                    "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info");
+            imageView.setBackgroundColor(areaColor);
+            Glide.with(imageView.getContext())
+                    .load(posterUrl)
+                    .into(imageView);
+        }
+    }
+
+    /** The color that the row gave to the background of [view]; transparent when it gave none. */
+    static int backgroundColorOf(View view) {
+        Drawable background = view.getBackground();
+        return background instanceof ColorDrawable ? ((ColorDrawable) background).getColor() : Color.TRANSPARENT;
+    }
+
+    /** Gives the media area its own background back when the poster is there; the error image stays on the grey. */
+    RequestListener<Drawable> posterListener(final ImageView imageView, final int areaColor) {
+        return new RequestListener<Drawable>() {
+            @Override
+            public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target,
+                    boolean isFirstResource) {
+                return false;
+            }
+
+            @Override
+            public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target,
+                    DataSource dataSource, boolean isFirstResource) {
+                imageView.setBackgroundColor(areaColor);
+                return false;
+            }
+        };
     }
 
     CTInboxListViewFragment getParent() {
