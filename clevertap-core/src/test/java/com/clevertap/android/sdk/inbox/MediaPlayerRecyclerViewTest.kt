@@ -147,9 +147,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     /** Lays the list out with [rows] video rows; three of them fit on screen. */
-    private fun showList(rows: Int, videoPositions: Set<Int>? = null) {
+    private fun showList(rows: Int, videoPositions: Set<Int>? = null, screenStates: InboxVideoStates = InboxVideoStates()) {
         adapter = VideoRowsAdapter(appCtx, rows, videoPositions)
-        states = InboxVideoStates()
+        states = screenStates
         list = MediaPlayerRecyclerView(appCtx, handle, states).apply {
             layoutManager = LinearLayoutManager(appCtx)
             adapter = this@MediaPlayerRecyclerViewTest.adapter
@@ -1068,34 +1068,32 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `no chosen video is saved when the user has chosen none`() {
+    fun `no chosen video is kept when the user has chosen none`() {
         showList(rows = 6)
         list.playVideo()
 
-        assertEquals(null, list.savePickedVideo())
+        assertEquals(null, states.picked)
     }
 
     @Test
-    fun `a chosen video is saved with its message and media`() {
+    fun `a chosen video is kept in the states with its message and media`() {
         showList(rows = 6)
         list.playRow(rowAt(1))
 
-        val saved = list.savePickedVideo()!!
-
-        assertEquals("message1", saved.getString("pickedMessageId"))
-        assertEquals("url1", saved.getString("pickedMediaUrl"))
+        assertEquals("message1", states.picked!!.messageId)
+        assertEquals("url1", states.picked!!.mediaUrl)
     }
 
     @Test
     fun `a new list plays the video that the old list had chosen`() {
         showList(rows = 6)
         list.playRow(rowAt(1))
-        val saved = list.savePickedVideo()
+        val saved = states.save()
 
         list.releasePlayer() // the old screen is gone and takes the player view with it
         (surface.parent as? ViewGroup)?.removeView(surface)
-        showList(rows = 6) // the screen was rotated: a new list with new rows
-        list.restorePickedVideo(saved)
+        // the screen was rotated: the states come back, and a new list with new rows is built
+        showList(rows = 6, screenStates = InboxVideoStates().apply { restore(saved) })
         list.playVideo()
 
         assertEquals(1, rowAt(1).attachCount)
@@ -1104,21 +1102,23 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `restoring nothing or a broken bundle keeps the most visible row playing`() {
+    fun `a choice made in one tab is played by the list of another tab`() {
         showList(rows = 6)
+        list.playRow(rowAt(1))
+        list.releasePlayer() // the first tab is hidden and gives its player view away
+        (surface.parent as? ViewGroup)?.removeView(surface)
+        val otherTab = tab(states)
 
-        list.restorePickedVideo(null)
-        list.restorePickedVideo(Bundle())
-        list.playVideo()
+        otherTab.playVideo()
 
-        assertEquals(1, rowAt(0).attachCount)
-        assertEquals(1, rowsShowingVideo())
+        assertEquals(1, (otherTab.findViewHolderForAdapterPosition(1) as VideoRowHolder).attachCount)
+        assertEquals(0, (otherTab.findViewHolderForAdapterPosition(0) as VideoRowHolder).attachCount)
     }
 
     @Test
     fun `a restored choice for a message that is not in the list changes nothing`() {
         showList(rows = 6)
-        list.restorePickedVideo(Bundle().apply { putString("pickedMessageId", "gone") })
+        states.picked = InboxVideoStates.PickedVideo("gone", null)
 
         list.playVideo()
 
@@ -1127,18 +1127,26 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `a restored choice stays until the list stops scrolling with its row away`() {
+    fun `a choice for a message that this list never showed is kept when the list stops scrolling`() {
         showList(rows = 6)
-        val chosen = rowAt(1)
-        list.restorePickedVideo(Bundle().apply {
-            putString("pickedMessageId", "message1")
-            putString("pickedMediaUrl", "url1")
-        })
+        states.picked = InboxVideoStates.PickedVideo("message9", "url9") // chosen in another tab
 
         scrollPastTwoRows()
         listStopsScrolling()
 
-        assertEquals(0, chosen.attachCount)
+        assertEquals("message9", states.picked?.messageId)
+    }
+
+    @Test
+    fun `a restored choice is dropped when the list stops scrolling with its row away`() {
+        showList(rows = 6)
+        states.picked = InboxVideoStates.PickedVideo("message1", "url1")
+        list.playVideo() // the list shows the chosen row
+
+        scrollPastTwoRows()
+        listStopsScrolling()
+
+        assertEquals(null, states.picked)
         assertEquals(1, rowsShowingVideo())
     }
 

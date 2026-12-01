@@ -3,7 +3,6 @@ package com.clevertap.android.sdk.customviews
 import android.content.Context
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import android.os.Bundle
 import android.util.AttributeSet
 import android.view.View
 import android.widget.AbsListView
@@ -28,9 +27,6 @@ class MediaPlayerRecyclerView : RecyclerView {
 
     /** The message and media the player was started for. The row may show another one later. */
     private class PlayingVideo(val messageId: String?, val mediaUrl: String?)
-
-    /** The video the user chose with its play button. */
-    private class PickedVideo(val messageId: String, val mediaUrl: String?)
 
     private val handle: InboxVideoPlayerHandle
     private val rect = Rect()
@@ -121,7 +117,15 @@ class MediaPlayerRecyclerView : RecyclerView {
         registerListeners()
     }
 
-    private var pickedVideo: PickedVideo? = null
+    /** The chosen video lives in the states, so the lists of all tabs and a rebuilt screen see the same choice. */
+    private var pickedVideo: InboxVideoStates.PickedVideo?
+        get() = states.picked
+        set(value) {
+            states.picked = value
+        }
+
+    /** The choice that this list has shown a row for. A choice that is not in this list, as one made in another tab, is not dropped here. */
+    private var pickedSeenHere: InboxVideoStates.PickedVideo? = null
 
     /** True while the chosen row starts after the press of its play button, so it plays even if its middle is not on screen yet. */
     private var pickedJustNow = false
@@ -140,7 +144,7 @@ class MediaPlayerRecyclerView : RecyclerView {
         }
         val messageId = holder.messageId ?: return
         val scrollNeeded = scrollNeededToShow(holder)
-        pickedVideo = PickedVideo(messageId, holder.mediaUrl)
+        pickedVideo = InboxVideoStates.PickedVideo(messageId, holder.mediaUrl).also { pickedSeenHere = it }
         handler.removeCallbacks(playChosenRow)
         if (scrollNeeded != 0 && canScrollVertically(Integer.signum(scrollNeeded))) {
             // The video starts when the scroll stops; the timeout covers a scroll that never happens
@@ -181,21 +185,6 @@ class MediaPlayerRecyclerView : RecyclerView {
         media.getDrawingRect(bounds)
         offsetDescendantRectToMyCoords(media, bounds)
         return scrollNeededToShow(bounds.top, bounds.bottom, paddingTop, height - paddingBottom)
-    }
-
-    /** The chosen video for a screen that is rebuilt, as after a rotation; null when the user has chosen none. */
-    fun savePickedVideo(): Bundle? {
-        val picked = pickedVideo ?: return null
-        return Bundle().apply {
-            putString(PICKED_MESSAGE_ID_KEY, picked.messageId)
-            putString(PICKED_MEDIA_URL_KEY, picked.mediaUrl)
-        }
-    }
-
-    /** Takes back what [savePickedVideo] gave. The video plays again once its row is on screen. */
-    fun restorePickedVideo(saved: Bundle?) {
-        val messageId = saved?.getString(PICKED_MESSAGE_ID_KEY) ?: return
-        pickedVideo = PickedVideo(messageId, saved.getString(PICKED_MEDIA_URL_KEY))
     }
 
     fun onRestartPlayer() {
@@ -342,12 +331,13 @@ class MediaPlayerRecyclerView : RecyclerView {
         return if (pickedJustNow || holder.isMediaVisible()) holder else null
     }
 
-    private fun findHolder(picked: PickedVideo): CTInboxBaseMessageViewHolder? {
+    private fun findHolder(picked: InboxVideoStates.PickedVideo): CTInboxBaseMessageViewHolder? {
         for (i in 0 until childCount) {
             val holder = getChildViewHolder(getChildAt(i)) as? CTInboxBaseMessageViewHolder ?: continue
             if (holder.bindingAdapterPosition != NO_POSITION && holder.needsMediaPlayer()
                 && holder.messageId == picked.messageId && holder.mediaUrl == picked.mediaUrl
             ) {
+                pickedSeenHere = picked
                 return holder
             }
         }
@@ -363,7 +353,11 @@ class MediaPlayerRecyclerView : RecyclerView {
         if (released) {
             return
         }
-        if (findHolder(picked)?.isMediaVisible() != true) {
+        val holder = findHolder(picked)
+        if (holder == null && pickedSeenHere !== picked) {
+            return // the choice belongs to another tab: this list never showed its row
+        }
+        if (holder?.isMediaVisible() != true) {
             pickedVideo = null
         }
     }
@@ -433,9 +427,6 @@ class MediaPlayerRecyclerView : RecyclerView {
         /** A video that was never played starts muted. */
         const val MUTED_VOLUME = 0f
         const val FULL_VOLUME = 1f
-
-        const val PICKED_MESSAGE_ID_KEY = "pickedMessageId"
-        const val PICKED_MEDIA_URL_KEY = "pickedMediaUrl"
 
         /** A video row plays only while at least this much of it is on screen. */
         const val MIN_VISIBLE_HEIGHT = 400
