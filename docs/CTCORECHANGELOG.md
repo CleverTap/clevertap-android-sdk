@@ -17,6 +17,8 @@
   as the second of two videos that both fit on the screen, could not be played.
 * **App Inbox Video Placeholder:** A video row now shows a plain grey area instead of the video camera icon, until
   its poster loads or if the poster cannot load. A video without a poster shows it always.
+* **App Inbox Video Start (Media3):** A video now starts after 1.5 seconds of data instead of 2.5 seconds, and after
+  a stall at 2.5 seconds instead of 5. The buffer stays at 50 seconds.
 * **Faster Event Delivery On Background:** Queued events are now sent as soon as the app moves to the background, instead of waiting for the next scheduled flush.
 
 #### Bug Fixes
