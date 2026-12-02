@@ -676,6 +676,68 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
     }
 
     @Test
+    fun test_onPlayButtonClicked_plays_the_row_in_the_media_recycler() {
+        val fragment = viewReadyFragment()
+        val media = mockk<MediaPlayerRecyclerView>(relaxed = true)
+        fragment.mediaRecyclerView = media
+        val row = mockk<CTInboxBaseMessageViewHolder>(relaxed = true)
+
+        fragment.onPlayButtonClicked(row)
+
+        verify(exactly = 1) { media.playRow(row) }
+    }
+
+    @Test
+    fun test_isVideoPlayingIn_asks_the_media_recycler() {
+        val fragment = viewReadyFragment()
+        val media = mockk<MediaPlayerRecyclerView>(relaxed = true)
+        val row = mockk<CTInboxBaseMessageViewHolder>(relaxed = true)
+        every { media.isPlaying(row) } returns true
+        fragment.mediaRecyclerView = media
+
+        assertTrue(fragment.isVideoPlayingIn(row))
+    }
+
+    @Test
+    fun test_isVideoStartPending_asks_the_media_recycler() {
+        val fragment = viewReadyFragment()
+        val media = mockk<MediaPlayerRecyclerView>(relaxed = true)
+        every { media.isStartPending } returns true
+        fragment.mediaRecyclerView = media
+
+        assertTrue(fragment.isVideoStartPending())
+
+        every { media.isStartPending } returns false
+        assertFalse(fragment.isVideoStartPending())
+    }
+
+    @Test
+    fun test_isVideoStartPending_is_false_without_a_media_recycler() {
+        val fragment = viewReadyFragment()
+        fragment.mediaRecyclerView = null
+
+        assertFalse(fragment.isVideoStartPending())
+    }
+
+    @Test
+    fun test_isVideoPlayingIn_is_false_without_a_media_recycler() {
+        val fragment = viewReadyFragment()
+        fragment.mediaRecyclerView = null
+
+        assertFalse(fragment.isVideoPlayingIn(mockk(relaxed = true)))
+    }
+
+    @Test
+    fun test_onPlayButtonClicked_without_a_media_recycler_does_nothing() {
+        val fragment = viewReadyFragment()
+        fragment.mediaRecyclerView = null
+
+        fragment.onPlayButtonClicked(mockk(relaxed = true))
+
+        assertNull(fragment.mediaRecyclerView)
+    }
+
+    @Test
     fun test_onStop_releases_the_player_of_the_media_recycler() {
         val fragment = viewReadyFragment()
         val media = mockk<MediaPlayerRecyclerView>(relaxed = true)
