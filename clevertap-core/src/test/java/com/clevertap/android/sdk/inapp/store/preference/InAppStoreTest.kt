@@ -10,6 +10,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.*
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class InAppStoreTest {
 
@@ -494,6 +496,300 @@ class InAppStoreTest {
         val data: JSONArray = inAppStore.readSuppressedClientSideInAppIds()
 
         assertEquals(expectedData.toString(), data.toString())
+    }
+
+    // ==================== EMPTY CLIENT SIDE LISTS ARE REMOVED FROM DISK ====================
+
+    /**
+     * A preference backed by a map, and a crypt handler that can be switched to fail. It shows what
+     * really reaches the disk, and a second store on the same fixture stands for a process restart.
+     */
+    private class FakeDisk {
+        val values = mutableMapOf<String, String>()
+        var encryptionWorks = true
+        val ctPreference: ICTPreference = mockk(relaxed = true)
+        val cryptHandler: CryptHandler = mockk(relaxed = true)
+
+        init {
+            every { ctPreference.writeString(any(), any()) } answers {
+                values[firstArg<String>()] = secondArg<String>()
+            }
+            every { ctPreference.readString(any(), any()) } answers {
+                values[firstArg<String>()] ?: secondArg<String>()
+            }
+            every { ctPreference.remove(any()) } answers {
+                values.remove(firstArg<String>())
+                Unit
+            }
+            every { cryptHandler.encrypt(any()) } answers {
+                if (encryptionWorks) "enc(${firstArg<String>()})" else null
+            }
+            every { cryptHandler.decrypt(any()) } answers {
+                firstArg<String>().removePrefix("enc(").removeSuffix(")")
+            }
+        }
+
+        fun newStore() = InAppStore(ctPreference, cryptHandler)
+    }
+
+    private fun storedIds(list: List<JSONObject>) = list.map { it.optString("ti") }
+
+    private val immediateKey = Constants.PREFS_INAPP_KEY_CS
+    private val delayedKey = PREFS_DELAYED_INAPP_KEY_CS
+
+    @Test
+    fun `an empty immediate list removes the saved list and is not encrypted`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        assertTrue(disk.values.containsKey(immediateKey))
+
+        store.storeClientSideInApps(emptyList())
+
+        assertFalse(disk.values.containsKey(immediateKey))
+        // Only the first, non empty list was encrypted
+        verify(exactly = 1) { disk.cryptHandler.encrypt(any()) }
+        assertEquals(emptyList(), store.readClientSideInApps())
+    }
+
+    @Test
+    fun `an empty delayed list removes the saved list and is not encrypted`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideDelayedInApps(listOf(csInApp(1)))
+        assertTrue(disk.values.containsKey(delayedKey))
+
+        store.storeClientSideDelayedInApps(emptyList())
+
+        assertFalse(disk.values.containsKey(delayedKey))
+        verify(exactly = 1) { disk.cryptHandler.encrypt(any()) }
+        assertEquals(emptyList(), store.readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `an empty immediate list is cleared on disk even when encryption fails`() {
+        val disk = FakeDisk()
+        disk.newStore().storeClientSideInApps(listOf(csInApp(1)))
+        disk.encryptionWorks = false
+
+        disk.newStore().storeClientSideInApps(emptyList())
+
+        // A restart reads the disk, and the ended campaign must not come back
+        assertFalse(disk.values.containsKey(immediateKey))
+        assertEquals(emptyList(), disk.newStore().readClientSideInApps())
+    }
+
+    @Test
+    fun `an empty delayed list is cleared on disk even when encryption fails`() {
+        val disk = FakeDisk()
+        disk.newStore().storeClientSideDelayedInApps(listOf(csInApp(1)))
+        disk.encryptionWorks = false
+
+        disk.newStore().storeClientSideDelayedInApps(emptyList())
+
+        assertFalse(disk.values.containsKey(delayedKey))
+        assertEquals(emptyList(), disk.newStore().readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `both lists empty at the same time remove both saved lists`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(2)))
+
+        store.storeClientSideInApps(emptyList())
+        store.storeClientSideDelayedInApps(emptyList())
+
+        assertEquals(emptySet(), disk.values.keys)
+        val reopened = disk.newStore()
+        assertEquals(emptyList(), reopened.readClientSideInApps())
+        assertEquals(emptyList(), reopened.readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `emptying the immediate list leaves the delayed list on disk`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(2)))
+
+        store.storeClientSideInApps(emptyList())
+
+        assertFalse(disk.values.containsKey(immediateKey))
+        assertTrue(disk.values.containsKey(delayedKey))
+        val reopened = disk.newStore()
+        assertEquals(emptyList(), reopened.readClientSideInApps())
+        assertEquals(listOf("2"), storedIds(reopened.readClientSideDelayedInApps()))
+    }
+
+    @Test
+    fun `emptying the delayed list leaves the immediate list on disk`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(2)))
+
+        store.storeClientSideDelayedInApps(emptyList())
+
+        assertTrue(disk.values.containsKey(immediateKey))
+        assertFalse(disk.values.containsKey(delayedKey))
+        val reopened = disk.newStore()
+        assertEquals(listOf("1"), storedIds(reopened.readClientSideInApps()))
+        assertEquals(emptyList(), reopened.readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `emptying the client side lists does not touch other saved data`() {
+        val disk = FakeDisk()
+        disk.values[Constants.PREFS_INAPP_KEY_SS] = "server side meta"
+        disk.values["some_other_key"] = "keep"
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(2)))
+
+        store.storeClientSideInApps(emptyList())
+        store.storeClientSideDelayedInApps(emptyList())
+
+        assertEquals(setOf(Constants.PREFS_INAPP_KEY_SS, "some_other_key"), disk.values.keys)
+        assertEquals("keep", disk.values["some_other_key"])
+        verify(exactly = 0) { disk.ctPreference.remove(Constants.PREFS_INAPP_KEY_SS) }
+    }
+
+    @Test
+    fun `a non empty list is still encrypted and written and nothing is removed`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+
+        store.storeClientSideInApps(listOf(csInApp(1), csInApp(2)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(3)))
+
+        verify(exactly = 1) { disk.ctPreference.writeString(immediateKey, any()) }
+        verify(exactly = 1) { disk.ctPreference.writeString(delayedKey, any()) }
+        verify(exactly = 0) { disk.ctPreference.remove(any()) }
+        assertTrue(disk.values.getValue(immediateKey).startsWith("enc("))
+        val reopened = disk.newStore()
+        assertEquals(listOf("1", "2"), storedIds(reopened.readClientSideInApps()))
+        assertEquals(listOf("3"), storedIds(reopened.readClientSideDelayedInApps()))
+    }
+
+    @Test
+    fun `a list that follows an empty list is saved again`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideInApps(emptyList())
+        assertFalse(disk.values.containsKey(immediateKey))
+
+        store.storeClientSideInApps(listOf(csInApp(2)))
+
+        assertTrue(disk.values.containsKey(immediateKey))
+        assertEquals(listOf("2"), storedIds(disk.newStore().readClientSideInApps()))
+    }
+
+    @Test
+    fun `a list that follows an empty list is saved when encryption works again`() {
+        val disk = FakeDisk()
+        disk.newStore().storeClientSideInApps(listOf(csInApp(1)))
+        disk.encryptionWorks = false
+        disk.newStore().storeClientSideInApps(emptyList())
+        disk.encryptionWorks = true
+
+        disk.newStore().storeClientSideInApps(listOf(csInApp(2)))
+
+        assertEquals(listOf("2"), storedIds(disk.newStore().readClientSideInApps()))
+    }
+
+    @Test
+    fun `storing an empty list when nothing is saved is harmless`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+
+        store.storeClientSideInApps(emptyList())
+        store.storeClientSideDelayedInApps(emptyList())
+        store.storeClientSideInApps(emptyList())
+
+        assertEquals(emptyMap(), disk.values)
+        assertEquals(emptyList(), store.readClientSideInApps())
+        assertEquals(emptyList(), store.readClientSideDelayedInApps())
+        verify(exactly = 0) { disk.cryptHandler.encrypt(any()) }
+    }
+
+    @Test
+    fun `an empty list is read from memory without reading the disk`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+
+        store.storeClientSideInApps(emptyList())
+        store.readClientSideInApps()
+
+        verify(exactly = 0) { disk.ctPreference.readString(immediateKey, any()) }
+    }
+
+    @Test
+    fun `a fresh store reads an empty list when the key is missing on disk`() {
+        val disk = FakeDisk()
+
+        val store = disk.newStore()
+
+        assertEquals(emptyList(), store.readClientSideInApps())
+        assertEquals(emptyList(), store.readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `removing every campaign by id removes the saved lists from disk`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1), csInApp(2)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(3)))
+
+        store.removeClientSideInAppsByIds(setOf("1", "2", "3"))
+
+        assertEquals(emptySet(), disk.values.keys)
+        val reopened = disk.newStore()
+        assertEquals(emptyList(), reopened.readClientSideInApps())
+        assertEquals(emptyList(), reopened.readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `removing every campaign by id is persisted even when encryption fails`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(2)))
+        disk.encryptionWorks = false
+
+        store.removeClientSideInAppsByIds(setOf("1", "2"))
+
+        assertEquals(emptySet(), disk.values.keys)
+        val reopened = disk.newStore()
+        assertEquals(emptyList(), reopened.readClientSideInApps())
+        assertEquals(emptyList(), reopened.readClientSideDelayedInApps())
+    }
+
+    @Test
+    fun `removing some campaigns by id saves the remaining campaigns encrypted`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1), csInApp(2)))
+
+        store.removeClientSideInAppsByIds(setOf("1"))
+
+        assertTrue(disk.values.containsKey(immediateKey))
+        assertEquals(listOf("2"), storedIds(disk.newStore().readClientSideInApps()))
+    }
+
+    @Test
+    fun `removing ids that are not saved leaves the disk as it was`() {
+        val disk = FakeDisk()
+        val store = disk.newStore()
+        store.storeClientSideInApps(listOf(csInApp(1)))
+        store.storeClientSideDelayedInApps(listOf(csInApp(2)))
+        val before = disk.values.toMap()
+
+        store.removeClientSideInAppsByIds(setOf("999"))
+
+        assertEquals(before, disk.values)
     }
 
     // ==================== REMOVE CLIENT SIDE IN-APPS BY ID TESTS ====================

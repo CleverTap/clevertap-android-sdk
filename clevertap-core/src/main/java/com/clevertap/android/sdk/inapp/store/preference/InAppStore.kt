@@ -104,10 +104,18 @@ internal class InAppStore(
     /**
      * Stores Client-side In-App messages in encrypted format.
      *
+     * An empty list is not encrypted. The saved list is removed instead, because a failed encryption
+     * would otherwise skip the write and leave the previous campaigns on disk, and they would come back
+     * after a restart.
+     *
      * @param clientSideInApps The list of Client-side In-App messages.
      */
     fun storeClientSideInApps(clientSideInApps: List<JSONObject>) {
         clientSideInAppsCache = clientSideInApps
+        if (clientSideInApps.isEmpty()) {
+            ctPreference.remove(PREFS_INAPP_KEY_CS)
+            return
+        }
         val jsonArray = JSONArray(clientSideInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
         encryptedString?.apply {
@@ -355,10 +363,17 @@ internal class InAppStore(
     /**
      * Stores Client-side Delayed In-App messages in encrypted format.
      *
+     * An empty list is not encrypted. The saved list is removed instead, for the same reason as in
+     * [storeClientSideInApps].
+     *
      * @param delayedInApps The list of delayed Client-side In-App messages.
      */
     fun storeClientSideDelayedInApps(delayedInApps: List<JSONObject>) {
         clientSideDelayedInAppsCache = delayedInApps
+        if (delayedInApps.isEmpty()) {
+            ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
+            return
+        }
         val jsonArray = JSONArray(delayedInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
         encryptedString?.apply {
