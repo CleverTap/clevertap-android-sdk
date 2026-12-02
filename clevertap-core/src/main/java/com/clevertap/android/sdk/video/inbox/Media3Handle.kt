@@ -167,7 +167,7 @@ internal class Media3Handle: InboxVideoPlayerHandle {
         }
     }
 
-    /** Only for Media3: starts after 1.5 s of data (2.5 s after a stall) and buffers 50 s, ExoPlayer 2 keeps its default. */
+    /** Starts after 1 s of data (2 s after a stall) and buffers 50 s: the defaults of Media3 1.6.0 and newer, faster than older Media3. */
     private fun createLoadControl() = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
             MIN_BUFFER_MS,
@@ -180,7 +180,7 @@ internal class Media3Handle: InboxVideoPlayerHandle {
     private companion object {
         const val MIN_BUFFER_MS = 50_000
         const val MAX_BUFFER_MS = 50_000
-        const val BUFFER_FOR_PLAYBACK_MS = 1_500
-        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_500
+        const val BUFFER_FOR_PLAYBACK_MS = 1_000
+        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_000
     }
 }
