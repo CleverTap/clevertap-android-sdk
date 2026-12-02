@@ -81,6 +81,9 @@ internal class InAppResponseAdapter(
     val partitionedClientSideInApps: DurationPartitionedInApps.ImmediateAndDelayed =
         InAppDurationPartitioner.partitionClientSideInApps(clientSideInApps.second)
 
+    // True when `inapp_notifs_cs` is present, even if empty. An empty list differs from a missing key.
+    val hasClientSideInAppsKey: Boolean = clientSideInApps.first
+
     // Server-side metadata in-apps: supports unknown + inAction durations
     private val serverSideInApps: Pair<Boolean, List<JSONObject>> =
         responseJson.safeGetJSONObjectListOrEmpty(Constants.INAPP_NOTIFS_KEY_SS)
