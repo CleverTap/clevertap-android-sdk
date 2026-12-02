@@ -215,7 +215,7 @@ implementation "${ext.media3_ui}"
 ```
 
 #### Migrating from `Exoplayer` to `AndroidX Media3`
-Clevertap supports `AndroidX Media3` from `v7.0.0+`. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`: without Media3, Audio/Video Inbox messages and video In-Apps are not shown. For migration change the following dependencies.
+Clevertap supports `AndroidX Media3` from `v7.0.0+`. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`: without Media3, Audio/Video In-Apps are not shown and App Inbox messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when Media3 is added later; messages that arrive inside event responses may not come back. Add Media3 before updating to `v9.0.0`. For migration change the following dependencies.
 
 |                                         Old Dependency | New Dependency      |
 |-------------------------------------------------------:|:--------------------|

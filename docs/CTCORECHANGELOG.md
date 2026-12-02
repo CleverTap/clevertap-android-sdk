@@ -6,8 +6,10 @@
 
 #### Breaking Changes
 * **ExoPlayer Support Removed:** Removes ExoPlayer (`com.google.android.exoplayer2`) support, as announced in 8.1.0.
-  Apps must use Media3 (`androidx.media3`). Without Media3, video and audio in App Inbox and video In-Apps are not
-  shown, and the SDK logs a message. The enum value `VideoLibraryIntegrated.EXOPLAYER` is removed. See
+  Apps must use Media3 (`androidx.media3`). Without Media3, video and audio In-Apps are not shown, and App Inbox
+  messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when
+  Media3 is added later; messages that arrive inside event responses may not come back. The SDK logs a message.
+  **Add Media3 before updating to 9.0.0.** The enum value `VideoLibraryIntegrated.EXOPLAYER` is removed. See
   [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 
 #### Improvements
