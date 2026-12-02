@@ -152,4 +152,30 @@ class CleverTapAPIActivityResumeTest : BaseTestCase() {
 
         assertFalse(instance.coreState.coreMetaData.isAppLaunchPushed)
     }
+
+    @Test
+    fun test_onActivityResumed_whenNoInstanceExists_savesFirstForegroundTime() {
+        val activity = activityController.create().resume().get()
+
+        CleverTapAPI.onActivityResumed(activity)
+
+        assertTrue(CoreMetaData.getInitialAppEnteredForegroundTime() > 0)
+    }
+
+    @Test
+    fun test_instanceWithConfig_whenScreenResumedBeforeInstanceExisted_sendsFreshLaunchFlag() {
+        val activity = activityController.create().resume().get()
+        CleverTapAPI.onActivityResumed(activity)
+
+        val instance = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+
+        assertTrue(instance.coreState.coreMetaData.isFreshAppLaunch)
+    }
+
+    @Test
+    fun test_instanceWithConfig_whenNoScreenResumed_doesNotSendFreshLaunchFlag() {
+        val instance = CleverTapAPI.instanceWithConfig(application, cleverTapInstanceConfig)
+
+        assertFalse(instance.coreState.coreMetaData.isFreshAppLaunch)
+    }
 }
