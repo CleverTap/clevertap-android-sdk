@@ -254,14 +254,15 @@ internal object ProgressTrackRenderer {
             val color = ensureContrast(seg.color ?: spec.defaultColor, spec.backgroundColor)
             when {
                 !fadeAhead || right <= progressX -> segmentRects.add(SegmentRect(left, right, color))
-                left >= progressX -> segmentRects.add(SegmentRect(left, right, faded(color), faded = true))
+                left >= progressX ->
+                    segmentRects.add(SegmentRect(left = left, right = right, color = faded(color), faded = true))
                 else -> { // the progress falls inside this segment: split it there
                     segmentRects.add(SegmentRect(left, maxOf(left, progressX - progressGap), color))
-                    segmentRects.add(SegmentRect(progressX, right, faded(color), faded = true))
+                    segmentRects.add(SegmentRect(left = progressX, right = right, color = faded(color), faded = true))
                 }
             }
         }
-        val dots = dots(points, spec, fadeAhead, clampedProgress, ::x)
+        val dots = dots(points = points, spec = spec, fadeAhead = fadeAhead, clampedProgress = clampedProgress, x = ::x)
         // Tracker centered on the progress, kept fully on the canvas at both ends.
         val tracker =
             if (hasTracker) {
@@ -273,17 +274,17 @@ internal object ProgressTrackRenderer {
             }
         val titleBaseline = trackY * 2 + TITLE_GAP_DP * spec.density - titlePaint.fontMetrics.ascent
         return Layout(
-            width,
-            height,
-            trackY,
-            trackThickness,
-            FADED_TRACK_DP * spec.density,
-            dotRadius,
-            segmentRects,
-            dots,
-            titleBaseline,
-            progressX,
-            tracker,
+            width = width,
+            height = height,
+            trackY = trackY,
+            trackThickness = trackThickness,
+            fadedTrackThickness = FADED_TRACK_DP * spec.density,
+            dotRadius = dotRadius,
+            segments = segmentRects,
+            dots = dots,
+            titleBaseline = titleBaseline,
+            progressX = progressX,
+            tracker = tracker,
         )
     }
 
@@ -324,7 +325,17 @@ internal object ProgressTrackRenderer {
         tracker: Bitmap?,
     ): Bitmap {
         val titlePaint = titlePaint(spec)
-        val l = layout(spec, segments, points, total, progress, styledByProgress, tracker != null, titlePaint)
+        val l =
+            layout(
+                spec = spec,
+                segments = segments,
+                points = points,
+                total = total,
+                progress = progress,
+                styledByProgress = styledByProgress,
+                hasTracker = tracker != null,
+                titlePaint = titlePaint,
+            )
         val bitmap = Bitmap.createBitmap(l.width, l.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -351,7 +362,7 @@ internal object ProgressTrackRenderer {
             paint.color = Color.BLACK // opaque so the bitmap is drawn at full alpha
             canvas.drawBitmap(tracker, null, l.tracker, paint)
         }
-        drawTitles(canvas, l, titlePaint, TITLE_SPACING_DP * spec.density)
+        drawTitles(canvas = canvas, l = l, paint = titlePaint, gap = TITLE_SPACING_DP * spec.density)
         return bitmap
     }
 
@@ -433,7 +444,13 @@ internal object ProgressTrackRenderer {
     /** Draws each title in its [titleSlots] slot, ellipsized to fit, as centered on its dot as the slot allows. */
     private fun drawTitles(canvas: Canvas, l: Layout, paint: TextPaint, gap: Float) {
         val titled = l.dots.filter { it.title != null }.sortedBy { it.cx }
-        val slots = titleSlots(titled.map { it.cx }, titled.map { paint.measureText(it.title) }, l.width.toFloat(), gap)
+        val slots =
+            titleSlots(
+                centers = titled.map { it.cx },
+                widths = titled.map { paint.measureText(it.title) },
+                canvasWidth = l.width.toFloat(),
+                gap = gap,
+            )
         titled.forEachIndexed { i, dot ->
             val slot = slots[i]
             val text =

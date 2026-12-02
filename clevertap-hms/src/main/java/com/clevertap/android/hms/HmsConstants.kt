@@ -16,10 +16,10 @@ public object HmsConstants {
     @JvmField
     public val HPS: PushType =
         PushType(
-            HMS_DELIVERY_TYPE,
-            HPS_PROPERTY_REG_ID,
-            CT_HUAWEI_PROVIDER_CLASS,
-            HUAWEI_SDK_CLASS,
+            type = HMS_DELIVERY_TYPE,
+            prefKey = HPS_PROPERTY_REG_ID,
+            className = CT_HUAWEI_PROVIDER_CLASS,
+            messagingSDKClassName = HUAWEI_SDK_CLASS,
         )
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val HCM_SCOPE: String = "HCM"
     @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val APP_ID_KEY: String = "client/app_id"

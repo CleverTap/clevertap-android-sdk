@@ -18,7 +18,13 @@ public object DownloadedBitmapFactory {
      */
     @JvmOverloads
     public fun nullBitmapWithStatus(status: Status, failureReason: String? = null): DownloadedBitmap {
-        return DownloadedBitmap(null, status, -1, null, failureReason)
+        return DownloadedBitmap(
+            bitmap = null,
+            status = status,
+            downloadTime = -1,
+            bytes = null,
+            failureReason = failureReason,
+        )
     }
 
     /**

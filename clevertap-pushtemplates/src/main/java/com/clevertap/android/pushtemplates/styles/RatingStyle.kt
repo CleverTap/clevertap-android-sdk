@@ -33,12 +33,12 @@ internal class RatingStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            false,
-            RATING_CONTENT_PENDING_INTENT,
-            data.defaultDeepLink,
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = false,
+            identifier = RATING_CONTENT_PENDING_INTENT,
+            deepLink = data.defaultDeepLink,
         )
     }
 

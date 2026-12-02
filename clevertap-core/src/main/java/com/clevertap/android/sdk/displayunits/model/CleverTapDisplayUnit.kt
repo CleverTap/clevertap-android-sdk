@@ -315,7 +315,15 @@ private constructor(
                     } else {
                         null
                     }
-                CleverTapDisplayUnit(jsonObject, unitID, displayUnitType, bgColor, contentArrayList, customKV, null)
+                CleverTapDisplayUnit(
+                    jsonObjectValue = jsonObject,
+                    unitIDValue = unitID,
+                    typeValue = displayUnitType,
+                    bgColorValue = bgColor,
+                    contentsValue = contentArrayList,
+                    kvObject = customKV,
+                    errorValue = null,
+                )
             } catch (e: Exception) {
                 errorDisplayUnit(e.localizedMessage)
             }
@@ -324,13 +332,13 @@ private constructor(
         private fun errorDisplayUnit(reason: String?): CleverTapDisplayUnit {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Unable to init CleverTapDisplayUnit with JSON - $reason")
             return CleverTapDisplayUnit(
-                null,
-                "",
-                null,
-                null,
-                null,
-                null,
-                "Error Creating Display Unit from JSON : $reason",
+                jsonObjectValue = null,
+                unitIDValue = "",
+                typeValue = null,
+                bgColorValue = null,
+                contentsValue = null,
+                kvObject = null,
+                errorValue = "Error Creating Display Unit from JSON : $reason",
             )
         }
     }

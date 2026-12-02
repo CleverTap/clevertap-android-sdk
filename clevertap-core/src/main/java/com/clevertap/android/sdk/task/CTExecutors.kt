@@ -144,6 +144,11 @@ public open class CTExecutors {
         taskName: String?,
     ): Task<TResult> {
         require(taskExecutor != null && callbackExecutor != null) { "Can't create task $taskName with null executors" }
-        return Task(config, taskExecutor, callbackExecutor, taskName)
+        return Task(
+            config = config,
+            executor = taskExecutor,
+            defaultCallbackExecutor = callbackExecutor,
+            taskName = taskName,
+        )
     }
 }

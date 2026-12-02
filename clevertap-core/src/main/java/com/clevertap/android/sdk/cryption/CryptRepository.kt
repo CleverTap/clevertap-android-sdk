@@ -43,35 +43,35 @@ internal class CryptRepository(
 
     override fun updateIsSSInAppDataMigrated(migrated: Boolean) {
         StorageHelper.putBoolean(
-            context,
-            accountId,
-            SS_IN_APP_MIGRATED,
-            migrated,
+            context = context,
+            accountId = accountId,
+            key = SS_IN_APP_MIGRATED,
+            value = migrated,
         )
     }
 
     override fun storedEncryptionLevel() =
         StorageHelper.getIntFromPrefs(
-            context,
-            accountId,
-            KEY_ENCRYPTION_LEVEL,
-            UNKNOWN_LEVEL,
+            context = context,
+            accountId = accountId,
+            rawKey = KEY_ENCRYPTION_LEVEL,
+            defaultValue = UNKNOWN_LEVEL,
         )
 
     override fun migrationFailureCount() =
         StorageHelper.getIntFromPrefs(
-            context,
-            accountId,
-            MIGRATION_FAILURE_COUNT_KEY,
-            MIGRATION_FIRST_UPGRADE,
+            context = context,
+            accountId = accountId,
+            rawKey = MIGRATION_FAILURE_COUNT_KEY,
+            defaultValue = MIGRATION_FIRST_UPGRADE,
         )
 
     override fun updateEncryptionLevel(configEncryptionLevel: Int) {
         StorageHelper.putInt(
-            context,
-            accountId,
-            KEY_ENCRYPTION_LEVEL,
-            configEncryptionLevel,
+            context = context,
+            accountId = accountId,
+            key = KEY_ENCRYPTION_LEVEL,
+            value = configEncryptionLevel,
         )
     }
 
@@ -89,10 +89,10 @@ internal class CryptRepository(
         )
 
         StorageHelper.putInt(
-            context,
-            accountId,
-            MIGRATION_FAILURE_COUNT_KEY,
-            migrationFailureCount,
+            context = context,
+            accountId = accountId,
+            key = MIGRATION_FAILURE_COUNT_KEY,
+            value = migrationFailureCount,
         )
     }
 }

@@ -162,7 +162,7 @@ internal object StorageHelper {
     }
 
     fun putLong(context: Context, key: String, value: Long) {
-        putLong(context, null, key, value)
+        putLong(context = context, namespace = null, key = key, value = value)
     }
 
     fun putLong(context: Context, namespace: String?, key: String, value: Long) {

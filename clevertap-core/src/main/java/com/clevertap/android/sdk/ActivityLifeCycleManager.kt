@@ -41,7 +41,12 @@ internal open class ActivityLifeCycleManager(
             val now = (System.currentTimeMillis() / 1000).toInt()
             if (coreMetaData.inCurrentSession()) {
                 try {
-                    StorageHelper.putInt(context, config.accountId, Constants.LAST_SESSION_EPOCH, now)
+                    StorageHelper.putInt(
+                        context = context,
+                        accountId = config.accountId,
+                        key = Constants.LAST_SESSION_EPOCH,
+                        value = now,
+                    )
                     config.logger.verbose(config.accountId, "Updated session time: $now")
                 } catch (t: Throwable) {
                     config.logger.verbose(config.accountId, "Failed to update session time time: ${t.message}")

@@ -200,10 +200,10 @@ internal class GeofenceUpdateTask(context: Context, private val fenceList: JSONO
         // add new geofences, this will overwrite old ones
         val writeJsonToFile =
             FileUtils.writeJsonToFile(
-                context,
-                FileUtils.getCachedDirName(context),
-                CTGeofenceConstants.CACHED_FILE_NAME,
-                fenceSubList,
+                context = context,
+                dirName = FileUtils.getCachedDirName(context),
+                fileName = CTGeofenceConstants.CACHED_FILE_NAME,
+                jsonObject = fenceSubList,
             )
 
         if (writeJsonToFile) {

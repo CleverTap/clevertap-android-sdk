@@ -47,11 +47,11 @@ internal class TemplateRepository(val context: Context, val config: CleverTapIns
 
         val request =
             BitmapDownloadRequest(
-                url,
-                false,
-                context,
-                config,
-                BYTES_DOWNLOAD_TIMEOUT_MS,
+                bitmapPath = url,
+                fallbackToAppIcon = false,
+                context = context,
+                instanceConfig = config,
+                downloadTimeLimitInMillis = BYTES_DOWNLOAD_TIMEOUT_MS,
             )
 
         return PTHttpBitmapLoader.getHttpBitmap(
@@ -73,10 +73,10 @@ internal class TemplateRepository(val context: Context, val config: CleverTapIns
 
         val request =
             BitmapDownloadRequest(
-                url,
-                false,
-                context,
-                null,
+                bitmapPath = url,
+                fallbackToAppIcon = false,
+                context = context,
+                instanceConfig = null,
             )
 
         return HttpBitmapLoader.getHttpBitmap(

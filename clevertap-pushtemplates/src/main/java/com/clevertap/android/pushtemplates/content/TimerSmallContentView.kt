@@ -36,14 +36,14 @@ internal open class TimerSmallContentView(
         remoteView.setViewVisibility(R.id.large_icon, View.GONE)
 
         setupChronometerBackground(
-            data.chronometerStyle,
-            data.chronometerBgColor,
-            data.chronometerBorderColor,
-            data.chronometerGradientColor1,
-            data.chronometerGradientColor2,
-            data.chronometerGradientDirection,
-            data.chronometerBorderRadius,
-            data.chronometerBorderWidth,
+            style = data.chronometerStyle,
+            bgColorStr = data.chronometerBgColor,
+            borderColorStr = data.chronometerBorderColor,
+            gradientColor1 = data.chronometerGradientColor1,
+            gradientColor2 = data.chronometerGradientColor2,
+            gradientDirection = data.chronometerGradientDirection,
+            cornerRadius = data.chronometerBorderRadius,
+            borderWidth = data.chronometerBorderWidth,
         )
 
         val timerEndMillis = timerEnd ?: 0L
@@ -78,38 +78,38 @@ internal open class TimerSmallContentView(
                     val color1 = colorOrNull(gradientColor1) ?: return
                     val color2 = colorOrNull(gradientColor2) ?: return
                     NotificationBitmapUtils.createLinearGradientBitmap(
-                        color1,
-                        color2,
-                        gradientDirection,
-                        CHRONO_BITMAP_WIDTH,
-                        CHRONO_BITMAP_HEIGHT,
-                        cornerRadius,
-                        borderColor,
-                        borderWidth,
+                        color1 = color1,
+                        color2 = color2,
+                        direction = gradientDirection,
+                        width = CHRONO_BITMAP_WIDTH,
+                        height = CHRONO_BITMAP_HEIGHT,
+                        cornerRadius = cornerRadius,
+                        borderColor = borderColor,
+                        borderWidth = borderWidth,
                     )
                 }
                 ButtonStyle.GRADIENT_RADIAL -> {
                     val color1 = colorOrNull(gradientColor1) ?: return
                     val color2 = colorOrNull(gradientColor2) ?: return
                     NotificationBitmapUtils.createRadialBitmap(
-                        color1,
-                        color2,
-                        CHRONO_BITMAP_WIDTH,
-                        CHRONO_BITMAP_HEIGHT,
-                        cornerRadius,
-                        borderColor,
-                        borderWidth,
+                        color1 = color1,
+                        color2 = color2,
+                        width = CHRONO_BITMAP_WIDTH,
+                        height = CHRONO_BITMAP_HEIGHT,
+                        cornerRadius = cornerRadius,
+                        borderColor = borderColor,
+                        borderWidth = borderWidth,
                     )
                 }
                 ButtonStyle.SOLID -> {
                     val bgColor = colorOrNull(bgColorStr) ?: return
                     NotificationBitmapUtils.createSolidBitmap(
-                        bgColor,
-                        borderColor,
-                        CHRONO_BITMAP_WIDTH,
-                        CHRONO_BITMAP_HEIGHT,
-                        cornerRadius,
-                        borderWidth,
+                        bgColor = bgColor,
+                        borderColor = borderColor,
+                        width = CHRONO_BITMAP_WIDTH,
+                        height = CHRONO_BITMAP_HEIGHT,
+                        cornerRadius = cornerRadius,
+                        borderWidth = borderWidth,
                     )
                 }
             }

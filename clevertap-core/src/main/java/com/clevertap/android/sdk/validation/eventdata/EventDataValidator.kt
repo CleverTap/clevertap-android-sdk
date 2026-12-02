@@ -69,22 +69,49 @@ internal class EventDataValidator : Validator<EventDataNormalizationResult> {
         maxKVPairCount: Int?,
         errors: MutableList<ValidationResult>,
     ) {
-        maxDepth?.let { limit -> checkLimit(metrics.maxDepth, limit, ValidationError.DEPTH_LIMIT_EXCEEDED, errors) }
+        maxDepth?.let { limit ->
+            checkLimit(
+                actual = metrics.maxDepth,
+                limit = limit,
+                error = ValidationError.DEPTH_LIMIT_EXCEEDED,
+                errors = errors,
+            )
+        }
 
         maxArrayKeyCount?.let { limit ->
-            checkLimit(metrics.maxArrayKeyCount, limit, ValidationError.ARRAY_KEY_COUNT_LIMIT_EXCEEDED, errors)
+            checkLimit(
+                actual = metrics.maxArrayKeyCount,
+                limit = limit,
+                error = ValidationError.ARRAY_KEY_COUNT_LIMIT_EXCEEDED,
+                errors = errors,
+            )
         }
 
         maxObjectKeyCount?.let { limit ->
-            checkLimit(metrics.maxObjectKeyCount, limit, ValidationError.OBJECT_KEY_COUNT_LIMIT_EXCEEDED, errors)
+            checkLimit(
+                actual = metrics.maxObjectKeyCount,
+                limit = limit,
+                error = ValidationError.OBJECT_KEY_COUNT_LIMIT_EXCEEDED,
+                errors = errors,
+            )
         }
 
         maxArrayLength?.let { limit ->
-            checkLimit(metrics.maxArrayLength, limit, ValidationError.ARRAY_LENGTH_LIMIT_EXCEEDED, errors)
+            checkLimit(
+                actual = metrics.maxArrayLength,
+                limit = limit,
+                error = ValidationError.ARRAY_LENGTH_LIMIT_EXCEEDED,
+                errors = errors,
+            )
         }
 
         maxKVPairCount?.let { limit ->
-            checkLimit(metrics.maxKVPairCount, limit, ValidationError.KV_PAIR_COUNT_LIMIT_EXCEEDED, errors)
+            checkLimit(
+                actual = metrics.maxKVPairCount,
+                limit = limit,
+                error = ValidationError.KV_PAIR_COUNT_LIMIT_EXCEEDED,
+                errors = errors,
+            )
         }
     }
 

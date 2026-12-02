@@ -41,7 +41,12 @@ internal class DataMigrationRepository(
 ) : IDataMigrationRepository {
 
     override fun cachedGuidString(): String? {
-        return StorageHelper.getStringFromPrefs(context, config.accountId, CACHED_GUIDS_KEY, null)
+        return StorageHelper.getStringFromPrefs(
+            context = context,
+            accountId = config.accountId,
+            rawKey = CACHED_GUIDS_KEY,
+            defaultValue = null,
+        )
     }
 
     override fun cachedGuidJsonObject(): JSONObject {
@@ -52,10 +57,10 @@ internal class DataMigrationRepository(
 
     override fun saveCachedGuidJson(json: String?) {
         StorageHelper.putString(
-            context,
-            config.accountId,
-            CACHED_GUIDS_KEY,
-            json,
+            context = context,
+            accountId = config.accountId,
+            key = CACHED_GUIDS_KEY,
+            value = json,
         )
     }
 
@@ -69,10 +74,10 @@ internal class DataMigrationRepository(
 
     override fun saveCachedGuidJsonLength(length: Int) {
         StorageHelper.putInt(
-            context,
-            config.accountId,
-            Constants.CACHED_GUIDS_LENGTH_KEY,
-            length,
+            context = context,
+            accountId = config.accountId,
+            key = Constants.CACHED_GUIDS_LENGTH_KEY,
+            value = length,
         )
     }
 

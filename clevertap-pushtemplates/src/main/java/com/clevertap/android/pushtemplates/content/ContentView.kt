@@ -57,7 +57,12 @@ internal open class ContentView(
 
     private fun setDotSep(metaColor: String?) {
         try {
-            Utils.setBitMapColour(context, R.drawable.pt_dot_sep, metaColor, PTConstants.PT_META_CLR_DEFAULTS)
+            Utils.setBitMapColour(
+                context = context,
+                resourceID = R.drawable.pt_dot_sep,
+                clr = metaColor,
+                defaultClr = PTConstants.PT_META_CLR_DEFAULTS,
+            )
         } catch (_: NullPointerException) {
             PTLog.debug("NPE while setting dot sep color")
         }
@@ -149,11 +154,23 @@ internal open class ContentView(
         imageBorderData: ImageBorderData? = null,
     ): Boolean {
         // GIFs are not styled.
-        val isGifLoaded = setCustomContentViewGIF(gifUrl, altText, scaleType, gifFrames, layoutId)
+        val isGifLoaded =
+            setCustomContentViewGIF(
+                gifUrl = gifUrl,
+                altText = altText,
+                scaleType = scaleType,
+                numberOfFrames = gifFrames,
+                layoutId = layoutId,
+            )
         return if (isGifLoaded) {
             true
         } else {
-            setCustomContentViewBigImage(bigImageUrl, scaleType, altText, imageBorderData)
+            setCustomContentViewBigImage(
+                imageUrl = bigImageUrl,
+                scaleType = scaleType,
+                altText = altText,
+                imageBorderData = imageBorderData,
+            )
         }
     }
 
@@ -175,16 +192,21 @@ internal open class ContentView(
 
         val loaded =
             !loadImageURLIntoRemoteView(
-                imageViewId,
-                imageUrl,
-                remoteView,
-                altText,
-                imageBorderData.bakedInto(scaleType),
+                imageViewID = imageViewId,
+                imageUrl = imageUrl,
+                remoteViews = remoteView,
+                altText = altText,
+                imageBorderData = imageBorderData.bakedInto(scaleType),
             )
 
         if (loaded) {
             remoteView.setViewVisibility(imageViewId, View.VISIBLE)
-            applyNativeImageStyling(remoteView, imageViewId, imageBorderData, scaleType)
+            applyNativeImageStyling(
+                remoteViews = remoteView,
+                imageViewId = imageViewId,
+                border = imageBorderData,
+                scaleType = scaleType,
+            )
             remoteView.setViewVisibility(R.id.big_image_configurable, View.VISIBLE)
         } else {
             remoteView.setViewVisibility(R.id.big_media_configurable, View.GONE)

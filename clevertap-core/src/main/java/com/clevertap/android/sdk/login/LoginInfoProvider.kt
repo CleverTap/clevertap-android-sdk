@@ -106,7 +106,13 @@ internal open class LoginInfoProvider(
     /** All pairs of cached <Identity_Value, Guid> for this account in String format. */
     private val cachedGUIDStringFromPrefs: String?
         get() {
-            val json = StorageHelper.getStringFromPrefs(context, config.accountId, Constants.CACHED_GUIDS_KEY, null)
+            val json =
+                StorageHelper.getStringFromPrefs(
+                    context = context,
+                    accountId = config.accountId,
+                    rawKey = Constants.CACHED_GUIDS_KEY,
+                    defaultValue = null,
+                )
             config.log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "getCachedGUIDs:[$json]")
             return json
         }
@@ -142,20 +148,35 @@ internal open class LoginInfoProvider(
                 null
             }
         val saveString = encrypted ?: cachedGUIDs
-        StorageHelper.putInt(context, config.accountId, Constants.CACHED_GUIDS_LENGTH_KEY, cgkLength)
+        StorageHelper.putInt(
+            context = context,
+            accountId = config.accountId,
+            key = Constants.CACHED_GUIDS_LENGTH_KEY,
+            value = cgkLength,
+        )
         config.log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "Storing size of cachedGUIDs: $cgkLength")
         if (cgkLength == 0) {
             removeCachedGuidFromSharedPrefs()
             return
         }
-        StorageHelper.putString(context, config.accountId, Constants.CACHED_GUIDS_KEY, saveString)
+        StorageHelper.putString(
+            context = context,
+            accountId = config.accountId,
+            key = Constants.CACHED_GUIDS_KEY,
+            value = saveString,
+        )
         config.log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "setCachedGUIDs:[$cachedGUIDs]")
     }
 
     private val cachedGuidsLength: Int
         get() {
             val cgkLength =
-                StorageHelper.getIntFromPrefs(context, config.accountId, Constants.CACHED_GUIDS_LENGTH_KEY, 0)
+                StorageHelper.getIntFromPrefs(
+                    context = context,
+                    accountId = config.accountId,
+                    rawKey = Constants.CACHED_GUIDS_LENGTH_KEY,
+                    defaultValue = 0,
+                )
             config.log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "Retrieved size of cachedGUIDs: $cgkLength")
             return cgkLength
         }
@@ -177,10 +198,10 @@ internal open class LoginInfoProvider(
         get() {
             val cachedKeys =
                 StorageHelper.getStringFromPrefs(
-                        context,
-                        config.accountId,
-                        Constants.SP_KEY_PROFILE_IDENTITIES,
-                        "",
+                        context = context,
+                        accountId = config.accountId,
+                        rawKey = Constants.SP_KEY_PROFILE_IDENTITIES,
+                        defaultValue = "",
                     )
                     .orEmpty()
             config.log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "getCachedIdentityKeysForAccount:$cachedKeys")
@@ -234,7 +255,12 @@ internal open class LoginInfoProvider(
      * @param valueCommaSeparated - identity keys in comma separated format e.g. (Email,Phone)
      */
     open fun saveIdentityKeysForAccount(valueCommaSeparated: String?) {
-        StorageHelper.putString(context, config.accountId, Constants.SP_KEY_PROFILE_IDENTITIES, valueCommaSeparated)
+        StorageHelper.putString(
+            context = context,
+            accountId = config.accountId,
+            key = Constants.SP_KEY_PROFILE_IDENTITIES,
+            value = valueCommaSeparated,
+        )
         config.log(LoginConstants.LOG_TAG_ON_USER_LOGIN, "saveIdentityKeysForAccount:$valueCommaSeparated")
     }
 }

@@ -141,7 +141,7 @@ internal class EventQueueManager(
      * @param caller The optional caller identifier.
      */
     override fun flushQueueSync(context: Context, eventGroup: EventGroup, caller: String?) {
-        flushQueueSync(context, eventGroup, caller, false)
+        flushQueueSync(context = context, eventGroup = eventGroup, caller = caller, isUserSwitchFlush = false)
     }
 
     override fun flushQueueSync(
@@ -213,10 +213,22 @@ internal class EventQueueManager(
 
         if (networkManager.needsHandshakeForDomain(eventGroup)) {
             networkManager.initHandshake(eventGroup) {
-                networkManager.sendQueue(context, eventGroup, singleEventQueue, null, false)
+                networkManager.sendQueue(
+                    context = context,
+                    eventGroup = eventGroup,
+                    queue = singleEventQueue,
+                    caller = null,
+                    isUserSwitchFlush = false,
+                )
             }
         } else {
-            networkManager.sendQueue(context, eventGroup, singleEventQueue, null, false)
+            networkManager.sendQueue(
+                context = context,
+                eventGroup = eventGroup,
+                queue = singleEventQueue,
+                caller = null,
+                isUserSwitchFlush = false,
+            )
         }
     }
 
@@ -418,7 +430,12 @@ internal class EventQueueManager(
 
                 val event = JSONObject()
                 event.put("profile", profileEvent)
-                queueEvent(context, event, Constants.PROFILE_EVENT, profileChanges)
+                queueEvent(
+                    context = context,
+                    event = event,
+                    eventType = Constants.PROFILE_EVENT,
+                    flattenedEventData = profileChanges,
+                )
             } catch (_: JSONException) {
                 config.logger.verbose(
                     config.accountId,
@@ -532,7 +549,7 @@ internal class EventQueueManager(
      * @param eventType The type of event to be queued
      */
     override fun queueEvent(context: Context, event: JSONObject, eventType: Int): Future<*>? {
-        return queueEvent(context, event, eventType, NoData)
+        return queueEvent(context = context, event = event, eventType = eventType, flattenedEventData = NoData)
     }
 
     /**

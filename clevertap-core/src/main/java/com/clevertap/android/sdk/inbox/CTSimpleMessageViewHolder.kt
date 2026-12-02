@@ -72,7 +72,15 @@ internal class CTSimpleMessageViewHolder(itemView: View) : CTInboxBaseMessageVie
         videoFrame.visibility = View.GONE
         // Shows the CTA layout only if links are present, also handles the display of the CTAs depending on the number
         bindCtas(content, ctaLayout, ctas, inboxMessage, position, parent)
-        bindMedia(inboxMessage, content, mediaLayout, mediaImage, squareImage, defaultImage, progressFrame)
+        bindMedia(
+            inboxMessage = inboxMessage,
+            content = content,
+            mediaLayout = mediaLayout,
+            mediaImage = mediaImage,
+            squareImage = squareImage,
+            defaultImage = defaultImage,
+            progressBar = progressFrame,
+        )
 
         // New thread to remove the Read dot, mark message as read and raise Notification Viewed
         markItemAsRead(inboxMessage, position)

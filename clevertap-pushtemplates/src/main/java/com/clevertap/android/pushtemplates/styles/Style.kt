@@ -76,12 +76,12 @@ internal abstract class Style(private val data: BaseContent, private val rendere
         nb: NotificationCompat.Builder,
     ): NotificationCompat.Builder {
         return setNotificationBuilderBasics(
-            nb,
-            makeSmallContentRemoteView(context, renderer),
-            makeBigContentRemoteView(context, renderer),
-            data.textData.title,
-            makePendingIntent(context, extras, notificationId),
-            makeDismissIntent(context, extras, notificationId),
+            notificationBuilder = nb,
+            contentViewSmall = makeSmallContentRemoteView(context, renderer),
+            contentViewBig = makeBigContentRemoteView(context, renderer),
+            notificationTitle = data.textData.title,
+            pIntent = makePendingIntent(context, extras, notificationId),
+            dIntent = makeDismissIntent(context, extras, notificationId),
         )
     }
 }

@@ -468,9 +468,9 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
             when (inboxMessage.requireOrientation()) {
                 "l" ->
                     showMedia(
-                        content,
-                        mediaLayout,
-                        mediaImage,
+                        content = content,
+                        mediaLayout = mediaLayout,
+                        target = mediaImage,
                         imageScale = ImageView.ScaleType.CENTER_CROP,
                         posterScale = ImageView.ScaleType.CENTER_CROP,
                         audioScale = ImageView.ScaleType.CENTER_CROP,
@@ -478,9 +478,9 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
 
                 "p" ->
                     showMedia(
-                        content,
-                        mediaLayout,
-                        squareImage,
+                        content = content,
+                        mediaLayout = mediaLayout,
+                        target = squareImage,
                         imageScale = ImageView.ScaleType.CENTER_CROP,
                         posterScale =
                             if (CTInboxActivity.orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -496,9 +496,9 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 else ->
                     if (!content.media.isNullOrEmpty()) {
                         showMedia(
-                            content,
-                            mediaLayout,
-                            defaultImage,
+                            content = content,
+                            mediaLayout = mediaLayout,
+                            target = defaultImage,
                             imageScale = ImageView.ScaleType.FIT_CENTER,
                             posterScale = ImageView.ScaleType.FIT_CENTER,
                             audioScale = ImageView.ScaleType.FIT_CENTER,
@@ -550,7 +550,12 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 mediaLayout.visibility = View.VISIBLE
                 target.visibility = View.VISIBLE
                 target.scaleType = ImageView.ScaleType.FIT_CENTER
-                loadWithPlaceholder(target, content.media, Constants.IMAGE_PLACEHOLDER, asGif = true)
+                loadWithPlaceholder(
+                    target = target,
+                    model = content.media,
+                    thumbnail = Constants.IMAGE_PLACEHOLDER,
+                    asGif = true,
+                )
             }
 
             content.mediaIsVideo() -> {
@@ -561,9 +566,9 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                     target.visibility = View.VISIBLE
                     target.scaleType = posterScale
                     loadWithPlaceholder(
-                        target,
-                        content.posterUrl,
-                        Constants.VIDEO_THUMBNAIL,
+                        target = target,
+                        model = content.posterUrl,
+                        thumbnail = Constants.VIDEO_THUMBNAIL,
                         logNoticeFirst = posterLogsGlideNotice,
                     )
                 } else {

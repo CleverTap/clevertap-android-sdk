@@ -39,55 +39,55 @@ internal class NetworkRepo(
 
     fun getFirstRequestTs(): Int {
         return StorageHelper.getIntFromPrefs(
-            context,
-            config.accountId,
-            KEY_FIRST_TS,
-            0,
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_FIRST_TS,
+            defaultValue = 0,
         )
     }
 
     fun setFirstRequestTs(firstRequestTs: Int) {
         StorageHelper.putInt(
-            context,
-            config.accountId,
-            KEY_FIRST_TS,
-            firstRequestTs,
+            context = context,
+            accountId = config.accountId,
+            key = KEY_FIRST_TS,
+            value = firstRequestTs,
         )
     }
 
     fun clearFirstRequestTs() {
         StorageHelper.putInt(
-            context,
-            config.accountId,
-            KEY_FIRST_TS,
-            0,
+            context = context,
+            accountId = config.accountId,
+            key = KEY_FIRST_TS,
+            value = 0,
         )
     }
 
     fun setLastRequestTs(lastRequestTs: Int) {
         StorageHelper.putInt(
-            context,
-            config.accountId,
-            KEY_LAST_TS,
-            lastRequestTs,
+            context = context,
+            accountId = config.accountId,
+            key = KEY_LAST_TS,
+            value = lastRequestTs,
         )
     }
 
     fun clearLastRequestTs() {
         StorageHelper.putInt(
-            context,
-            config.accountId,
-            KEY_LAST_TS,
-            0,
+            context = context,
+            accountId = config.accountId,
+            key = KEY_LAST_TS,
+            value = 0,
         )
     }
 
     fun getLastRequestTs(): Int {
         return StorageHelper.getIntFromPrefs(
-            context,
-            config.accountId,
-            KEY_LAST_TS,
-            0,
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_LAST_TS,
+            defaultValue = 0,
         )
     }
 
@@ -117,11 +117,11 @@ internal class NetworkRepo(
     /** @return the mute expiry timestamp in epoch milliseconds, or 0 if not muted. */
     fun getMuteExpiry(): Long {
         return StorageHelper.getLongFromPrefs(
-            context,
-            config.accountId,
-            Constants.KEY_MUTE_EXPIRY,
-            0L,
-            null,
+            context = context,
+            accountId = config.accountId,
+            rawKey = Constants.KEY_MUTE_EXPIRY,
+            defaultValue = 0L,
+            nameSpace = null,
         )
     }
 
@@ -132,10 +132,10 @@ internal class NetworkRepo(
     @Deprecated("Use getMuteExpiry() instead")
     fun getMuted(): Int {
         return StorageHelper.getIntFromPrefs(
-            context,
-            config.accountId,
-            Constants.KEY_MUTED,
-            0,
+            context = context,
+            accountId = config.accountId,
+            rawKey = Constants.KEY_MUTED,
+            defaultValue = 0,
         )
     }
 
@@ -174,37 +174,37 @@ internal class NetworkRepo(
 
     fun setDomain(domainName: String?) {
         StorageHelper.putString(
-            context,
-            config.accountId,
-            KEY_DOMAIN_NAME,
-            domainName,
+            context = context,
+            accountId = config.accountId,
+            key = KEY_DOMAIN_NAME,
+            value = domainName,
         )
     }
 
     fun getDomain(): String? {
         return StorageHelper.getStringFromPrefs(
-            context,
-            config.accountId,
-            KEY_DOMAIN_NAME,
-            null,
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_DOMAIN_NAME,
+            defaultValue = null,
         )
     }
 
     fun getSpikyDomain(): String? {
         return StorageHelper.getStringFromPrefs(
-            context,
-            config.accountId,
-            SPIKY_KEY_DOMAIN_NAME,
-            null,
+            context = context,
+            accountId = config.accountId,
+            rawKey = SPIKY_KEY_DOMAIN_NAME,
+            defaultValue = null,
         )
     }
 
     fun setSpikyDomain(spikyDomainName: String) {
         StorageHelper.putString(
-            context,
-            config.accountId,
-            SPIKY_KEY_DOMAIN_NAME,
-            spikyDomainName,
+            context = context,
+            accountId = config.accountId,
+            key = SPIKY_KEY_DOMAIN_NAME,
+            value = spikyDomainName,
         )
     }
 

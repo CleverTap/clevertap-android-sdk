@@ -119,12 +119,12 @@ internal class CTInAppHtmlBannerOverlay(
 
             val webView =
                 CTInAppWebView(
-                    activity,
-                    notification.width,
-                    notification.height,
-                    notification.widthPercentage,
-                    notification.heightPercentage,
-                    notification.aspectRatio,
+                    context = activity,
+                    widthDp = notification.width,
+                    heightDp = notification.height,
+                    widthPercentage = notification.widthPercentage,
+                    heightPercentage = notification.heightPercentage,
+                    aspectRatio = notification.aspectRatio,
                 )
             this.webView = webView
             webView.setWebViewClient(InAppWebViewClient(host))

@@ -39,13 +39,13 @@ internal object CTProductConfigFactory {
         val fileUtils = FileUtils(requiredContext, config)
         val configSettings = ProductConfigSettings(deviceInfo.deviceID, config, fileUtils)
         return CTProductConfigController(
-            requiredContext,
-            config,
-            requireNotNull(baseAnalyticsManager) { "analyticsManager is required" },
-            requireNotNull(coreMetaData) { "coreMetaData is required" },
-            requireNotNull(callbackManager) { "callbackManager is required" },
-            configSettings,
-            fileUtils,
+            context = requiredContext,
+            config = config,
+            analyticsManager = requireNotNull(baseAnalyticsManager) { "analyticsManager is required" },
+            coreMetaData = requireNotNull(coreMetaData) { "coreMetaData is required" },
+            callbackManager = requireNotNull(callbackManager) { "callbackManager is required" },
+            settingsValue = configSettings,
+            fileUtils = fileUtils,
         )
     }
 }

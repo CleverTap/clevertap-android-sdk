@@ -152,15 +152,21 @@ constructor(
 
         val templateData =
             TemplateDataFactory.createTemplateData(
-                templateType,
-                extras,
-                Utils.isDarkMode(context),
-                altTextDefault,
+                templateType = templateType,
+                extras = extras,
+                isDarkMode = Utils.isDarkMode(context),
+                defaultAltText = altTextDefault,
             ) {
                 Utils.getNotificationIds(context)
             }
 
-        this.actionButtons = getActionButtons(context, extras, notificationId, templateData?.getActions())
+        this.actionButtons =
+            getActionButtons(
+                context = context,
+                extras = extras,
+                notificationId = notificationId,
+                actions = templateData?.getActions(),
+            )
         val templateBuilder: Builder? =
             when (templateData) {
                 is BasicTemplateData ->
@@ -209,18 +215,24 @@ constructor(
                                     "More than 2 images were not retrieved in 5CTA Notification, reverting to basic template.",
                                 )
                                 buildBasicFallback(
-                                    templateData.toBasicTemplateData(),
-                                    context,
-                                    extras,
-                                    notificationId,
-                                    nb,
+                                    basicTemplateData = templateData.toBasicTemplateData(),
+                                    context = context,
+                                    extras = extras,
+                                    notificationId = notificationId,
+                                    nb = nb,
                                 )
                             } else {
                                 fiveIconNotificationBuilder
                             }
                         } else {
                             PTLog.debug("Five Icons template validation failed, reverting to basic template.")
-                            buildBasicFallback(templateData.toBasicTemplateData(), context, extras, notificationId, nb)
+                            buildBasicFallback(
+                                basicTemplateData = templateData.toBasicTemplateData(),
+                                context = context,
+                                extras = extras,
+                                notificationId = notificationId,
+                                nb = nb,
+                            )
                         }
                     }
                 }
@@ -250,18 +262,24 @@ constructor(
                                         "reverting to basic template.",
                                 )
                                 buildBasicFallback(
-                                    templateData.toBasicTemplateData(),
-                                    context,
-                                    extras,
-                                    notificationId,
-                                    nb,
+                                    basicTemplateData = templateData.toBasicTemplateData(),
+                                    context = context,
+                                    extras = extras,
+                                    notificationId = notificationId,
+                                    nb = nb,
                                 )
                             } else {
                                 iconsNotificationBuilder
                             }
                         } else {
                             PTLog.debug("Icons template validation failed, reverting to basic template.")
-                            buildBasicFallback(templateData.toBasicTemplateData(), context, extras, notificationId, nb)
+                            buildBasicFallback(
+                                basicTemplateData = templateData.toBasicTemplateData(),
+                                context = context,
+                                extras = extras,
+                                notificationId = notificationId,
+                                nb = nb,
+                            )
                         }
                     }
                 }
@@ -305,12 +323,12 @@ constructor(
                             templateData.buildIfValid {
                                 if (it.renderTerminal) {
                                     TimerTemplateHandler.scheduleTimer(
-                                        context,
-                                        extras,
-                                        notificationId,
-                                        it.baseContent.notificationBehavior.dismissAfter,
-                                        it,
-                                        config,
+                                        context = context,
+                                        extras = extras,
+                                        notificationId = notificationId,
+                                        delay = it.baseContent.notificationBehavior.dismissAfter,
+                                        data = it,
+                                        config = config,
                                     )
                                 }
                                 TimerStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
@@ -377,7 +395,13 @@ constructor(
                 ?: extras.getString(WZRK_COLOR)
 
         try {
-            this.smallIconBitmap = Utils.setBitMapColour(context, smallIcon, this.smallIconColour, PT_META_CLR_DEFAULTS)
+            this.smallIconBitmap =
+                Utils.setBitMapColour(
+                    context = context,
+                    resourceID = smallIcon,
+                    clr = this.smallIconColour,
+                    defaultClr = PT_META_CLR_DEFAULTS,
+                )
         } catch (_: NullPointerException) {
             PTLog.debug("NPE while setting small icon color")
         }

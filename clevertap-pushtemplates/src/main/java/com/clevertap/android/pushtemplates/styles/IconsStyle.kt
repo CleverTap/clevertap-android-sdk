@@ -40,12 +40,12 @@ internal class IconsStyle(
     ): NotificationCompat.Builder {
         val title = data.iconTextData.title ?: data.iconTextData.message
         return super.setNotificationBuilderBasics(
-                notificationBuilder,
-                contentViewSmall,
-                contentViewBig,
-                title.orEmpty(),
-                pIntent,
-                dIntent,
+                notificationBuilder = notificationBuilder,
+                contentViewSmall = contentViewSmall,
+                contentViewBig = contentViewBig,
+                notificationTitle = title.orEmpty(),
+                pIntent = pIntent,
+                dIntent = dIntent,
             )
             .setContentTitle(title?.let { Html.fromHtml(it) })
     }
@@ -66,12 +66,12 @@ internal class IconsStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            FIVE_ICON_CONTENT_PENDING_INTENT,
-            extras.getString(Constants.DEEP_LINK_KEY),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = FIVE_ICON_CONTENT_PENDING_INTENT,
+            deepLink = extras.getString(Constants.DEEP_LINK_KEY),
         )
     }
 

@@ -132,10 +132,10 @@ internal open class AnalyticsManager(
         // Flattened data is an empty map since AppLaunched fields are attached separately before inapp evaluation.
         // AppLaunched Fields never have nesting
         baseEventQueueManager.queueEvent(
-            context,
-            event,
-            Constants.RAISED_EVENT,
-            FlattenedEventData.EventProperties(emptyMap()),
+            context = context,
+            event = event,
+            eventType = Constants.RAISED_EVENT,
+            flattenedEventData = FlattenedEventData.EventProperties(emptyMap()),
         )
     }
 
@@ -159,10 +159,10 @@ internal open class AnalyticsManager(
                 // no-op
             }
             baseEventQueueManager.queueEvent(
-                context,
-                event,
-                Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtraData),
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(eventExtraData),
             )
         } catch (t: Throwable) {
             // We won't get here
@@ -219,10 +219,10 @@ internal open class AnalyticsManager(
                 // no-op
             }
             baseEventQueueManager.queueEvent(
-                context,
-                event,
-                Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtraData),
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(eventExtraData),
             )
         } catch (t: Throwable) {
             config.logger.verbose(
@@ -323,10 +323,10 @@ internal open class AnalyticsManager(
 
             event.put("evtData", eventExtraData)
             baseEventQueueManager.queueEvent(
-                context,
-                event,
-                Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtraData),
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(eventExtraData),
             )
         } catch (t: Throwable) {
             config.logger.verbose(
@@ -363,10 +363,10 @@ internal open class AnalyticsManager(
             val eventExtras = displayUnit.wzrkFields ?: return
             event.put("evtData", eventExtras)
             baseEventQueueManager.queueEvent(
-                context,
-                event,
-                Constants.RAISED_EVENT,
-                getFlattenedEventProperties(eventExtras),
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(eventExtras),
             )
         } catch (t: Throwable) {
             // We won't get here
@@ -427,7 +427,12 @@ internal open class AnalyticsManager(
             event.put("evtName", nameValidationResult.cleanedName)
             event.put("evtData", eventData)
 
-            baseEventQueueManager.queueEvent(context, event, Constants.RAISED_EVENT, flattenedData)
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = flattenedData,
+            )
         } catch (t: Throwable) {
             // We won't get here
         }
@@ -459,7 +464,12 @@ internal open class AnalyticsManager(
 
             putStateEventName(event, clicked, notif)
             event.put("evtData", notif)
-            baseEventQueueManager.queueEvent(context, event, Constants.RAISED_EVENT, getFlattenedEventProperties(notif))
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(notif),
+            )
         } catch (ignored: Throwable) {
             // We won't get here
         }
@@ -593,7 +603,12 @@ internal open class AnalyticsManager(
             val notif = wzrkBundleToJson(extras)
             val event = AnalyticsManagerBundler.notificationClickedJson(notif)
 
-            baseEventQueueManager.queueEvent(context, event, Constants.RAISED_EVENT, getFlattenedEventProperties(notif))
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(notif),
+            )
             coreMetaData.wzrkParams = notif
         } catch (t: Throwable) {
             // We won't get here
@@ -709,7 +724,12 @@ internal open class AnalyticsManager(
         try {
             val notif = wzrkBundleToJson(extras)
             val event = AnalyticsManagerBundler.notificationViewedJson(notif)
-            baseEventQueueManager.queueEvent(context, event, Constants.NV_EVENT, getFlattenedEventProperties(notif))
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = event,
+                eventType = Constants.NV_EVENT,
+                flattenedEventData = getFlattenedEventProperties(notif),
+            )
         } catch (e: JSONException) {
             config.logger.debug("Failed to recording Notification Viewed $e")
         }
@@ -736,7 +756,12 @@ internal open class AnalyticsManager(
         try {
             val notif = wzrkBundleToJson(extras)
             val event = AnalyticsManagerBundler.liveUpdateEventJson(notif, state)
-            baseEventQueueManager.queueEvent(context, event, Constants.NV_EVENT, getFlattenedEventProperties(notif))
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = event,
+                eventType = Constants.NV_EVENT,
+                flattenedEventData = getFlattenedEventProperties(notif),
+            )
             // Log only the state + the (non-sensitive) in-place activity id, not the whole payload —
             // the bundle can carry title/message/deep-link PII that shouldn't hit Logcat (CWE-532).
             config.logger.debug(
@@ -827,7 +852,12 @@ internal open class AnalyticsManager(
             chargedEvent.put("evtData", evtData)
 
             val flattenedData = getFlattenedEventProperties(evtData)
-            baseEventQueueManager.queueEvent(context, chargedEvent, Constants.RAISED_EVENT, flattenedData)
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = chargedEvent,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = flattenedData,
+            )
         } catch (t: Throwable) {
             // We won't get here
         }
@@ -889,10 +919,10 @@ internal open class AnalyticsManager(
             coreMetaData.locationFromUser = location
 
             baseEventQueueManager.queueEvent(
-                context,
-                event,
-                Constants.RAISED_EVENT,
-                getFlattenedEventProperties(geofenceProperties),
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(geofenceProperties),
             )
         } catch (e: JSONException) {
             config.logger.debug(
@@ -1163,7 +1193,12 @@ internal open class AnalyticsManager(
 
             putStateEventName(event, clicked, notif)
             event.put("evtData", notif)
-            baseEventQueueManager.queueEvent(context, event, Constants.RAISED_EVENT, getFlattenedEventProperties(notif))
+            baseEventQueueManager.queueEvent(
+                context = context,
+                event = event,
+                eventType = Constants.RAISED_EVENT,
+                flattenedEventData = getFlattenedEventProperties(notif),
+            )
         } catch (ignored: Throwable) {
             // We won't get here
         }

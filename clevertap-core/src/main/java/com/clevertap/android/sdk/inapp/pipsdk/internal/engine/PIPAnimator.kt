@@ -55,12 +55,12 @@ internal object PIPAnimator {
             PIPAnimation.MOVE_IN -> {
                 val startOffset =
                     moveInStartOffset(
-                        anchor,
-                        view.width,
-                        view.height,
-                        containerWidth,
-                        containerHeight,
-                        animationConfig.moveInDirection,
+                        anchor = anchor,
+                        pipW = view.width,
+                        pipH = view.height,
+                        containerW = containerWidth,
+                        containerH = containerHeight,
+                        direction = animationConfig.moveInDirection,
                     )
                 view.x = anchor.x + startOffset.x
                 view.y = anchor.y + startOffset.y

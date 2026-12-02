@@ -55,7 +55,16 @@ internal class NdEvaluationManager(
         items: List<Map<String, Any>>,
         userLocation: Location?,
     ) {
-        evaluate(listOf(EventAdapter(Constants.CHARGED_EVENT, details, items, userLocation = userLocation)))
+        evaluate(
+            listOf(
+                EventAdapter(
+                    eventName = Constants.CHARGED_EVENT,
+                    eventProperties = details,
+                    items = items,
+                    userLocation = userLocation,
+                ),
+            ),
+        )
     }
 
     fun evaluateOnUserAttributeChange(

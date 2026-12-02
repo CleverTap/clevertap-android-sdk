@@ -59,12 +59,12 @@ internal open class ProductDisplayLinearBigContentView(
         remoteView.setOnClickPendingIntent(
             R.id.small_image1,
             PendingIntentFactory.getPendingIntent(
-                context,
-                renderer.notificationId,
-                extras,
-                false,
-                PRODUCT_DISPLAY_DL1_PENDING_INTENT,
-                data.baseContent.deepLinkList.getOrNull(0),
+                context = context,
+                notificationId = renderer.notificationId,
+                extras = extras,
+                isLauncher = false,
+                identifier = PRODUCT_DISPLAY_DL1_PENDING_INTENT,
+                deepLink = data.baseContent.deepLinkList.getOrNull(0),
             ),
         )
 
@@ -72,12 +72,12 @@ internal open class ProductDisplayLinearBigContentView(
             remoteView.setOnClickPendingIntent(
                 R.id.small_image2,
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    renderer.notificationId,
-                    extras,
-                    false,
-                    PRODUCT_DISPLAY_DL2_PENDING_INTENT,
-                    data.baseContent.deepLinkList.getOrNull(1),
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = PRODUCT_DISPLAY_DL2_PENDING_INTENT,
+                    deepLink = data.baseContent.deepLinkList.getOrNull(1),
                 ),
             )
         }
@@ -86,12 +86,12 @@ internal open class ProductDisplayLinearBigContentView(
             remoteView.setOnClickPendingIntent(
                 R.id.small_image3,
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    renderer.notificationId,
-                    extras,
-                    false,
-                    PRODUCT_DISPLAY_DL3_PENDING_INTENT,
-                    data.baseContent.deepLinkList.getOrNull(2),
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = PRODUCT_DISPLAY_DL3_PENDING_INTENT,
+                    deepLink = data.baseContent.deepLinkList.getOrNull(2),
                 ),
             )
         }
@@ -104,10 +104,10 @@ internal open class ProductDisplayLinearBigContentView(
         remoteView.setOnClickPendingIntent(
             R.id.product_action,
             PendingIntentFactory.getCtaLaunchPendingIntent(
-                context,
-                bundleBuyNow,
-                productDL,
-                renderer.notificationId,
+                context = context,
+                extras = bundleBuyNow,
+                dl = productDL,
+                notificationId = renderer.notificationId,
             ),
         )
     }
@@ -130,14 +130,20 @@ internal open class ProductDisplayLinearBigContentView(
             val altText = imageData.altText
 
             loadImageURLIntoRemoteView(
-                smallImageLayoutIds[imageCounter],
-                imageUrl,
-                remoteView,
-                altText,
+                imageViewID = smallImageLayoutIds[imageCounter],
+                imageUrl = imageUrl,
+                remoteViews = remoteView,
+                altText = altText,
             )
 
             val tempRemoteView = RemoteViews(context.packageName, R.layout.image_view_dynamic_relative)
-            val fallback = loadImageURLIntoRemoteView(imageViewId, imageUrl, tempRemoteView, altText)
+            val fallback =
+                loadImageURLIntoRemoteView(
+                    imageViewID = imageViewId,
+                    imageUrl = imageUrl,
+                    remoteViews = tempRemoteView,
+                    altText = altText,
+                )
 
             if (!fallback) {
                 tempRemoteView.setViewVisibility(imageViewId, View.VISIBLE)

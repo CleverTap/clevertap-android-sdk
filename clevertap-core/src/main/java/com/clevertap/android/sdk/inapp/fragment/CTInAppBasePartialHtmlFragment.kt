@@ -93,12 +93,12 @@ internal abstract class CTInAppBasePartialHtmlFragment :
             val layout = getLayout(inAppView)
             val webView =
                 CTInAppWebView(
-                    inflater.context,
-                    inAppNotification.width,
-                    inAppNotification.height,
-                    inAppNotification.widthPercentage,
-                    inAppNotification.heightPercentage,
-                    inAppNotification.aspectRatio,
+                    context = inflater.context,
+                    widthDp = inAppNotification.width,
+                    heightDp = inAppNotification.height,
+                    widthPercentage = inAppNotification.widthPercentage,
+                    heightPercentage = inAppNotification.heightPercentage,
+                    aspectRatio = inAppNotification.aspectRatio,
                 )
             this.webView = webView
             val webViewClient = InAppWebViewClient(this)

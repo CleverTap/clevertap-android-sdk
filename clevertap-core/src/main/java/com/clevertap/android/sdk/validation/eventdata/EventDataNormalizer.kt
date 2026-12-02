@@ -252,44 +252,50 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                     )
                 is JSONObject ->
                     cleanJSONObject(
-                        value,
-                        keyCharsNotAllowed,
-                        maxKeyLength,
-                        valueCharsNotAllowed,
-                        maxValueLength,
-                        depth + 1,
+                        json = value,
+                        keyCharsNotAllowed = keyCharsNotAllowed,
+                        maxKeyLength = maxKeyLength,
+                        valueCharsNotAllowed = valueCharsNotAllowed,
+                        maxValueLength = maxValueLength,
+                        depth = depth + 1,
                     )
                 is List<*> ->
                     cleanList(
-                        value,
-                        parentKey,
-                        keyCharsNotAllowed,
-                        maxKeyLength,
-                        valueCharsNotAllowed,
-                        maxValueLength,
-                        depth,
+                        list = value,
+                        parentKey = parentKey,
+                        keyCharsNotAllowed = keyCharsNotAllowed,
+                        maxKeyLength = maxKeyLength,
+                        valueCharsNotAllowed = valueCharsNotAllowed,
+                        maxValueLength = maxValueLength,
+                        depth = depth,
                     )
                 is Array<*> ->
                     cleanList(
-                        value.toList(),
-                        parentKey,
-                        keyCharsNotAllowed,
-                        maxKeyLength,
-                        valueCharsNotAllowed,
-                        maxValueLength,
-                        depth,
+                        list = value.toList(),
+                        parentKey = parentKey,
+                        keyCharsNotAllowed = keyCharsNotAllowed,
+                        maxKeyLength = maxKeyLength,
+                        valueCharsNotAllowed = valueCharsNotAllowed,
+                        maxValueLength = maxValueLength,
+                        depth = depth,
                     )
                 is JSONArray ->
                     cleanJSONArray(
-                        value,
-                        parentKey,
-                        keyCharsNotAllowed,
-                        maxKeyLength,
-                        valueCharsNotAllowed,
-                        maxValueLength,
-                        depth,
+                        array = value,
+                        parentKey = parentKey,
+                        keyCharsNotAllowed = keyCharsNotAllowed,
+                        maxKeyLength = maxKeyLength,
+                        valueCharsNotAllowed = valueCharsNotAllowed,
+                        maxValueLength = maxValueLength,
+                        depth = depth,
                     )
-                else -> return cleanPrimitiveValue(value, parentKey, valueCharsNotAllowed, maxValueLength)
+                else ->
+                    return cleanPrimitiveValue(
+                        value = value,
+                        key = parentKey,
+                        valueCharsNotAllowed = valueCharsNotAllowed,
+                        maxValueLength = maxValueLength,
+                    )
             }
 
         return if (isEmpty(cleaned)) {
@@ -389,13 +395,13 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
 
             val cleanedValue =
                 cleanAnyValue(
-                    value,
-                    cleanedKey,
-                    keyCharsNotAllowed,
-                    maxKeyLength,
-                    valueCharsNotAllowed,
-                    maxValueLength,
-                    depth,
+                    value = value,
+                    parentKey = cleanedKey,
+                    keyCharsNotAllowed = keyCharsNotAllowed,
+                    maxKeyLength = maxKeyLength,
+                    valueCharsNotAllowed = valueCharsNotAllowed,
+                    maxValueLength = maxValueLength,
+                    depth = depth,
                 )
 
             if (cleanedValue != null) {
@@ -508,7 +514,13 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
             is Double,
             is Boolean -> value
             is String -> cleanStringValue(value, key, valueCharsNotAllowed, maxValueLength)
-            is Char -> cleanPrimitiveValue(value.toString(), key, valueCharsNotAllowed, maxValueLength)
+            is Char ->
+                cleanPrimitiveValue(
+                    value = value.toString(),
+                    key = key,
+                    valueCharsNotAllowed = valueCharsNotAllowed,
+                    maxValueLength = maxValueLength,
+                )
             is Date -> "${Constants.DATE_PREFIX}${value.time / 1000}"
             else -> {
                 recordRemoval(key, RemovalReason.NON_PRIMITIVE_VALUE, value)

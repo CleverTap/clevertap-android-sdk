@@ -94,12 +94,12 @@ internal open class VarCache(
                 }
             }
         CTVariableUtils.updateValuesAndKinds(
-            variable.name(),
-            variable.nameComponents(),
-            defaultValue,
-            variable.kind(),
-            valuesFromClient,
-            defaultKinds,
+            name = variable.name(),
+            nameComponents = variable.nameComponents(),
+            value = defaultValue,
+            kind = variable.kind(),
+            values = valuesFromClient,
+            kinds = defaultKinds,
         )
 
         mergeVariable(variable)

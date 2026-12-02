@@ -213,7 +213,12 @@ internal constructor(
                 if (!alreadyHaveToken(token, pushType)) {
                     val key = pushType.tokenPrefKey
                     if (!TextUtils.isEmpty(key)) {
-                        StorageHelper.putStringImmediate(context, config.accountId, key, token)
+                        StorageHelper.putStringImmediate(
+                            context = context,
+                            accountId = config.accountId,
+                            key = key,
+                            value = token,
+                        )
                         config.log(PushConstants.LOG_TAG, "$pushType Cached New Token successfully $token")
                     }
                 }
@@ -256,7 +261,13 @@ internal constructor(
         if (pushType != null) {
             val key = pushType.tokenPrefKey
             if (!TextUtils.isEmpty(key)) {
-                val cachedToken = StorageHelper.getStringFromPrefs(context, config.accountId, key, null)
+                val cachedToken =
+                    StorageHelper.getStringFromPrefs(
+                        context = context,
+                        accountId = config.accountId,
+                        rawKey = key,
+                        defaultValue = null,
+                    )
                 config.log(PushConstants.LOG_TAG, "$pushType getting Cached Token - $cachedToken")
                 return cachedToken
             }
@@ -468,11 +479,11 @@ internal constructor(
 
                 val request =
                     PeriodicWorkRequest.Builder(
-                            CTPushAmpWorker::class.java,
-                            pingFrequency.toLong(),
-                            TimeUnit.MINUTES,
-                            DEFAULT_FLEX_INTERVAL.toLong(),
-                            TimeUnit.MINUTES,
+                            workerClass = CTPushAmpWorker::class.java,
+                            repeatInterval = pingFrequency.toLong(),
+                            repeatIntervalTimeUnit = TimeUnit.MINUTES,
+                            flexInterval = DEFAULT_FLEX_INTERVAL.toLong(),
+                            flexIntervalTimeUnit = TimeUnit.MINUTES,
                         )
                         .setConstraints(constraints)
                         .build()
@@ -961,7 +972,7 @@ internal constructor(
         // Live Update Mode B (SDK-rendered): attach the dismissal delete intent so swipe-away
         // raises the "Dismissed" event — respecting any delete intent a Push Template already set.
         if (LiveUpdateRouter.isLiveUpdate(extras)) {
-            applyLiveUpdateDismissIntent(context, n, extras, notifId)
+            applyLiveUpdateDismissIntent(context = context, notification = n, extras = extras, notificationId = notifId)
         }
 
         notificationManager.notify(notifId, n)

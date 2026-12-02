@@ -38,13 +38,13 @@ internal class RatingContentView(
         setCustomContentViewMessageSummary(baseContent.textData.messageSummary)
         setCustomContentViewSmallIcon(renderer.smallIconBitmap, renderer.smallIcon)
         setCustomContentViewMedia(
-            R.layout.image_view_dynamic_linear,
-            data.mediaData.gif.url,
-            data.mediaData.bigImage.url,
-            data.mediaData.scaleType,
-            data.mediaData.bigImage.altText,
-            data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData,
+            layoutId = R.layout.image_view_dynamic_linear,
+            gifUrl = data.mediaData.gif.url,
+            bigImageUrl = data.mediaData.bigImage.url,
+            scaleType = data.mediaData.scaleType,
+            altText = data.mediaData.bigImage.altText,
+            gifFrames = data.mediaData.gif.numberOfFrames,
+            imageBorderData = data.mediaData.imageBorderData,
         )
         setCustomContentViewLargeIcon(baseContent.iconData.largeIcon)
 
@@ -65,55 +65,55 @@ internal class RatingContentView(
         remoteView.setOnClickPendingIntent(
             R.id.star1,
             PendingIntentFactory.getPendingIntent(
-                context,
-                renderer.notificationId,
-                extras,
-                false,
-                RATING_CLICK1_PENDING_INTENT,
+                context = context,
+                notificationId = renderer.notificationId,
+                extras = extras,
+                isLauncher = false,
+                identifier = RATING_CLICK1_PENDING_INTENT,
                 config = renderer.config,
             ),
         )
         remoteView.setOnClickPendingIntent(
             R.id.star2,
             PendingIntentFactory.getPendingIntent(
-                context,
-                renderer.notificationId,
-                extras,
-                false,
-                RATING_CLICK2_PENDING_INTENT,
+                context = context,
+                notificationId = renderer.notificationId,
+                extras = extras,
+                isLauncher = false,
+                identifier = RATING_CLICK2_PENDING_INTENT,
                 config = renderer.config,
             ),
         )
         remoteView.setOnClickPendingIntent(
             R.id.star3,
             PendingIntentFactory.getPendingIntent(
-                context,
-                renderer.notificationId,
-                extras,
-                false,
-                RATING_CLICK3_PENDING_INTENT,
+                context = context,
+                notificationId = renderer.notificationId,
+                extras = extras,
+                isLauncher = false,
+                identifier = RATING_CLICK3_PENDING_INTENT,
                 config = renderer.config,
             ),
         )
         remoteView.setOnClickPendingIntent(
             R.id.star4,
             PendingIntentFactory.getPendingIntent(
-                context,
-                renderer.notificationId,
-                extras,
-                false,
-                RATING_CLICK4_PENDING_INTENT,
+                context = context,
+                notificationId = renderer.notificationId,
+                extras = extras,
+                isLauncher = false,
+                identifier = RATING_CLICK4_PENDING_INTENT,
                 config = renderer.config,
             ),
         )
         remoteView.setOnClickPendingIntent(
             R.id.star5,
             PendingIntentFactory.getPendingIntent(
-                context,
-                renderer.notificationId,
-                extras,
-                false,
-                RATING_CLICK5_PENDING_INTENT,
+                context = context,
+                notificationId = renderer.notificationId,
+                extras = extras,
+                isLauncher = false,
+                identifier = RATING_CLICK5_PENDING_INTENT,
                 config = renderer.config,
             ),
         )

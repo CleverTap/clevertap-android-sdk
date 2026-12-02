@@ -43,12 +43,12 @@ internal class ManualCarouselStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            MANUAL_CAROUSEL_CONTENT_PENDING_INTENT,
-            data.carouselData.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = MANUAL_CAROUSEL_CONTENT_PENDING_INTENT,
+            deepLink = data.carouselData.baseContent.deepLinkList.getOrNull(0),
         )
     }
 
@@ -58,11 +58,11 @@ internal class ManualCarouselStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            false,
-            MANUAL_CAROUSEL_DISMISS_PENDING_INTENT,
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = false,
+            identifier = MANUAL_CAROUSEL_DISMISS_PENDING_INTENT,
         )
     }
 

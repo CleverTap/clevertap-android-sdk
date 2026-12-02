@@ -35,12 +35,12 @@ internal class AutoCarouselStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            AUTO_CAROUSEL_CONTENT_PENDING_INTENT,
-            data.carouselData.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = AUTO_CAROUSEL_CONTENT_PENDING_INTENT,
+            deepLink = data.carouselData.baseContent.deepLinkList.getOrNull(0),
         )
     }
 

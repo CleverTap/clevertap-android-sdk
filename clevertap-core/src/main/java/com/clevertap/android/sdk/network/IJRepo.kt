@@ -36,21 +36,21 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
 
     fun getI(context: Context): Long {
         return StorageHelper.getLongFromPrefs(
-            context,
-            config.accountId,
-            KEY_I,
-            0,
-            NAMESPACE_IJ,
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_I,
+            defaultValue = 0,
+            nameSpace = NAMESPACE_IJ,
         )
     }
 
     fun getJ(context: Context): Long {
         return StorageHelper.getLongFromPrefs(
-            context,
-            config.accountId,
-            KEY_J,
-            0,
-            NAMESPACE_IJ,
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_J,
+            defaultValue = 0,
+            nameSpace = NAMESPACE_IJ,
         )
     }
 

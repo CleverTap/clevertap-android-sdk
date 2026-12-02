@@ -19,7 +19,12 @@ internal class ContentFetchResponse(
     private val logger: Logger = config.logger
 
     override fun processResponse(jsonBody: JSONObject?, stringBody: String?, context: Context) {
-        processResponse(jsonBody, stringBody, context, ResponseContext.DEFAULT)
+        processResponse(
+            jsonBody = jsonBody,
+            stringBody = stringBody,
+            context = context,
+            responseContext = ResponseContext.DEFAULT,
+        )
     }
 
     override fun processResponse(

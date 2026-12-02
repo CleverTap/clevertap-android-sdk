@@ -42,45 +42,46 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         }
 
         when (operation) {
-            ProfileOperation.ARRAY_ADD -> handleArrayAdd(oldArray, newArray, currentPath, changes)
+            ProfileOperation.ARRAY_ADD ->
+                handleArrayAdd(oldArray = oldArray, newArray = newArray, path = currentPath, changes = changes)
             ProfileOperation.ARRAY_REMOVE ->
                 handleArrayRemove(
-                    parentJson,
-                    key,
-                    oldArray,
-                    newArray,
-                    currentPath,
-                    changes,
+                    parentJson = parentJson,
+                    key = key,
+                    oldArray = oldArray,
+                    newArray = newArray,
+                    path = currentPath,
+                    changes = changes,
                 )
 
             ProfileOperation.GET ->
                 getArrayElements(
-                    oldArray,
-                    newArray,
-                    currentPath,
-                    changes,
-                    recursiveTraversal,
+                    oldArray = oldArray,
+                    newArray = newArray,
+                    basePath = currentPath,
+                    changes = changes,
+                    recursiveTraversal = recursiveTraversal,
                 )
 
             ProfileOperation.UPDATE ->
                 handleArrayReplacement(
-                    parentJson,
-                    key,
-                    oldArray,
-                    newArray,
-                    currentPath,
-                    changes,
+                    parentJson = parentJson,
+                    key = key,
+                    oldArray = oldArray,
+                    newArray = newArray,
+                    path = currentPath,
+                    changes = changes,
                 )
 
             ProfileOperation.INCREMENT,
             ProfileOperation.DECREMENT ->
                 processArrayElements(
-                    oldArray,
-                    newArray,
-                    currentPath,
-                    changes,
-                    operation,
-                    recursiveTraversal,
+                    oldArray = oldArray,
+                    newArray = newArray,
+                    basePath = currentPath,
+                    changes = changes,
+                    operation = operation,
+                    recursiveTraversal = recursiveTraversal,
                 )
 
             else -> {}
@@ -106,7 +107,7 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         }
 
         if (modified) {
-            changeTracker.recordChange(path, oldArrayCopy, oldArray, changes)
+            changeTracker.recordChange(path = path, oldValue = oldArrayCopy, newValue = oldArray, changes = changes)
         }
     }
 
@@ -122,7 +123,7 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         // Only record change if arrays are different
         if (!JsonComparisonUtils.areEqual(oldArray, newArray)) {
             parentJson.put(key, newArray)
-            changeTracker.recordChange(path, oldArray, newArray, changes)
+            changeTracker.recordChange(path = path, oldValue = oldArray, newValue = newArray, changes = changes)
         }
     }
 
@@ -150,7 +151,7 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
 
         if (modified) {
             parentJson.put(key, resultArray)
-            changeTracker.recordChange(path, oldArrayCopy, resultArray, changes)
+            changeTracker.recordChange(path = path, oldValue = oldArrayCopy, newValue = resultArray, changes = changes)
         }
     }
 
@@ -186,7 +187,7 @@ internal class ArrayOperationHandler(private val changeTracker: ProfileChangeTra
         }
 
         if (arrayModified) {
-            changeTracker.recordChange(basePath, oldArrayCopy, oldArray, changes)
+            changeTracker.recordChange(path = basePath, oldValue = oldArrayCopy, newValue = oldArray, changes = changes)
         }
     }
 

@@ -148,7 +148,12 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
         if (isReattach) {
             mv.rebindSurface(s, resourceProvider!!, mediaExecutor!!)
         } else {
-            mv.initialize(s.config, s, resourceProvider!!, mediaExecutor!!)
+            mv.initialize(
+                config = s.config,
+                session = s,
+                resourceProvider = resourceProvider!!,
+                mediaExecutor = mediaExecutor!!,
+            )
         }
     }
 
@@ -178,9 +183,9 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
     ): PIPCompactView {
         val cv =
             PIPCompactView(
-                context,
-                mv,
-                s,
+                context = context,
+                mediaView = mv,
+                session = s,
                 onExpand = { expandToFull() },
                 onClose = { onCloseButtonClicked?.invoke() },
                 onAction = actionHandler,
@@ -343,14 +348,14 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
             cv.layoutParams = LayoutParams(pipW, pipH)
             val anchors =
                 PIPPositionResolver.resolveAnchors(
-                    width,
-                    height,
-                    pipW,
-                    pipH,
-                    hMarginPx,
-                    vMarginPx,
-                    safeInsets,
-                    bottomOffsetPx,
+                    containerWidth = width,
+                    containerHeight = height,
+                    pipWidth = pipW,
+                    pipHeight = pipH,
+                    horizontalMarginPx = hMarginPx,
+                    verticalMarginPx = vMarginPx,
+                    safeInsets = safeInsets,
+                    bottomOffsetPx = bottomOffsetPx,
                 )
             val anchor = anchors[s.currentPosition] ?: return
             cv.x = anchor.x
@@ -368,18 +373,24 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                     layoutListener = null
                     val anchors =
                         PIPPositionResolver.resolveAnchors(
-                            width,
-                            height,
-                            cv.width,
-                            cv.height,
-                            hMarginPx,
-                            vMarginPx,
-                            safeInsets,
-                            bottomOffsetPx,
+                            containerWidth = width,
+                            containerHeight = height,
+                            pipWidth = cv.width,
+                            pipHeight = cv.height,
+                            horizontalMarginPx = hMarginPx,
+                            verticalMarginPx = vMarginPx,
+                            safeInsets = safeInsets,
+                            bottomOffsetPx = bottomOffsetPx,
                         )
                     val anchor = anchors[s.currentPosition] ?: return
                     cv.visibility = View.VISIBLE
-                    PIPAnimator.animateIn(cv, anchor, effectiveAnimConfig(s), width, height) {
+                    PIPAnimator.animateIn(
+                        view = cv,
+                        anchor = anchor,
+                        animationConfig = effectiveAnimConfig(s),
+                        containerWidth = width,
+                        containerHeight = height,
+                    ) {
                         s.config.callbacks?.onShow()
                     }
                 }
@@ -402,14 +413,14 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
         val bottomOffsetPx = PIPDimens.BOTTOM_NAV_OFFSET_DP.dpToPx(context)
         val anchors =
             PIPPositionResolver.resolveAnchors(
-                width,
-                height,
-                cv.width,
-                cv.height,
-                hMarginPx,
-                vMarginPx,
-                safeInsets,
-                bottomOffsetPx,
+                containerWidth = width,
+                containerHeight = height,
+                pipWidth = cv.width,
+                pipHeight = cv.height,
+                horizontalMarginPx = hMarginPx,
+                verticalMarginPx = vMarginPx,
+                safeInsets = safeInsets,
+                bottomOffsetPx = bottomOffsetPx,
             )
         val anchor = anchors[s.currentPosition] ?: return
         cv.x = anchor.x

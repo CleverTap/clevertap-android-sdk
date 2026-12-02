@@ -117,7 +117,12 @@ internal class EvaluationManager(
     ): EvaluatedInAppsResult {
         val event =
             listOf(
-                EventAdapter(Constants.CHARGED_EVENT, details, items, userLocation = userLocation),
+                EventAdapter(
+                    eventName = Constants.CHARGED_EVENT,
+                    eventProperties = details,
+                    items = items,
+                    userLocation = userLocation,
+                ),
             )
         evaluateServerSide(event)
         return EvaluatedInAppsResult(
@@ -212,10 +217,10 @@ internal class EvaluationManager(
         userLocation: Location?,
     ): List<JSONObject> {
         return executeServerSideAppLaunchEvaluationFlow(
-            appLaunchedNotifs,
-            eventProperties,
-            userLocation,
-            InAppSelectionStrategy.Immediate,
+            appLaunchedNotifs = appLaunchedNotifs,
+            eventProperties = eventProperties,
+            userLocation = userLocation,
+            strategy = InAppSelectionStrategy.Immediate,
         )
     }
 
@@ -226,10 +231,10 @@ internal class EvaluationManager(
         userLocation: Location?,
     ): List<JSONObject> {
         return executeServerSideAppLaunchEvaluationFlow(
-            appLaunchedDelayedNotifs,
-            eventProperties,
-            userLocation,
-            InAppSelectionStrategy.Delayed,
+            appLaunchedNotifs = appLaunchedDelayedNotifs,
+            eventProperties = eventProperties,
+            userLocation = userLocation,
+            strategy = InAppSelectionStrategy.Delayed,
         )
     }
 
@@ -655,10 +660,10 @@ internal class EvaluationManager(
             return null
         }
         return HeaderVoteLists.attach(
-            Constants.INAPP_SS_EVAL_META,
-            Constants.INAPP_SUPPRESSED_META,
-            evaluatedServerSideCampaignIds,
-            suppressedClientSideInApps,
+            evalMetaKey = Constants.INAPP_SS_EVAL_META,
+            suppressedMetaKey = Constants.INAPP_SUPPRESSED_META,
+            evalIds = evaluatedServerSideCampaignIds,
+            suppressed = suppressedClientSideInApps,
         )
     }
 

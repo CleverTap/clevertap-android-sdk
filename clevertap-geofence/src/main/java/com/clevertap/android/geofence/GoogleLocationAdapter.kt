@@ -355,11 +355,11 @@ internal class GoogleLocationAdapter(context: Context) : CTLocationAdapter {
         try {
             val locationRequest =
                 PeriodicWorkRequest.Builder(
-                        BackgroundLocationWork::class.java,
-                        interval,
-                        TimeUnit.MILLISECONDS,
-                        FLEX_INTERVAL_IN_MILLIS,
-                        TimeUnit.MILLISECONDS,
+                        workerClass = BackgroundLocationWork::class.java,
+                        repeatInterval = interval,
+                        repeatIntervalTimeUnit = TimeUnit.MILLISECONDS,
+                        flexInterval = FLEX_INTERVAL_IN_MILLIS,
+                        flexIntervalTimeUnit = TimeUnit.MILLISECONDS,
                     )
                     .build()
 

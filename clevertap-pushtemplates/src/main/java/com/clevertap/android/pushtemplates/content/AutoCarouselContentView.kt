@@ -57,16 +57,21 @@ internal class AutoCarouselContentView(
 
             val fallback =
                 loadImageURLIntoRemoteView(
-                    imageViewId,
-                    imageUrl,
-                    tempRemoteView,
-                    altText,
-                    data.carouselData.imageBorderData.bakedInto(scaleType),
+                    imageViewID = imageViewId,
+                    imageUrl = imageUrl,
+                    remoteViews = tempRemoteView,
+                    altText = altText,
+                    imageBorderData = data.carouselData.imageBorderData.bakedInto(scaleType),
                 )
 
             if (!fallback) {
                 tempRemoteView.setViewVisibility(imageViewId, View.VISIBLE)
-                applyNativeImageStyling(tempRemoteView, imageViewId, data.carouselData.imageBorderData, scaleType)
+                applyNativeImageStyling(
+                    remoteViews = tempRemoteView,
+                    imageViewId = imageViewId,
+                    border = data.carouselData.imageBorderData,
+                    scaleType = scaleType,
+                )
                 remoteView.addView(R.id.view_flipper, tempRemoteView)
                 numberOfImagesLoaded++
             } else {

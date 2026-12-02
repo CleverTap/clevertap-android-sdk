@@ -318,10 +318,10 @@ internal object Utils {
 
             val writeJsonToFile =
                 FileUtils.writeJsonToFile(
-                    context,
-                    FileUtils.getCachedDirName(context),
-                    CTGeofenceConstants.SETTINGS_FILE_NAME,
-                    settings,
+                    context = context,
+                    dirName = FileUtils.getCachedDirName(context),
+                    fileName = CTGeofenceConstants.SETTINGS_FILE_NAME,
+                    jsonObject = settings,
                 )
 
             if (writeJsonToFile) {

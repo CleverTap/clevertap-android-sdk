@@ -38,11 +38,11 @@ internal class PIPInAppCallbacksBridge(
         logger.debug(LOG_TAG, "PIP onCloseButtonClick for campaign: ${inAppNotification.campaignId}")
         val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE) }
         inAppListener.inAppNotificationActionTriggered(
-            inAppNotification,
-            CTInAppAction.createCloseAction(),
-            Constants.INAPP_CTA_DISMISS_BUTTON,
-            extras,
-            null,
+            inAppNotification = inAppNotification,
+            action = CTInAppAction.createCloseAction(),
+            callToAction = Constants.INAPP_CTA_DISMISS_BUTTON,
+            additionalData = extras,
+            activityContext = null,
         )
     }
 
@@ -57,11 +57,11 @@ internal class PIPInAppCallbacksBridge(
         logger.debug(LOG_TAG, "PIP onApiDismiss for campaign: ${inAppNotification.campaignId}")
         val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_DISMISS_API) }
         inAppListener.inAppNotificationActionTriggered(
-            inAppNotification,
-            CTInAppAction.createCloseAction(),
-            Constants.INAPP_CTA_DISMISS_PIP_API,
-            extras,
-            null,
+            inAppNotification = inAppNotification,
+            action = CTInAppAction.createCloseAction(),
+            callToAction = Constants.INAPP_CTA_DISMISS_PIP_API,
+            additionalData = extras,
+            activityContext = null,
         )
     }
 
@@ -95,11 +95,11 @@ internal class PIPInAppCallbacksBridge(
         // PIP exposes a single CTA surface, so its element id is the fixed literal "button-cta"
         val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_PIP_CTA) }
         inAppListener.inAppNotificationActionTriggered(
-            inAppNotification,
-            action,
-            callToAction,
-            extras,
-            null,
+            inAppNotification = inAppNotification,
+            action = action,
+            callToAction = callToAction,
+            additionalData = extras,
+            activityContext = null,
         )
     }
 

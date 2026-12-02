@@ -139,7 +139,7 @@ internal class PIPManager(
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
         container.bindSession(
-            newSession,
+            s = newSession,
             isReattach = false,
             resourceProvider = resourceProvider,
             mediaExecutor = ensureMediaExecutor(),

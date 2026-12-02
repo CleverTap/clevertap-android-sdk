@@ -43,7 +43,12 @@ internal abstract class VerticalImageContentView(
         val bitmap = buttonBackgroundBitmap(buttonData)
         bitmap?.let { remoteView.setImageViewBitmap(R.id.vertical_img_btn_bg, it) }
 
-        setupButtonDeepLink(extras, buttonData.deepLink, notificationId, isCollapsed)
+        setupButtonDeepLink(
+            extras = extras,
+            buttonDeepLink = buttonData.deepLink,
+            notificationId = notificationId,
+            isCollapsed = isCollapsed,
+        )
     }
 
     /**
@@ -59,14 +64,14 @@ internal abstract class VerticalImageContentView(
                 val color2 = colorOrNull(buttonData.gradientColor2)
                 if (color1 != null && color2 != null) {
                     NotificationBitmapUtils.createLinearGradientBitmap(
-                        color1,
-                        color2,
-                        buttonData.gradientDirection,
-                        BTN_BITMAP_WIDTH,
-                        BTN_BITMAP_HEIGHT,
-                        borderRadius,
-                        borderColor,
-                        borderWidth,
+                        color1 = color1,
+                        color2 = color2,
+                        direction = buttonData.gradientDirection,
+                        width = BTN_BITMAP_WIDTH,
+                        height = BTN_BITMAP_HEIGHT,
+                        cornerRadius = borderRadius,
+                        borderColor = borderColor,
+                        borderWidth = borderWidth,
                     )
                 } else {
                     null
@@ -77,13 +82,13 @@ internal abstract class VerticalImageContentView(
                 val color2 = colorOrNull(buttonData.gradientColor2)
                 if (color1 != null && color2 != null) {
                     NotificationBitmapUtils.createRadialBitmap(
-                        color1,
-                        color2,
-                        BTN_BITMAP_WIDTH,
-                        BTN_BITMAP_HEIGHT,
-                        borderRadius,
-                        borderColor,
-                        borderWidth,
+                        color1 = color1,
+                        color2 = color2,
+                        width = BTN_BITMAP_WIDTH,
+                        height = BTN_BITMAP_HEIGHT,
+                        cornerRadius = borderRadius,
+                        borderColor = borderColor,
+                        borderWidth = borderWidth,
                     )
                 } else {
                     null
@@ -93,12 +98,12 @@ internal abstract class VerticalImageContentView(
                 val bgColor = colorOrNull(buttonData.buttonColor)
                 bgColor?.let {
                     NotificationBitmapUtils.createSolidBitmap(
-                        it,
-                        borderColor,
-                        BTN_BITMAP_WIDTH,
-                        BTN_BITMAP_HEIGHT,
-                        borderRadius,
-                        borderWidth,
+                        bgColor = it,
+                        borderColor = borderColor,
+                        width = BTN_BITMAP_WIDTH,
+                        height = BTN_BITMAP_HEIGHT,
+                        cornerRadius = borderRadius,
+                        borderWidth = borderWidth,
                     )
                 }
             }
@@ -139,12 +144,12 @@ internal abstract class VerticalImageContentView(
 
         val pendingIntent =
             PendingIntentFactory.getPendingIntent(
-                context,
-                notificationId,
-                btnExtras,
-                false,
-                VERTICAL_IMAGE_BUTTON_PENDING_INTENT,
-                buttonDeepLink,
+                context = context,
+                notificationId = notificationId,
+                extras = btnExtras,
+                isLauncher = false,
+                identifier = VERTICAL_IMAGE_BUTTON_PENDING_INTENT,
+                deepLink = buttonDeepLink,
             ) ?: return
         remoteView.setOnClickPendingIntent(R.id.vertical_img_btn_frame, pendingIntent)
     }

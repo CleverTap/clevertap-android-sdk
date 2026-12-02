@@ -333,11 +333,11 @@ private constructor(
             val listener = inAppListenerRef.get()
             if (listener != null) {
                 listener.inAppNotificationActionTriggered(
-                    notification,
-                    actionValue,
-                    actionValue.customTemplateInAppData?.templateName ?: actionArgumentName,
-                    null,
-                    activityContext,
+                    inAppNotification = notification,
+                    action = actionValue,
+                    callToAction = actionValue.customTemplateInAppData?.templateName ?: actionArgumentName,
+                    additionalData = null,
+                    activityContext = activityContext,
                 )
             } else {
                 logger.debug("CustomTemplates", "Cannot trigger action")

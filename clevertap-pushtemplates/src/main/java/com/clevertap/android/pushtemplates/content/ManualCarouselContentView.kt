@@ -56,9 +56,9 @@ internal class ManualCarouselContentView(
 
             val fallback =
                 loadImageURLIntoRemoteView(
-                    imageViewId,
-                    imageUrl,
-                    tempRemoteView,
+                    imageViewID = imageViewId,
+                    imageUrl = imageUrl,
+                    remoteViews = tempRemoteView,
                     altText = null,
                     imageBorderData = data.carouselData.imageBorderData.bakedInto(scaleType),
                 )
@@ -70,7 +70,12 @@ internal class ManualCarouselContentView(
                 }
 
                 tempRemoteView.setViewVisibility(imageViewId, View.VISIBLE)
-                applyNativeImageStyling(tempRemoteView, imageViewId, data.carouselData.imageBorderData, scaleType)
+                applyNativeImageStyling(
+                    remoteViews = tempRemoteView,
+                    imageViewId = imageViewId,
+                    border = data.carouselData.imageBorderData,
+                    scaleType = scaleType,
+                )
                 val centerRemoteView = tempRemoteView.clone()
                 val rightRemoteView = tempRemoteView.clone()
                 val leftRemoteView = tempRemoteView.clone()
@@ -185,22 +190,22 @@ internal class ManualCarouselContentView(
             remoteView.setOnClickPendingIntent(
                 R.id.rightArrowPos0,
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    renderer.notificationId,
-                    extras,
-                    false,
-                    MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
                 ),
             )
 
             remoteView.setOnClickPendingIntent(
                 R.id.leftArrowPos0,
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    renderer.notificationId,
-                    extras,
-                    false,
-                    MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
                 ),
             )
         } else {
@@ -225,22 +230,22 @@ internal class ManualCarouselContentView(
             remoteView.setOnClickPendingIntent(
                 R.id.rightArrowPos0,
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    renderer.notificationId,
-                    extras,
-                    false,
-                    MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
                 ),
             )
 
             remoteView.setOnClickPendingIntent(
                 R.id.leftArrowPos0,
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    renderer.notificationId,
-                    extras,
-                    false,
-                    MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
                 ),
             )
         }

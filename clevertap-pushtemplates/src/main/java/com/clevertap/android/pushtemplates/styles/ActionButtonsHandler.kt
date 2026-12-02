@@ -35,7 +35,13 @@ internal class ActionButtonsHandler(private val renderer: TemplateRenderer) {
             // Make sure the notification in collapsed state doesn't take up action buttons
             // InputBox Template use Android CTAs for all API levels
             // Actions can be passed as null here since they are not used
-            renderer.setActionButtons(context, extras, notificationId, builder, null)
+            renderer.setActionButtons(
+                context = context,
+                extras = extras,
+                notificationId = notificationId,
+                nb = builder,
+                actions = null,
+            )
         }
         return builder
     }

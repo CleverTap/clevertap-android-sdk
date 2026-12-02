@@ -66,7 +66,12 @@ internal class DisplayUnitResponse(
     override fun runsDuringUserSwitch(): Boolean = true
 
     override fun processResponse(jsonBody: JSONObject?, stringBody: String?, context: Context) {
-        processResponse(jsonBody, stringBody, context, ResponseContext.DEFAULT)
+        processResponse(
+            response = jsonBody,
+            stringBody = stringBody,
+            context = context,
+            responseContext = ResponseContext.DEFAULT,
+        )
     }
 
     @WorkerThread
@@ -351,18 +356,18 @@ internal class DisplayUnitResponse(
         //    (drop that set — it can't be cap-checked) but contained so regular `adUnit_notifs` still delivers.
         val eligibleContent =
             retainWithinLimits(
-                evaluator,
-                content,
-                eventProperties,
-                userLocation,
+                evaluator = evaluator,
+                units = content,
+                eventProperties = eventProperties,
+                userLocation = userLocation,
                 failureMessage = "ND App-Launched whenLimits filter failed; dropping content",
             )
         val eligibleStubs =
             retainWithinLimits(
-                evaluator,
-                cgStubs,
-                eventProperties,
-                userLocation,
+                evaluator = evaluator,
+                units = cgStubs,
+                eventProperties = eventProperties,
+                userLocation = userLocation,
                 failureMessage = "ND App-Launched whenLimits filter failed for CG stubs",
             )
 

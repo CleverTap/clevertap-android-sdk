@@ -23,9 +23,9 @@ public object PushConstants {
     @JvmField
     public val FCM: PushType =
         PushType(
-            FCM_DELIVERY_TYPE,
-            FCM_PROPERTY_REG_ID,
-            CT_FIREBASE_PROVIDER_CLASS,
-            FIREBASE_SDK_CLASS,
+            type = FCM_DELIVERY_TYPE,
+            prefKey = FCM_PROPERTY_REG_ID,
+            className = CT_FIREBASE_PROVIDER_CLASS,
+            messagingSDKClassName = FIREBASE_SDK_CLASS,
         )
 }

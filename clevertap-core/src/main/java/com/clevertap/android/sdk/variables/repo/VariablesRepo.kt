@@ -20,10 +20,10 @@ internal class VariablesRepo(
         try {
             val encryptedData: String = dbEncryptionHandler.wrapDbData(data)
             putString(
-                context,
-                accountId,
-                Constants.CACHED_VARIABLES_KEY,
-                encryptedData,
+                context = context,
+                accountId = accountId,
+                key = Constants.CACHED_VARIABLES_KEY,
+                value = encryptedData,
             )
         } catch (t: Throwable) {
             Logger.d("storeDataInCache failed", t)
@@ -33,10 +33,10 @@ internal class VariablesRepo(
     fun loadDataFromCache(): String? {
         var cache =
             getStringFromPrefs(
-                context,
-                accountId,
-                Constants.CACHED_VARIABLES_KEY,
-                "{}",
+                context = context,
+                accountId = accountId,
+                rawKey = Constants.CACHED_VARIABLES_KEY,
+                defaultValue = "{}",
             )
         cache = dbEncryptionHandler.unwrapDbData(cache)
         Logger.d("VarCache loaded cache data:\n$cache")
@@ -48,10 +48,10 @@ internal class VariablesRepo(
         try {
             val encryptedData: String = dbEncryptionHandler.wrapDbData(data)
             putString(
-                context,
-                accountId,
-                Constants.CACHED_VARIANTS_KEY,
-                encryptedData,
+                context = context,
+                accountId = accountId,
+                key = Constants.CACHED_VARIANTS_KEY,
+                value = encryptedData,
             )
         } catch (t: Throwable) {
             Logger.d("storeVariantsInCache failed", t)
@@ -61,10 +61,10 @@ internal class VariablesRepo(
     fun loadVariantsFromCache(): String? {
         var cache =
             getStringFromPrefs(
-                context,
-                accountId,
-                Constants.CACHED_VARIANTS_KEY,
-                "[]",
+                context = context,
+                accountId = accountId,
+                rawKey = Constants.CACHED_VARIANTS_KEY,
+                defaultValue = "[]",
             )
         cache = dbEncryptionHandler.unwrapDbData(cache)
         Logger.d("VarCache loaded variants cache data:\n$cache")

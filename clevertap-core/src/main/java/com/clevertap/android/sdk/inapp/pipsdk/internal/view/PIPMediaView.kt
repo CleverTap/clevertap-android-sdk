@@ -59,7 +59,13 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
         removeAllViews()
         this.session = session
         fellBackToImage = false
-        renderer = createRenderer(config.mediaType, resourceProvider, mediaExecutor, session)
+        renderer =
+            createRenderer(
+                mediaType = config.mediaType,
+                resourceProvider = resourceProvider,
+                mediaExecutor = mediaExecutor,
+                session = session,
+            )
         renderer?.attach(this, config, session)
         if (config.mediaContentDescription.isNotBlank()) {
             contentDescription = config.mediaContentDescription
@@ -83,7 +89,13 @@ internal class PIPMediaView(context: Context) : FrameLayout(context) {
         }
 
         if (renderer == null) {
-            renderer = createRenderer(session.config.mediaType, resourceProvider, mediaExecutor, session)
+            renderer =
+                createRenderer(
+                    mediaType = session.config.mediaType,
+                    resourceProvider = resourceProvider,
+                    mediaExecutor = mediaExecutor,
+                    session = session,
+                )
         }
         renderer?.rebindSurface(this, session)
 

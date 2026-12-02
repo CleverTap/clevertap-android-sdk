@@ -332,7 +332,13 @@ internal object Utils {
 
         for (key in extras.keySet()) {
             if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
-                putEventProperty(eProps, key, extras.getString(key), pkey, value)
+                putEventProperty(
+                    eProps = eProps,
+                    key = key,
+                    propValue = extras.getString(key),
+                    pkey = pkey,
+                    value = value,
+                )
             }
         }
         return eProps
@@ -373,7 +379,13 @@ internal object Utils {
         for (key in extras.keySet()) {
             if (key.contains(PTConstants.PT_EVENT_PROPERTY_KEY)) {
                 // A null pkey never matches a non-empty value, so every property keeps its own value.
-                putEventProperty(eProps, key, extras.getString(key), pkey = null, value = null)
+                putEventProperty(
+                    eProps = eProps,
+                    key = key,
+                    propValue = extras.getString(key),
+                    pkey = null,
+                    value = null,
+                )
             }
         }
         return eProps
