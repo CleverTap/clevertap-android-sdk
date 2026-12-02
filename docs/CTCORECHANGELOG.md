@@ -1,5 +1,5 @@
 ## CleverTap Android SDK CHANGE LOG
-### Version 9.0.0 (Unreleased)
+### Version 9.0.0 (December 3, 2026)
 
 #### New Features
 * **Android 17 Support:** Adds support for Android 17, making the SDK compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
@@ -19,6 +19,7 @@
 * **App Inbox Videos:** A video now continues from where it was left when you scroll away and back, rotate the
   screen or return to the inbox. A video that was unmuted keeps its sound, and a new video starts muted from the
   beginning. The inbox now uses one video player for all rows instead of creating a new one for each row.
+  A video keeps playing while a dialog is shown over the inbox, and the players of tabs that are not visible are released.
 * **App Inbox Video Play Button:** A video row that is not playing now shows a play button. Pressing it plays that
   video and stops the one that was playing. If the video is cut off, the list scrolls just enough to show it first.
   The video you pressed keeps playing after a rotation or a tab change. Before, a video that did not autoplay, such
@@ -28,10 +29,17 @@
 * **App Inbox Video Start (Media3):** With Media3 older than 1.6.0, a video now starts after 1 second of data instead
   of 2.5 seconds, and after a stall at 2 seconds instead of 5. Media3 1.6.0 and newer already use these values.
   The buffer stays at 50 seconds.
-* **Faster Event Delivery On Background:** Queued events are now sent as soon as the app moves to the background, instead of waiting for the next scheduled flush.
+* **Faster Event Delivery On Background:** The SDK now tries to send queued events as soon as the app moves to the background, instead of waiting for the next scheduled flush. If the device is offline, the events stay queued and are sent later.
+* **Module Versions Reported:** The versions of the Push Templates, Huawei Push and Geofence SDKs are now read from
+  their manifest meta-data and reported to CleverTap.
 
 #### Bug Fixes
 * **In-Apps And App Launched For Accounts Created In Code:** Fixes In-Apps not showing and `App Launched` not being sent for an account created in code after the first screen is open.
+* **Duplicate SDK Instances:** Fixes two SDK instances being created for the same account when it is first used from
+  different threads at the same time, for example from a push receiver and the app. The Device ID is now resolved
+  before the other first-launch work for the account starts.
+* **Memory Leak On Instance Creation:** Fixes an Activity or Fragment being kept in memory by the SDK when the
+  instance was first created from that Activity or Fragment.
 * **Push Primer On Foldables:** Fixes the app closing when the push primer is shown after a fold.
 * **Half-Interstitial In-App:** Fixes the In-App being cut off in portrait on unfolded foldables.
 * **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
@@ -42,8 +50,12 @@
   change `static final` fields, so their values are not updated. See [Variables](Variables.md).
 * **Portrait-Only In-Apps On Tablets:** Apps that target Android 17 can no longer keep a portrait lock on
   large screens (600dp and up), so they run in landscape when the tablet is held that way. In-Apps created
-  for portrait only are not shown in landscape. If your app runs only in portrait, select both Portrait and
+  for portrait only are not shown in landscape, except header, footer and Picture-in-Picture (PIP) In-Apps, which
+  can still appear in landscape. If your app runs only in portrait, select both Portrait and
   Landscape when creating the In-App campaign.
+* **`CleverTapAPI.getInstances()`:** Now returns a copy of the registered instances and never returns `null`
+  (an empty map before the first instance). Changes made to the returned map, such as `clear()`, `remove()` or
+  `put()`, no longer change the SDK's own list of instances.
 
 ### Version 8.6.0 (November 10, 2026)
 
