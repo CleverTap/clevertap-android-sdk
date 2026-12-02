@@ -131,10 +131,7 @@ public class InAppResponse extends CleverTapResponseDecorator {
 
             Pair<Boolean, JSONArray> inappStaleList = res.getStaleInApps();
             if (inappStaleList.getFirst()) {
-                // A content fetch response only clears the counts, not the stored campaigns.
-                final boolean removeStoredCampaigns = responseContext.getSource() != CTResponseSource.CONTENT_FETCH;
-                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager, inAppStore,
-                        removeStoredCampaigns);
+                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager, inAppStore);
             }
 
             String mode = res.getInAppMode();
@@ -258,8 +255,7 @@ public class InAppResponse extends CleverTapResponseDecorator {
     }
 
     private void clearStaleInAppCache(JSONArray inappStaleList, ImpressionStore impressionStore,
-            final TriggerManager triggerManager, final InAppStore inAppStore,
-            final boolean removeStoredCampaigns) {
+            final TriggerManager triggerManager, final InAppStore inAppStore) {
         //Stale in-app ids used to remove in-app counts and triggers
         final Set<String> staleIds = new HashSet<>();
         for (int i = 0; i < inappStaleList.length(); i++) {
@@ -270,10 +266,8 @@ public class InAppResponse extends CleverTapResponseDecorator {
                 staleIds.add(inappStaleId);
             }
         }
-        if (removeStoredCampaigns) {
-            // Remove the stored copy too, or it would pass its limits again once the counts are gone.
-            inAppStore.removeClientSideInAppsByIds(staleIds);
-        }
+        // Remove the stored copy too, or it would pass its limits again once the counts are gone.
+        inAppStore.removeClientSideInAppsByIds(staleIds);
     }
 
     private void displayInApp(List<JSONObject> inappNotifsList) {

@@ -172,11 +172,11 @@ class InAppResponseClientSideStoreTest : BaseTestCase() {
     }
 
     @Test
-    fun `stale ids in a content fetch response clear the counts but leave the stored campaigns untouched`() {
+    fun `stale ids in a content fetch response clear the counts and remove the stored campaigns`() {
         process("""{"inapp_stale":[1796024206]}""", CTResponseSource.CONTENT_FETCH)
 
         verify(exactly = 1) { impressionStore.clear("1796024206") }
-        verify(exactly = 0) { inAppStore.removeClientSideInAppsByIds(any()) }
+        verify(exactly = 1) { inAppStore.removeClientSideInAppsByIds(setOf("1796024206")) }
         verify(exactly = 0) { inAppStore.storeClientSideInApps(any()) }
         verify(exactly = 0) { inAppStore.storeClientSideDelayedInApps(any()) }
     }
