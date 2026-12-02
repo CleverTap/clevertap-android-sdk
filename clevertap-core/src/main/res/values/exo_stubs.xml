@@ -3,7 +3,7 @@
     <!-- Stubs required because Media3 is a compileOnly dependency.
          PlayerControlView finds these views by ID at runtime, so the names must
          stay exo_-prefixed exactly as the library expects.
-         controller_layout_id is read via obtainStyledAttributes by PlayerView/StyledPlayerView. -->
+         controller_layout_id is read via obtainStyledAttributes by PlayerView. -->
 
     <attr name="controller_layout_id" format="reference" />
 
