@@ -104,9 +104,7 @@ internal class InAppStore(
     /**
      * Stores Client-side In-App messages in encrypted format.
      *
-     * An empty list is not encrypted. The saved list is removed instead, because a failed encryption
-     * would otherwise skip the write and leave the previous campaigns on disk, and they would come back
-     * after a restart.
+     * An empty list removes the saved list instead of encrypting it.
      *
      * @param clientSideInApps The list of Client-side In-App messages.
      */
@@ -363,8 +361,7 @@ internal class InAppStore(
     /**
      * Stores Client-side Delayed In-App messages in encrypted format.
      *
-     * An empty list is not encrypted. The saved list is removed instead, for the same reason as in
-     * [storeClientSideInApps].
+     * An empty list removes the saved list instead of encrypting it.
      *
      * @param delayedInApps The list of delayed Client-side In-App messages.
      */
@@ -413,10 +410,7 @@ internal class InAppStore(
     /**
      * Removes the given campaigns from the stored Client-side In-Apps, both immediate and delayed.
      *
-     * Used for the ids the server reports as stale (no longer running). The SDK clears their
-     * impressions and counts at the same time, so a stored copy would otherwise pass its frequency
-     * limits again and show a campaign that has ended. A list is only written back when something
-     * was actually removed from it.
+     * Used for the ids the server reports as stale.
      *
      * @param campaignIds The campaign ids (`ti`) to remove, compared as strings.
      */

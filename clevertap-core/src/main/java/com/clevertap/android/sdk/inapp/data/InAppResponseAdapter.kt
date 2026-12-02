@@ -81,8 +81,7 @@ internal class InAppResponseAdapter(
     val partitionedClientSideInApps: DurationPartitionedInApps.ImmediateAndDelayed =
         InAppDurationPartitioner.partitionClientSideInApps(clientSideInApps.second)
 
-    // True when the response carries `inapp_notifs_cs`, even as an empty array. An empty array is the
-    // server saying "no client-side campaign is running", which is different from the key being absent.
+    // True when `inapp_notifs_cs` is present, even if empty. An empty list differs from a missing key.
     val hasClientSideInAppsKey: Boolean = clientSideInApps.first
 
     // Server-side metadata in-apps: supports unknown + inAction durations
