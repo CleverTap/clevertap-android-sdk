@@ -107,7 +107,8 @@ internal class InAppStore(
     /**
      * Stores Client-side In-App messages in encrypted format.
      *
-     * An empty list removes the saved list instead of encrypting it.
+     * An empty list removes the saved list instead of encrypting it. If encryption fails, the saved list
+     * is removed too, so the old list cannot come back after a restart.
      *
      * @param clientSideInApps The list of Client-side In-App messages.
      */
@@ -120,8 +121,11 @@ internal class InAppStore(
         }
         val jsonArray = JSONArray(clientSideInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply {
-            ctPreference.writeString(PREFS_INAPP_KEY_CS, this)
+        if (encryptedString != null) {
+            ctPreference.writeString(PREFS_INAPP_KEY_CS, encryptedString)
+        } else {
+            // Encryption failed. Remove the old list so an ended campaign cannot come back after a restart.
+            ctPreference.remove(PREFS_INAPP_KEY_CS)
         }
     }
 
@@ -379,8 +383,11 @@ internal class InAppStore(
         }
         val jsonArray = JSONArray(delayedInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply {
-            ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, this)
+        if (encryptedString != null) {
+            ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, encryptedString)
+        } else {
+            // Encryption failed. Remove the old list so an ended campaign cannot come back after a restart.
+            ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
         }
     }
 

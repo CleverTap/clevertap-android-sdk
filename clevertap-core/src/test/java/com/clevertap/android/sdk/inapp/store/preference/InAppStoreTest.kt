@@ -1199,4 +1199,55 @@ class InAppStoreTest {
         )
         assertEquals(emptyList<String>(), afterRestart, "the stale campaign must not come back after a restart")
     }
+
+    @Test
+    fun `a failed encryption on a non empty client side save removes the old saved list`() {
+        val disk = java.util.concurrent.ConcurrentHashMap<String, String>()
+        val pref = mockk<ICTPreference>(relaxed = true)
+        every { pref.writeString(any(), any()) } answers { disk[firstArg()] = secondArg() }
+        every { pref.readString(any(), any()) } answers { disk[firstArg()] ?: secondArg() }
+        every { pref.remove(any()) } answers { disk.remove(firstArg<String>()) }
+        val crypt = mockk<CryptHandler>(relaxed = true)
+        every { crypt.decrypt(any()) } answers { firstArg() }
+        // The first save works, the second one fails once.
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        every { crypt.encrypt(any()) } answers {
+            if (calls.getAndIncrement() == 1) null else firstArg<String>()
+        }
+        val store = InAppStore(pref, crypt)
+
+        store.storeClientSideInApps(listOf(JSONObject("""{"ti":111}"""), JSONObject("""{"ti":222}""")))
+        assertTrue(disk.containsKey(Constants.PREFS_INAPP_KEY_CS))
+
+        // 222 ends, the list is saved again without it, and the encryption fails.
+        store.storeClientSideInApps(listOf(JSONObject("""{"ti":111}""")))
+
+        assertFalse(disk.containsKey(Constants.PREFS_INAPP_KEY_CS), "the old list must not stay on disk")
+        assertEquals(listOf("111"), store.readClientSideInApps().map { it.optString("ti") })
+        val afterRestart = InAppStore(pref, crypt).readClientSideInApps().map { it.optString("ti") }
+        assertEquals(emptyList<String>(), afterRestart, "the ended campaign must not come back after a restart")
+    }
+
+    @Test
+    fun `a failed encryption on a non empty delayed save removes the old saved list`() {
+        val disk = java.util.concurrent.ConcurrentHashMap<String, String>()
+        val pref = mockk<ICTPreference>(relaxed = true)
+        every { pref.writeString(any(), any()) } answers { disk[firstArg()] = secondArg() }
+        every { pref.readString(any(), any()) } answers { disk[firstArg()] ?: secondArg() }
+        every { pref.remove(any()) } answers { disk.remove(firstArg<String>()) }
+        val crypt = mockk<CryptHandler>(relaxed = true)
+        every { crypt.decrypt(any()) } answers { firstArg() }
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        every { crypt.encrypt(any()) } answers {
+            if (calls.getAndIncrement() == 1) null else firstArg<String>()
+        }
+        val store = InAppStore(pref, crypt)
+
+        store.storeClientSideDelayedInApps(listOf(JSONObject("""{"ti":111}"""), JSONObject("""{"ti":222}""")))
+        store.storeClientSideDelayedInApps(listOf(JSONObject("""{"ti":111}""")))
+
+        assertFalse(disk.containsKey(PREFS_DELAYED_INAPP_KEY_CS), "the old list must not stay on disk")
+        val afterRestart = InAppStore(pref, crypt).readClientSideDelayedInApps().map { it.optString("ti") }
+        assertEquals(emptyList<String>(), afterRestart, "the ended campaign must not come back after a restart")
+    }
 }
