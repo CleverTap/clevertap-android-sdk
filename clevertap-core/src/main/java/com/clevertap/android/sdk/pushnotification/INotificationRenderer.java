@@ -28,9 +28,10 @@ import org.json.JSONObject;
  * {@code CleverTapAPI.renderPushNotification}.
  * <p>
  * The SDK calls the methods below while it builds the notification, holding its push rendering
- * lock, on a background thread: a CleverTap executor thread for
- * {@code CleverTapAPI.renderPushNotification}, or the thread that delivered the push (for example
- * the FCM service thread) when the SDK renders a received push itself.
+ * lock: on a CleverTap executor thread for {@code CleverTapAPI.renderPushNotification}, or on the
+ * thread that passed the push to the SDK when the SDK renders a received push itself. That is
+ * usually the FCM service thread, but a custom messaging service that hands the push over from the
+ * main thread makes the SDK render on the main thread.
  * <p>
  * Kept in Java on purpose (SDK-6395) so the 8.x bytecode shape stays the same and
  * {@link #setActionButtons} stays a plain Java default method. The parameters are unannotated on
@@ -44,7 +45,9 @@ public interface INotificationRenderer {
 
     /**
      * Returns the collapse key, used to derive the notification id when the payload sets none. A
-     * {@link Number} is used as is; a {@link String} is parsed as an integer, or its hash code is used.
+     * {@link Number} is converted to an int; a {@link String} is parsed as an integer, or its hash
+     * code is used. The id is then made positive (for example, -42 becomes 42). Return a
+     * {@link Number} or a {@link String}; other types are not supported.
      *
      * @param extras the push payload; never null
      * @return the collapse key, or {@code null} to let the SDK pick a random id between 0 and 99

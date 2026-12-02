@@ -43,7 +43,8 @@ public class CTInAppNotificationButton : Parcelable {
     /**
      * Returns the custom key-value pairs of the button's action.
      *
-     * @return the key-value pairs, or `null` if the button has no action or its action carries none
+     * @return the key-value pairs, or `null` if the button has no action or its action carries none. May be empty when
+     *   the payload's pairs all have empty values.
      */
     public fun getKeyValues(): Map<String, String>? {
         return action?.keyValues

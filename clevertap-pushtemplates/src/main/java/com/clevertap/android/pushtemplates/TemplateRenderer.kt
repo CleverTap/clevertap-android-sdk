@@ -616,11 +616,10 @@ constructor(
 
     public companion object {
         /**
-         * The log level for PushTemplates. Enables or disables debugging. If enabled, see debug messages in Android's
-         * logcat utility. Debug messages are tagged as PTLog.
-         *
-         * @param debugLevel Can be one of the following: -1 (disables all debugging), 0 (default, shows minimal SDK
-         *   integration related logging), 2(shows debug output)
+         * The log level for PushTemplates. Messages are logged to logcat under the tag `PTLog`. Use the
+         * [LogLevel.intValue] of a [LogLevel]: -1 ([LogLevel.OFF]) disables logging, 0 ([LogLevel.INFO], the default)
+         * shows minimal integration logs, 2 ([LogLevel.DEBUG]) adds debug output and 3 ([LogLevel.VERBOSE]) adds
+         * verbose output.
          */
         @JvmStatic public var debugLevel: Int = LogLevel.INFO.intValue()
     }

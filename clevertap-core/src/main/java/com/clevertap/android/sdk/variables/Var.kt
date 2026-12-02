@@ -285,7 +285,8 @@ internal constructor(
 
     /**
      * Registers a handler that is invoked, on the main thread, when this file variable's file has been downloaded and
-     * cached and [value] returns its local path.
+     * cached and [value] returns its local path. It is also invoked when the variable's URL becomes `null`; [value]
+     * then returns `null`.
      *
      * @param handler the handler
      * @see removeFileReadyHandler

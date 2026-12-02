@@ -93,9 +93,9 @@ internal constructor(
     public fun interface DevicePushTokenRefreshListener {
 
         /**
-         * Both parameters are declared nullable, as Android Studio generated them for 8.x implementers, so existing
-         * overrides keep compiling. In practice the SDK never passes `null`: it only calls this with a non-empty token
-         * and the push type that issued it.
+         * Both parameters are declared nullable, as Android Studio generated them for 8.x implementers, so those
+         * overrides and lambdas keep compiling; a Kotlin override must declare `String?` and `PushType?`. In practice
+         * the SDK never passes `null`: it only calls this with a non-empty token and the push type that issued it.
          *
          * @param token the device token; never null in practice
          * @param type the token type com.clevertap.android.sdk.PushType (FCM); never null in practice
@@ -116,7 +116,8 @@ internal constructor(
 
     /**
      * SDK log levels, from least to most verbose. Set the global level with `CleverTapAPI.setDebugLevel` or an
-     * instance's level with [CleverTapInstanceConfig.setDebugLevel].
+     * instance's level with [CleverTapInstanceConfig.setDebugLevel]. The instance level only controls that instance's
+     * info messages; debug and verbose messages follow the global level.
      */
     public enum class LogLevel(private val value: Int) {
         OFF(-1),
@@ -692,8 +693,9 @@ internal constructor(
         coreState.pushProviders.getDevicePushTokenRefreshListener()
 
     /**
-     * Sets the listener notified when a push token is refreshed. It is called on the thread that delivers the new
-     * token, for example the FCM service thread.
+     * Sets the listener notified when the SDK fetches a push token. It is called on the thread that delivers the new
+     * token: the main thread for FCM, and a CleverTap background thread for HMS. It is not called when the token
+     * arrives through a messaging service's `onNewToken`.
      *
      * @param tokenRefreshListener the listener, or `null` to remove it
      */
@@ -957,7 +959,8 @@ internal constructor(
 
     /**
      * Sets the user's location in CleverTap, for example for geo-segmentation. A `null` location is ignored. The
-     * location is sent to CleverTap while the app is in the foreground (or when it comes from the Geofence SDK), at
+     * location is stored and attached to every later request the SDK sends to CleverTap. In addition, a location ping
+     * event is sent right away when the app is in the foreground (or when the location comes from the Geofence SDK), at
      * most once every 10 seconds.
      *
      * @param location the location
@@ -1798,7 +1801,8 @@ internal constructor(
     // Listener
 
     /**
-     * Sets the listener that receives the key-value pairs of clicked in-app buttons.
+     * Sets the listener that receives the key-value pairs of clicked in-app buttons. The SDK only keeps a weak
+     * reference to it, so keep a strong reference yourself.
      *
      * @param listener the listener, or `null` to remove it
      * @see InAppNotificationButtonListener
@@ -2077,8 +2081,8 @@ internal constructor(
 
     /**
      * Subscribe to receive a unique identifier by which CleverTap identifies this user. The listener is called on the
-     * main thread and it is invoked each time the id changes until the listener is removed through
-     * [removeCleverTapIDListener]
+     * main thread: right away if the id is already known, and once when the SDK resolves the id at start-up. It is not
+     * called when the id changes later, for example after `onUserLogin`. Remove it with [removeCleverTapIDListener].
      *
      * @param onInitCleverTapIDListener non-null callback to retrieve identifier on main thread.
      */
@@ -2370,7 +2374,8 @@ internal constructor(
     /**
      * Adds a callback to be invoked when variables are initialised with server values and file downloads are also
      * completed for file type variables (if any) registered with [defineFileVariable]. Will be called each time new
-     * values are fetched.
+     * values are fetched. See [VariablesChangedCallback.variablesChanged] for the thread and timing. Not called if the
+     * app defines no variables.
      *
      * @param callback Callback to register.
      */
@@ -2381,7 +2386,8 @@ internal constructor(
     /**
      * Adds a callback to be invoked when variables are initialised with server values and file downloads are also
      * completed for file type variables (if any) registered with [defineFileVariable]. Will be called only once and
-     * then removed.
+     * then removed. See [VariablesChangedCallback.variablesChanged] for the thread and timing. Not called if the app
+     * defines no variables.
      *
      * @param callback Callback to register.
      */
@@ -2638,11 +2644,12 @@ internal constructor(
          * Returns the instance for an account. When no instance exists at all yet, it is created: from the default
          * config for a `null` account ID, or for an account ID from the config stored for that account (or from the
          * default config when its account ID matches). When other instances already exist and none matches, nothing is
-         * created and `null` is returned.
+         * created and `null` is returned. For an account ID with no stored config, the default instance is created even
+         * when its account ID does not match; `null` is then returned.
          *
          * @param context a context, needed to create an instance
          * @param _accountId the account ID, or `null` for the default instance
-         * @return the instance, or `null` if none matches and none could be created
+         * @return the instance, or `null` if none matches (the default instance may still have been created)
          */
         @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
         @JvmStatic

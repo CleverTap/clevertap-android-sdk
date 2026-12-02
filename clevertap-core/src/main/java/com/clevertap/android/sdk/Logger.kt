@@ -161,7 +161,7 @@ public class Logger internal constructor(private var debugLevel: Int) : ILogger 
         }
 
         /**
-         * Logs a info message under the tag `CleverTap:<suffix>`.
+         * Logs an info message under the tag `CleverTap:<suffix>`.
          *
          * @param suffix appended to the log tag
          * @param message the message
@@ -174,7 +174,7 @@ public class Logger internal constructor(private var debugLevel: Int) : ILogger 
         }
 
         /**
-         * Logs a info message and a throwable under the tag `CleverTap:<suffix>`.
+         * Logs an info message and a throwable under the tag `CleverTap:<suffix>`.
          *
          * @param suffix appended to the log tag
          * @param message the message
@@ -188,7 +188,7 @@ public class Logger internal constructor(private var debugLevel: Int) : ILogger 
         }
 
         /**
-         * Logs a info message and a throwable under the tag `CleverTap`.
+         * Logs an info message and a throwable under the tag `CleverTap`.
          *
          * @param message the message
          * @param t the throwable whose stack trace is logged

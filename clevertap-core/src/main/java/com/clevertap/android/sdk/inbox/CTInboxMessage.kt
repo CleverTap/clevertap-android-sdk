@@ -100,7 +100,7 @@ public open class CTInboxMessage : Parcelable {
     /**
      * Returns when the message was created, in Unix epoch seconds.
      *
-     * @return the payload's `date`, or the time the message was parsed when the payload has none
+     * @return the payload's `date`, or the time the SDK first received the message when the payload has none
      */
     public open fun getDate(): Long = _date
 
@@ -111,8 +111,10 @@ public open class CTInboxMessage : Parcelable {
     private var _expires: Long = 0
 
     /**
-     * Returns when the message expires: the payload's `wzrk_ttl`, in Unix epoch seconds. When the payload has no
-     * `wzrk_ttl`, the SDK uses the parse time plus 24 hours, computed in milliseconds.
+     * Returns when the message expires, in Unix epoch seconds. For messages returned by the SDK this is always in
+     * seconds: when the payload has no `wzrk_ttl`, the SDK uses the time it received the message plus 24 hours. Only a
+     * message you build yourself with `CTInboxMessage(JSONObject)` and no `wzrk_ttl` gets now plus 24 hours in
+     * milliseconds.
      *
      * @return the expiry time
      */

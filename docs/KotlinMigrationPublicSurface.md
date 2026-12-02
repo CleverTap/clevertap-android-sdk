@@ -141,7 +141,11 @@ baseline but every wrapper keeps compiling. Proper accessors can replace them la
 | `variables.CTVariableUtils` | react-native | `@RestrictTo(LIBRARY_GROUP_PREFIX)` (RN plugin group is `com.clevertap.*`) |
 | `CTXtensions.isNotNullAndBlank` (top-level function) | flutter (`import com.clevertap.android.sdk.isNotNullAndBlank`) | public + `@RestrictTo(LIBRARY_GROUP_PREFIX)` (SDK-6395; the first wrapper scan matched class names only) |
 
-## F. Accidentally public — become `internal` on conversion (≈75)
+## F. Accidentally public — become `internal` on conversion (≈80)
+
+Five of the classes below are marked † : they stay JVM-public with `@RestrictTo` instead of becoming
+`internal`, because public members expose them. Kotlin and Java code that uses them still compiles, but lint
+reports `RestrictedApi`.
 
 - **core, root package:** `AnalyticsManager`, `BaseAnalyticsManager`, `BaseCallbackManager`,
   `CTLockManager`, `CallbackManager`, `ControllerManager`, `DeviceInfo` (except its two
@@ -155,23 +159,35 @@ baseline but every wrapper keeps compiling. Proper accessors can replace them la
   `CTProductConfigConstants`, `CTProductConfigFactory`
 - **inbox:** `CTCarouselViewPager`, `CTCarouselViewPagerAdapter`, `CTInboxBaseMessageViewHolder`,
   `CTInboxController`, `CTInboxTabAdapter`, `CTMessageDAO`, `CTInboxListViewFragment`
-- **interfaces:** `NotificationRenderedListener`, `SCDomainListener`
+- **interfaces:** `NotificationRenderedListener` †, `SCDomainListener` †
 - **login:** `ConfigurableIdentityRepo`, `IdentityRepo`, `IdentityRepoFactory`, `IdentitySet`,
   `LegacyIdentityRepo`, `LoginConstants`, `LoginController`, `LoginInfoProvider`
 - **pushnotification:** `CoreNotificationRenderer`, `fcm.FcmSdkHandlerImpl`, `fcm.IFcmSdkHandler`,
-  `work.CTWorkManagerAccessor`
+  `work.CTWorkManagerAccessor` †
 - **response:** all 11 (`ARPResponse`, `CleverTapResponse`, `ConsoleResponse`, `FeatureFlagResponse`,
   `FetchVariablesResponse`, `GeofenceResponse`, `InAppResponse`, `InboxResponse`,
   `MetadataResponse`, `ProductConfigResponse`, `PushAmpResponse`)
-- **task:** `MainThreadExecutor`
+- **task:** `MainThreadExecutor` †
 - **utils / validation / variables:** `CTJsonConverter`, `FileUtils`, `PackageUtils`, `UriHelper`,
   `ManifestValidator`, `ValidationResult`, `ValidationResultStack`, `JsonUtil`, `Parser`,
   `CTVariables`, `VarCache`
 - **geofence:** `BackgroundLocationWork`, `CTGeofenceConstants`, `FileUtils`, `GeofenceStorageHelper`,
   `interfaces.CTGeofenceAdapter`, `CTGeofenceTask`, `CTLocationAdapter`, `CTLocationCallback`,
   `model.CTGeofence`
-- **hms:** `HmsNotificationParser`, `IHmsMessageHandler`, `IHmsSdkHandler`
+- **hms:** `HmsNotificationParser`, `IHmsMessageHandler` †, `IHmsSdkHandler`
 - **pushtemplates:** `PTLog`, `Utils`
+
+Also narrowed, although they were public without `@RestrictTo` in 8.x and are not in the list above:
+- `com.clevertap.android.sdk.Utils`: now a Kotlin `object` with `@RestrictTo`, so its public constructor is
+  now private, and Java callers get a lint `RestrictedApi` error.
+- `com.clevertap.android.sdk.task.Task`: now `@RestrictTo`; its 7 protected fields (`config`,
+  `defaultCallbackExecutor`, `executor`, `failureExecutables`, `result`, `successExecutables`, `taskState`)
+  are now private fields.
+
+Member removed from a public, non-`@RestrictTo` 8.x class:
+`BaseCallbackManager._notifyInboxMessagesDidUpdate()` (public abstract in 8.6.0; the class is now `internal`
+and the method is renamed `notifyInboxMessagesDidUpdate`). Code compiled against 8.x that calls it fails with
+`NoSuchMethodError`.
 
 ## Caveats
 
@@ -623,9 +639,10 @@ Java ones. Public API classes in the BCV dumps went from 390 to 140.
     `landscapeImageUrl` are only restored from a Parcel and never set by the JSON parser, so they are
     always `null` on messages the SDK builds.
   - The SDK never calls `SyncListener.profileDataUpdated`.
-  - `CTInboxMessage.getExpires()` falls back to now + 24h **in milliseconds** when `wzrk_ttl` is
-    absent, while the payload value is in seconds.
-  - `TemplateRenderer.debugLevel` has two stacked KDoc blocks.
+  - `CTInboxMessage.getExpires()` is always in epoch seconds for messages returned by the SDK
+    (`CTMessageDAO.toJSON()` always writes `wzrk_ttl`, falling back to receive time + 24h in seconds). Only a
+    message the app builds itself with `CTInboxMessage(JSONObject)` and no `wzrk_ttl` falls back to now + 24h
+    **in milliseconds**.
 
 ### Small intentional differences
 

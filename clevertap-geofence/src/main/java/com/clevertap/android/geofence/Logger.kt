@@ -78,7 +78,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
     }
 
     /**
-     * Logs a info message under the tag `CTGeofence:<suffix>`.
+     * Logs an info message under the tag `CTGeofence:<suffix>`.
      *
      * @param suffix appended to the log tag
      * @param message the message
@@ -90,7 +90,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
     }
 
     /**
-     * Logs a info message and a throwable under the tag `CTGeofence:<suffix>`.
+     * Logs an info message and a throwable under the tag `CTGeofence:<suffix>`.
      *
      * @param suffix appended to the log tag
      * @param message the message
@@ -103,7 +103,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
     }
 
     /**
-     * Logs a info message and a throwable under the tag `CTGeofence`.
+     * Logs an info message and a throwable under the tag `CTGeofence`.
      *
      * @param message the message
      * @param t the throwable whose stack trace is logged

@@ -291,7 +291,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
     /**
      * Returns the location accuracy; see [Builder.setLocationAccuracy].
      *
-     * @return one of [ACCURACY_HIGH], [ACCURACY_MEDIUM] or [ACCURACY_LOW]
+     * @return the value set with [Builder.setLocationAccuracy], normally one of [ACCURACY_HIGH], [ACCURACY_MEDIUM] or
+     *   [ACCURACY_LOW]
      */
     public open fun getLocationAccuracy(): Int {
         return locationAccuracyValue.toInt()
@@ -304,7 +305,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
     /**
      * Returns the location fetch mode; see [Builder.setLocationFetchMode].
      *
-     * @return [FETCH_CURRENT_LOCATION_PERIODIC] or [FETCH_LAST_LOCATION_PERIODIC]
+     * @return the value set with [Builder.setLocationFetchMode], normally [FETCH_CURRENT_LOCATION_PERIODIC] or
+     *   [FETCH_LAST_LOCATION_PERIODIC]
      */
     public open fun getLocationFetchMode(): Int {
         return locationFetchModeValue.toInt()
@@ -317,7 +319,8 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
     /**
      * Returns the log level of the Geofence SDK; see [Builder.setLogLevel].
      *
-     * @return one of [Logger.OFF], [Logger.INFO], [Logger.DEBUG] or [Logger.VERBOSE]
+     * @return the value set with [Builder.setLogLevel], normally one of [Logger.OFF], [Logger.INFO], [Logger.DEBUG] or
+     *   [Logger.VERBOSE]
      */
     @LogLevel
     public open fun getLogLevel(): Int {

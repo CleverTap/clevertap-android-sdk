@@ -22,7 +22,8 @@ import org.json.JSONObject
  *
  * The default instance's config is read from the `AndroidManifest.xml` meta-data ([getDefaultInstance]); an additional
  * instance's config is created with `createInstance(...)` and passed to [CleverTapAPI.instanceWithConfig]. Make all
- * changes before that call: later changes have no effect on the created instance.
+ * changes before that call: later changes have no effect on the created instance, except the debug level, because the
+ * instance shares this config's [logger].
  */
 public open class CleverTapInstanceConfig : Parcelable {
 
@@ -323,11 +324,12 @@ public open class CleverTapInstanceConfig : Parcelable {
         }
     }
 
-    /** Debug level of this instance. Setting it also updates this instance's [logger]. */
+    /** Debug level of this instance. It only controls this instance's info messages (see [Logger]). */
     public open fun getDebugLevel(): Int = debugLevelValue
 
     /**
-     * Sets this instance's debug level and updates its [logger].
+     * Sets this instance's debug level and updates its [logger]. It only controls this instance's info messages; debug
+     * and verbose messages follow the global level set with `CleverTapAPI.setDebugLevel`.
      *
      * @param debugLevel the level, the [CleverTapAPI.LogLevel.intValue] of a [CleverTapAPI.LogLevel]
      */
@@ -407,7 +409,8 @@ public open class CleverTapInstanceConfig : Parcelable {
         @JvmSynthetic @JvmName("ktSetCustomHandshakeDomain") inline set(value) = setCustomHandshakeDomain(value)
 
     /**
-     * Sets this instance's debug level and updates its [logger].
+     * Sets this instance's debug level and updates its [logger]. It only controls this instance's info messages; debug
+     * and verbose messages follow the global level set with `CleverTapAPI.setDebugLevel`.
      *
      * @param debugLevel the level
      */

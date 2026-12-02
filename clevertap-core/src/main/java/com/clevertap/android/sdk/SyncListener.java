@@ -31,13 +31,12 @@ public interface SyncListener {
     void profileDataUpdated(JSONObject updates);
 
     /**
-     * Notifies Listener when deviceID is generated successfully.
+     * Notifies Listener when deviceID is generated successfully: at start-up on the main thread,
+     * and when the user switches (for example through {@code onUserLogin}) on a CleverTap
+     * background thread. Avoid lengthy operations in this callback.
      *
      * @param CleverTapID Identifier, can be Custom CleverTapID, Google AD ID or SDK generated CleverTapID;
      *                    never null
-     *
-     *                    <p><br><span style="color:red;background:#ffcc99" >&#9888; Callback will be received on main
-     *                    thread, so avoid doing any lengthy operations from this callback </span></p>
      */
     void profileDidInitialize(String CleverTapID);
 }

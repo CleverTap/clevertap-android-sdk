@@ -30,7 +30,10 @@ public class CTInAppNotification : Parcelable {
     public var campaignId: String? = null
         private set
 
-    /** The template of this in-app, or [CTInAppType.UNKNOWN] for an unrecognised type. */
+    /**
+     * The template of this in-app, or [CTInAppType.UNKNOWN] for an unrecognised type. `null` for an HTML in-app whose
+     * position and size match no preset layout.
+     */
     public var inAppType: CTInAppType? = null
         private set
 

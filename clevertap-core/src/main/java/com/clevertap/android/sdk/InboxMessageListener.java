@@ -15,12 +15,8 @@ import com.clevertap.android.sdk.inbox.CTInboxMessage;
  */
 public interface InboxMessageListener {
     /**
-     * This callback notifies about the following:
-     * <ul>
-     *   <li>App Inbox item click</li>
-     *   <li>CTA clicks for which no custom key-value pairs are associated, i.e., DeepLink and
-     *   Clipboard CTAs.</li>
-     * </ul>
+     * Called for every App Inbox item click and every CTA click. For a CTA with custom key-value
+     * pairs, {@link InboxMessageButtonListener#onInboxButtonClick} is also called afterwards.
      * <p>
      * Called on the main thread.
      *
