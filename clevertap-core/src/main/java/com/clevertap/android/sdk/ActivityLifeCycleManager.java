@@ -22,6 +22,8 @@ import java.util.concurrent.Callable;
 
 class ActivityLifeCycleManager {
 
+    private final Object resumeTasksLock = new Object();
+
     private final AnalyticsManager analyticsManager;
 
     private final BaseEventQueueManager baseEventQueueManager;
@@ -105,6 +107,23 @@ class ActivityLifeCycleManager {
 
     //Lifecycle
     public void activityResumed(Activity activity) {
+        runResumeTasks();
+    }
+
+    /**
+     * The work this instance does when the app is in the foreground. It runs from {@link #activityResumed(Activity)},
+     * and also when an instance is created after the screen has already resumed.
+     * It can also run on the thread that creates the instance.
+     */
+    void runResumeTasks() {
+        // Two threads can get here at once: the main thread from onActivityResumed, and the thread that creates
+        // the instance. Without the lock both could pass the App Launched check before either sets it.
+        synchronized (resumeTasksLock) {
+            runResumeTasksLocked();
+        }
+    }
+
+    private void runResumeTasksLocked() {
         config.getLogger().verbose(config.getAccountId(), "App in foreground");
         sessionManager.checkTimeoutSession();
 

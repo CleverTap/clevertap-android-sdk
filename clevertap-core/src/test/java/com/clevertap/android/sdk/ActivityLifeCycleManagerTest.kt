@@ -185,4 +185,26 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
 
         verify(exactly = 0) { inboxV2Bridge.submit(any(), any()) }
     }
+
+    @Test
+    fun `runResumeTasks called from two threads at once pushes App Launched only once`() {
+        coreState.coreMetaData.isAppLaunchPushed = false
+        // Slow down the push a little, so both threads are inside the check at the same time
+        every { coreState.analyticsManager.pushAppLaunchedEvent() } answers {
+            Thread.sleep(300)
+            coreState.coreMetaData.isAppLaunchPushed = true
+        }
+        val startTogether = java.util.concurrent.CountDownLatch(1)
+        val threads = (1..2).map {
+            Thread {
+                startTogether.await()
+                activityLifeCycleManager.runResumeTasks()
+            }.also { it.start() }
+        }
+
+        startTogether.countDown()
+        threads.forEach { it.join() }
+
+        verify(exactly = 1) { coreState.analyticsManager.pushAppLaunchedEvent() }
+    }
 }

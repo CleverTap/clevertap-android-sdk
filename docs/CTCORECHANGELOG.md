@@ -23,6 +23,7 @@
 * **Faster Event Delivery On Background:** Queued events are now sent as soon as the app moves to the background, instead of waiting for the next scheduled flush.
 
 #### Bug Fixes
+* **In-Apps And App Launched For Accounts Created In Code:** Fixes In-Apps not showing and `App Launched` not being sent for an account created in code after the first screen is open.
 * **Push Primer On Foldables:** Fixes the app closing when the push primer is shown after a fold.
 * **Half-Interstitial In-App:** Fixes the In-App being cut off in portrait on unfolded foldables.
 * **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
