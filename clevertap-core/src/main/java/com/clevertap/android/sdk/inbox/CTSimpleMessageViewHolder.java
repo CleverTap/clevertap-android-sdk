@@ -63,7 +63,7 @@ class CTSimpleMessageViewHolder extends CTInboxBaseMessageViewHolder {
         bodyRelativeLayout = itemView.findViewById(R.id.body_linear_layout);
         progressBarFrameLayout = itemView.findViewById(R.id.simple_progress_frame_layout);
         mediaLayout = itemView.findViewById(R.id.media_layout);
-        bindPlayButton(itemView.findViewById(R.id.play_button));
+        bindPlayButton(itemView.findViewById(R.id.ct_inbox_play_button));
 
     }
 

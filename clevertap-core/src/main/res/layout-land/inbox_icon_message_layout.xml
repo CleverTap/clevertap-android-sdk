@@ -52,7 +52,7 @@
 
                 <!-- Below the player container, so a video that is ready covers the button -->
                 <ImageView
-                    android:id="@+id/play_button"
+                    android:id="@+id/ct_inbox_play_button"
                     android:layout_width="@dimen/ct_inbox_play_button_size"
                     android:layout_height="@dimen/ct_inbox_play_button_size"
                     android:layout_centerInParent="true"

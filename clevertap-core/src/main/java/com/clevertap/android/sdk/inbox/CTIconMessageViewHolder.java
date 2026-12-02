@@ -68,7 +68,7 @@ class CTIconMessageViewHolder extends CTInboxBaseMessageViewHolder {
         ctaLinearLayout = itemView.findViewById(R.id.cta_linear_layout);
         progressBarFrameLayout = itemView.findViewById(R.id.icon_progress_frame_layout);
         mediaLayout = itemView.findViewById(R.id.media_layout);
-        bindPlayButton(itemView.findViewById(R.id.play_button));
+        bindPlayButton(itemView.findViewById(R.id.ct_inbox_play_button));
 
         ViewCompat.setScreenReaderFocusable(title, true);
         ViewCompat.setScreenReaderFocusable(message, true);

@@ -295,7 +295,7 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
     private fun assertPlayButtonIsDeclaredBelowThePlayerContainer(layoutId: Int, containerId: Int) {
         val row = android.view.LayoutInflater.from(appCtx).inflate(layoutId, null)
-        val button = row.findViewById<View>(R.id.play_button)
+        val button = row.findViewById<View>(R.id.ct_inbox_play_button)
         val container = row.findViewById<View>(containerId)
 
         assertTrue("the layout has no play button", button != null)
