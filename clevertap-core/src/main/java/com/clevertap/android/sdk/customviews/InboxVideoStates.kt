@@ -10,7 +10,13 @@ class InboxVideoStates {
     /** Where a video was left, for the media it was playing. */
     internal class VideoState(val mediaUrl: String, val positionMs: Long, val volume: Float)
 
+    /** The video the user chose with its play button: the message and the media it showed. */
+    internal class PickedVideo(val messageId: String, val mediaUrl: String?)
+
     private val states = mutableMapOf<String, VideoState>()
+
+    /** The video the user chose, shared by the lists of all tabs; null when the user has chosen none. */
+    internal var picked: PickedVideo? = null
 
     internal fun remember(messageId: String, state: VideoState) {
         states[messageId] = state
@@ -37,6 +43,15 @@ class InboxVideoStates {
                 }
             )
         }
+        picked?.let {
+            saved.putBundle(
+                KEY_PICKED,
+                Bundle().apply {
+                    putString(KEY_MESSAGE_ID, it.messageId)
+                    putString(KEY_MEDIA_URL, it.mediaUrl)
+                }
+            )
+        }
         return saved
     }
 
@@ -45,7 +60,13 @@ class InboxVideoStates {
         if (saved == null) {
             return
         }
+        saved.getBundle(KEY_PICKED)?.getString(KEY_MESSAGE_ID)?.let {
+            picked = PickedVideo(it, saved.getBundle(KEY_PICKED)?.getString(KEY_MEDIA_URL))
+        }
         for (messageId in saved.keySet()) {
+            if (messageId == KEY_PICKED) {
+                continue
+            }
             val state = saved.getBundle(messageId) ?: continue
             val mediaUrl = state.getString(KEY_MEDIA_URL) ?: continue
             states[messageId] = VideoState(
@@ -58,6 +79,8 @@ class InboxVideoStates {
 
     private companion object {
 
+        const val KEY_PICKED = "pickedVideo"
+        const val KEY_MESSAGE_ID = "messageId"
         const val KEY_MEDIA_URL = "mediaUrl"
         const val KEY_POSITION_MS = "positionMs"
         const val KEY_VOLUME = "volume"

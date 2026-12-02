@@ -69,6 +69,29 @@ class InboxVideoStatesTest : BaseTestCase() {
     }
 
     @Test
+    fun `the chosen video is saved and restored with the states`() {
+        states.remember("m1", state("url1", 5_000L, 1f))
+        states.picked = InboxVideoStates.PickedVideo("m1", "url1")
+        val other = InboxVideoStates()
+
+        other.restore(states.save())
+
+        assertEquals("m1", other.picked!!.messageId)
+        assertEquals("url1", other.picked!!.mediaUrl)
+        assertEquals(5_000L, other.stateOf("m1", "url1")!!.positionMs)
+    }
+
+    @Test
+    fun `no chosen video comes back when none was chosen`() {
+        states.remember("m1", state("url1", 5_000L, 1f))
+        val other = InboxVideoStates()
+
+        other.restore(states.save())
+
+        assertEquals(null, other.picked)
+    }
+
+    @Test
     fun `saved states can be restored into another instance`() {
         states.remember("m1", state("url1", 5_000L, 1f))
         states.remember("m2", state("url2", 7_000L, 0f))

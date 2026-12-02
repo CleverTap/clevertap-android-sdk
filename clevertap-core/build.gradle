@@ -62,6 +62,8 @@ dependencies {
     testImplementation(project(":test_shared"))
     // material is compileOnly for consumers; tests inflating inbox_activity.xml (TabLayout) need it at runtime
     testImplementation(libs.android.material)
+    // glide is compileOnly for consumers; tests that bind a video row with a poster need it at runtime
+    testImplementation(libs.glide)
     testImplementation(libs.firebase.messaging)
     testImplementation(libs.test.coroutines)
 
