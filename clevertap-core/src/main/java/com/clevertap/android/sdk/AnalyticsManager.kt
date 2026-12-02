@@ -110,7 +110,7 @@ internal open class AnalyticsManager(
 
     override fun pushAppLaunchedEvent() {
         // Will not run for Apps which disable App Launched event
-        if (config.isDisableAppLaunchedEvent) {
+        if (config.isDisableAppLaunchedEvent()) {
             coreMetaData.isAppLaunchPushed = true
             config.logger.debug(config.accountId, "App Launched Events disabled in the Android Manifest file")
             return

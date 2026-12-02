@@ -110,6 +110,8 @@ public open class CTNotificationIntentService : IntentService("CTNotificationInt
         }
     }
 
+    // Public, not internal: clevertap-pushtemplates builds its action-button intents with these.
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     public companion object {
 
         public const val MAIN_ACTION: String = "com.clevertap.PUSH_EVENT"

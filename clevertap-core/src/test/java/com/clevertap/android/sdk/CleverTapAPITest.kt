@@ -5,6 +5,8 @@ import android.os.Bundle
 import com.clevertap.android.sdk.events.EventGroup
 import com.clevertap.android.sdk.inapp.callbacks.FetchInAppsCallback
 import com.clevertap.android.sdk.inbox.CTInboxController
+import com.clevertap.android.sdk.inbox.CTInboxMessage
+import com.clevertap.android.sdk.inbox.CTMessageDAO
 import com.clevertap.android.sdk.interfaces.SCDomainListener
 import com.clevertap.android.sdk.network.fetch.FetchTrigger
 import com.clevertap.android.sdk.pushnotification.CoreNotificationRenderer
@@ -143,10 +145,10 @@ class CleverTapAPITest : BaseTestCase() {
 
         // Act
         initializeCleverTapAPI()
-        cleverTapAPI.geofenceCallback = geofenceCallback
+        cleverTapAPI.setGeofenceCallback(geofenceCallback)
 
         // Assert
-        assertEquals(geofenceCallback, cleverTapAPI.geofenceCallback)
+        assertEquals(geofenceCallback, cleverTapAPI.getGeofenceCallback())
     }
 
     @Test
@@ -1227,5 +1229,75 @@ class CleverTapAPITest : BaseTestCase() {
         cleverTapAPI.setSCDomainListener(listener)
 
         verify { listener.onSCDomainAvailable(Utils.getSCDomain("eu1.clevertap-prod.com")) }
+    }
+
+    @Test
+    fun inboxActivityListener_messageDidClick_recordsClickAndNotifiesListeners() {
+        initializeCleverTapAPI()
+        val itemListener = mockk<InboxMessageListener>(relaxed = true)
+        val buttonListener = mockk<InboxMessageButtonListener>(relaxed = true)
+        cleverTapAPI.setCTInboxMessageListener(itemListener)
+        cleverTapAPI.setInboxMessageButtonListener(buttonListener)
+        val message = CTInboxMessage(JSONObject().put(Constants.KEY_ID, "m1"))
+        val data = Bundle()
+        val keyValue = hashMapOf("k" to "v")
+
+        cleverTapAPI.inboxActivityListener.messageDidClick(null, 2, message, data, keyValue, 1)
+
+        verify { coreState.analyticsManager.pushInboxMessageStateEvent(true, message, data) }
+        verify { itemListener.onInboxItemClicked(message, 2, 1) }
+        verify { buttonListener.onInboxButtonClick(keyValue) }
+    }
+
+    @Test
+    fun inboxActivityListener_messageDidClick_withoutKeyValues_doesNotNotifyButtonListener() {
+        initializeCleverTapAPI()
+        val buttonListener = mockk<InboxMessageButtonListener>(relaxed = true)
+        cleverTapAPI.setInboxMessageButtonListener(buttonListener)
+        val message = CTInboxMessage(JSONObject().put(Constants.KEY_ID, "m1"))
+
+        cleverTapAPI.inboxActivityListener.messageDidClick(null, 0, message, null, null, -1)
+
+        verify { coreState.analyticsManager.pushInboxMessageStateEvent(true, message, null) }
+        verify(exactly = 0) { buttonListener.onInboxButtonClick(any()) }
+    }
+
+    @Test
+    fun inboxActivityListener_messageDidShow_unreadMessage_recordsViewedAndMarksRead() {
+        val inboxController = mockk<CTInboxController>(relaxed = true)
+        val dao = mockk<CTMessageDAO>()
+        every { dao.toJSON() } returns JSONObject().put(Constants.KEY_ID, "m1").put(Constants.KEY_IS_READ, false)
+        every { inboxController.getMessageForId("m1") } returns dao
+        every { coreState.controllerManager.ctInboxController } returns inboxController
+        initializeCleverTapAPI()
+        val data = Bundle()
+
+        cleverTapAPI.inboxActivityListener.messageDidShow(
+            null,
+            CTInboxMessage(JSONObject().put(Constants.KEY_ID, "m1")),
+            data,
+        )
+
+        verify { coreState.analyticsManager.pushInboxMessageStateEvent(false, match { it.messageId == "m1" }, data) }
+        verify { inboxController.markReadInboxMessage(match { it?.messageId == "m1" }) }
+    }
+
+    @Test
+    fun inboxActivityListener_messageDidShow_readMessage_recordsNothing() {
+        val inboxController = mockk<CTInboxController>(relaxed = true)
+        val dao = mockk<CTMessageDAO>()
+        every { dao.toJSON() } returns JSONObject().put(Constants.KEY_ID, "m1").put(Constants.KEY_IS_READ, true)
+        every { inboxController.getMessageForId("m1") } returns dao
+        every { coreState.controllerManager.ctInboxController } returns inboxController
+        initializeCleverTapAPI()
+
+        cleverTapAPI.inboxActivityListener.messageDidShow(
+            null,
+            CTInboxMessage(JSONObject().put(Constants.KEY_ID, "m1")),
+            null,
+        )
+
+        verify(exactly = 0) { coreState.analyticsManager.pushInboxMessageStateEvent(any(), any(), any()) }
+        verify(exactly = 0) { inboxController.markReadInboxMessage(any<CTInboxMessage>()) }
     }
 }

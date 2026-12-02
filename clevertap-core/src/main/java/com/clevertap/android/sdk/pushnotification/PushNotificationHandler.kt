@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.pushnotification
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
@@ -17,7 +18,7 @@ import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getAccoun
  * payloads to the one set with [CleverTapAPI.setSignedCallNotificationHandler]; core renders the rest on the calling
  * thread.
  */
-public open class PushNotificationHandler private constructor() : ActionButtonClickHandler {
+public class PushNotificationHandler private constructor() : ActionButtonClickHandler {
 
     private object SingletonNotificationHandler {
 
@@ -26,6 +27,7 @@ public open class PushNotificationHandler private constructor() : ActionButtonCl
 
     private fun isForSignedCall(extras: Bundle?): Boolean = extras?.getString("source") == "signedcall"
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     override fun onActionButtonClick(context: Context?, extras: Bundle?, notificationId: Int): Boolean = false
 
     @Synchronized
@@ -117,6 +119,7 @@ public open class PushNotificationHandler private constructor() : ActionButtonCl
          * @param extras the push payload
          * @return `true` if [extras] has a `pt_id` that is neither empty nor `"0"`
          */
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
         public fun isForPushTemplates(extras: Bundle?): Boolean {
             val ptId = extras?.getString("pt_id")

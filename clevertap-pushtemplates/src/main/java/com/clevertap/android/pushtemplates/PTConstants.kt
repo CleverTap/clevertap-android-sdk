@@ -1,14 +1,16 @@
 package com.clevertap.android.pushtemplates
 
+import androidx.annotation.RestrictTo
+
 // Using common keys from core-sdk constants
 /**
  * Push Templates payload keys and values (`pt_*`) as sent in the CleverTap push payload, plus template IDs and
- * notification defaults. Most keys are read by the SDK itself; apps reference them mainly when building or inspecting
- * push payloads (e.g. `PT_DISMISS_ON_CLICK`).
+ * notification defaults. The `pt_*` payload keys are public API, so apps with their own push handling can read them;
+ * the other constants (log tag, intent extras, colours, timings) are SDK-internal.
  */
 public object PTConstants {
 
-    public const val LOG_TAG: String = "PTLog"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val LOG_TAG: String = "PTLog"
 
     public const val PT_MANUAL_CAROUSEL_CURRENT: String = "pt_manual_carousel_current"
 
@@ -24,13 +26,13 @@ public object PTConstants {
 
     public const val PT_SOUND_FILE_NAME: String = "pt_silent_sound"
 
-    public const val PT_RATING_C2A_KEY: String = "rating_"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_RATING_C2A_KEY: String = "rating_"
 
-    public const val PT_5CTA_C2A_KEY: String = "5cta_"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_5CTA_C2A_KEY: String = "5cta_"
 
-    public const val PT_VT_C2A_KEY: String = "vt_btn"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_VT_C2A_KEY: String = "vt_btn"
 
-    public const val PT_VT_C2A_COLLAPSED_KEY: String = "vt_btn_collapsed"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_VT_C2A_COLLAPSED_KEY: String = "vt_btn_collapsed"
 
     public const val PT_PRICE_LIST: String = "pt_price_list"
 
@@ -40,13 +42,13 @@ public object PTConstants {
 
     public const val PT_MANUAL_CAROUSEL_TYPE: String = "pt_manual_carousel_type"
 
-    public const val PT_MANUAL_CAROUSEL_FILMSTRIP: String = "filmstrip"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_MANUAL_CAROUSEL_FILMSTRIP: String = "filmstrip"
 
-    public const val ONE_SECOND: Int = 1000
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val ONE_SECOND: Int = 1000
 
-    public const val ONE_SECOND_LONG: Long = 1000L
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val ONE_SECOND_LONG: Long = 1000L
 
-    public const val DEFAULT_DL: String = "default_dl"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val DEFAULT_DL: String = "default_dl"
 
     public const val PT_ID: String = "pt_id"
 
@@ -65,7 +67,8 @@ public object PTConstants {
     public const val PT_WHEN: String = "pt_when"
     public const val PT_COUNTDOWN: String = "pt_countdown"
     public const val PT_PROMOTE: String = "pt_promote"
-    public const val PT_LA_EVENT: String = "wzrk_la_event" // update | end (from LA wrapper)
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal const val PT_LA_EVENT: String = "wzrk_la_event" // update | end (from LA wrapper)
 
     public const val PT_NOTIF_ICON: String = "pt_ico"
 
@@ -77,13 +80,13 @@ public object PTConstants {
 
     public const val PT_TITLE_COLOR: String = "pt_title_clr"
 
-    public const val PT_DARK_MODE_SUFFIX: String = "_dark"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_DARK_MODE_SUFFIX: String = "_dark"
 
     public const val PT_MSG_COLOR: String = "pt_msg_clr"
 
     public const val PT_BG: String = "pt_bg"
 
-    public const val ALT_TEXT_SUFFIX: String = "_alt_text"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val ALT_TEXT_SUFFIX: String = "_alt_text"
 
     public const val PT_BIG_IMG: String = "pt_big_img"
 
@@ -129,9 +132,9 @@ public object PTConstants {
 
     public const val PT_INPUT_FEEDBACK: String = "pt_input_feedback"
 
-    public const val PT_INPUT_TIMEOUT: Int = 1300
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_INPUT_TIMEOUT: Int = 1300
 
-    public const val PT_NOTIF_ID: String = "notificationId"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_NOTIF_ID: String = "notificationId"
 
     public const val PT_INPUT_AUTO_OPEN: String = "pt_input_auto_open"
 
@@ -160,9 +163,9 @@ public object PTConstants {
 
     public const val PT_TIMER_END: String = "pt_timer_end"
 
-    public const val PT_TIMER_SPLIT: String = "\\\$D_"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_TIMER_SPLIT: String = "\\\$D_"
 
-    public const val PT_TIMER_MIN_THRESHOLD: Int = 10
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_TIMER_MIN_THRESHOLD: Int = 10
 
     public const val PT_BIG_IMG_ALT: String = "pt_big_img_alt"
     public const val PT_BIG_IMG_ALT_ALT_TEXT: String = "pt_big_img_alt_alt_text"
@@ -183,24 +186,25 @@ public object PTConstants {
 
     public const val PT_CANCEL_NOTIF_ID: String = "pt_cancel_notif_id"
 
-    public const val PT_ACTION_ID: String = "actionId"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_ACTION_ID: String = "actionId"
 
     // Same key core action buttons use, read by the app's dismiss handler on icon taps
-    public const val PT_AUTO_CANCEL: String = "autoCancel"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_AUTO_CANCEL: String = "autoCancel"
 
-    public const val PT_RIGHT_SWIPE: String = "right_swipe"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_RIGHT_SWIPE: String = "right_swipe"
 
-    public const val PT_MANUAL_CAROUSEL_FROM: String = "manual_carousel_from"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal const val PT_MANUAL_CAROUSEL_FROM: String = "manual_carousel_from"
 
-    public const val PT_IMAGE_1: String = "img1"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_IMAGE_1: String = "img1"
 
     public const val PT_CURRENT_POSITION: String = "pt_current_position"
 
-    public const val PT_BUY_NOW: String = "buynow"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_BUY_NOW: String = "buynow"
 
     public const val PT_SCALE_TYPE: String = "pt_scale_type"
 
-    public const val TEXT_ONLY: String = "text_only"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val TEXT_ONLY: String = "text_only"
 
     public const val PT_SUBTITLE: String = "pt_subtitle"
 
@@ -208,21 +212,26 @@ public object PTConstants {
 
     public const val PT_SILENT_CHANNEL_ID: String = "pt_silent_sound_channel"
 
-    @JvmField public val PT_SILENT_CHANNEL_NAME: CharSequence = "Silent Channel"
+    // A CharSequence field, not a const, to keep its JVM type.
+    @Suppress("MayBeConst")
+    @JvmField
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val PT_SILENT_CHANNEL_NAME: CharSequence = "Silent Channel"
 
-    public const val PT_SILENT_CHANNEL_DESC: String = "A channel to silently update notifications"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal const val PT_SILENT_CHANNEL_DESC: String = "A channel to silently update notifications"
 
     public const val PT_RATING_TOAST: String = "pt_rating_toast"
 
-    public const val PT_COLOUR_GREY: String = "#A6A6A6"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_COLOUR_GREY: String = "#A6A6A6"
 
-    public const val PT_META_CLR_DEFAULTS: String = PT_COLOUR_GREY
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_META_CLR_DEFAULTS: String = PT_COLOUR_GREY
 
-    public const val PT_FLIP_INTERVAL_TIME: Int = 4 * ONE_SECOND
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_FLIP_INTERVAL_TIME: Int = 4 * ONE_SECOND
 
-    public const val KEY_CLICKED_STAR: String = "clickedStar"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val KEY_CLICKED_STAR: String = "clickedStar"
 
-    public const val KEY_REQUEST_CODES: String = "requestCodes"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val KEY_REQUEST_CODES: String = "requestCodes"
 
     // Vertical Image Template Keys
     public const val PT_TEXT1: String = "pt_text1"
@@ -243,9 +252,9 @@ public object PTConstants {
     public const val PT_BTN_BORDER_RADIUS: String = "pt_btn_border_radius"
     public const val PT_BTN_BORDER_WIDTH: String = "pt_btn_border_width"
 
-    public const val PT_BTN_GRAD_DIR_DEFAULT: Double = 90.0
-    public const val PT_BTN_BORDER_RADIUS_DEFAULT: Float = 4f
-    public const val PT_BTN_BORDER_WIDTH_DEFAULT: Float = 1f
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_BTN_GRAD_DIR_DEFAULT: Double = 90.0
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_BTN_BORDER_RADIUS_DEFAULT: Float = 4f
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val PT_BTN_BORDER_WIDTH_DEFAULT: Float = 1f
 
     // Image border configuration (applies to the main notification image across templates)
     public const val PT_IMG_BORDER_CLR: String = "pt_img_border_clr"
@@ -260,7 +269,8 @@ public object PTConstants {
     public const val PT_BTN_GRAD_CLR2_COLLAPSED: String = "pt_btn_grad_clr2_collapsed"
 
     @JvmField
-    public val COLOR_KEYS: Set<String> =
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val COLOR_KEYS: Set<String> =
         java.util.Set.of(
             PT_TITLE_COLOR,
             PT_MSG_COLOR,

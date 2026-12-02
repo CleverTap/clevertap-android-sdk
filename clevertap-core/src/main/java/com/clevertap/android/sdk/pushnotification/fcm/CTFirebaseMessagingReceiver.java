@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import androidx.annotation.RestrictTo;
+
 import com.clevertap.android.sdk.interfaces.NotificationRenderedListener;
 
 /**
@@ -24,6 +26,7 @@ public class CTFirebaseMessagingReceiver extends BroadcastReceiver implements No
      * @param isRendered true if rendered successfully
      */
     @Override
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     public void onNotificationRendered(boolean isRendered) {
         impl.onNotificationRendered();
     }

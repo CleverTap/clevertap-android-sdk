@@ -73,7 +73,7 @@ class WorkManagerAccessorInstrumentationTest {
     fun pushAmpWorkIsScheduledThenRescheduledThenCancelled() {
         val accountId = "TEST-6153-" + UUID.randomUUID().toString().take(8)
         val config = CleverTapInstanceConfig.createInstance(context, accountId, "TEST")!!.apply {
-            isBackgroundSync = true
+            setBackgroundSync(true)
         }
         // Creating the instance runs Push Amp set-up on the SDK's background thread with the
         // default ping frequency (240 minutes).

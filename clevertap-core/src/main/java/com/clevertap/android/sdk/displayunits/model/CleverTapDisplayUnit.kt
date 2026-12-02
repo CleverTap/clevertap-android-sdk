@@ -2,13 +2,14 @@ package com.clevertap.android.sdk.displayunits.model
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.displayunits.CTDisplayUnitType
 import org.json.JSONObject
 
 /** This model class holds the data of an individual Display Unit. */
-public open class CleverTapDisplayUnit
+public class CleverTapDisplayUnit
 private constructor(
     private var jsonObjectValue: JSONObject?,
     /** Display unit identifier */
@@ -66,7 +67,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getBgColor(): String? = bgColorValue
+    public fun getBgColor(): String? = bgColorValue
 
     /** Kotlin property syntax, equivalent to [getBgColor]. */
     public val bgColor: String?
@@ -77,7 +78,7 @@ private constructor(
      *
      * @return ArrayList<CleverTapDisplayUnitContent>
      */
-    public open fun getContents(): ArrayList<CleverTapDisplayUnitContent>? = contentsValue
+    public fun getContents(): ArrayList<CleverTapDisplayUnitContent>? = contentsValue
 
     /** Kotlin property syntax, equivalent to [getContents]. */
     public val contents: ArrayList<CleverTapDisplayUnitContent>?
@@ -88,7 +89,7 @@ private constructor(
      *
      * @return HashMap<String, String>
      */
-    public open fun getCustomExtras(): HashMap<String, String>? = customExtrasValue
+    public fun getCustomExtras(): HashMap<String, String>? = customExtrasValue
 
     /** Kotlin property syntax, equivalent to [getCustomExtras]. */
     public val customExtras: HashMap<String, String>?
@@ -105,7 +106,7 @@ private constructor(
      * @param contentIndex zero-based index into [getContents]
      * @return item-level attribution; never null
      */
-    public open fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any> {
+    public fun getMetaDataForContent(contentIndex: Int): HashMap<String, Any> {
         val contents = contentsValue
         if (contents == null || contentIndex !in contents.indices) {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Content index $contentIndex out of range for unit $unitIDValue")
@@ -120,7 +121,7 @@ private constructor(
      *
      * @return the error message, or `null` if it was built successfully
      */
-    public open fun getError(): String? = errorValue
+    public fun getError(): String? = errorValue
 
     /** Kotlin property syntax, equivalent to [getError]. */
     public val error: String?
@@ -131,7 +132,7 @@ private constructor(
      *
      * @return JSONObject
      */
-    public open fun getJsonObject(): JSONObject? = jsonObjectValue
+    public fun getJsonObject(): JSONObject? = jsonObjectValue
 
     /** Kotlin property syntax, equivalent to [getJsonObject]. */
     public val jsonObject: JSONObject?
@@ -142,7 +143,7 @@ private constructor(
      *
      * @return CTDisplayUnitType
      */
-    public open fun getType(): CTDisplayUnitType? = typeValue
+    public fun getType(): CTDisplayUnitType? = typeValue
 
     /** Kotlin property syntax, equivalent to [getType]. */
     public val type: CTDisplayUnitType?
@@ -153,7 +154,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getUnitID(): String? = unitIDValue
+    public fun getUnitID(): String? = unitIDValue
 
     /** Kotlin property syntax, equivalent to [getUnitID]. */
     public val unitID: String?
@@ -164,7 +165,7 @@ private constructor(
      *
      * @return JSONObject
      */
-    public open fun getWZRKFields(): JSONObject? {
+    public fun getWZRKFields(): JSONObject? {
         val jsonObject = jsonObjectValue ?: return null
         return try {
             val fields = JSONObject()
@@ -270,6 +271,7 @@ private constructor(
          * @param jsonObject - Display Unit Item in Json form
          * @return - CleverTapDisplayUnit - always returns non-null instance
          */
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
         public fun toDisplayUnit(jsonObject: JSONObject?): CleverTapDisplayUnit {
             if (jsonObject == null) {

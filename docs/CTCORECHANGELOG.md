@@ -34,6 +34,45 @@ SDK-internal classes below and these calls that pass an explicit `null`:
   `BaseCallbackManager._notifyInboxMessagesDidUpdate()` (public abstract in 8.6.0) was removed, so code
   compiled against 8.x that calls it fails with `NoSuchMethodError`. The full list is in
   section F of [KotlinMigrationPublicSurface.md](KotlinMigrationPublicSurface.md).
+* Undocumented SDK internals are no longer public API. Kotlin and Java apps that used them get compile
+  errors, or `NoSuchMethodError` when code built against 8.x runs (constants still link, as they are inlined):
+  * `CleverTapAPI`: `getInstances`, `setInstances`, `isDevelopmentMode`, `NOTIFICATION_TAG`, the Kotlin
+    properties `geofenceCallback` and `isInboxFetchDisabledForSession`, and `messageDidClick`/`messageDidShow`
+    (`CleverTapAPI` no longer implements `CTInboxActivity.InboxActivityListener`).
+  * `CleverTapInstanceConfig`: `isBeta`, `isDefaultInstance`, `isCreatedPostAppLaunch`, `KEY_ENCRYPTION_LEVEL`,
+    the protected statics `createDefaultInstance` and `createInstance(String)`, and the Kotlin properties
+    `isBackgroundSync` and `isDisableAppLaunchedEvent` (call `setBackgroundSync(...)` and
+    `setDisableAppLaunchedEvent(...)`).
+  * `CTInAppNotification`: the caps, TTL and layout getters (`maxPerSession`, `totalDailyCount`,
+    `totalLifetimeCount`, `isExcludeFromCaps`, `timeToLive`, `isLocalInApp`, `fallBackToNotificationSettings`,
+    `isRequestForPushPermission`, `swipeToDismiss`, `isPortrait`, `isLandscape`, `landscapeImageUrl`),
+    `HTML_DEFAULT_ASPECT_RATIO` and `defaultTtl()`.
+  * Model and helper internals: `CTInAppType.fromString`, `InAppActionType`, `db.Table`,
+    `EncryptionLevel.fromInt`/`intValue`/`shouldEncrypt`, `PushType.toJSONObject`/`fromJSONObject`/
+    `getTokenPrefKey`/`getCtProviderClassName`/`getMessagingSDKClassName` (its constructor and `getType` stay),
+    `CTDisplayUnitType.type`, `CTInboxMessageContent.setPosterUrl`, the `CTLocalInApp` `Builder1`–`Builder6`
+    constructors and its `IS_LOCAL_INAPP`/`FALLBACK_TO_NOTIFICATION_SETTINGS` keys, `Var.update`/
+    `triggerFileIsReady`, `CustomTemplateContext.getArgumentValues`/`getLogger` and the
+    `ActivityLifecycleCallback` constructor.
+  * The SDK callbacks of the deprecated controllers: `CTFeatureFlagsController.updateFeatureFlags`,
+    `setGuidAndInit`, `resetWithGuid`, `getGuid`, `isInitialized`, and `CTProductConfigController.onFetchSuccess`,
+    `onFetchFailed`, `setArpValue`, `resetSettings`, `setGuidAndInit`.
+
+  Members that CleverTap's own SDKs and wrappers call stay JVM-public but are marked `@RestrictTo` (lint
+  `RestrictedApi` only): `CleverTapAPI.pushSignedCallEvent`, the geofence event methods and
+  `setLocationForGeofences`, `CleverTapDisplayUnit.toDisplayUnit`,
+  `PushNotificationHandler.isForPushTemplates`/`onActionButtonClick`, `VariableCallback.setVariable`,
+  `CTFirebaseMessagingReceiver.onNotificationRendered`, `HttpBitmapLoader.HttpBitmapOperation` and
+  `DownloadedBitmap.Status`. `CleverTapAPI.setLibrary`, `isAppForeground`, `setAppForeground`, `pushError` and
+  `ActivityLifecycleCallback.registered` stay public API: integration partners outside CleverTap (Segment,
+  Rudder, Leanplum) call them.
+* These classes are now final, and so are their methods: `CleverTapAPI`, `CleverTapInstanceConfig`,
+  `CTInboxMessage`, `CTInboxMessageContent`, `CTInboxStyleConfig`, `CleverTapDisplayUnit`,
+  `CleverTapDisplayUnitContent`, `Var`, `PushType`, `PushNotificationHandler`, `UTMDetail`, `EventDetail`,
+  `CTWebInterface` and the deprecated `CTFeatureFlagsController`, `CTProductConfigController` and
+  `ProductConfigSettings` (the protected `Parcel` constructors of `CTInboxStyleConfig` and
+  `CTInboxMessageContent` are now private). Nothing changes at runtime; tests that mock them need Mockito 5+
+  or the `mockito-inline` mock maker.
 * `CleverTapAPI.parseVariables((Object[]) null)` and `parseVariablesForClasses((Class[]) null)` now throw a
   `NullPointerException` (it was logged and ignored before). Passing classes or instances, including null
   elements, is unaffected.

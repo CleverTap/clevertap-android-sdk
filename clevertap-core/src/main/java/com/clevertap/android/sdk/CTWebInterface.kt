@@ -17,7 +17,7 @@ import org.json.JSONObject
  *   JVM-public) because [InAppWebInteraction] is an internal type; it was `@RestrictTo(LIBRARY_GROUP)` in Java.
  */
 @Suppress("MemberVisibilityCanBePrivate")
-public open class CTWebInterface
+public class CTWebInterface
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     instance: CleverTapAPI?,
@@ -34,7 +34,7 @@ internal constructor(
 
     /** Method to be called from WebView Javascript to request permission for notification for Android 13 and above */
     @JavascriptInterface
-    public open fun promptPushPermission(shouldShowFallbackSettings: Boolean) {
+    public fun promptPushPermission(shouldShowFallbackSettings: Boolean) {
         withCleverTap { cleverTapAPI ->
             // Dismisses current IAM and proceeds to call promptForPushPermission()
             dismissInAppNotification()
@@ -44,7 +44,7 @@ internal constructor(
 
     /** Method to be called from WebView Javascript to dismiss the InApp notification */
     @JavascriptInterface
-    public open fun dismissInAppNotification() {
+    public fun dismissInAppNotification() {
         withCleverTap {
             // Dismisses current IAM and proceeds to call promptForPushPermission()
             hostWr.get()?.didDismiss(null)
@@ -58,7 +58,7 @@ internal constructor(
      * @param value [String] value of profile property value
      */
     @JavascriptInterface
-    public open fun addMultiValueForKey(key: String?, value: String?) {
+    public fun addMultiValueForKey(key: String?, value: String?) {
         withCleverTap { it.addMultiValueForKey(key, value) }
     }
 
@@ -70,7 +70,7 @@ internal constructor(
      * @param value [Double] value of increment
      */
     @JavascriptInterface
-    public open fun incrementValue(key: String?, value: Double) {
+    public fun incrementValue(key: String?, value: Double) {
         withCleverTap { it.incrementValue(key, value) }
     }
 
@@ -82,7 +82,7 @@ internal constructor(
      * @param value [Double] value of decrement
      */
     @JavascriptInterface
-    public open fun decrementValue(key: String?, value: Double) {
+    public fun decrementValue(key: String?, value: Double) {
         withCleverTap { it.decrementValue(key, value) }
     }
 
@@ -93,7 +93,7 @@ internal constructor(
      * @param values Stringified [JSONArray] of profile property values
      */
     @JavascriptInterface
-    public open fun addMultiValuesForKey(key: String?, values: String?) {
+    public fun addMultiValuesForKey(key: String?, values: String?) {
         withCleverTap { cleverTapAPI ->
             withMultiValues(key, values) { validKey, valueList ->
                 cleverTapAPI.addMultiValuesForKey(validKey, valueList)
@@ -111,7 +111,7 @@ internal constructor(
      *   [HashMap]<String,Object>
      */
     @JavascriptInterface
-    public open fun pushChargedEvent(chargeDetails: String?, items: String?) {
+    public fun pushChargedEvent(chargeDetails: String?, items: String?) {
         withCleverTap { cleverTapAPI ->
             if (chargeDetails == null) {
                 Logger.v("chargeDetails passed to CTWebInterface is null")
@@ -144,7 +144,7 @@ internal constructor(
      * @param eventName [String] value of event name
      */
     @JavascriptInterface
-    public open fun pushEvent(eventName: String?) {
+    public fun pushEvent(eventName: String?) {
         withCleverTap { it.pushEvent(eventName) }
     }
 
@@ -155,7 +155,7 @@ internal constructor(
      * @param eventActions Stringified [JSONObject] of event properties
      */
     @JavascriptInterface
-    public open fun pushEvent(eventName: String?, eventActions: String?) {
+    public fun pushEvent(eventName: String?, eventActions: String?) {
         withCleverTap { cleverTapAPI ->
             if (eventActions == null) {
                 Logger.v("eventActions passed to CTWebInterface is null")
@@ -175,7 +175,7 @@ internal constructor(
      * @param profile Stringified [JSONObject] of profile properties
      */
     @JavascriptInterface
-    public open fun pushProfile(profile: String?) {
+    public fun pushProfile(profile: String?) {
         withCleverTap { cleverTapAPI -> withProfile(profile) { cleverTapAPI.pushProfile(it) } }
     }
 
@@ -186,7 +186,7 @@ internal constructor(
      * @param value [String] value of profile property value
      */
     @JavascriptInterface
-    public open fun removeMultiValueForKey(key: String?, value: String?) {
+    public fun removeMultiValueForKey(key: String?, value: String?) {
         withCleverTap { cleverTapAPI ->
             if (key == null) {
                 Logger.v("Key passed to CTWebInterface is null")
@@ -207,7 +207,7 @@ internal constructor(
      * @param values Stringified [JSONArray] of profile property values
      */
     @JavascriptInterface
-    public open fun removeMultiValuesForKey(key: String?, values: String?) {
+    public fun removeMultiValuesForKey(key: String?, values: String?) {
         withCleverTap { cleverTapAPI ->
             withMultiValues(key, values) { validKey, valueList ->
                 cleverTapAPI.removeMultiValuesForKey(validKey, valueList)
@@ -221,7 +221,7 @@ internal constructor(
      * @param key [String] value of profile property key
      */
     @JavascriptInterface
-    public open fun removeValueForKey(key: String?) {
+    public fun removeValueForKey(key: String?) {
         withCleverTap { cleverTapAPI ->
             if (key == null) {
                 Logger.v("Key passed to CTWebInterface is null")
@@ -238,7 +238,7 @@ internal constructor(
      * @param values Stringified [JSONArray] of profile property values
      */
     @JavascriptInterface
-    public open fun setMultiValueForKey(key: String?, values: String?) {
+    public fun setMultiValueForKey(key: String?, values: String?) {
         withCleverTap { cleverTapAPI ->
             withMultiValues(key, values) { validKey, valueList ->
                 cleverTapAPI.setMultiValuesForKey(validKey, valueList)
@@ -252,7 +252,7 @@ internal constructor(
      * @param profile Stringified [JSONObject] of profile properties
      */
     @JavascriptInterface
-    public open fun onUserLogin(profile: String?) {
+    public fun onUserLogin(profile: String?) {
         withCleverTap { cleverTapAPI -> withProfile(profile) { cleverTapAPI.onUserLogin(it) } }
     }
 
@@ -266,7 +266,7 @@ internal constructor(
      * @param buttonId A string that will be stored as param to the "Notification Clicked" event
      */
     @JavascriptInterface
-    public open fun triggerInAppAction(actionJson: String?, callToAction: String?, buttonId: String?) {
+    public fun triggerInAppAction(actionJson: String?, callToAction: String?, buttonId: String?) {
         if (cleverTapWr.get() == null) {
             Logger.d("CTWebInterface CleverTap Instance is null.")
             return
@@ -301,7 +301,7 @@ internal constructor(
     }
 
     /** Retrieve the version code of the CleverTap SDK. */
-    @JavascriptInterface public open fun getSdkVersion(): Int = BuildConfig.VERSION_CODE
+    @JavascriptInterface public fun getSdkVersion(): Int = BuildConfig.VERSION_CODE
 
     /** Kotlin property syntax, equivalent to [getSdkVersion]. */
     public val sdkVersion: Int

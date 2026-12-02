@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.product_config
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.BaseAnalyticsManager
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -25,10 +26,11 @@ import org.json.JSONObject
 /** Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
 @Suppress("DEPRECATION")
 @Deprecated("This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-public open class CTProductConfigController
+public class CTProductConfigController
 @Deprecated(
     "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.",
 )
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private val context: Context,
     internal val config: CleverTapInstanceConfig,
@@ -71,7 +73,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun activate() {
+    public fun activate() {
         if (settingsValue.getGuid().isNullOrEmpty()) {
             return
         }
@@ -114,7 +116,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun fetch() {
+    public fun fetch() {
         fetch(settingsValue.nextFetchIntervalInSeconds)
     }
 
@@ -126,7 +128,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun fetch(minimumFetchIntervalInSeconds: Long) {
+    public fun fetch(minimumFetchIntervalInSeconds: Long) {
         if (canRequest(minimumFetchIntervalInSeconds)) {
             fetchProductConfig()
         }
@@ -138,7 +140,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun fetchAndActivate() {
+    public fun fetchAndActivate() {
         fetch()
         isFetchAndActivatingFlag.set(true)
     }
@@ -149,7 +151,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun fetchProductConfig() {
+    public fun fetchProductConfig() {
         val event = JSONObject()
         try {
             val notif = JSONObject().put("t", Constants.FETCH_TYPE_PC)
@@ -174,7 +176,7 @@ internal constructor(
      */
     @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getBoolean(Key: String?): Boolean? = activatedValue(Key)?.toBoolean() ?: DEFAULT_VALUE_FOR_BOOLEAN
+    public fun getBoolean(Key: String?): Boolean? = activatedValue(Key)?.toBoolean() ?: DEFAULT_VALUE_FOR_BOOLEAN
 
     /**
      * Returns the parameter value for the given key as a double.
@@ -187,7 +189,7 @@ internal constructor(
      */
     @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getDouble(Key: String?): Double? =
+    public fun getDouble(Key: String?): Double? =
         parseActivatedValue(Key, "Double") { it.toDouble() } ?: DEFAULT_VALUE_FOR_DOUBLE
 
     /**
@@ -198,7 +200,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getLastFetchTimeStampInMillis(): Long = settingsValue.lastFetchTimeStampInMillis
+    public fun getLastFetchTimeStampInMillis(): Long = settingsValue.lastFetchTimeStampInMillis
 
     /** Kotlin property syntax, equivalent to [getLastFetchTimeStampInMillis]. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
@@ -216,8 +218,7 @@ internal constructor(
      */
     @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getLong(Key: String?): Long? =
-        parseActivatedValue(Key, "Long") { it.toLong() } ?: DEFAULT_VALUE_FOR_LONG
+    public fun getLong(Key: String?): Long? = parseActivatedValue(Key, "Long") { it.toLong() } ?: DEFAULT_VALUE_FOR_LONG
 
     // -----------------------------------------------------------------------//
     // ********                        Public API                        *****//
@@ -234,11 +235,11 @@ internal constructor(
      */
     @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getString(Key: String?): String = activatedValue(Key) ?: DEFAULT_VALUE_FOR_STRING
+    public fun getString(Key: String?): String = activatedValue(Key) ?: DEFAULT_VALUE_FOR_STRING
 
     /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun isInitialized(): Boolean = initializedFlag.get()
+    public fun isInitialized(): Boolean = initializedFlag.get()
 
     /** Kotlin property syntax, equivalent to [isInitialized]. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
@@ -251,7 +252,8 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun onFetchFailed() {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun onFetchFailed() {
         isFetchAndActivatingFlag.compareAndSet(true, false)
         config.logger.verbose(logTag, "Fetch Failed")
     }
@@ -262,7 +264,8 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun onFetchSuccess(kvResponse: JSONObject?) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun onFetchSuccess(kvResponse: JSONObject?) {
         if (settingsValue.getGuid().isNullOrEmpty()) {
             return
         }
@@ -305,7 +308,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun reset() {
+    public fun reset() {
         defaultConfigs.clear()
         activatedConfigs.clear()
         settingsValue.initDefaults()
@@ -314,7 +317,8 @@ internal constructor(
 
     /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun resetSettings() {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun resetSettings() {
         settingsValue.reset(fileUtils)
     }
 
@@ -324,7 +328,8 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setArpValue(arp: JSONObject?) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun setArpValue(arp: JSONObject?) {
         settingsValue.setARPValue(arp)
     }
 
@@ -336,7 +341,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setDefaults(resourceID: Int) {
+    public fun setDefaults(resourceID: Int) {
         setDefaultsWithXmlParser(resourceID, DefaultXmlParser())
     }
 
@@ -348,7 +353,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setDefaults(map: HashMap<String, Any>?) {
+    public fun setDefaults(map: HashMap<String, Any>?) {
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
         task
             .addOnSuccessListener { initAsync() }
@@ -381,7 +386,8 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setGuidAndInit(cleverTapID: String?) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun setGuidAndInit(cleverTapID: String?) {
         if (isInitialized() || cleverTapID.isNullOrEmpty()) {
             return
         }
@@ -398,7 +404,7 @@ internal constructor(
      */
     @Suppress("MemberVisibilityCanBePrivate")
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setMinimumFetchIntervalInSeconds(fetchIntervalInSeconds: Long) {
+    public fun setMinimumFetchIntervalInSeconds(fetchIntervalInSeconds: Long) {
         settingsValue.setMinimumFetchIntervalInSeconds(fetchIntervalInSeconds)
     }
 
@@ -438,7 +444,7 @@ internal constructor(
 
     /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getSettings(): ProductConfigSettings = settingsValue
+    public fun getSettings(): ProductConfigSettings = settingsValue
 
     /** Kotlin property syntax, equivalent to [getSettings]. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")

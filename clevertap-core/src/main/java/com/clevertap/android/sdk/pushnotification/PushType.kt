@@ -1,17 +1,17 @@
 package com.clevertap.android.sdk.pushnotification
 
+import androidx.annotation.RestrictTo
 import java.util.Objects
 import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Describes a push delivery channel: its [type], the preference key its token is stored under ([tokenPrefKey]), the
- * CleverTap provider class ([ctProviderClassName]) and the messaging SDK class whose presence enables it
- * ([messagingSDKClassName]).
+ * Describes a push delivery channel: its [type], the preference key its token is stored under, the CleverTap provider
+ * class and the messaging SDK class whose presence enables it.
  *
  * The two class names are nullable: wrapper SDKs build a [PushType] from maps where they may be absent.
  */
-public open class PushType(
+public class PushType(
     type: String,
     prefKey: String,
     className: String?,
@@ -20,42 +20,27 @@ public open class PushType(
 
     private val _ctProviderClassName: String? = className
 
-    /**
-     * Returns the fully qualified name of the CleverTap push provider class for this channel.
-     *
-     * @return the provider class name, or `null` if it was not supplied
-     */
-    public open fun getCtProviderClassName(): String? = _ctProviderClassName
-
-    /** Kotlin property syntax, equivalent to [getCtProviderClassName]. */
-    public val ctProviderClassName: String?
-        @JvmSynthetic @JvmName("ktGetCtProviderClassName") inline get() = getCtProviderClassName()
+    /** The fully qualified name of the CleverTap push provider class for this channel; `null` if not supplied. */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val ctProviderClassName: String?
+        get() = _ctProviderClassName
 
     private val _messagingSDKClassName: String? = messagingSDKClassName
 
     /**
-     * Returns the fully qualified name of a messaging SDK class whose presence on the classpath enables this channel.
-     *
-     * @return the messaging SDK class name, or `null` if it was not supplied
+     * The fully qualified name of a messaging SDK class whose presence on the classpath enables this channel; `null` if
+     * not supplied.
      */
-    public open fun getMessagingSDKClassName(): String? = _messagingSDKClassName
-
-    /** Kotlin property syntax, equivalent to [getMessagingSDKClassName]. */
-    public val messagingSDKClassName: String?
-        @JvmSynthetic @JvmName("ktGetMessagingSDKClassName") inline get() = getMessagingSDKClassName()
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val messagingSDKClassName: String?
+        get() = _messagingSDKClassName
 
     private val _tokenPrefKey: String = prefKey
 
-    /**
-     * Returns the preference key under which the SDK stores this channel's push token.
-     *
-     * @return the token preference key
-     */
-    public open fun getTokenPrefKey(): String = _tokenPrefKey
-
-    /** Kotlin property syntax, equivalent to [getTokenPrefKey]. */
-    public val tokenPrefKey: String
-        @JvmSynthetic @JvmName("ktGetTokenPrefKey") inline get() = getTokenPrefKey()
+    /** The preference key under which the SDK stores this channel's push token. */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val tokenPrefKey: String
+        get() = _tokenPrefKey
 
     private val _type: String = type
 
@@ -64,7 +49,7 @@ public open class PushType(
      *
      * @return the push type identifier
      */
-    public open fun getType(): String = _type
+    public fun getType(): String = _type
 
     /** Kotlin property syntax, equivalent to [getType]. */
     public val type: String
@@ -80,7 +65,8 @@ public open class PushType(
      * @return the JSON form, or `null` if it could not be built
      * @see fromJSONObject
      */
-    public open fun toJSONObject(): JSONObject? =
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun toJSONObject(): JSONObject? =
         try {
             JSONObject().apply {
                 put("ctProviderClassName", _ctProviderClassName)
@@ -115,8 +101,9 @@ public open class PushType(
          * @param jsonObject the JSON to parse
          * @return the push type, or `null` if [jsonObject] is `null` or any of the four keys is missing
          */
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
-        public fun fromJSONObject(jsonObject: JSONObject?): PushType? {
+        internal fun fromJSONObject(jsonObject: JSONObject?): PushType? {
             jsonObject ?: return null
             return try {
                 PushType(

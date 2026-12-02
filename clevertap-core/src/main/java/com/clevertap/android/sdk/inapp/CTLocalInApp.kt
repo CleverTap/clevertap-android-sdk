@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,13 +37,14 @@ public class CTLocalInApp private constructor() {
         @JvmStatic public fun builder(): Builder = Builder()
 
         /** JSON key, set to `true` by [Builder.setInAppType], that marks an in-app as local. */
-        public const val IS_LOCAL_INAPP: String = "isLocalInApp"
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val IS_LOCAL_INAPP: String = "isLocalInApp"
         /** JSON key written by [Builder.Builder6.setFallbackToSettings]. */
-        public const val FALLBACK_TO_NOTIFICATION_SETTINGS: String = "fallbackToNotificationSettings"
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal const val FALLBACK_TO_NOTIFICATION_SETTINGS: String = "fallbackToNotificationSettings"
     }
 
     /** First step of the local in-app builder: choose the template. */
-    public class Builder internal constructor() {
+    public class Builder @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal constructor() {
 
         private val jsonObject = JSONObject()
 
@@ -61,7 +63,9 @@ public class CTLocalInApp private constructor() {
         }
 
         /** Second step of the local in-app builder: set the title. */
-        public class Builder1(private var jsonObject: JSONObject) {
+        public class Builder1
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal constructor(private var jsonObject: JSONObject) {
 
             /**
              * Sets the title text.
@@ -76,7 +80,9 @@ public class CTLocalInApp private constructor() {
         }
 
         /** Third step of the local in-app builder: set the message. */
-        public class Builder2(private var jsonObject: JSONObject) {
+        public class Builder2
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal constructor(private var jsonObject: JSONObject) {
 
             /**
              * Sets the message text.
@@ -91,7 +97,9 @@ public class CTLocalInApp private constructor() {
         }
 
         /** Fourth step of the local in-app builder: set the supported orientations. */
-        public class Builder3(private var jsonObject: JSONObject) {
+        public class Builder3
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal constructor(private var jsonObject: JSONObject) {
 
             /**
              * Sets the supported orientations. Portrait is always supported.
@@ -107,7 +115,9 @@ public class CTLocalInApp private constructor() {
         }
 
         /** Fifth step of the local in-app builder: set the positive button. */
-        public class Builder4(private var jsonObject: JSONObject) {
+        public class Builder4
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal constructor(private var jsonObject: JSONObject) {
 
             /**
              * Sets the text of the positive (first) button.
@@ -131,7 +141,9 @@ public class CTLocalInApp private constructor() {
         }
 
         /** Sixth step of the local in-app builder: set the negative button. */
-        public class Builder5(private var jsonObject: JSONObject) {
+        public class Builder5
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal constructor(private var jsonObject: JSONObject) {
 
             /**
              * Sets the text of the negative (second) button.
@@ -155,7 +167,9 @@ public class CTLocalInApp private constructor() {
         }
 
         /** Final step of the local in-app builder: optional settings and [build]. */
-        public class Builder6(private var jsonObject: JSONObject) {
+        public class Builder6
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        internal constructor(private var jsonObject: JSONObject) {
 
             /**
              * Sets whether to open the app's notification settings when the push permission was already denied and can

@@ -25,7 +25,7 @@ import org.json.JSONObject
  * deactivating geofence sdk as requested by applications. It implements [GeofenceCallback] to communicate with
  * CleverTap SDK for location pings and update of new geofence list.
  */
-public open class CTGeofenceAPI private constructor(context: Context) : GeofenceCallback {
+public class CTGeofenceAPI private constructor(context: Context) : GeofenceCallback {
 
     /**
      * Notified when the Geofence SDK has finished initialising background location updates. Register it with
@@ -85,7 +85,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      * sent to queue and get's executed by background thread using [CTGeofenceTaskManager]
      */
     @Suppress("unused")
-    public open fun deactivate() {
+    public fun deactivate() {
         if (ctLocationAdapter == null || ctGeofenceAdapter == null) {
             return
         }
@@ -142,7 +142,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *
      * @return the listener, or `null` if none is set
      */
-    public open fun getCtGeofenceEventsListener(): CTGeofenceEventsListener? {
+    public fun getCtGeofenceEventsListener(): CTGeofenceEventsListener? {
         return mCtGeofenceEventsListener
     }
 
@@ -151,7 +151,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *
      * @param ctGeofenceEventsListener the listener, or `null` to remove it
      */
-    public open fun setCtGeofenceEventsListener(ctGeofenceEventsListener: CTGeofenceEventsListener?) {
+    public fun setCtGeofenceEventsListener(ctGeofenceEventsListener: CTGeofenceEventsListener?) {
         this.mCtGeofenceEventsListener = ctGeofenceEventsListener
     }
 
@@ -165,7 +165,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *
      * @return the listener, or `null` if none is set
      */
-    public open fun getCtLocationUpdatesListener(): CTLocationUpdatesListener? {
+    public fun getCtLocationUpdatesListener(): CTLocationUpdatesListener? {
         return mCtLocationUpdatesListener
     }
 
@@ -174,7 +174,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *
      * @param ctLocationUpdatesListener the listener, or `null` to remove it
      */
-    public open fun setCtLocationUpdatesListener(ctLocationUpdatesListener: CTLocationUpdatesListener?) {
+    public fun setCtLocationUpdatesListener(ctLocationUpdatesListener: CTLocationUpdatesListener?) {
         this.mCtLocationUpdatesListener = ctLocationUpdatesListener
     }
 
@@ -189,7 +189,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *
      * @return the settings, or `null` before the SDK has been initialised
      */
-    public open fun getGeofenceSettings(): CTGeofenceSettings? {
+    public fun getGeofenceSettings(): CTGeofenceSettings? {
         return ctGeofenceSettings
     }
 
@@ -273,7 +273,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *   applied.
      * @param cleverTapAPI NonNull instance of [CleverTapAPI].
      */
-    public open fun init(ctGeofenceSettings: CTGeofenceSettings?, cleverTapAPI: CleverTapAPI?) {
+    public fun init(ctGeofenceSettings: CTGeofenceSettings?, cleverTapAPI: CleverTapAPI?) {
         if (ctLocationAdapter == null || ctGeofenceAdapter == null) {
             return
         }
@@ -292,7 +292,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      *
      * @throws IllegalStateException if Geofence SDK is not initialized before calling this method
      */
-    public open fun initBackgroundLocationUpdates() {
+    public fun initBackgroundLocationUpdates() {
         if (ctLocationAdapter == null || ctGeofenceAdapter == null) {
             return
         }
@@ -343,7 +343,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
      * @param onGeofenceApiInitializedListener instance of [OnGeofenceApiInitializedListener]
      */
     @Suppress("unused")
-    public open fun setOnGeofenceApiInitializedListener(
+    public fun setOnGeofenceApiInitializedListener(
         onGeofenceApiInitializedListener: OnGeofenceApiInitializedListener?,
     ) {
         this.onGeofenceApiInitializedListener = onGeofenceApiInitializedListener
@@ -558,7 +558,7 @@ public open class CTGeofenceAPI private constructor(context: Context) : Geofence
 
     public companion object {
         /** The logcat tag of the Geofence SDK's logs. */
-        public const val GEOFENCE_LOG_TAG: String = "CTGeofence"
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val GEOFENCE_LOG_TAG: String = "CTGeofence"
 
         private var ctGeofenceAPI: CTGeofenceAPI? = null
 

@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.featureFlags
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.BaseAnalyticsManager
 import com.clevertap.android.sdk.BaseCallbackManager
 import com.clevertap.android.sdk.CleverTapInstanceConfig
@@ -16,10 +17,11 @@ import org.json.JSONObject
 
 /** Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
 @Deprecated("This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-public open class CTFeatureFlagsController
+public class CTFeatureFlagsController
 @Deprecated(
     "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.",
 )
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private var guidValue: String?,
     internal val config: CleverTapInstanceConfig,
@@ -36,15 +38,10 @@ internal constructor(
         init()
     }
 
-    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
-    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getGuid(): String? = guidValue
-
-    /** Kotlin property syntax, equivalent to [getGuid]. */
-    @Suppress("DEPRECATION")
-    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public val guid: String?
-        @JvmSynthetic @JvmName("ktGetGuid") inline get() = getGuid()
+    /** The guid (CleverTap ID) the feature flags are stored under. */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val guid: String?
+        get() = guidValue
 
     // -----------------------------------------------------------------------//
     // ********                        Public API                        *****//
@@ -56,7 +53,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun fetchFeatureFlags() {
+    public fun fetchFeatureFlags() {
         val task = CTExecutorFactory.executors(config).mainTask<Void?>()
         task.execute("fetchFeatureFlags") {
             try {
@@ -78,7 +75,7 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun get(key: String?, defaultValue: Boolean): Boolean? {
+    public fun get(key: String?, defaultValue: Boolean): Boolean? {
         if (!initialized) {
             logger.verbose(logTag, "Controller not initialized, returning default value - $defaultValue")
             return defaultValue
@@ -94,21 +91,10 @@ internal constructor(
     // ********                        Internal API                      *****//
     // -----------------------------------------------------------------------//
 
-    /**
-     * Method to check Feature Flag has been initialized
-     *
-     * @return boolean- true if initialized, else false.
-     *
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     */
-    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun isInitialized(): Boolean = initialized
-
-    /** Kotlin property syntax, equivalent to [isInitialized]. */
-    @Suppress("DEPRECATION")
-    @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public val isInitialized: Boolean
-        @JvmSynthetic @JvmName("ktIsInitialized") inline get() = isInitialized()
+    /** Whether Feature Flags have been initialized. */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val isInitialized: Boolean
+        get() = initialized
 
     /**
      * This method is internal to the CleverTap SDK. Developers should not use this method
@@ -116,7 +102,8 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun resetWithGuid(guid: String?) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun resetWithGuid(guid: String?) {
         guidValue = guid
         init()
     }
@@ -127,7 +114,8 @@ internal constructor(
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setGuidAndInit(cleverTapID: String?) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun setGuidAndInit(cleverTapID: String?) {
         if (initialized) {
             return
         }
@@ -143,7 +131,8 @@ internal constructor(
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     @Synchronized
     @Throws(JSONException::class)
-    public open fun updateFeatureFlags(jsonObject: JSONObject) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun updateFeatureFlags(jsonObject: JSONObject) {
         val featureFlagList = jsonObject.getJSONArray(Constants.KEY_KV)
         try {
             for (i in 0 until featureFlagList.length()) {

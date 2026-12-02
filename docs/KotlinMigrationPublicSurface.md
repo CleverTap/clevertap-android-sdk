@@ -75,7 +75,7 @@ should be touching.
 **Other modules**
 - geofence: `CTGeofenceAPI`, `CTGeofenceSettings`, `Logger` (via `CTGeofenceAPI#getLogger`),
   `interfaces.CTGeofenceEventsListener`, `interfaces.CTLocationUpdatesListener`
-- pushtemplates: `PushTemplateNotificationHandler`, `PTConstants` *(only `PT_DISMISS_ON_CLICK` etc. are documented — see "Constants" below)*
+- pushtemplates: `PushTemplateNotificationHandler`, `PTConstants` *(the `pt_*` payload keys are public; the rest is internal — see "Constants" below)*
 - hms: `HmsConstants` (`HmsConstants.HPS` is documented), `CTHmsMessageHandler` *(verify: likely in developer.clevertap.com custom-HMS-service docs)*
 
 ## B. Public only because a member leaks them — hide the member, then make `internal`
@@ -233,8 +233,8 @@ pushtemplates 661, geofence 121, hms 34 / 2 skipped, 0 failures; baseline was al
   Kotlin-only property (`@JvmSynthetic @JvmName("ktGetX") inline get() = getX()`), so Kotlin callers
   can keep writing either `obj.x` or `obj.getX()`. Accessors are `inline` so mockk sees one method.
 - Single-method listeners are `fun interface` (SAM lambdas keep working).
-- Statics: `companion object` + `@JvmStatic` / `@JvmField` / `const val`; classes that were
-  non-final stay `open`.
+- Statics: `companion object` + `@JvmStatic` / `@JvmField` / `const val`. Classes that were
+  non-final stayed `open` at first; SDK-6436 made the ones not meant for subclassing final.
 - `-jvm-default=enable` (gradle-scripts/commons.gradle) so interface default methods stay real JVM
   defaults for Java implementors.
 
@@ -615,6 +615,52 @@ Java ones. Public API classes in the BCV dumps went from 390 to 140.
   class kind would itself break the API.
 - `LeanplumCT` stays public API (Leanplum-migration facade used by customers; documented outside
   this repo).
+
+### Public API contract reduction (SDK-6436)
+
+The BCV dumps were cut to what clients consume (review evidence: binary refs from the 28 consumer
+artifacts plus the flutter, react-native, Leanplum, native-ui-kit, Segment and Rudder sources).
+
+- **Now `internal` (+ `@RestrictTo`):** undocumented members with no consumer: `CleverTapAPI`
+  `get/setInstances`, `isDevelopmentMode`, `NOTIFICATION_TAG`; `CleverTapInstanceConfig` `isBeta`,
+  `isDefaultInstance`, `isCreatedPostAppLaunch`, `KEY_ENCRYPTION_LEVEL`; the `CTInAppNotification` caps,
+  TTL and layout getters, `HTML_DEFAULT_ASPECT_RATIO`, `defaultTtl`; `CTInAppType.fromString`,
+  `InAppActionType`, `db.Table`, `TemplateRenderer.LogLevel`; `EncryptionLevel` `fromInt/intValue/shouldEncrypt`;
+  the `PushType` JSON and class-name helpers; `CTDisplayUnitType.type`; `CTInboxMessageContent.setPosterUrl`;
+  `Var.update/triggerFileIsReady`; the `CTLocalInApp` `Builder1..6(JSONObject)` constructors and JSON keys;
+  the feature-flag / product-config controller callbacks; `CustomTemplateContext.argumentValues/logger`;
+  the non-payload `PTConstants` members (the `pt_*` payload keys stay public), every `HmsConstants` member but `HPS`, and
+  `CTGeofenceAPI.GEOFENCE_LOG_TAG`.
+- **Removed / `private`:** the Kotlin-only properties over `@RestrictTo` getters (`CleverTapAPI.geofenceCallback`,
+  `isInboxFetchDisabledForSession`, `CleverTapInstanceConfig.isBackgroundSync/isDisableAppLaunchedEvent`), the
+  unreachable protected statics `CleverTapInstanceConfig.createDefaultInstance/createInstance(String)`, the
+  `ActivityLifecycleCallback` constructor, `BitmapDownloader`'s companion. `CTInboxActivity.InboxActivityListener`
+  and its companion are `internal`; `CleverTapAPI` no longer implements the listener and hands the inbox a
+  private delegate (`inboxActivityListener`) instead, so `messageDidClick/messageDidShow` left `CleverTapAPI`.
+- **Public API on purpose** (called by integration partners outside the com.clevertap group, where `@RestrictTo`
+  would raise RestrictedApi lint errors): `CleverTapAPI.setLibrary` (Segment, Leanplum), `pushError` (Segment),
+  `isAppForeground` (Leanplum), `setAppForeground` (Segment, Rudder), `ActivityLifecycleCallback.registered`
+  (Leanplum).
+- **JVM-public + `@RestrictTo`** (used by our released artifacts or wrappers): `CleverTapAPI.pushSignedCallEvent`,
+  the geofence bridge methods, `CleverTapDisplayUnit.toDisplayUnit` (native-ui-kit, by reflection),
+  `PushNotificationHandler.isForPushTemplates`, `HttpBitmapLoader.HttpBitmapOperation`,
+  `DownloadedBitmap.Status`, `CTNotificationIntentService`'s companion (push templates), `Task.STATE`;
+  overrides of restricted interfaces (`onActionButtonClick`, `TemplateRenderer.setSound`,
+  `CTFirebaseMessagingReceiver.onNotificationRendered`) and the Java `VariableCallback.setVariable`, which
+  cannot be less visible than what they override / than a cross-package caller needs.
+- **Final classes (step 2):** public classes and methods not meant to be extended are final (Kotlin's
+  default): `CleverTapAPI`, `CleverTapInstanceConfig`, `CTInboxMessage(Content)`, `CTInboxStyleConfig`,
+  `CleverTapDisplayUnit(Content)`, `Var`, `PushType`, `PushNotificationHandler`, `UTMDetail`, `EventDetail`,
+  `CTWebInterface`, `CTFeatureFlagsController`, `CTProductConfigController`, `ProductConfigSettings`,
+  `CTGeofenceAPI`, `CTGeofenceSettings` (18 classes, 343 methods; the `Parcel` constructors of the two inbox
+  classes went protected -> private). Kept open: `Application` (apps and the RN wrapper extend it),
+  `CTFcmMessageHandler` (Leanplum subclasses it), `CTHmsMessageHandler`, `PushTemplateNotificationHandler`,
+  `FcmMessageListenerService`, the Java receivers/services and callbacks, the abstract
+  `VariablesChangedCallback`, and the sealed `CustomTemplate.Builder` / `CustomTemplateContext`. Every
+  JVM-public `internal` constructor of a public class carries `@RestrictTo(LIBRARY_GROUP)`. Of the wrappers,
+  only Segment's tests spy `CleverTapAPI`, with `mockito-inline` 4.6.1, which handles final classes.
+- **Dump size:** core 109 classes / 1099 members -> 99 / 935; push templates 8 / 186 -> 7 / 31; hms 4 / 25 -> 4 / 17;
+  geofence 15 / 99 -> 15 / 98. `consumerLinkCheck`: 28 artifacts, no finding outside the baseline.
 
 ### Possible latent bugs found during conversion (behaviour deliberately preserved)
 
