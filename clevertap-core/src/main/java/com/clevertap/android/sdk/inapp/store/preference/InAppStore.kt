@@ -33,8 +33,10 @@ internal class InAppStore(
     private val cryptHandler: ICryptHandler
 ) : ChangeUserCallback {
 
+    @Volatile
     private var clientSideInAppsCache: List<JSONObject>? = null
     private var serverSideInAppsCache: List<JSONObject>? = null
+    @Volatile
     private var clientSideDelayedInAppsCache: List<JSONObject>? = null
     private var serverSideMetaCache: List<JSONObject>? = null
     private var serverSideInActionCache: List<JSONObject>? = null
@@ -84,6 +86,7 @@ internal class InAppStore(
     /**
      * Removes Client-side In-App messages.
      */
+    @Synchronized
     private fun removeClientSideInApps() {
         ctPreference.remove(PREFS_INAPP_KEY_CS)
         clientSideInAppsCache = null
@@ -108,6 +111,7 @@ internal class InAppStore(
      *
      * @param clientSideInApps The list of Client-side In-App messages.
      */
+    @Synchronized
     fun storeClientSideInApps(clientSideInApps: List<JSONObject>) {
         clientSideInAppsCache = clientSideInApps
         if (clientSideInApps.isEmpty()) {
@@ -185,6 +189,7 @@ internal class InAppStore(
      *
      * @return A list of Client-side In-App messages.
      */
+    @Synchronized
     fun readClientSideInApps(): List<JSONObject> {
         clientSideInAppsCache?.let { return it }
 
@@ -365,6 +370,7 @@ internal class InAppStore(
      *
      * @param delayedInApps The list of delayed Client-side In-App messages.
      */
+    @Synchronized
     fun storeClientSideDelayedInApps(delayedInApps: List<JSONObject>) {
         clientSideDelayedInAppsCache = delayedInApps
         if (delayedInApps.isEmpty()) {
@@ -383,6 +389,7 @@ internal class InAppStore(
      *
      * @return A list of delayed Client-side In-App messages.
      */
+    @Synchronized
     fun readClientSideDelayedInApps(): List<JSONObject> {
         clientSideDelayedInAppsCache?.let { return it }
 
@@ -402,6 +409,7 @@ internal class InAppStore(
     }
 
 
+    @Synchronized
     fun removeClientSideDelayedInApps() {
         ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
         clientSideDelayedInAppsCache = null
@@ -414,6 +422,7 @@ internal class InAppStore(
      *
      * @param campaignIds The campaign ids (`ti`) to remove, compared as strings.
      */
+    @Synchronized
     fun removeClientSideInAppsByIds(campaignIds: Set<String>) {
         if (campaignIds.isEmpty()) return
 

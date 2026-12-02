@@ -1157,4 +1157,46 @@ class InAppStoreTest {
         verify { ctPreference.readString(InAppStore.PREFS_INACTION_INAPP_META_KEY_SS, any()) }
         assertEquals(emptyList<JSONObject>(), result)
     }
+
+    @Test
+    fun `a stale removal waits for a client side save in progress so memory and disk match`() {
+        // A fake disk in a map. The first write of the saved list is held back, like a slow disk.
+        val disk = java.util.concurrent.ConcurrentHashMap<String, String>()
+        val firstWriteStarted = java.util.concurrent.CountDownLatch(1)
+        val releaseFirstWrite = java.util.concurrent.CountDownLatch(1)
+        val firstWrite = java.util.concurrent.atomic.AtomicBoolean(true)
+        val pref = mockk<ICTPreference>(relaxed = true)
+        every { pref.writeString(any(), any()) } answers {
+            if (firstArg<String>() == Constants.PREFS_INAPP_KEY_CS && firstWrite.getAndSet(false)) {
+                firstWriteStarted.countDown()
+                releaseFirstWrite.await()
+            }
+            disk[firstArg()] = secondArg()
+        }
+        every { pref.readString(any(), any()) } answers { disk[firstArg()] ?: secondArg() }
+        every { pref.remove(any()) } answers { disk.remove(firstArg<String>()) }
+        val crypt = mockk<CryptHandler>(relaxed = true)
+        every { crypt.encrypt(any()) } answers { firstArg() }
+        every { crypt.decrypt(any()) } answers { firstArg() }
+        val store = InAppStore(pref, crypt)
+
+        val saver = Thread { store.storeClientSideInApps(listOf(JSONObject("""{"ti":222}"""))) }
+        saver.start()
+        assertTrue(firstWriteStarted.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        // The save has set the memory and is still writing the disk. A stale removal arrives now.
+        val remover = Thread { store.removeClientSideInAppsByIds(setOf("222")) }
+        remover.start()
+        Thread.sleep(300)
+        releaseFirstWrite.countDown()
+        saver.join(5000)
+        remover.join(5000)
+
+        val afterRestart = InAppStore(pref, crypt).readClientSideInApps().map { it.optString("ti") }
+        assertEquals(
+            store.readClientSideInApps().map { it.optString("ti") },
+            afterRestart,
+            "memory and disk must agree"
+        )
+        assertEquals(emptyList<String>(), afterRestart, "the stale campaign must not come back after a restart")
+    }
 }
