@@ -20,6 +20,7 @@ internal constructor(
     private val taskName: String?,
 ) {
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     protected enum class STATE {
         FAILED,
         SUCCESS,

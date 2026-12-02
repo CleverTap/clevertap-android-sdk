@@ -452,7 +452,7 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         try {
             val api = mockk<CleverTapAPI>(relaxed = true)
             every { CleverTapAPI.instanceWithConfig(any(), any()) } returns api
-            every { api.isInboxFetchDisabledForSession } returns false
+            every { api.isInboxFetchDisabledForSession() } returns false
             val callbackSlot = slot<FetchInboxCallback>()
             justRun { api.fetchInbox(capture(callbackSlot)) }
 
@@ -483,7 +483,7 @@ class CTInboxListViewFragmentTest : BaseTestCase() {
         try {
             val api = mockk<CleverTapAPI>(relaxed = true)
             every { CleverTapAPI.instanceWithConfig(any(), any()) } returns api
-            every { api.isInboxFetchDisabledForSession } returns false
+            every { api.isInboxFetchDisabledForSession() } returns false
             val callbackSlot = slot<FetchInboxCallback>()
             justRun { api.fetchInbox(capture(callbackSlot)) }
 

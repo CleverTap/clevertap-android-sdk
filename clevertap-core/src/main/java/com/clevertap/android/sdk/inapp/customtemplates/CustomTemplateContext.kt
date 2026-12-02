@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.CTInAppAction
 import com.clevertap.android.sdk.inapp.CTInAppNotification
@@ -29,7 +30,7 @@ private constructor(
     inAppListener: InAppListener,
     private val resourceProvider: FileResourceProvider,
     private var dismissListener: ContextDismissListener?,
-    protected val logger: Logger,
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal val logger: Logger,
 ) {
 
     internal companion object Factory {
@@ -70,7 +71,8 @@ private constructor(
 
     /** The name of the [CustomTemplate] this context was created for. */
     public val templateName: String = template.name
-    protected val argumentValues: Map<String, Any> =
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val argumentValues: Map<String, Any> =
         mergeArguments(template.args, notification.customTemplateData?.getArguments())
     internal val inAppListenerRef = WeakReference(inAppListener)
     private val isAction = notification.customTemplateData?.isAction ?: false
@@ -303,6 +305,7 @@ private constructor(
 
     /** See [CustomTemplateContext]. */
     public class TemplateContext
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     internal constructor(
         template: CustomTemplate,
         notification: CTInAppNotification,
@@ -344,6 +347,7 @@ private constructor(
 
     /** See [CustomTemplateContext]. */
     public class FunctionContext
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     internal constructor(
         template: CustomTemplate,
         notification: CTInAppNotification,

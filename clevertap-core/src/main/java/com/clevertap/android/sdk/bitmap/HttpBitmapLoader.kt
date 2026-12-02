@@ -34,6 +34,7 @@ public object HttpBitmapLoader {
             doInput = true,
         )
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     public enum class HttpBitmapOperation {
         DOWNLOAD_NOTIFICATION_BITMAP,
         DOWNLOAD_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT,

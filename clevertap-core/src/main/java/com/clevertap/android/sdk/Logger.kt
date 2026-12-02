@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk
 
 import android.util.Log
+import androidx.annotation.RestrictTo
 
 /**
  * The SDK's logcat logger. Messages are logged under the tag `CleverTap`, or `CleverTap:<suffix>` for the overloads
@@ -12,7 +13,8 @@ import android.util.Log
  * above, debug messages above INFO and verbose messages above [CleverTapAPI.LogLevel.DEBUG]. Overloads without a
  * [Throwable] throw a [NullPointerException] for a `null` message when the level is enabled.
  */
-public class Logger internal constructor(private var debugLevel: Int) : ILogger {
+public class Logger @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal constructor(private var debugLevel: Int) :
+    ILogger {
 
     override fun debug(message: String?) {
         if (isDebugEnabled) {

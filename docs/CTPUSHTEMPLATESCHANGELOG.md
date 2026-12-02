@@ -6,7 +6,8 @@
 * Supports CleverTap Android SDK v9.0.0.
 
 #### API Changes
-* `PTConstants` is now a Kotlin `object`. `PTConstants.PT_ID` and `import com.clevertap.android.pushtemplates.PTConstants.PT_ID` work as before, but the class can no longer be instantiated or subclassed.
+* `PTConstants` is now a Kotlin `object`. `PTConstants.PT_ID` and `import com.clevertap.android.pushtemplates.PTConstants.PT_ID` work as before for every `pt_*` payload key, but the class can no longer be instantiated or subclassed.
+* Undocumented internals are no longer public API: the non-payload `PTConstants` members (log tag, intent extras, colours, timings; every `pt_*` payload key stays public), `TemplateRenderer.LogLevel` (`TemplateRenderer.debugLevel` still takes -1, 0, 2 or 3), and the SDK callbacks `TemplateRenderer.setSound` and `PushTemplateNotificationHandler.onActionButtonClick`. Kotlin code that uses them no longer compiles; Java code still compiles (the constants are inlined) but lint reports `RestrictedApi`.
 
 ### Version 2.7.0 (October 15, 2026)
 

@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.product_config
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.product_config.CTProductConfigConstants.DEFAULT_MIN_FETCH_INTERVAL_SECONDS
 import com.clevertap.android.sdk.product_config.CTProductConfigConstants.DEFAULT_NO_OF_CALLS
@@ -19,10 +20,11 @@ import org.json.JSONObject
 /** Note: This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
 @Suppress("DEPRECATION")
 @Deprecated("This class has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-public open class ProductConfigSettings
+public class ProductConfigSettings
 @Deprecated(
     "This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.",
 )
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private var guidValue: String?,
     private val config: CleverTapInstanceConfig,
@@ -69,7 +71,7 @@ internal constructor(
 
     /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun getGuid(): String? = guidValue
+    public fun getGuid(): String? = guidValue
 
     internal fun setGuid(guid: String?) {
         guidValue = guid

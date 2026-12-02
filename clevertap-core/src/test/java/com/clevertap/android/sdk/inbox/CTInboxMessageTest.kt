@@ -159,7 +159,7 @@ class CTInboxMessageTest {
         assertEquals("hello", content.title)
         content.setPosterUrl("poster")
         assertEquals("poster", content.posterUrl)
-        content.posterUrl = "poster2"
+        content.setPosterUrl("poster2")
         assertEquals("poster2", content.getPosterUrl())
     }
 }

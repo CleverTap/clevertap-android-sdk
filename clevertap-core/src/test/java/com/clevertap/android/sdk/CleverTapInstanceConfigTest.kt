@@ -192,8 +192,8 @@ class CleverTapInstanceConfigTest {
             "SSL Pinning flag should be preserved",
         )
         assertEquals(
-            originalConfig.isBackgroundSync,
-            configFromJson.isBackgroundSync,
+            originalConfig.isBackgroundSync(),
+            configFromJson.isBackgroundSync(),
             "Background Sync flag should be preserved",
         )
         assertEquals(
@@ -217,8 +217,8 @@ class CleverTapInstanceConfigTest {
             "Created Post App Launch flag should be preserved",
         )
         assertEquals(
-            originalConfig.isDisableAppLaunchedEvent,
-            configFromJson.isDisableAppLaunchedEvent,
+            originalConfig.isDisableAppLaunchedEvent(),
+            configFromJson.isDisableAppLaunchedEvent(),
             "Disable App Launched Event flag should be preserved",
         )
         assertEquals(

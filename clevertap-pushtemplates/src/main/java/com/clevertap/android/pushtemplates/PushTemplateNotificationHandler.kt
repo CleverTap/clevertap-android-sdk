@@ -2,6 +2,7 @@ package com.clevertap.android.pushtemplates
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.interfaces.ActionButtonClickHandler
@@ -21,6 +22,7 @@ import com.clevertap.android.sdk.pushnotification.PushType
  */
 public open class PushTemplateNotificationHandler : ActionButtonClickHandler {
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     override fun onActionButtonClick(context: Context?, extras: Bundle?, notificationId: Int): Boolean {
         // A null extras threw here in Java as well (the caller logs the failure).
         requireNotNull(extras) { "onActionButtonClick needs the notification extras" }

@@ -374,7 +374,7 @@ internal open class CTInboxListViewFragment : Fragment() {
         // If the V2 fetch endpoint was already disabled this session, disable the widget
         // before registering the listener so no zombie callback is ever attached.
         val api = CTInboxActivity.instanceWithConfig(requireContext().applicationContext, config)
-        if (api?.isInboxFetchDisabledForSession == true) {
+        if (api?.isInboxFetchDisabledForSession() == true) {
             swipeRefreshLayout.isEnabled = false
             return
         }
@@ -395,7 +395,7 @@ internal open class CTInboxListViewFragment : Fragment() {
                         if (!success) {
                             Logger.v("pull-to-refresh: fetch failed or throttled — list unchanged")
                             // First fetch that hit a 403 — hide the widget now that the spinner is done.
-                            if (refreshApi.isInboxFetchDisabledForSession) {
+                            if (refreshApi.isInboxFetchDisabledForSession()) {
                                 swipeRefreshLayout.isEnabled = false
                             }
                             return@runOnUiThread // fetch failed or throttled — the stored data is unchanged

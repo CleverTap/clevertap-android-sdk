@@ -12,7 +12,8 @@ import com.clevertap.android.sdk.variables.callbacks.VariableCallback
  *   You may nest maps arbitrarily.
  * @author Ansh Sachdeva
  */
-public open class Var<T>
+public class Var<T>
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private val ctVariables: CTVariables,
     private val name: String,
@@ -43,8 +44,9 @@ internal constructor(
      * updates the value in [value] by getting the final merged value from [VarCache.getMergedValueFromComponentArray]
      * optionally calls [triggerValueChanged]
      */
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     @Synchronized
-    public open fun update() {
+    internal fun update() {
         val oldValue = value
         value = ctVariables.varCache.getMergedValueFromComponentArray<T>(nameComponents)
         if (value == null && oldValue == null) {
@@ -160,28 +162,28 @@ internal constructor(
      *
      * @return the name, for example `group.subgroup.name`
      */
-    public open fun name(): String = name
+    public fun name(): String = name
 
     /**
      * Returns the variable's name split at each ".".
      *
      * @return the name components, for example `["group", "subgroup", "name"]`
      */
-    public open fun nameComponents(): Array<String> = nameComponents
+    public fun nameComponents(): Array<String> = nameComponents
 
     /**
      * Returns the variable's kind: `string`, `boolean`, `number`, `group` (a map) or `file`.
      *
      * @return the kind
      */
-    public open fun kind(): String? = kind
+    public fun kind(): String? = kind
 
     /**
      * Returns the default value the variable was defined with.
      *
      * @return the default value; `null` only for a file variable defined without one
      */
-    @Suppress("UNCHECKED_CAST") public open fun defaultValue(): T = defaultValue as T
+    @Suppress("UNCHECKED_CAST") public fun defaultValue(): T = defaultValue as T
 
     /**
      * Returns the current value: the latest value received from the server, otherwise the default value. For a file
@@ -192,7 +194,7 @@ internal constructor(
      * @return the current value; for a file variable, `null` until the file is downloaded
      */
     @Suppress("UNCHECKED_CAST")
-    public open fun value(): T {
+    public fun value(): T {
         warnIfNotStarted()
         return if (isFileKind) {
             ctVariables.varCache.filePathFromDisk(stringValue) as T
@@ -217,7 +219,7 @@ internal constructor(
      * @param callback the callback; `null` is ignored (and logged)
      * @see removeValueChangedHandler
      */
-    public open fun addValueChangedCallback(callback: VariableCallback<in T>?) {
+    public fun addValueChangedCallback(callback: VariableCallback<in T>?) {
         if (callback == null) {
             log("Invalid callback parameter provided.")
             return
@@ -236,7 +238,7 @@ internal constructor(
      *
      * @param handler the callback to remove
      */
-    public open fun removeValueChangedHandler(handler: VariableCallback<in T>?) {
+    public fun removeValueChangedHandler(handler: VariableCallback<in T>?) {
         synchronized(valueChangedHandlers) { valueChangedHandlers.remove(handler?.forThisVar()) }
     }
 
@@ -244,7 +246,8 @@ internal constructor(
      * Invokes the handlers registered with [addFileReadyHandler], each on the main thread. The SDK calls this when a
      * file variable's file has been downloaded and cached.
      */
-    public open fun triggerFileIsReady() {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal fun triggerFileIsReady() {
         synchronized(fileReadyHandlers) {
             for (callback in fileReadyHandlers) {
                 callback.setVariable(this)
@@ -259,7 +262,7 @@ internal constructor(
      *
      * @return the value as a number, or `null` for a non-numeric variable
      */
-    public open fun numberValue(): Number? {
+    public fun numberValue(): Number? {
         warnIfNotStarted()
         return numberValue
     }
@@ -270,7 +273,7 @@ internal constructor(
      *
      * @return the value as a string, or `null` for a map value, or for a file that is not cached
      */
-    public open fun stringValue(): String? {
+    public fun stringValue(): String? {
         warnIfNotStarted()
         return if (isFileKind) {
             ctVariables.varCache.filePathFromDisk(stringValue)
@@ -291,7 +294,7 @@ internal constructor(
      * @param handler the handler
      * @see removeFileReadyHandler
      */
-    public open fun addFileReadyHandler(handler: VariableCallback<in T>) {
+    public fun addFileReadyHandler(handler: VariableCallback<in T>) {
         synchronized(fileReadyHandlers) { fileReadyHandlers.add(handler.forThisVar()) }
     }
 
@@ -300,7 +303,7 @@ internal constructor(
      *
      * @param handler Handler to be removed.
      */
-    public open fun removeFileReadyHandler(handler: VariableCallback<in T>) {
+    public fun removeFileReadyHandler(handler: VariableCallback<in T>) {
         synchronized(fileReadyHandlers) { fileReadyHandlers.remove(handler.forThisVar()) }
     }
 

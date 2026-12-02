@@ -7,7 +7,7 @@ package com.clevertap.android.sdk.events
  * @see com.clevertap.android.sdk.CleverTapAPI.getUserEventLog
  */
 @Suppress("unused", "MemberVisibilityCanBePrivate")
-public open class EventDetail(
+public class EventDetail(
     count: Int,
     firstTime: Int,
     lastTime: Int,
@@ -27,28 +27,28 @@ public open class EventDetail(
      *
      * @return the event count
      */
-    public open fun getCount(): Int = countValue
+    public fun getCount(): Int = countValue
 
     /**
      * Returns when the event was first recorded.
      *
      * @return the first occurrence, in Unix epoch seconds
      */
-    public open fun getFirstTime(): Int = firstTimeValue
+    public fun getFirstTime(): Int = firstTimeValue
 
     /**
      * Returns when the event was last recorded.
      *
      * @return the last occurrence, in Unix epoch seconds
      */
-    public open fun getLastTime(): Int = lastTimeValue
+    public fun getLastTime(): Int = lastTimeValue
 
     /**
      * Returns the event name.
      *
      * @return the event name
      */
-    public open fun getName(): String? = nameValue
+    public fun getName(): String? = nameValue
 
     /** Kotlin property syntax, equivalent to [getCount]. */
     public val count: Int

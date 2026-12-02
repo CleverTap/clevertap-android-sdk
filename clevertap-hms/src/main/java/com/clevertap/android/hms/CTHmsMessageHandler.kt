@@ -1,6 +1,7 @@
 package com.clevertap.android.hms
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.hms.HmsConstants.HMS_LOG_TAG
 import com.clevertap.android.hms.HmsConstants.HPS
 import com.clevertap.android.sdk.CleverTapAPI
@@ -14,6 +15,7 @@ import com.huawei.hms.push.RemoteMessage
 
 /** implementation of [IFcmMessageHandler] and [IPushAmpHandler] for huawei notification message */
 public open class CTHmsMessageHandler
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private val mParser: INotificationParser<RemoteMessage>,
 ) : IHmsMessageHandler, IPushAmpHandler<RemoteMessage?> {

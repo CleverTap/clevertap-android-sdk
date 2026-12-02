@@ -1,5 +1,7 @@
 package com.clevertap.android.sdk.cryption
 
+import androidx.annotation.RestrictTo
+
 /** Encryption levels indicating the degree of security. */
 public enum class EncryptionLevel(private val value: Int) {
     NONE(0), // No encryption
@@ -12,14 +14,14 @@ public enum class EncryptionLevel(private val value: Int) {
      * @return the integer value of this level
      * @see fromInt
      */
-    public fun intValue(): Int = value
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal fun intValue(): Int = value
 
     /**
      * Returns whether this level encrypts anything at all.
      *
      * @return `true` for [MEDIUM] and [FULL_DATA], `false` for [NONE]
      */
-    public fun shouldEncrypt(): Boolean = value > 0
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal fun shouldEncrypt(): Boolean = value > 0
 
     public companion object {
         /**
@@ -28,8 +30,9 @@ public enum class EncryptionLevel(private val value: Int) {
          * @param value the integer value of a level
          * @return the matching level, or [NONE] when [value] matches no level
          */
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
-        public fun fromInt(value: Int): EncryptionLevel {
+        internal fun fromInt(value: Int): EncryptionLevel {
             return EncryptionLevel.values().firstOrNull { it.value == value } ?: NONE
         }
     }

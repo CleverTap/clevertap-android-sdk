@@ -21,7 +21,7 @@
     <ID>CyclomaticComplexMethod:TemplateDataFactory.kt$TemplateDataFactory$fun createTemplateData( templateType: TemplateType?, extras: Bundle, isDarkMode: Boolean, defaultAltText: String, notificationIdsProvider: () -&gt; ArrayList&lt;Int&gt;, ): TemplateData?</ID>
     <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$internal fun getActionButtons( context: Context, extras: Bundle, notificationId: Int, actions: JSONArray?, ): List&lt;ActionButton&gt;</ID>
     <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$override fun renderNotification( extras: Bundle, context: Context, nb: Builder, config: CleverTapInstanceConfig, notificationId: Int, ): Builder?</ID>
-    <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
+    <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
     <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$private fun createActionButtonPendingIntent( context: Context, action: JSONObject, extras: Bundle, notificationId: Int, ): PendingIntent?</ID>
     <ID>CyclomaticComplexMethod:TemplateType.kt$TemplateType.Companion$@JvmStatic fun fromString(type: String?): TemplateType?</ID>
     <ID>CyclomaticComplexMethod:ValidatorFactory.kt$ValidatorFactory.Companion$private fun buildCheckersForTemplateData(templateData: TemplateData): Map&lt;String, Checker&lt;out Any&gt;&gt;</ID>
@@ -88,7 +88,7 @@
     <ID>NestedBlockDepth:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
     <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$internal fun getActionButtons( context: Context, extras: Bundle, notificationId: Int, actions: JSONArray?, ): List&lt;ActionButton&gt;</ID>
     <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$override fun renderNotification( extras: Bundle, context: Context, nb: Builder, config: CleverTapInstanceConfig, notificationId: Int, ): Builder?</ID>
-    <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
+    <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
     <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$private fun createActionButtonPendingIntent( context: Context, action: JSONObject, extras: Bundle, notificationId: Int, ): PendingIntent?</ID>
     <ID>ReturnCount:PendingIntentFactory.kt$PendingIntentFactory$@JvmStatic @JvmOverloads fun getPendingIntent( context: Context, notificationId: Int, extras: Bundle, isLauncher: Boolean, identifier: Int, deepLink: String? = null, inputFeedback: String? = null, inputAutoOpen: String? = null, config: CleverTapInstanceConfig? = null, ): PendingIntent?</ID>
     <ID>ReturnCount:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>

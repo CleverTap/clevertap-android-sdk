@@ -9,7 +9,7 @@ import com.clevertap.android.geofence.Logger.LogLevel
  *
  * For complete details of these
  */
-public open class CTGeofenceSettings private constructor(builder: Builder) {
+public class CTGeofenceSettings private constructor(builder: Builder) {
 
     /** Builder class for creating an instance of [CTGeofenceSettings] */
     public class Builder {
@@ -241,7 +241,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return the fastest interval in milliseconds
      */
-    public open fun getFastestInterval(): Long {
+    public fun getFastestInterval(): Long {
         return fastestIntervalValue
     }
 
@@ -254,7 +254,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return the geofence count
      */
-    public open fun getGeofenceMonitoringCount(): Int {
+    public fun getGeofenceMonitoringCount(): Int {
         return geofenceMonitoringCountValue
     }
 
@@ -267,7 +267,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return the account ID, or `null` if none was set
      */
-    public open fun getId(): String? {
+    public fun getId(): String? {
         return idValue
     }
 
@@ -280,7 +280,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return the interval in milliseconds
      */
-    public open fun getInterval(): Long {
+    public fun getInterval(): Long {
         return intervalValue
     }
 
@@ -294,7 +294,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      * @return the value set with [Builder.setLocationAccuracy], normally one of [ACCURACY_HIGH], [ACCURACY_MEDIUM] or
      *   [ACCURACY_LOW]
      */
-    public open fun getLocationAccuracy(): Int {
+    public fun getLocationAccuracy(): Int {
         return locationAccuracyValue.toInt()
     }
 
@@ -308,7 +308,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      * @return the value set with [Builder.setLocationFetchMode], normally [FETCH_CURRENT_LOCATION_PERIODIC] or
      *   [FETCH_LAST_LOCATION_PERIODIC]
      */
-    public open fun getLocationFetchMode(): Int {
+    public fun getLocationFetchMode(): Int {
         return locationFetchModeValue.toInt()
     }
 
@@ -323,7 +323,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *   [Logger.VERBOSE]
      */
     @LogLevel
-    public open fun getLogLevel(): Int {
+    public fun getLogLevel(): Int {
         return logLevelValue
     }
 
@@ -336,7 +336,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return the displacement in meters
      */
-    public open fun getSmallestDisplacement(): Float {
+    public fun getSmallestDisplacement(): Float {
         return smallestDisplacementValue
     }
 
@@ -349,7 +349,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return `true` if background location updates are enabled
      */
-    public open fun isBackgroundLocationUpdatesEnabled(): Boolean {
+    public fun isBackgroundLocationUpdatesEnabled(): Boolean {
         return backgroundLocationUpdatesValue
     }
 
@@ -364,7 +364,7 @@ public open class CTGeofenceSettings private constructor(builder: Builder) {
      *
      * @return the responsiveness in milliseconds
      */
-    public open fun getGeofenceNotificationResponsiveness(): Int {
+    public fun getGeofenceNotificationResponsiveness(): Int {
         return geofenceNotificationResponsivenessValue
     }
 

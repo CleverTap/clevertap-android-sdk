@@ -1,5 +1,7 @@
 package com.clevertap.android.sdk.variables.callbacks;
 
+import androidx.annotation.RestrictTo;
+
 import com.clevertap.android.sdk.variables.Var;
 
 /**
@@ -18,10 +20,12 @@ public abstract class VariableCallback<T> implements Runnable {
 
     /**
      * Sets the variable passed to {@link #onValueChanged(Var)} when this callback runs. The SDK calls
-     * it before posting the callback; you don't need to.
+     * it before posting the callback. SDK-internal: {@link Var} is in another package, so this stays
+     * public (a Java class has no module-internal visibility).
      *
      * @param variable the variable
      */
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     public void setVariable(Var<T> variable) {
         this.variable = variable;
     }

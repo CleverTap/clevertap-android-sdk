@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.inapp
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.CTInAppAction.CREATOR.createFromJson
 import org.json.JSONObject
@@ -22,6 +23,7 @@ public class CTInAppNotificationButton : Parcelable {
 
     @JvmField() internal val action: CTInAppAction?
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     internal constructor(jsonObject: JSONObject) {
         text = jsonObject.optString(Constants.KEY_TEXT)
         textColor = jsonObject.optString(Constants.KEY_COLOR, Constants.BLUE)
