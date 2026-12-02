@@ -131,7 +131,11 @@ public class InAppResponse extends CleverTapResponseDecorator {
 
             Pair<Boolean, JSONArray> inappStaleList = res.getStaleInApps();
             if (inappStaleList.getFirst()) {
-                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager, inAppStore);
+                // A content fetch response must not change the stored client-side campaigns, so only
+                // the counts are cleared for it.
+                final boolean removeStoredCampaigns = responseContext.getSource() != CTResponseSource.CONTENT_FETCH;
+                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager, inAppStore,
+                        removeStoredCampaigns);
             }
 
             String mode = res.getInAppMode();
@@ -257,18 +261,23 @@ public class InAppResponse extends CleverTapResponseDecorator {
     }
 
     private void clearStaleInAppCache(JSONArray inappStaleList, ImpressionStore impressionStore,
-            final TriggerManager triggerManager, final InAppStore inAppStore) {
+            final TriggerManager triggerManager, final InAppStore inAppStore,
+            final boolean removeStoredCampaigns) {
         //Stale in-app ids used to remove in-app counts and triggers
         final Set<String> staleIds = new HashSet<>();
         for (int i = 0; i < inappStaleList.length(); i++) {
             String inappStaleId = inappStaleList.optString(i);
             impressionStore.clear(inappStaleId);
             triggerManager.removeTriggers(inappStaleId);
-            staleIds.add(inappStaleId);
+            if (!inappStaleId.isEmpty()) {
+                staleIds.add(inappStaleId);
+            }
         }
-        // The counts are gone, so a stored client-side copy would pass its limits again and show an
-        // ended campaign. Remove it together with its counts.
-        inAppStore.removeClientSideInAppsByIds(staleIds);
+        if (removeStoredCampaigns) {
+            // The counts are gone, so a stored client-side copy would pass its limits again and show an
+            // ended campaign. Remove it together with its counts.
+            inAppStore.removeClientSideInAppsByIds(staleIds);
+        }
     }
 
     private void displayInApp(List<JSONObject> inappNotifsList) {

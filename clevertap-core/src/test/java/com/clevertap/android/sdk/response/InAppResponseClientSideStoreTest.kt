@@ -17,6 +17,7 @@ import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.json.JSONObject
 import org.junit.Test
 
@@ -28,6 +29,7 @@ import org.junit.Test
 class InAppResponseClientSideStoreTest : BaseTestCase() {
 
     private lateinit var inAppStore: InAppStore
+    private lateinit var impressionStore: ImpressionStore
     private lateinit var response: InAppResponse
     private lateinit var context: Context
 
@@ -39,9 +41,10 @@ class InAppResponseClientSideStoreTest : BaseTestCase() {
         every { config.accountId } returns "acc"
 
         inAppStore = mockk(relaxed = true)
+        impressionStore = mockk(relaxed = true)
         val storeRegistry = mockk<StoreRegistry>(relaxed = true)
         every { storeRegistry.inAppStore } returns inAppStore
-        every { storeRegistry.impressionStore } returns mockk<ImpressionStore>(relaxed = true)
+        every { storeRegistry.impressionStore } returns impressionStore
         every { storeRegistry.inAppAssetsStore } returns mockk<InAppAssetsStore>(relaxed = true)
         every { storeRegistry.legacyInAppStore } returns mockk<LegacyInAppStore>(relaxed = true)
         every { storeRegistry.filesStore } returns mockk<FileStore>(relaxed = true)
@@ -154,5 +157,34 @@ class InAppResponseClientSideStoreTest : BaseTestCase() {
         process("""{"inapp_notifs_ss":[]}""")
 
         verify(exactly = 0) { inAppStore.removeClientSideInAppsByIds(any()) }
+    }
+
+    @Test
+    fun `a campaign that is both stale and in the cs list stays stored`() {
+        // The stale ids are removed first and the new list is stored after, so a campaign that was
+        // paused and started again is not lost. This order must not change.
+        process("""{"inapp_notifs_cs":[${csInApp("1")}],"inapp_stale":[1]}""")
+
+        verifyOrder {
+            inAppStore.removeClientSideInAppsByIds(setOf("1"))
+            inAppStore.storeClientSideInApps(match { ids(it) == listOf("1") })
+        }
+    }
+
+    @Test
+    fun `stale ids in a content fetch response clear the counts but leave the stored campaigns untouched`() {
+        process("""{"inapp_stale":[1796024206]}""", CTResponseSource.CONTENT_FETCH)
+
+        verify(exactly = 1) { impressionStore.clear("1796024206") }
+        verify(exactly = 0) { inAppStore.removeClientSideInAppsByIds(any()) }
+        verify(exactly = 0) { inAppStore.storeClientSideInApps(any()) }
+        verify(exactly = 0) { inAppStore.storeClientSideDelayedInApps(any()) }
+    }
+
+    @Test
+    fun `a blank stale id is not used to remove stored campaigns`() {
+        process("""{"inapp_stale":["","2"]}""")
+
+        verify(exactly = 1) { inAppStore.removeClientSideInAppsByIds(setOf("2")) }
     }
 }
