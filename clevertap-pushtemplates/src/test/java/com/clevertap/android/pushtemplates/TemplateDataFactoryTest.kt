@@ -1976,6 +1976,27 @@ class TemplateDataFactoryTest {
     }
 
     @Test
+    @Config(sdk = [Build.VERSION_CODES.S])
+    fun `createVerticalImageTemplateData should leave the collapsed image unstyled when no styling keys are sent`() {
+        // Given
+        setupBasicMockBundle()
+        every { mockBundle.getString(PT_BIG_IMG_COLLAPSED) } returns "https://example.com/collapsed.jpg"
+        every { mockBundle.getString(PT_BIG_IMG_COLLAPSED_ALT_TEXT, any()) } returns "Collapsed Alt"
+
+        // When
+        val data = TemplateDataFactory.createTemplateData(
+            templateType = TemplateType.VERTICAL_IMAGE,
+            extras = mockBundle,
+            isDarkMode = false,
+            defaultAltText = defaultAltText,
+            notificationIdsProvider = notificationIdsProvider
+        ) as VerticalImageTemplateData
+
+        // Then
+        assertFalse(data.collapsedMediaData!!.imageBorderData.isActive)
+    }
+
+    @Test
     fun `createVerticalImageTemplateData should create collapsedMediaData when collapsed gif is provided`() {
         // Given
         setupBasicMockBundle()
