@@ -33,8 +33,10 @@ internal class InAppStore(
     private val cryptHandler: ICryptHandler
 ) : ChangeUserCallback {
 
+    @Volatile
     private var clientSideInAppsCache: List<JSONObject>? = null
     private var serverSideInAppsCache: List<JSONObject>? = null
+    @Volatile
     private var clientSideDelayedInAppsCache: List<JSONObject>? = null
     private var serverSideMetaCache: List<JSONObject>? = null
     private var serverSideInActionCache: List<JSONObject>? = null
@@ -84,6 +86,7 @@ internal class InAppStore(
     /**
      * Removes Client-side In-App messages.
      */
+    @Synchronized
     private fun removeClientSideInApps() {
         ctPreference.remove(PREFS_INAPP_KEY_CS)
         clientSideInAppsCache = null
@@ -104,14 +107,25 @@ internal class InAppStore(
     /**
      * Stores Client-side In-App messages in encrypted format.
      *
+     * An empty list removes the saved list instead of encrypting it. If encryption fails, the saved list
+     * is removed too, so the old list cannot come back after a restart.
+     *
      * @param clientSideInApps The list of Client-side In-App messages.
      */
+    @Synchronized
     fun storeClientSideInApps(clientSideInApps: List<JSONObject>) {
         clientSideInAppsCache = clientSideInApps
+        if (clientSideInApps.isEmpty()) {
+            ctPreference.remove(PREFS_INAPP_KEY_CS)
+            return
+        }
         val jsonArray = JSONArray(clientSideInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply {
-            ctPreference.writeString(PREFS_INAPP_KEY_CS, this)
+        if (encryptedString != null) {
+            ctPreference.writeString(PREFS_INAPP_KEY_CS, encryptedString)
+        } else {
+            // Encryption failed. Remove the old list so an ended campaign cannot come back after a restart.
+            ctPreference.remove(PREFS_INAPP_KEY_CS)
         }
     }
 
@@ -179,6 +193,7 @@ internal class InAppStore(
      *
      * @return A list of Client-side In-App messages.
      */
+    @Synchronized
     fun readClientSideInApps(): List<JSONObject> {
         clientSideInAppsCache?.let { return it }
 
@@ -355,14 +370,24 @@ internal class InAppStore(
     /**
      * Stores Client-side Delayed In-App messages in encrypted format.
      *
+     * An empty list removes the saved list instead of encrypting it.
+     *
      * @param delayedInApps The list of delayed Client-side In-App messages.
      */
+    @Synchronized
     fun storeClientSideDelayedInApps(delayedInApps: List<JSONObject>) {
         clientSideDelayedInAppsCache = delayedInApps
+        if (delayedInApps.isEmpty()) {
+            ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
+            return
+        }
         val jsonArray = JSONArray(delayedInApps)
         val encryptedString = cryptHandler.encrypt(jsonArray.toString())
-        encryptedString?.apply {
-            ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, this)
+        if (encryptedString != null) {
+            ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, encryptedString)
+        } else {
+            // Encryption failed. Remove the old list so an ended campaign cannot come back after a restart.
+            ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
         }
     }
 
@@ -371,6 +396,7 @@ internal class InAppStore(
      *
      * @return A list of delayed Client-side In-App messages.
      */
+    @Synchronized
     fun readClientSideDelayedInApps(): List<JSONObject> {
         clientSideDelayedInAppsCache?.let { return it }
 
@@ -390,9 +416,38 @@ internal class InAppStore(
     }
 
 
+    @Synchronized
     fun removeClientSideDelayedInApps() {
         ctPreference.remove(PREFS_DELAYED_INAPP_KEY_CS)
         clientSideDelayedInAppsCache = null
+    }
+
+    /**
+     * Removes the given campaigns from the stored Client-side In-Apps, both immediate and delayed.
+     *
+     * Used for the ids the server reports as stale.
+     *
+     * @param campaignIds The campaign ids (`ti`) to remove, compared as strings.
+     */
+    @Synchronized
+    fun removeClientSideInAppsByIds(campaignIds: Set<String>) {
+        if (campaignIds.isEmpty()) return
+
+        val immediateInApps = readClientSideInApps()
+        val remainingImmediateInApps = immediateInApps.filterNot {
+            campaignIds.contains(it.optString(Constants.INAPP_ID_IN_PAYLOAD))
+        }
+        if (remainingImmediateInApps.size != immediateInApps.size) {
+            storeClientSideInApps(remainingImmediateInApps)
+        }
+
+        val delayedInApps = readClientSideDelayedInApps()
+        val remainingDelayedInApps = delayedInApps.filterNot {
+            campaignIds.contains(it.optString(Constants.INAPP_ID_IN_PAYLOAD))
+        }
+        if (remainingDelayedInApps.size != delayedInApps.size) {
+            storeClientSideDelayedInApps(remainingDelayedInApps)
+        }
     }
 
     /**
