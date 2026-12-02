@@ -49,6 +49,9 @@ internal open class LoginController(
 
     private val pushProviders: PushProviders? = controllerManager.pushProviders
 
+    // Named arguments (SDK-6441), which ktfmt lays out one per line, push this over the LongMethod limit; not split
+    // here.
+    @Suppress("LongMethod")
     open fun asyncProfileSwitchUser(profile: Map<String, Any?>?, cacheGuid: String?, cleverTapID: String?) {
         val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Void?>()
         task.execute("resetProfile") {
@@ -70,8 +73,18 @@ internal open class LoginController(
                 checkNotNull(pushProviders).forcePushDeviceToken(false)
 
                 // try and flush and then reset the queues
-                baseEventQueueManager.flushQueueSync(context, EventGroup.REGULAR, null, true)
-                baseEventQueueManager.flushQueueSync(context, EventGroup.PUSH_NOTIFICATION_VIEWED, null, true)
+                baseEventQueueManager.flushQueueSync(
+                    context = context,
+                    eventGroup = EventGroup.REGULAR,
+                    caller = null,
+                    isUserSwitchFlush = true,
+                )
+                baseEventQueueManager.flushQueueSync(
+                    context = context,
+                    eventGroup = EventGroup.PUSH_NOTIFICATION_VIEWED,
+                    caller = null,
+                    isUserSwitchFlush = true,
+                )
                 // Drop any in-flight app-launch arbitration window so the previous user's buffered
                 // in-app is never shown to the new user. Must run BEFORE cancelAllResponseJobs():
                 // cancelling the fetch coroutine fires its completion signal, which would otherwise
@@ -297,12 +310,12 @@ internal open class LoginController(
         controllerManager.ctProductConfigController?.resetSettings()
         controllerManager.ctProductConfigController =
             CTProductConfigFactory.getInstance(
-                context,
-                deviceInfo,
-                config,
-                analyticsManager,
-                coreMetaData,
-                callbackManager,
+                context = context,
+                deviceInfo = deviceInfo,
+                config = config,
+                baseAnalyticsManager = analyticsManager,
+                coreMetaData = coreMetaData,
+                callbackManager = callbackManager,
             )
         config.logger.verbose(config.accountId, "Product Config reset")
     }

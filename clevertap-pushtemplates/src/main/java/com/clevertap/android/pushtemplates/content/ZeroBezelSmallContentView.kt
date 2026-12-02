@@ -20,12 +20,12 @@ internal open class ZeroBezelSmallContentView(
         val isMediaLoaded =
             data.showCollapsedBackgroundImage &&
                 setCustomContentViewMedia(
-                    R.layout.image_view_dynamic_relative,
-                    data.collapsedMediaData.gif.url,
-                    data.collapsedMediaData.bigImage.url,
-                    data.collapsedMediaData.scaleType,
-                    data.collapsedMediaData.bigImage.altText,
-                    data.collapsedMediaData.gif.numberOfFrames,
+                    layoutId = R.layout.image_view_dynamic_relative,
+                    gifUrl = data.collapsedMediaData.gif.url,
+                    bigImageUrl = data.collapsedMediaData.bigImage.url,
+                    scaleType = data.collapsedMediaData.scaleType,
+                    altText = data.collapsedMediaData.bigImage.altText,
+                    gifFrames = data.collapsedMediaData.gif.numberOfFrames,
                 )
         if (!isMediaLoaded) {
             if (data.showCollapsedBackgroundImage) {

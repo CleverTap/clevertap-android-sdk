@@ -362,7 +362,12 @@ constructor(
                     endpointId,
                 )
             }
-            return networkCall(eventGroup, requestBody, headersDoneListener, isUserSwitchFlush)
+            return networkCall(
+                eventGroup = eventGroup,
+                requestBody = requestBody,
+                notifyNetworkHeaderListeners = headersDoneListener,
+                isUserSwitchFlush = isUserSwitchFlush,
+            )
         } catch (e: Exception) {
             networkRetryCount++
             responseFailureCount++
@@ -671,10 +676,10 @@ constructor(
             }
         }
         cleverTapResponseHandler.handleResponse(
-            isFullResponse,
-            bodyJson,
-            bodyString,
-            isUserSwitchFlush,
+            isFullResponse = isFullResponse,
+            bodyJson = bodyJson,
+            bodyString = bodyString,
+            isUserSwitching = isUserSwitchFlush,
         )
         return true
     }

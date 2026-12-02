@@ -24,10 +24,10 @@ internal class TimerStyle(
     override fun makeSmallContentRemoteView(context: Context, renderer: TemplateRenderer): RemoteViews? {
         return data.baseContent.notificationBehavior.dismissAfter?.let { dismissAfter ->
             TimerSmallContentView(
-                    context,
-                    dismissAfter,
-                    renderer,
-                    data,
+                    context = context,
+                    timerEnd = dismissAfter,
+                    renderer = renderer,
+                    data = data,
                 )
                 .remoteView
         }
@@ -35,7 +35,7 @@ internal class TimerStyle(
 
     override fun makeBigContentRemoteView(context: Context, renderer: TemplateRenderer): RemoteViews? {
         return data.baseContent.notificationBehavior.dismissAfter?.let { dismissAfter ->
-            TimerBigContentView(context, dismissAfter, renderer, data).remoteView
+            TimerBigContentView(context = context, timerEnd = dismissAfter, renderer = renderer, data = data).remoteView
         }
     }
 
@@ -45,12 +45,12 @@ internal class TimerStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            TIMER_CONTENT_PENDING_INTENT,
-            data.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = TIMER_CONTENT_PENDING_INTENT,
+            deepLink = data.baseContent.deepLinkList.getOrNull(0),
         )
     }
 

@@ -206,53 +206,53 @@ internal object PushTemplateReceiverImpl {
                 contentViewManualCarousel.setOnClickPendingIntent(
                     R.id.rightArrowPos0,
                     PendingIntentFactory.getPendingIntent(
-                        context,
-                        notificationId,
-                        extras,
-                        false,
-                        MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
+                        context = context,
+                        notificationId = notificationId,
+                        extras = extras,
+                        isLauncher = false,
+                        identifier = MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
                     ),
                 )
 
                 contentViewManualCarousel.setOnClickPendingIntent(
                     R.id.leftArrowPos0,
                     PendingIntentFactory.getPendingIntent(
-                        context,
-                        notificationId,
-                        extras,
-                        false,
-                        MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
+                        context = context,
+                        notificationId = notificationId,
+                        extras = extras,
+                        isLauncher = false,
+                        identifier = MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
                     ),
                 )
 
                 val pIntent =
                     PendingIntentFactory.getPendingIntent(
-                        context,
-                        notificationId,
-                        extras,
-                        true,
-                        MANUAL_CAROUSEL_CONTENT_PENDING_INTENT,
+                        context = context,
+                        notificationId = notificationId,
+                        extras = extras,
+                        isLauncher = true,
+                        identifier = MANUAL_CAROUSEL_CONTENT_PENDING_INTENT,
                     )
 
                 val notificationBuilder = NotificationCompat.Builder(context, notification)
 
                 val dIntent =
                     PendingIntentFactory.getPendingIntent(
-                        context,
-                        notificationId,
-                        extras,
-                        false,
-                        MANUAL_CAROUSEL_DISMISS_PENDING_INTENT,
-                        null,
+                        context = context,
+                        notificationId = notificationId,
+                        extras = extras,
+                        isLauncher = false,
+                        identifier = MANUAL_CAROUSEL_DISMISS_PENDING_INTENT,
+                        deepLink = null,
                     )
 
                 applyBuilderBasics(
-                    notificationBuilder,
-                    smallIcon(),
-                    contentViewSmall,
-                    contentViewManualCarousel,
-                    pIntent,
-                    dIntent,
+                    notificationBuilder = notificationBuilder,
+                    smallIcon = smallIcon(),
+                    contentViewSmall = contentViewSmall,
+                    contentViewBig = contentViewManualCarousel,
+                    pIntent = pIntent,
+                    dIntent = dIntent,
                 )
 
                 requireNotificationManager().notify(notificationId, notificationBuilder.build())
@@ -279,7 +279,12 @@ internal object PushTemplateReceiverImpl {
             }
             PTLog.verbose("Processing Input from Input Template")
             extras.putString(PTConstants.PT_INPUT_KEY, reply.toString())
-            Utils.raiseCleverTapEvent(context, config, extras, PTConstants.PT_INPUT_KEY)
+            Utils.raiseCleverTapEvent(
+                context = context,
+                config = config,
+                extras = extras,
+                key = PTConstants.PT_INPUT_KEY,
+            )
             // Update the notification to show that the reply was received.
             val repliedNotification =
                 if (VERSION.SDK_INT >= VERSION_CODES.O) {
@@ -302,7 +307,12 @@ internal object PushTemplateReceiverImpl {
                 .setWhen(System.currentTimeMillis())
                 .setAutoCancel(true)
 
-            applyBigImageStyle(bigImgAlt, repliedNotification, bigImgAltAltText, config)
+            applyBigImageStyle(
+                imgUrl = bigImgAlt,
+                notificationBuilder = repliedNotification,
+                altText = bigImgAltAltText,
+                config = config,
+            )
 
             requireNotificationManager().notify(notificationId, repliedNotification.build())
 
@@ -410,10 +420,10 @@ internal object PushTemplateReceiverImpl {
                 }
 
                 Utils.raiseCleverTapEvent(
-                    context,
-                    instanceConfig,
-                    "Rating Submitted",
-                    Utils.convertRatingBundleObjectToHashMap(extras),
+                    context = context,
+                    config = instanceConfig,
+                    evtName = "Rating Submitted",
+                    eProps = Utils.convertRatingBundleObjectToHashMap(extras),
                 )
                 if (VERSION.SDK_INT < VERSION_CODES.S) {
                     handleRatingDeepLink(notificationId, ptDlClicked, instanceConfig)
@@ -589,7 +599,12 @@ internal object PushTemplateReceiverImpl {
 
                 contentViewBig.setOnClickPendingIntent(
                     R.id.product_action,
-                    PendingIntentFactory.getCtaLaunchPendingIntent(context, bundleBuyNow, dl, notificationId),
+                    PendingIntentFactory.getCtaLaunchPendingIntent(
+                        context = context,
+                        extras = bundleBuyNow,
+                        dl = dl,
+                        notificationId = notificationId,
+                    ),
                 )
 
                 val notificationBuilder = NotificationCompat.Builder(context, notification)
@@ -597,24 +612,24 @@ internal object PushTemplateReceiverImpl {
                 val bundleLaunchIntent = (extras.clone() as Bundle).apply { putString(Constants.DEEP_LINK_KEY, dl) }
                 val pIntent: PendingIntent? =
                     PendingIntentFactory.getPendingIntent(
-                        context,
-                        notificationId,
-                        bundleLaunchIntent,
-                        true,
-                        PRODUCT_DISPLAY_CONTENT_PENDING_INTENT,
-                        null,
+                        context = context,
+                        notificationId = notificationId,
+                        extras = bundleLaunchIntent,
+                        isLauncher = true,
+                        identifier = PRODUCT_DISPLAY_CONTENT_PENDING_INTENT,
+                        deepLink = null,
                     )
 
                 notificationManager?.let { notificationManager ->
                     // Use the Builder to build notification
                     val dIntent = dismissPendingIntent()
                     applyBuilderBasics(
-                        notificationBuilder,
-                        smallIcon(),
-                        contentViewSmall,
-                        contentViewBig,
-                        pIntent,
-                        dIntent,
+                        notificationBuilder = notificationBuilder,
+                        smallIcon = smallIcon(),
+                        contentViewSmall = contentViewSmall,
+                        contentViewBig = contentViewBig,
+                        pIntent = pIntent,
+                        dIntent = dIntent,
                     )
 
                     notificationManager.notify(notificationId, notificationBuilder.build())

@@ -28,12 +28,12 @@ internal class VerticalImageSmallContentView(
         val mediaData = data.collapsedMediaData
         if (mediaData != null) {
             setCustomContentViewMedia(
-                R.layout.image_view_dynamic_relative,
-                mediaData.gif.url,
-                mediaData.bigImage.url,
-                mediaData.scaleType,
-                mediaData.bigImage.altText,
-                mediaData.gif.numberOfFrames,
+                layoutId = R.layout.image_view_dynamic_relative,
+                gifUrl = mediaData.gif.url,
+                bigImageUrl = mediaData.bigImage.url,
+                scaleType = mediaData.scaleType,
+                altText = mediaData.bigImage.altText,
+                gifFrames = mediaData.gif.numberOfFrames,
                 // No image styling on the collapsed view.
                 imageBorderData = null,
             )

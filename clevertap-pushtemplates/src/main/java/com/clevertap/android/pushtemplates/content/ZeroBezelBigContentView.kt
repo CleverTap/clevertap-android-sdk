@@ -27,12 +27,12 @@ internal class ZeroBezelBigContentView(
 
         val isMediaLoaded =
             setCustomContentViewMedia(
-                R.layout.image_view_dynamic_relative,
-                data.mediaData.gif.url,
-                data.mediaData.bigImage.url,
-                data.mediaData.scaleType,
-                data.mediaData.bigImage.altText,
-                data.mediaData.gif.numberOfFrames,
+                layoutId = R.layout.image_view_dynamic_relative,
+                gifUrl = data.mediaData.gif.url,
+                bigImageUrl = data.mediaData.bigImage.url,
+                scaleType = data.mediaData.scaleType,
+                altText = data.mediaData.bigImage.altText,
+                gifFrames = data.mediaData.gif.numberOfFrames,
             )
         if (!isMediaLoaded) {
             PTLog.debug("Download failed for all media in ZeroBezel Expanded Notification. Not showing the image")

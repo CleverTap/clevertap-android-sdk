@@ -70,8 +70,20 @@ internal open class SessionManager(
 
         config.logger.verbose(config.accountId, "Session created with ID: ${coreMetaData.currentSessionId}")
 
-        val lastSessionID = StorageHelper.getIntFromPrefs(context, config.accountId, Constants.SESSION_ID_LAST, 0)
-        val lastSessionTime = StorageHelper.getIntFromPrefs(context, config.accountId, Constants.LAST_SESSION_EPOCH, 0)
+        val lastSessionID =
+            StorageHelper.getIntFromPrefs(
+                context = context,
+                accountId = config.accountId,
+                rawKey = Constants.SESSION_ID_LAST,
+                defaultValue = 0,
+            )
+        val lastSessionTime =
+            StorageHelper.getIntFromPrefs(
+                context = context,
+                accountId = config.accountId,
+                rawKey = Constants.LAST_SESSION_EPOCH,
+                defaultValue = 0,
+            )
         if (lastSessionTime > 0) {
             coreMetaData.lastSessionLength = lastSessionTime - lastSessionID
         }
@@ -82,10 +94,10 @@ internal open class SessionManager(
             coreMetaData.isFirstSession = true
         }
         StorageHelper.putInt(
-            context,
-            config.accountId,
-            Constants.SESSION_ID_LAST,
-            coreMetaData.currentSessionId,
+            context = context,
+            accountId = config.accountId,
+            key = Constants.SESSION_ID_LAST,
+            value = coreMetaData.currentSessionId,
         )
     }
 

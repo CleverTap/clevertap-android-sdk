@@ -161,7 +161,7 @@ public object LeanplumCT {
      */
     @JvmStatic
     public fun track(event: String?) {
-        track(event, .0, null, null)
+        track(event = event, value = .0, info = null, params = null)
     }
 
     /**
@@ -172,7 +172,7 @@ public object LeanplumCT {
      */
     @JvmStatic
     public fun track(event: String?, value: Double) {
-        track(event, value, null, null)
+        track(event = event, value = value, info = null, params = null)
     }
 
     /**
@@ -184,7 +184,7 @@ public object LeanplumCT {
      */
     @JvmStatic
     public fun track(event: String?, info: String?) {
-        track(event, .0, info, null)
+        track(event = event, value = .0, info = info, params = null)
     }
 
     /**
@@ -196,7 +196,7 @@ public object LeanplumCT {
      */
     @JvmStatic
     public fun track(event: String?, params: Map<String, Any?>?) {
-        track(event, .0, null, params)
+        track(event = event, value = .0, info = null, params = params)
     }
 
     /**
@@ -209,7 +209,7 @@ public object LeanplumCT {
      */
     @JvmStatic
     public fun track(event: String?, value: Double, params: Map<String, Any?>?) {
-        track(event, value, null, params)
+        track(event = event, value = value, info = null, params = params)
     }
 
     /**
@@ -221,7 +221,7 @@ public object LeanplumCT {
      */
     @JvmStatic
     public fun track(event: String?, value: Double, info: String?) {
-        track(event, value, info, null)
+        track(event = event, value = value, info = info, params = null)
     }
 
     /**
@@ -257,13 +257,13 @@ public object LeanplumCT {
         dataSignature: String?,
     ) {
         trackGooglePlayPurchase(
-            getPurchaseEventName(),
-            item,
-            priceMicros,
-            currencyCode,
-            purchaseData,
-            dataSignature,
-            null,
+            eventName = getPurchaseEventName(),
+            item = item,
+            priceMicros = priceMicros,
+            currencyCode = currencyCode,
+            purchaseData = purchaseData,
+            dataSignature = dataSignature,
+            params = null,
         )
     }
 
@@ -289,13 +289,13 @@ public object LeanplumCT {
         params: Map<String, Any?>?,
     ) {
         trackGooglePlayPurchase(
-            getPurchaseEventName(),
-            item,
-            priceMicros,
-            currencyCode,
-            purchaseData,
-            dataSignature,
-            params,
+            eventName = getPurchaseEventName(),
+            item = item,
+            priceMicros = priceMicros,
+            currencyCode = currencyCode,
+            purchaseData = purchaseData,
+            dataSignature = dataSignature,
+            params = params,
         )
     }
 
@@ -328,13 +328,13 @@ public object LeanplumCT {
         }
 
         wrapper?.trackGooglePlayPurchase(
-            eventName,
-            item,
-            priceMicros / 1000000.0,
-            currencyCode,
-            purchaseData,
-            dataSignature,
-            params,
+            event = eventName,
+            item = item,
+            value = priceMicros / 1000000.0,
+            currencyCode = currencyCode,
+            purchaseData = purchaseData,
+            dataSignature = dataSignature,
+            params = params,
         )
     }
 

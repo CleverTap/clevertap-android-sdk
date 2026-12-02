@@ -14,7 +14,7 @@ internal fun buildInboxV2Event(
     packageName: String,
 ): JSONObject {
     val event = JSONObject().put("type", "event").put("evtName", evtName).put("evtData", evtData)
-    stampEventMetadata(event, coreMetaData, clock, packageName)
+    stampEventMetadata(target = event, coreMetaData = coreMetaData, clock = clock, packageName = packageName)
     return event
 }
 

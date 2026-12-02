@@ -39,7 +39,7 @@ internal class NestedJsonBuilder {
     @Throws(JSONException::class)
     private fun setValue(root: JSONObject, path: String, value: Any?) {
         val segments = parsePath(path)
-        setValueRecursive(root, segments, 0, value)
+        setValueRecursive(current = root, segments = segments, index = 0, value = value)
     }
 
     /**
@@ -146,7 +146,12 @@ internal class NestedJsonBuilder {
                 current.put(segment.key, convertValue(value))
             } else {
                 // Whether the next segment has an array index or not, it lives in a nested object
-                setValueRecursive(childObject(parent = current, key = segment.key), segments, index + 1, value)
+                setValueRecursive(
+                    current = childObject(parent = current, key = segment.key),
+                    segments = segments,
+                    index = index + 1,
+                    value = value,
+                )
             }
         }
     }
@@ -212,7 +217,7 @@ internal class NestedJsonBuilder {
                 nested = JSONArray()
                 array.put(arrayIndex, nested)
             }
-            setValueRecursive(nested, segments, index + 1, value)
+            setValueRecursive(current = nested, segments = segments, index = index + 1, value = value)
         } else {
             // Next is an object (includes cases like users[0].addresses[1])
             var nested = array.optJSONObject(arrayIndex)
@@ -220,7 +225,7 @@ internal class NestedJsonBuilder {
                 nested = JSONObject()
                 array.put(arrayIndex, nested)
             }
-            setValueRecursive(nested, segments, index + 1, value)
+            setValueRecursive(current = nested, segments = segments, index = index + 1, value = value)
         }
     }
 

@@ -47,6 +47,8 @@ private typealias PointData = ProgressPayloadParser.PointData
  * 16. `pt_progress_indeterminate` applies to both tiers, and only when there are no segments/points.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+// Named arguments (SDK-6441), which ktfmt lays out one per line, push this over the LargeClass limit; not split here.
+@Suppress("LargeClass")
 internal class ProgressStyle(
     private val data: ProgressTemplateData,
     private val renderer: TemplateRenderer,
@@ -165,12 +167,12 @@ internal class ProgressStyle(
     ) {
         val deepLink = extras.getString(Constants.DEEP_LINK_KEY)
         PendingIntentFactory.getPendingIntent(
-                context,
-                notificationId,
-                extras,
-                true,
-                PROGRESS_CONTENT_PENDING_INTENT,
-                deepLink,
+                context = context,
+                notificationId = notificationId,
+                extras = extras,
+                isLauncher = true,
+                identifier = PROGRESS_CONTENT_PENDING_INTENT,
+                deepLink = deepLink,
             )
             ?.let { nb.setContentIntent(it) }
     }
@@ -192,7 +194,13 @@ internal class ProgressStyle(
         // so standard addAction() buttons show on EVERY API level. That's unlike the RemoteViews
         // templates, which draw buttons inside their own layout and so gate via ActionButtonsHandler
         // at API 31+. Attaching directly here means wzrk_acts isn't silently dropped on API 23–30.
-        renderer.setActionButtons(context, extras, notificationId, nb, null)
+        renderer.setActionButtons(
+            context = context,
+            extras = extras,
+            notificationId = notificationId,
+            nb = nb,
+            actions = null,
+        )
     }
 
     // --- Android 16+ : native ProgressStyle + promotion (via reflection) ---
@@ -435,13 +443,13 @@ internal class ProgressStyle(
             val (trackSegments, trackPoints, total) = ProgressTrackRenderer.nativeTrack(segments, points)
             val track =
                 ProgressTrackRenderer.render(
-                    trackSpec(context, hasStartIcon = startIcon != null, hasEndIcon = endIcon != null),
-                    trackSegments,
-                    trackPoints,
-                    total,
-                    progress,
-                    styledByProgress,
-                    trackerIcon,
+                    spec = trackSpec(context, hasStartIcon = startIcon != null, hasEndIcon = endIcon != null),
+                    segments = trackSegments,
+                    points = trackPoints,
+                    total = total,
+                    progress = progress,
+                    styledByProgress = styledByProgress,
+                    tracker = trackerIcon,
                 )
             rv.setImageViewBitmap(R.id.pt_progress_track, track)
             rv.setViewVisibility(R.id.pt_progress_track, android.view.View.VISIBLE)

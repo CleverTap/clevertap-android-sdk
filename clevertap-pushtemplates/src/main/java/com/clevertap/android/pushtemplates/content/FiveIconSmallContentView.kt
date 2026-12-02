@@ -71,10 +71,10 @@ internal class FiveIconSmallContentView(
 
             val fallback =
                 loadImageURLIntoRemoteView(
-                    viewId,
-                    imageUrl,
-                    remoteView,
-                    altText,
+                    imageViewID = viewId,
+                    imageUrl = imageUrl,
+                    remoteViews = remoteView,
+                    altText = altText,
                 )
 
             if (fallback) {

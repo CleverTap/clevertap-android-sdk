@@ -34,13 +34,13 @@ internal class VerticalImageBigContentView(
         setCustomTextColour(data.baseContent.colorData.messageColor, R.id.msg)
 
         setCustomContentViewMedia(
-            R.layout.image_view_dynamic_linear,
-            data.mediaData.gif.url,
-            data.mediaData.bigImage.url,
-            data.mediaData.scaleType,
-            data.mediaData.bigImage.altText,
-            data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData,
+            layoutId = R.layout.image_view_dynamic_linear,
+            gifUrl = data.mediaData.gif.url,
+            bigImageUrl = data.mediaData.bigImage.url,
+            scaleType = data.mediaData.scaleType,
+            altText = data.mediaData.bigImage.altText,
+            gifFrames = data.mediaData.gif.numberOfFrames,
+            imageBorderData = data.mediaData.imageBorderData,
         )
 
         setAdditionalText(data.text1, R.id.vertical_img_text1, data.text1Color)

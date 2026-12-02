@@ -36,7 +36,14 @@ internal class CTInboxButtonClickListener(
         }
         // Handles item and button clicks for non-carousel templates
         if (buttonText == null || buttonObject == null) {
-            fragment.handleClick(position, APP_INBOX_ITEM_CONTENT_PAGE_INDEX, null, null, null, buttonIndex)
+            fragment.handleClick(
+                position = position,
+                viewPagerPosition = APP_INBOX_ITEM_CONTENT_PAGE_INDEX,
+                buttonText = null,
+                jsonObject = null,
+                keyValuePayload = null,
+                buttonIndex = buttonIndex,
+            )
             return
         }
         // A link without a readable type threw from Java as well.
@@ -46,12 +53,12 @@ internal class CTInboxButtonClickListener(
         }
 
         fragment.handleClick(
-            position,
-            APP_INBOX_ITEM_CONTENT_PAGE_INDEX,
-            buttonText,
-            buttonObject,
-            keyValues(buttonObject),
-            buttonIndex,
+            position = position,
+            viewPagerPosition = APP_INBOX_ITEM_CONTENT_PAGE_INDEX,
+            buttonText = buttonText,
+            jsonObject = buttonObject,
+            keyValuePayload = keyValues(buttonObject),
+            buttonIndex = buttonIndex,
         )
     }
 

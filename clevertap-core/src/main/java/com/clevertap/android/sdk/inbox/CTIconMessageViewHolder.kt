@@ -83,13 +83,13 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
         iconImage.contentDescription = null
         ViewCompat.setScreenReaderFocusable(iconImage, false)
         bindMedia(
-            inboxMessage,
-            content,
-            mediaLayout,
-            mediaImage,
-            squareImage,
-            defaultImage,
-            progressFrame,
+            inboxMessage = inboxMessage,
+            content = content,
+            mediaLayout = mediaLayout,
+            mediaImage = mediaImage,
+            squareImage = squareImage,
+            defaultImage = defaultImage,
+            progressBar = progressFrame,
             squarePosterLogsGlideNotice = true,
             transparentSquarePlaceholder = true,
         )

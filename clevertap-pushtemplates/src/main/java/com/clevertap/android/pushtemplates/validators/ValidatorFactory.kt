@@ -310,16 +310,16 @@ internal class ValidatorFactory private constructor() {
                 builder
                     .addBasicTextValidation(templateData.baseContent.textData)
                     .addImageListValidation(
-                        templateData.imageList,
-                        PRODUCT_ITEM_COUNT,
+                        imageList = templateData.imageList,
+                        requiredSize = PRODUCT_ITEM_COUNT,
                         exact = true,
                         key = PT_PRODUCT_THREE_IMAGE_LIST,
                     )
                     .addStringListValidation(
-                        templateData.baseContent.deepLinkList,
-                        PRODUCT_ITEM_COUNT,
-                        PT_THREE_DEEPLINK_LIST,
-                        "Three required deeplinks not present",
+                        stringList = templateData.baseContent.deepLinkList,
+                        requiredSize = PRODUCT_ITEM_COUNT,
+                        key = PT_THREE_DEEPLINK_LIST,
+                        errorMessage = "Three required deeplinks not present",
                         exact = true,
                     )
                     .addStringValidation(
@@ -329,18 +329,18 @@ internal class ValidatorFactory private constructor() {
                     )
 
             productBuilder.addStringListValidation(
-                templateData.bigTextList,
-                PRODUCT_ITEM_COUNT,
-                PT_BIG_TEXT_LIST,
-                "Three required product titles not present",
+                stringList = templateData.bigTextList,
+                requiredSize = PRODUCT_ITEM_COUNT,
+                key = PT_BIG_TEXT_LIST,
+                errorMessage = "Three required product titles not present",
                 exact = true,
             )
 
             productBuilder.addStringListValidation(
-                templateData.smallTextList,
-                PRODUCT_ITEM_COUNT,
-                PT_SMALL_TEXT_LIST,
-                "Three required product descriptions not present",
+                stringList = templateData.smallTextList,
+                requiredSize = PRODUCT_ITEM_COUNT,
+                key = PT_SMALL_TEXT_LIST,
+                errorMessage = "Three required product descriptions not present",
                 exact = true,
             )
 

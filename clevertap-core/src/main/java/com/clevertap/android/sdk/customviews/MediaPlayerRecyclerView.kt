@@ -182,9 +182,9 @@ internal class MediaPlayerRecyclerView : RecyclerView {
         playingVideo = PlayingVideo(messageId, mediaUrl)
         val addedVideo =
             targetHolder.addMediaPlayer(
-                volume,
-                ::toggleMute,
-                { uri: String, isMediaAudio: Boolean, isMediaVideo: Boolean ->
+                currentVolume = volume,
+                muteClick = ::toggleMute,
+                playMedia = { uri: String, isMediaAudio: Boolean, isMediaVideo: Boolean ->
                     handle.startPlaying(
                         ctx = context,
                         uriString = uri,
@@ -194,7 +194,7 @@ internal class MediaPlayerRecyclerView : RecyclerView {
                     )
                     null
                 },
-                handle.videoSurface(),
+                videoSurfaceView = handle.videoSurface(),
             )
         if (!addedVideo) {
             playingHolder = null

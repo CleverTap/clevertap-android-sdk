@@ -42,12 +42,12 @@ internal class VerticalImageStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            VERTICAL_IMAGE_CONTENT_PENDING_INTENT,
-            data.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = VERTICAL_IMAGE_CONTENT_PENDING_INTENT,
+            deepLink = data.baseContent.deepLinkList.getOrNull(0),
         )
     }
 

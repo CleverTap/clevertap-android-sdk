@@ -121,13 +121,13 @@ internal open class ControllerManager(
             }
             ctInboxController =
                 CTInboxController(
-                    config,
-                    deviceId,
-                    baseDatabaseManager.loadDBAdapter(context),
-                    ctLockManager,
-                    callbackManager,
-                    VideoLibChecker.haveVideoPlayerSupport,
-                    inboxDeleteCoordinator,
+                    config = config,
+                    guid = deviceId,
+                    dbAdapter = baseDatabaseManager.loadDBAdapter(context),
+                    ctLockManager = ctLockManager,
+                    callbackManager = callbackManager,
+                    videoSupported = VideoLibChecker.haveVideoPlayerSupport,
+                    inboxDeleteCoordinator = inboxDeleteCoordinator,
                 )
             callbackManager.notifyInboxInitialized()
             inboxDeleteCoordinator?.retryPending(deviceId)

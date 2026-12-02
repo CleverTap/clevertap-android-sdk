@@ -40,12 +40,12 @@ internal class FiveIconStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            FIVE_ICON_CONTENT_PENDING_INTENT,
-            extras.getString(Constants.DEEP_LINK_KEY),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = FIVE_ICON_CONTENT_PENDING_INTENT,
+            deepLink = extras.getString(Constants.DEEP_LINK_KEY),
         )
     }
 

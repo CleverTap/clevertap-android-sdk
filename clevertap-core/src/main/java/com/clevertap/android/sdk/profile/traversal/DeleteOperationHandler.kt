@@ -43,7 +43,7 @@ internal class DeleteOperationHandler(
         when {
             DataProcessingUtils.isDeleteMarker(newValue) -> {
                 // Delete this key entirely
-                deleteValue(target, key, oldValue, currentPath, changes)
+                deleteValue(parent = target, key = key, value = oldValue, path = currentPath, changes = changes)
             }
             oldValue is JSONObject && newValue is JSONObject -> {
                 // Recurse into nested objects for deletion
@@ -55,7 +55,14 @@ internal class DeleteOperationHandler(
             }
             oldValue is JSONArray && newValue is JSONArray -> {
                 // Handle array element deletions
-                handleArrayDeletion(target, key, oldValue, newValue, currentPath, changes)
+                handleArrayDeletion(
+                    parentJson = target,
+                    key = key,
+                    oldArray = oldValue,
+                    newArray = newValue,
+                    currentPath = currentPath,
+                    changes = changes,
+                )
             }
         }
     }
@@ -77,9 +84,16 @@ internal class DeleteOperationHandler(
         val hasObjectsToDelete = newArray.hasJsonObjectElements()
 
         when {
-            hasDeleteMarkers -> deleteArrayElements(oldArray, newArray, currentPath, changes)
-            hasObjectsToDelete -> deleteFromArrayElements(oldArray, newArray, currentPath, changes)
-            else -> deleteValue(parentJson, key, oldArray, currentPath, changes)
+            hasDeleteMarkers ->
+                deleteArrayElements(oldArray = oldArray, newArray = newArray, basePath = currentPath, changes = changes)
+            hasObjectsToDelete ->
+                deleteFromArrayElements(
+                    oldArray = oldArray,
+                    newArray = newArray,
+                    basePath = currentPath,
+                    changes = changes,
+                )
+            else -> deleteValue(parent = parentJson, key = key, value = oldArray, path = currentPath, changes = changes)
         }
     }
 
@@ -90,12 +104,12 @@ internal class DeleteOperationHandler(
             val key = elementKeys.next()
             val value = newElement.get(key)
             handleDelete(
-                oldElement,
-                key,
-                value,
-                "",
-                mutableMapOf(),
-                deleteNestedFields,
+                target = oldElement,
+                key = key,
+                newValue = value,
+                currentPath = "",
+                changes = mutableMapOf(),
+                recursiveMerge = deleteNestedFields,
             )
         }
     }
@@ -142,7 +156,7 @@ internal class DeleteOperationHandler(
         indicesToRemove.sortedDescending().forEach { index -> oldArray.remove(index) }
 
         if (arrayModified) {
-            changeTracker.recordChange(basePath, oldArrayCopy, oldArray, changes)
+            changeTracker.recordChange(path = basePath, oldValue = oldArrayCopy, newValue = oldArray, changes = changes)
         }
     }
 
@@ -155,7 +169,11 @@ internal class DeleteOperationHandler(
         while (keys.hasNext()) {
             val key = keys.next()
             val newValue = source.get(key)
-            handleDelete(target, key, newValue, "", mutableMapOf()) { t, s, _, _ ->
+            handleDelete(target = target, key = key, newValue = newValue, currentPath = "", changes = mutableMapOf()) {
+                t,
+                s,
+                _,
+                _ ->
                 if (s != null) {
                     handleDeleteRecursive(t, s)
                 }
@@ -198,7 +216,7 @@ internal class DeleteOperationHandler(
 
         // Only report changes if we actually removed something
         if (removedAny) {
-            changeTracker.recordChange(basePath, oldArrayCopy, oldArray, changes)
+            changeTracker.recordChange(path = basePath, oldValue = oldArrayCopy, newValue = oldArray, changes = changes)
         }
     }
 

@@ -64,7 +64,12 @@ internal class PushPreviewStore(
             val saved =
                 databaseManager
                     .loadDBAdapter(context)
-                    .savePushPreview(key, payload.toJson().toString(), expiresAt, collapseKey)
+                    .savePushPreview(
+                        previewKey = key,
+                        data = payload.toJson().toString(),
+                        expiresAtSeconds = expiresAt,
+                        collapseKey = collapseKey,
+                    )
             // Only a row that reached the disk may stop the next sighting; a failed write
             // (no space, database error) must leave the next sighting free to try again.
             if (saved) {

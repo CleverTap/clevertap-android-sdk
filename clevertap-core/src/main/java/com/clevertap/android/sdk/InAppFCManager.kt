@@ -376,10 +376,10 @@ internal open class InAppFCManager(
             Logger.d("migrating shared preference countsPerInApp from V2 to V3...")
             val countsPerInAppMigrationV2ToV3 =
                 SharedPreferencesMigration(
-                    spCountsPerInAppV2,
-                    spCountsPerInAppV3,
-                    String::class.java,
-                    countsPerInAppMigrationCondition,
+                    oldSharedPreferences = spCountsPerInAppV2,
+                    newSharedPreferences = spCountsPerInAppV3,
+                    valueType = String::class.java,
+                    condition = countsPerInAppMigrationCondition,
                 )
 
             countsPerInAppMigrationV2ToV3.migrate()
@@ -388,10 +388,10 @@ internal open class InAppFCManager(
             Logger.d("migrating shared preference countsPerInApp from V1 to V3...")
             val countsPerInAppMigrationV1ToV3 =
                 SharedPreferencesMigration(
-                    spCountsPerInAppV1,
-                    spCountsPerInAppV3,
-                    String::class.java,
-                    countsPerInAppMigrationCondition,
+                    oldSharedPreferences = spCountsPerInAppV1,
+                    newSharedPreferences = spCountsPerInAppV3,
+                    valueType = String::class.java,
+                    condition = countsPerInAppMigrationCondition,
                 )
 
             countsPerInAppMigrationV1ToV3.migrate()

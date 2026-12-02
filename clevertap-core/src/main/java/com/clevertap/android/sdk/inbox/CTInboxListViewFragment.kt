@@ -44,6 +44,8 @@ import org.json.JSONObject
  * its listener, implements the nested [InboxListener].
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+// Named arguments (SDK-6441), which ktfmt lays out one per line, push this over the LargeClass limit; not split here.
+@Suppress("LargeClass")
 @OptIn(markerClass = [UnstableApi::class])
 internal open class CTInboxListViewFragment : Fragment() {
 
@@ -436,7 +438,13 @@ internal open class CTInboxListViewFragment : Fragment() {
             Logger.v("didClick: stale position $position, ignoring click")
             return
         }
-        listener?.messageDidClick(contentPageIndex, inboxMessages[position], data, keyValuePayload, buttonIndex)
+        listener?.messageDidClick(
+            contentPageIndex = contentPageIndex,
+            inboxMessage = inboxMessages[position],
+            data = data,
+            keyValue = keyValuePayload,
+            buttonIndex = buttonIndex,
+        )
     }
 
     internal fun didShow(data: Bundle?, inboxMessage: CTInboxMessage) {
@@ -473,7 +481,13 @@ internal open class CTInboxListViewFragment : Fragment() {
             if (!buttonText.isNullOrEmpty()) {
                 data.putString("wzrk_c2a", buttonText)
             }
-            didClick(data, position, viewPagerPosition, keyValuePayload, buttonIndex)
+            didClick(
+                data = data,
+                position = position,
+                contentPageIndex = viewPagerPosition,
+                keyValuePayload = keyValuePayload,
+                buttonIndex = buttonIndex,
+            )
         } catch (t: Throwable) {
             Logger.d("Error handling notification button click: ${t.cause}")
         }
@@ -505,7 +519,13 @@ internal open class CTInboxListViewFragment : Fragment() {
         try {
             val data = wzrkParamsBundle(position)
             // pass APP_INBOX_ITEM_INDEX as value of buttonIndex to indicate the item click not the button.
-            didClick(data, position, viewPagerPosition, null, APP_INBOX_ITEM_INDEX)
+            didClick(
+                data = data,
+                position = position,
+                contentPageIndex = viewPagerPosition,
+                keyValuePayload = null,
+                buttonIndex = APP_INBOX_ITEM_INDEX,
+            )
             inboxMessages[position].inboxMessageContents[viewPagerPosition].actionUrl?.let { fireUrlThroughIntent(it) }
         } catch (t: Throwable) {
             Logger.d("Error handling notification button click: ${t.cause}")

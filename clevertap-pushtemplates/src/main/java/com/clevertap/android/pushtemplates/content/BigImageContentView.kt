@@ -27,13 +27,13 @@ internal open class BigImageContentView(
         setCustomContentViewMessageSummary(data.baseContent.textData.messageSummary)
         setCustomContentViewSmallIcon(renderer.smallIconBitmap, renderer.smallIcon)
         setCustomContentViewMedia(
-            R.layout.image_view_dynamic_linear,
-            data.mediaData.gif.url,
-            data.mediaData.bigImage.url,
-            data.mediaData.scaleType,
-            data.mediaData.bigImage.altText,
-            data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData,
+            layoutId = R.layout.image_view_dynamic_linear,
+            gifUrl = data.mediaData.gif.url,
+            bigImageUrl = data.mediaData.bigImage.url,
+            scaleType = data.mediaData.scaleType,
+            altText = data.mediaData.bigImage.altText,
+            gifFrames = data.mediaData.gif.numberOfFrames,
+            imageBorderData = data.mediaData.imageBorderData,
         )
         setCustomContentViewLargeIcon(data.baseContent.iconData.largeIcon)
     }

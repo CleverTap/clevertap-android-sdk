@@ -30,12 +30,12 @@ internal object InAppSchedulerFactory {
 
         val timerManager =
             InAppTimerManager(
-                accountId,
-                logger,
-                clock,
-                scope,
-                lifecycleOwner,
-                "Delayed",
+                accountId = accountId,
+                logger = logger,
+                clock = clock,
+                scope = scope,
+                lifecycleOwner = lifecycleOwner,
+                tagSuffix = "Delayed",
             )
         val storageStrategy = DelayedInAppStorageStrategy(accountId, logger, delayedLegacyInAppStore)
         val dataExtractor = DelayedInAppDataExtractor()
@@ -60,12 +60,12 @@ internal object InAppSchedulerFactory {
 
         val timerManager =
             InAppTimerManager(
-                accountId,
-                logger,
-                clock,
-                scope,
-                lifecycleOwner,
-                "InAction",
+                accountId = accountId,
+                logger = logger,
+                clock = clock,
+                scope = scope,
+                lifecycleOwner = lifecycleOwner,
+                tagSuffix = "InAction",
             )
         val storageStrategy = InActionStorageStrategy()
         val dataExtractor = InActionDataExtractor()

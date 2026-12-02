@@ -328,7 +328,7 @@ internal constructor(
         @JvmName("define")
         internal fun <T> define(name: String?, defaultValue: T, ctVariables: CTVariables): Var<T>? {
             val type = CTVariableUtils.kindFromValue(defaultValue)
-            return define(name, defaultValue, type, ctVariables)
+            return define(name = name, defaultValue = defaultValue, kind = type, ctVariables = ctVariables)
         }
 
         /**
@@ -363,7 +363,14 @@ internal constructor(
                 return it
             }
 
-            val variable = Var(ctVariables, name, CTVariableUtils.getNameComponents(name), defaultValue, kind)
+            val variable =
+                Var(
+                    ctVariables = ctVariables,
+                    name = name,
+                    nameComponents = CTVariableUtils.getNameComponents(name),
+                    defaultValue = defaultValue,
+                    kind = kind,
+                )
             try {
                 variable.cacheComputedValues()
                 ctVariables.varCache.registerVariable(variable)

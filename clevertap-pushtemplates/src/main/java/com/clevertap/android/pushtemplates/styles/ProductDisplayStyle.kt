@@ -39,12 +39,12 @@ internal class ProductDisplayStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            PRODUCT_DISPLAY_CONTENT_PENDING_INTENT,
-            data.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = PRODUCT_DISPLAY_CONTENT_PENDING_INTENT,
+            deepLink = data.baseContent.deepLinkList.getOrNull(0),
         )
     }
 
@@ -54,11 +54,11 @@ internal class ProductDisplayStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            false,
-            PRODUCT_DISPLAY_DISMISS_PENDING_INTENT,
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = false,
+            identifier = PRODUCT_DISPLAY_DISMISS_PENDING_INTENT,
         )
     }
 }

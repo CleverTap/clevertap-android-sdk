@@ -90,12 +90,12 @@ internal open class CoreState(
             )
             val ctProductConfigController =
                 CTProductConfigFactory.getInstance(
-                    context,
-                    this.deviceInfo,
-                    this.config,
-                    analyticsManager,
-                    coreMetaData,
-                    callbackManager,
+                    context = context,
+                    deviceInfo = this.deviceInfo,
+                    config = this.config,
+                    baseAnalyticsManager = analyticsManager,
+                    coreMetaData = coreMetaData,
+                    callbackManager = callbackManager,
                 )
             this.controllerManager.ctProductConfigController = ctProductConfigController
         }

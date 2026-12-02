@@ -338,7 +338,14 @@ private constructor(
             val presenter = this.presenter ?: throw CustomTemplateException("CustomTemplate must have a presenter")
             val name = templateName ?: throw CustomTemplateException("CustomTemplate must have a name")
 
-            return CustomTemplate(name, presenter, isVisual, getOrderedArgs(), type, isSystemDefined)
+            return CustomTemplate(
+                name = name,
+                presenter = presenter,
+                isVisual = isVisual,
+                args = getOrderedArgs(),
+                type = type,
+                isSystemDefined = isSystemDefined,
+            )
         }
 
         internal fun addArgument(name: String, type: TemplateArgumentType, defaultValue: Any?) {

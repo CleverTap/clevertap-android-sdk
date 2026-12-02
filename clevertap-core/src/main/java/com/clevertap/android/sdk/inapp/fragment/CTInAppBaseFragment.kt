@@ -330,11 +330,11 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
     ): Bundle? {
         return getListener()
             ?.inAppNotificationActionTriggered(
-                inAppNotification,
-                action,
-                callToAction,
-                additionalData,
-                activity,
+                inAppNotification = inAppNotification,
+                action = action,
+                callToAction = callToAction,
+                additionalData = additionalData,
+                activityContext = activity,
             )
     }
 }

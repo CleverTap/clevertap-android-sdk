@@ -34,6 +34,8 @@ import kotlin.math.roundToLong
 import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+// Named arguments (SDK-6441), which ktfmt lays out one per line, push this over the LargeClass limit; not split here.
+@Suppress("LargeClass")
 internal open class DeviceInfo
 internal constructor(
     val context: Context,
@@ -324,7 +326,12 @@ internal constructor(
         get() =
             try {
                 val deviceIsMultiUser = googleAdID != null && LoginInfoProvider(context, config).deviceIsMultiUser()
-                CTJsonConverter.from(this, coreMetaData, enableNetworkInfoReporting, deviceIsMultiUser)
+                CTJsonConverter.from(
+                    deviceInfo = this,
+                    coreMetaData = coreMetaData,
+                    enableNetworkInfoReporting = enableNetworkInfoReporting,
+                    deviceIsMultiUser = deviceIsMultiUser,
+                )
             } catch (t: Throwable) {
                 config.logger.verbose(config.accountId, "Failed to construct App Launched event", t)
                 JSONObject()
@@ -442,7 +449,12 @@ internal constructor(
 
     fun enableDeviceNetworkInfoReporting(value: Boolean) {
         enableNetworkInfoReporting = value
-        StorageHelper.putBoolean(context, config.accountId, Constants.NETWORK_INFO, enableNetworkInfoReporting)
+        StorageHelper.putBoolean(
+            context = context,
+            accountId = config.accountId,
+            key = Constants.NETWORK_INFO,
+            value = enableNetworkInfoReporting,
+        )
         config.logger.verbose(
             config.accountId,
             "Device Network Information reporting set to $enableNetworkInfoReporting",
@@ -487,7 +499,7 @@ internal constructor(
             config.logger.verbose(config.accountId, "Unable to persist user OptOut state, storage key is null")
             return
         }
-        StorageHelper.putBoolean(context, config.accountId, key, userOptOut)
+        StorageHelper.putBoolean(context = context, accountId = config.accountId, key = key, value = userOptOut)
         config.logger.verbose(config.accountId, "Set current user OptOut state to: $userOptOut")
     }
 
@@ -517,7 +529,12 @@ internal constructor(
             )
             return
         }
-        StorageHelper.putBoolean(context, config.accountId, key, allowedSystemEvents)
+        StorageHelper.putBoolean(
+            context = context,
+            accountId = config.accountId,
+            key = key,
+            value = allowedSystemEvents,
+        )
         config.logger.verbose(
             config.accountId,
             "Set current user allowed system events and communications flag state to: $allowedSystemEvents",

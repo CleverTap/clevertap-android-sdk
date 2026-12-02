@@ -51,24 +51,39 @@ internal class OperationHandler(
             }
             oldValue is JSONArray && newValue is JSONArray -> {
                 arrayHandler.handleArrayOperation(
-                    target,
-                    key,
-                    oldValue,
-                    newValue,
-                    currentPath,
-                    changes,
-                    operation,
-                    recursiveApply,
+                    parentJson = target,
+                    key = key,
+                    oldArray = oldValue,
+                    newArray = newValue,
+                    currentPath = currentPath,
+                    changes = changes,
+                    operation = operation,
+                    recursiveTraversal = recursiveApply,
                 )
             }
             operation.isNumericOperation() -> {
-                handleNumberOperation(target, key, oldValue, newValue, currentPath, changes, operation)
+                handleNumberOperation(
+                    parent = target,
+                    key = key,
+                    oldValue = oldValue,
+                    newValue = newValue,
+                    path = currentPath,
+                    changes = changes,
+                    operation = operation,
+                )
             }
             operation == ProfileOperation.GET -> {
                 handleGetOperation(oldValue, currentPath, changes)
             }
             else -> {
-                handleValueUpdate(target, key, oldValue, newValue, currentPath, changes)
+                handleValueUpdate(
+                    parent = target,
+                    key = key,
+                    oldValue = oldValue,
+                    newValue = newValue,
+                    path = currentPath,
+                    changes = changes,
+                )
             }
         }
     }
@@ -132,7 +147,7 @@ internal class OperationHandler(
 
         if (!JsonComparisonUtils.areEqual(oldValue, result)) {
             parent.put(key, result)
-            changeTracker.recordChange(path, oldValue, result, changes)
+            changeTracker.recordChange(path = path, oldValue = oldValue, newValue = result, changes = changes)
         }
     }
 

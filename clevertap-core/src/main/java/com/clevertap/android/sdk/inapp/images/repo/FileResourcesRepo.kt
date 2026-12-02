@@ -24,12 +24,19 @@ internal interface FileResourcesRepo {
      *
      * @param urlMeta A list of pairs containing URLs and their corresponding [CtCacheType] values.
      */
-    fun preloadFilesAndCache(urlMeta: List<Pair<String, CtCacheType>>) = preloadFilesAndCache(urlMeta, {}, {}, {})
+    fun preloadFilesAndCache(urlMeta: List<Pair<String, CtCacheType>>) =
+        preloadFilesAndCache(urlMeta = urlMeta, completionCallback = {}, successBlock = {}, failureBlock = {})
 
     fun preloadFilesAndCache(
         urlMeta: List<Pair<String, CtCacheType>>,
         completionCallback: (urlStatusMap: Map<String, Boolean>) -> Unit,
-    ) = preloadFilesAndCache(urlMeta, completionCallback, {}, {})
+    ) =
+        preloadFilesAndCache(
+            urlMeta = urlMeta,
+            completionCallback = completionCallback,
+            successBlock = {},
+            failureBlock = {},
+        )
 
     fun preloadFilesAndCache(
         urlMeta: List<Pair<String, CtCacheType>>,

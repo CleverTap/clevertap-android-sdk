@@ -275,7 +275,14 @@ public open class CTInboxActivity :
         keyValue: HashMap<String, String>?,
         buttonIndex: Int,
     ) {
-        listener?.messageDidClick(this, contentPageIndex, inboxMessage, data, keyValue, buttonIndex)
+        listener?.messageDidClick(
+            ctInboxActivity = this,
+            contentPageIndex = contentPageIndex,
+            inboxMessage = inboxMessage,
+            data = data,
+            keyValue = keyValue,
+            buttonIndex = buttonIndex,
+        )
     }
 
     internal fun didShow(data: Bundle?, inboxMessage: CTInboxMessage) {

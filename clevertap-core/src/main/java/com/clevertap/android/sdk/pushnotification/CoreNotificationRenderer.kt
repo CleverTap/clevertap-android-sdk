@@ -54,7 +54,7 @@ internal open class CoreNotificationRenderer : INotificationRenderer, AudibleNot
 
     @RequiresApi(34)
     private fun notificationGifUri(gif: String, context: Context, config: CleverTapInstanceConfig): Uri? =
-        Utils.getNotificationGifURI(gif, context, config, Clock.SYSTEM)
+        Utils.getNotificationGifURI(url = gif, context = context, config = config, clock = Clock.SYSTEM)
 
     private fun downloadBigPicture(
         bigPictureUrl: String?,
@@ -68,11 +68,11 @@ internal open class CoreNotificationRenderer : INotificationRenderer, AudibleNot
         try {
             downloadedBitmap =
                 Utils.getNotificationBitmapWithTimeout(
-                    bigPictureUrl,
-                    false,
-                    context,
-                    config,
-                    Constants.PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS,
+                    icoPath = bigPictureUrl,
+                    fallbackToAppIcon = false,
+                    context = context,
+                    config = config,
+                    timeoutMillis = Constants.PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS,
                 )
             if (downloadedBitmap.bitmap != null) {
                 config.logger.verbose("Fetched big picture in ${downloadedBitmap.downloadTime} millis")
@@ -226,11 +226,11 @@ internal open class CoreNotificationRenderer : INotificationRenderer, AudibleNot
             // uncommon
             nb.setLargeIcon(
                 Utils.getNotificationBitmapWithTimeout(
-                        icoPath,
-                        true,
-                        context,
-                        config,
-                        Constants.PN_LARGE_ICON_DOWNLOAD_TIMEOUT_IN_MILLIS,
+                        icoPath = icoPath,
+                        fallbackToAppIcon = true,
+                        context = context,
+                        config = config,
+                        timeoutMillis = Constants.PN_LARGE_ICON_DOWNLOAD_TIMEOUT_IN_MILLIS,
                     )
                     .bitmap,
             ) // uncommon

@@ -200,7 +200,12 @@ internal constructor(
                 Logger.v("Unable to save config to SharedPrefs, config Json is null")
                 return@execute null
             }
-            StorageHelper.putString(context, config.accountId, "instance", configJson)
+            StorageHelper.putString(
+                context = context,
+                accountId = config.accountId,
+                key = "instance",
+                value = configJson,
+            )
             null
         }
         coreState.executors.postAsyncSafelyTask<Void?>().execute("recordDeviceIDErrors") {
@@ -2233,7 +2238,12 @@ internal constructor(
     // Var.define returns null for an invalid name, as it did in Java.
     @Suppress("UNCHECKED_CAST")
     public fun defineFileVariable(name: String?): Var<String>? =
-        Var.define<String?>(name, null, CTVariableUtils.FILE, coreState.cTVariables) as Var<String>?
+        Var.define<String?>(
+            name = name,
+            defaultValue = null,
+            kind = CTVariableUtils.FILE,
+            ctVariables = coreState.cTVariables,
+        ) as Var<String>?
 
     /**
      * Parses the @Variable annotated fields from a given instance or multiple instances.
@@ -2589,7 +2599,12 @@ internal constructor(
                 return
             }
 
-            ManifestInfo.changeCredentials(accountID, token, proxyDomain, spikyProxyDomain)
+            ManifestInfo.changeCredentials(
+                id = accountID,
+                token = token,
+                proxyDomain = proxyDomain,
+                spikyProxyDomain = spikyProxyDomain,
+            )
         }
 
         /**
@@ -2623,7 +2638,13 @@ internal constructor(
                 return
             }
 
-            ManifestInfo.changeCredentials(accountID, token, proxyDomain, spikyProxyDomain, customHandshakeDomain)
+            ManifestInfo.changeCredentials(
+                id = accountID,
+                token = token,
+                proxyDomain = proxyDomain,
+                spikyProxyDomain = spikyProxyDomain,
+                customHandshakeDomain = customHandshakeDomain,
+            )
         }
 
         /**
@@ -3664,11 +3685,11 @@ internal constructor(
             // todo : pass manifest info here
             val defaultInstanceConfig =
                 CleverTapInstanceConfig.createInstanceWithManifest(
-                    ManifestInfo.getInstance(context),
-                    accountId,
-                    accountToken,
-                    accountRegion,
-                    true,
+                    manifest = ManifestInfo.getInstance(context),
+                    accountId = accountId,
+                    accountToken = accountToken,
+                    accountRegion = accountRegion,
+                    isDefaultInstance = true,
                 )
 
             // todo : check if these re-assignments are needed, already added in manifest parsing
@@ -3781,12 +3802,12 @@ internal constructor(
             }
 
             return Utils.getNotificationBitmapWithTimeoutAndSize(
-                    bitmapSrcUrl,
-                    fallbackToAppIcon,
-                    context,
-                    cleverTapAPI.config,
-                    timeoutInMillis,
-                    sizeInBytes,
+                    icoPath = bitmapSrcUrl,
+                    fallbackToAppIcon = fallbackToAppIcon,
+                    context = context,
+                    config = cleverTapAPI.config,
+                    timeoutMillis = timeoutInMillis,
+                    sizeBytes = sizeInBytes,
                 )
                 .bitmap
         }
@@ -3857,11 +3878,11 @@ internal constructor(
             }
 
             return Utils.getNotificationBitmapWithTimeout(
-                    bitmapSrcUrl,
-                    fallbackToAppIcon,
-                    context,
-                    cleverTapAPI.config,
-                    timeoutInMillis,
+                    icoPath = bitmapSrcUrl,
+                    fallbackToAppIcon = fallbackToAppIcon,
+                    context = context,
+                    config = cleverTapAPI.config,
+                    timeoutMillis = timeoutInMillis,
                 )
                 .bitmap
         }

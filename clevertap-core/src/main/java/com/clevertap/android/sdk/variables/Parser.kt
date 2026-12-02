@@ -93,15 +93,67 @@ internal open class Parser(private val ctVariables: CTVariables) {
     }
 
     /** Defines [field] as a variable, reading its value with the getter that matches its numeric primitive type. */
+    // Named arguments (SDK-6441), which ktfmt lays out one per line, push this over the LongMethod limit; not split
+    // here.
+    @Suppress("LongMethod")
     private fun defineFieldVariable(instance: Any?, variableName: String, field: Field) {
         when (field.type.toString()) {
-            "int" -> defineVariable(instance, variableName, field.getInt(instance), NUMBER, field)
-            "byte" -> defineVariable(instance, variableName, field.getByte(instance), NUMBER, field)
-            "short" -> defineVariable(instance, variableName, field.getShort(instance), NUMBER, field)
-            "long" -> defineVariable(instance, variableName, field.getLong(instance), NUMBER, field)
-            "char" -> defineVariable(instance, variableName, field.getChar(instance), NUMBER, field)
-            "float" -> defineVariable(instance, variableName, field.getFloat(instance), NUMBER, field)
-            "double" -> defineVariable(instance, variableName, field.getDouble(instance), NUMBER, field)
+            "int" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getInt(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
+            "byte" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getByte(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
+            "short" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getShort(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
+            "long" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getLong(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
+            "char" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getChar(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
+            "float" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getFloat(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
+            "double" ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.getDouble(instance),
+                    kind = NUMBER,
+                    field = field,
+                )
             else -> defineNonNumberFieldVariable(instance = instance, variableName = variableName, field = field)
         }
     }
@@ -110,16 +162,35 @@ internal open class Parser(private val ctVariables: CTVariables) {
     private fun defineNonNumberFieldVariable(instance: Any?, variableName: String, field: Field) {
         val fieldType = field.type
         if (fieldType.toString() == "boolean") {
-            defineVariable(instance, variableName, field.getBoolean(instance), BOOLEAN, field)
+            defineVariable(
+                instance = instance,
+                name = variableName,
+                value = field.getBoolean(instance),
+                kind = BOOLEAN,
+                field = field,
+            )
             return
         }
         when {
             fieldType.isPrimitive -> log("Variable $variableName is an unsupported primitive type.")
             fieldType.isArray -> log("Variable $variableName is an unsupported type of Array.")
             Map::class.java.isAssignableFrom(fieldType) ->
-                defineVariable(instance, variableName, field.get(instance), DICTIONARY, field)
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.get(instance),
+                    kind = DICTIONARY,
+                    field = field,
+                )
 
-            else -> defineVariable(instance, variableName, field.get(instance)?.toString(), STRING, field)
+            else ->
+                defineVariable(
+                    instance = instance,
+                    name = variableName,
+                    value = field.get(instance)?.toString(),
+                    kind = STRING,
+                    field = field,
+                )
         }
     }
 
@@ -136,7 +207,7 @@ internal open class Parser(private val ctVariables: CTVariables) {
     @VisibleForTesting
     internal fun <T> defineVariable(instance: Any?, name: String?, value: T, kind: String?, field: Field?) {
         // we first call var.define(..) with field name, value and kind
-        val definedVar = Var.define(name, value, kind, ctVariables)
+        val definedVar = Var.define(name = name, defaultValue = value, kind = kind, ctVariables = ctVariables)
         if (definedVar == null) {
             log("Something went wrong, variable '$name' is null, returning")
             return

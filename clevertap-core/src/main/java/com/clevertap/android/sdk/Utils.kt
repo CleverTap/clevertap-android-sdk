@@ -280,12 +280,12 @@ public object Utils {
     ): DownloadedBitmap {
         val bitmapDownloadRequest =
             BitmapDownloadRequest(
-                icoPath,
-                fallbackToAppIcon,
-                context,
-                config,
-                timeoutMillis,
-                sizeBytes,
+                bitmapPath = icoPath,
+                fallbackToAppIcon = fallbackToAppIcon,
+                context = context,
+                instanceConfig = config,
+                downloadTimeLimitInMillis = timeoutMillis,
+                downloadSizeLimitInBytes = sizeBytes,
             )
         return HttpBitmapLoader.getHttpBitmap(
             HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT,
@@ -304,11 +304,11 @@ public object Utils {
     ): DownloadedBitmap {
         val bitmapDownloadRequest =
             BitmapDownloadRequest(
-                icoPath,
-                fallbackToAppIcon,
-                context,
-                config,
-                timeoutMillis,
+                bitmapPath = icoPath,
+                fallbackToAppIcon = fallbackToAppIcon,
+                context = context,
+                instanceConfig = config,
+                downloadTimeLimitInMillis = timeoutMillis,
             )
         return HttpBitmapLoader.getHttpBitmap(
             HttpBitmapOperation.DOWNLOAD_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT,
@@ -325,12 +325,13 @@ public object Utils {
 
             val downloadRequest =
                 BitmapDownloadRequest(
-                    url,
-                    false,
-                    context,
-                    config,
-                    Constants.PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS, // downloadTimeLimitInMillis
-                    -1,
+                    bitmapPath = url,
+                    fallbackToAppIcon = false,
+                    context = context,
+                    instanceConfig = config,
+                    downloadTimeLimitInMillis =
+                        Constants.PN_IMAGE_DOWNLOAD_TIMEOUT_IN_MILLIS, // downloadTimeLimitInMillis
+                    downloadSizeLimitInBytes = -1,
                 )
 
             val downloadedBitmap =
@@ -405,7 +406,12 @@ public object Utils {
         val downloadedBitmap = downloadGif(url, context, config) ?: return null
 
         // Save to file and get URI
-        return saveGifToFileAndGetUri(downloadedBitmap.bytes, context, config, clock)
+        return saveGifToFileAndGetUri(
+            gifBytes = downloadedBitmap.bytes,
+            context = context,
+            config = config,
+            clock = clock,
+        )
     }
 
     /**

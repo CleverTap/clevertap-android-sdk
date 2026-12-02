@@ -83,11 +83,11 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
             initWebViewLayoutParams(webViewLp)
             val webView =
                 CTInAppWebView(
-                    requireContext(),
-                    inAppNotification.width,
-                    inAppNotification.height,
-                    inAppNotification.widthPercentage,
-                    inAppNotification.heightPercentage,
+                    context = requireContext(),
+                    widthDp = inAppNotification.width,
+                    heightDp = inAppNotification.height,
+                    widthPercentage = inAppNotification.widthPercentage,
+                    heightPercentage = inAppNotification.heightPercentage,
                 )
             webView.isFullscreen = isFullscreen
             this.webView = webView

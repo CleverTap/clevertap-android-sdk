@@ -96,18 +96,25 @@ internal class PIPDragHandler(
         val vMarginPx = getVerticalEdgeMarginPercent().percentOf(parent.height)
         val anchors =
             PIPPositionResolver.resolveAnchors(
-                parent.width,
-                parent.height,
-                view.width,
-                view.height,
-                hMarginPx,
-                vMarginPx,
-                getSafeInsets(),
-                getBottomOffsetPx(),
+                containerWidth = parent.width,
+                containerHeight = parent.height,
+                pipWidth = view.width,
+                pipHeight = view.height,
+                horizontalMarginPx = hMarginPx,
+                verticalMarginPx = vMarginPx,
+                safeInsets = getSafeInsets(),
+                bottomOffsetPx = getBottomOffsetPx(),
             )
         val centerX = view.x + view.width / 2f
         val centerY = view.y + view.height / 2f
-        val target = PIPPositionResolver.nearestPosition(centerX, centerY, anchors, view.width, view.height)
+        val target =
+            PIPPositionResolver.nearestPosition(
+                pipCenterX = centerX,
+                pipCenterY = centerY,
+                anchors = anchors,
+                pipWidth = view.width,
+                pipHeight = view.height,
+            )
         val anchor = anchors[target] ?: return
         PIPAnimator.animateSnap(view, anchor.x, anchor.y) { onSnapComplete(target) }
     }

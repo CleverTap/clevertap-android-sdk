@@ -60,7 +60,7 @@ internal class ProfileStateTraverser(
         operation: ProfileOperation = ProfileOperation.UPDATE,
     ): ProfileTraversalResult {
         val changes = mutableMapOf<String, ProfileChange>()
-        traverseRecursive(target, source, "", changes, operation)
+        traverseRecursive(target = target, source = source, path = "", changes = changes, operation = operation)
         return ProfileTraversalResult(changes)
     }
 
@@ -103,11 +103,11 @@ internal class ProfileStateTraverser(
                             changes,
                         ) { nestedTarget, nestedSource, nestedPath, nestedChanges ->
                             traverseRecursive(
-                                nestedTarget,
-                                nestedSource,
-                                nestedPath,
-                                nestedChanges,
-                                ProfileOperation.DELETE,
+                                target = nestedTarget,
+                                source = nestedSource,
+                                path = nestedPath,
+                                changes = nestedChanges,
+                                operation = ProfileOperation.DELETE,
                             )
                         }
                     }
@@ -120,7 +120,13 @@ internal class ProfileStateTraverser(
                             changes,
                             operation,
                         ) { nestedTarget, nestedSource, nestedPath, nestedChanges ->
-                            traverseRecursive(nestedTarget, nestedSource, nestedPath, nestedChanges, operation)
+                            traverseRecursive(
+                                target = nestedTarget,
+                                source = nestedSource,
+                                path = nestedPath,
+                                changes = nestedChanges,
+                                operation = operation,
+                            )
                         }
                     }
                 }

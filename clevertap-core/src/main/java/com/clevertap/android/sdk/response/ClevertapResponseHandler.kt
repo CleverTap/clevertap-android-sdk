@@ -29,6 +29,13 @@ internal class ClevertapResponseHandler(
         val responseContext = ResponseContext(isFullResponse, isUserSwitching, source)
         responses
             .filter { decorator -> !isUserSwitching || decorator.runsDuringUserSwitch() }
-            .forEach { decorator -> decorator.processResponse(bodyJson, bodyString, context, responseContext) }
+            .forEach { decorator ->
+                decorator.processResponse(
+                    jsonBody = bodyJson,
+                    stringBody = bodyString,
+                    context = context,
+                    responseContext = responseContext,
+                )
+            }
     }
 }

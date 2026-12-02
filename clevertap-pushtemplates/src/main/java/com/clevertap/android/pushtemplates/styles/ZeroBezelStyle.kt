@@ -41,12 +41,12 @@ internal class ZeroBezelStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            ZERO_BEZEL_CONTENT_PENDING_INTENT,
-            data.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = ZERO_BEZEL_CONTENT_PENDING_INTENT,
+            deepLink = data.baseContent.deepLinkList.getOrNull(0),
         )
     }
 

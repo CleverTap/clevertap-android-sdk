@@ -31,12 +31,12 @@ internal class BasicStyle(
 
     override fun makePendingIntent(context: Context, extras: Bundle, notificationId: Int): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            BASIC_CONTENT_PENDING_INTENT,
-            data.baseContent.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = BASIC_CONTENT_PENDING_INTENT,
+            deepLink = data.baseContent.deepLinkList.getOrNull(0),
         )
     }
 

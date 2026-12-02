@@ -25,10 +25,10 @@ internal object CTFeatureFlagsFactory {
         analyticsManager: BaseAnalyticsManager?,
     ): CTFeatureFlagsController =
         CTFeatureFlagsController(
-            guid,
-            config,
-            requireNotNull(callbackManager) { "callbackManager is required" },
-            requireNotNull(analyticsManager) { "analyticsManager is required" },
-            FileUtils(requireNotNull(context) { "context is required" }, config),
+            guidValue = guid,
+            config = config,
+            callbackManager = requireNotNull(callbackManager) { "callbackManager is required" },
+            analyticsManager = requireNotNull(analyticsManager) { "analyticsManager is required" },
+            fileUtils = FileUtils(requireNotNull(context) { "context is required" }, config),
         )
 }

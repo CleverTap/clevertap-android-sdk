@@ -43,7 +43,12 @@ internal open class InAppResponse(
         stringBody: String?,
         context: Context,
     ) {
-        processResponse(jsonBody, stringBody, context, ResponseContext.DEFAULT)
+        processResponse(
+            jsonBody = jsonBody,
+            stringBody = stringBody,
+            context = context,
+            responseContext = ResponseContext.DEFAULT,
+        )
     }
 
     override fun processResponse(

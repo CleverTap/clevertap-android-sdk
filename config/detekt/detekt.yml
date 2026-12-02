@@ -68,6 +68,13 @@ comments:
 # ==============================================================================
 complexity:
   active: true
+  # Calls to Kotlin functions with 4+ arguments name them (SDK-6441). Calls to Java/Android methods are
+  # skipped by the rule (their parameter names are not stable). An argument whose expression already
+  # equals the parameter name counts as named. Type-resolved only: runs in detektRelease, not `detekt`.
+  NamedArguments:
+    active: true
+    threshold: 3
+    ignoreArgumentsMatchingNames: true
   LongMethod:
     active: true
     threshold: 60                 # detekt default; 30 forced fragmenting methods into meaningless pieces. Was 50 before ktfmt (SDK-6430), which lays code out ~20% taller

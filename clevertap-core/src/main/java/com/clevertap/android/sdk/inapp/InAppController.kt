@@ -492,11 +492,11 @@ internal class InAppController(
                 null
             }
         return inAppNotificationActionTriggered(
-            inAppNotification,
-            action,
-            button.text,
-            additionalData,
-            activityContext,
+            inAppNotification = inAppNotification,
+            action = action,
+            callToAction = button.text,
+            additionalData = additionalData,
+            activityContext = activityContext,
         )
     }
 
@@ -743,10 +743,10 @@ internal class InAppController(
         // Option 2 fast path: show the /a1 winner now when waiting can't change the outcome.
         if (
             tryAppLaunchFastPath(
-                serverSideInAppsToDisplayImmediate,
-                contentFetchItems,
-                appLaunchedProperties,
-                userLocation,
+                a1Winner = serverSideInAppsToDisplayImmediate,
+                contentFetchItems = contentFetchItems,
+                appLaunchedProperties = appLaunchedProperties,
+                userLocation = userLocation,
             )
         ) {
             return
@@ -1500,7 +1500,13 @@ internal class InAppController(
             CTInAppTypePIP -> {
                 try {
                     checkNotNull(activity) { "Current activity reference not found for PIP" }
-                    val bridge = PIPInAppCallbacksBridge(inAppNotification, this, this, logger)
+                    val bridge =
+                        PIPInAppCallbacksBridge(
+                            inAppNotification = inAppNotification,
+                            inAppListener = this,
+                            showFailureHandler = this,
+                            logger = logger,
+                        )
                     val pipConfig = PIPConfigFactory.create(inAppNotification, bridge, logger)
                     if (pipConfig == null) {
                         logger.debug(defaultLogTag, "Failed to create PIPConfig, skipping")
@@ -1539,11 +1545,11 @@ internal class InAppController(
         logger.debug("Displaying In-App: ${inAppNotification.jsonDescription}")
         val showFragmentSuccess =
             CTInAppBaseFragment.showOnActivity(
-                inAppFragment,
-                activity,
-                inAppNotification,
-                config,
-                defaultLogTag,
+                inAppFragment = inAppFragment,
+                activity = activity,
+                inAppNotification = inAppNotification,
+                config = config,
+                logTag = defaultLogTag,
             )
         if (!showFragmentSuccess) {
             currentlyDisplayingInApp = null
@@ -1563,7 +1569,13 @@ internal class InAppController(
         }
         logger.debug("Displaying In-App as overlay: ${inAppNotification.jsonDescription}")
         val bridge = CTHtmlBannerCallbacksBridge(inAppNotification, config, this)
-        val overlay = CTInAppHtmlBannerOverlay(inAppNotification, config, bridge, activity)
+        val overlay =
+            CTInAppHtmlBannerOverlay(
+                notification = inAppNotification,
+                config = config,
+                host = bridge,
+                activity = activity,
+            )
         bridge.overlay = overlay
         // Allow the overlay to be hidden externally (discardInApps/suspend), like the fragment path.
         registerInAppDisplayListener(bridge)

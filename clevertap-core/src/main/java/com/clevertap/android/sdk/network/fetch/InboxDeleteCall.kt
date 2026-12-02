@@ -82,7 +82,7 @@ internal class InboxDeleteCall(
             arr.put(obj)
         }
         val payload = JSONObject().put("type", TYPE_DELETE_MESSAGES).put(KEY_MESSAGES, arr)
-        stampEventMetadata(payload, coreMetaData, clock, packageName)
+        stampEventMetadata(target = payload, coreMetaData = coreMetaData, clock = clock, packageName = packageName)
         return payload
     }
 

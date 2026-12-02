@@ -65,11 +65,11 @@ internal class InputBoxStyle(
         // Apply action buttons with special flag for InputBoxStyle
         inputBoxNotificationBuilder =
             actionButtonsHandler.addActionButtons(
-                context,
-                extras,
-                notificationId,
-                inputBoxNotificationBuilder,
-                true,
+                context = context,
+                extras = extras,
+                notificationId = notificationId,
+                builder = inputBoxNotificationBuilder,
+                isInputBoxStyle = true,
             )
 
         inputBoxNotificationBuilder =
@@ -85,15 +85,15 @@ internal class InputBoxStyle(
 
             val replyIntent: PendingIntent =
                 PendingIntentFactory.getPendingIntent(
-                    context,
-                    notificationId,
-                    extras,
-                    false,
-                    INPUT_BOX_REPLY_PENDING_INTENT,
-                    data.deepLinkList.getOrNull(0),
-                    data.inputFeedback,
-                    data.inputAutoOpen,
-                    renderer.config,
+                    context = context,
+                    notificationId = notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = INPUT_BOX_REPLY_PENDING_INTENT,
+                    deepLink = data.deepLinkList.getOrNull(0),
+                    inputFeedback = data.inputFeedback,
+                    inputAutoOpen = data.inputAutoOpen,
+                    config = renderer.config,
                 )!!
             // Notification Action with RemoteInput instance added.
             val replyAction =
@@ -161,12 +161,12 @@ internal class InputBoxStyle(
         notificationId: Int,
     ): PendingIntent? {
         return PendingIntentFactory.getPendingIntent(
-            context,
-            notificationId,
-            extras,
-            true,
-            INPUT_BOX_CONTENT_PENDING_INTENT,
-            data.deepLinkList.getOrNull(0),
+            context = context,
+            notificationId = notificationId,
+            extras = extras,
+            isLauncher = true,
+            identifier = INPUT_BOX_CONTENT_PENDING_INTENT,
+            deepLink = data.deepLinkList.getOrNull(0),
         )
     }
 

@@ -300,17 +300,17 @@ private constructor(
         private fun errorContent(reason: String?): CleverTapDisplayUnitContent {
             Logger.d(Constants.FEATURE_DISPLAY_UNIT, "Unable to init CleverTapDisplayUnitContent with JSON - $reason")
             return CleverTapDisplayUnitContent(
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                null,
-                "Error Creating DisplayUnit Content from JSON : $reason",
+                titleValue = "",
+                titleColorValue = "",
+                messageValue = "",
+                messageColorValue = "",
+                iconValue = "",
+                mediaValue = "",
+                contentTypeValue = "",
+                posterUrlValue = "",
+                actionUrlValue = "",
+                metaDataValue = null,
+                errorValue = "Error Creating DisplayUnit Content from JSON : $reason",
             )
         }
 

@@ -62,10 +62,10 @@ constructor(
                 if (v2Dao != null) {
                     val now = clock.currentTimeSeconds()
                     dbAdapter.addPendingDelete(
-                        checkedMessage.messageId,
-                        userId,
-                        v2Dao.wzrkParams,
-                        resolvePendingActionExpiry(v2Dao, now),
+                        messageId = checkedMessage.messageId,
+                        userId = userId,
+                        wzrkParams = v2Dao.wzrkParams,
+                        expiresAt = resolvePendingActionExpiry(v2Dao, now),
                     )
                 }
                 synchronized(ctLockManager.inboxControllerLock) {

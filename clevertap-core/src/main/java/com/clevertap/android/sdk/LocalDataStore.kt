@@ -320,7 +320,12 @@ internal constructor(
 
         // Pattern#split matches the former String#split(regex) semantics.
         val parts = Pattern.compile("\\|").split(encoded)
-        return EventDetail(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), name)
+        return EventDetail(
+            count = parts[0].toInt(),
+            firstTime = parts[1].toInt(),
+            lastTime = parts[2].toInt(),
+            name = name,
+        )
     }
 
     /** @deprecated since `v7.1.0` in favor of DB. See [UserEventLog] */
@@ -343,12 +348,24 @@ internal constructor(
     /** @deprecated since `v7.1.0` in favor of DB. See [UserEventLog] */
     @Deprecated("since v7.1.0 in favor of DB. See UserEventLog")
     private fun getStringFromPrefs(rawKey: String?, defaultValue: String?, nameSpace: String): String? {
-        val suffixed = StorageHelper.getString(context, nameSpace, storageKeyWithSuffix(rawKey), defaultValue)
+        val suffixed =
+            StorageHelper.getString(
+                context = context,
+                nameSpace = nameSpace,
+                key = storageKeyWithSuffix(rawKey),
+                defaultValue = defaultValue,
+            )
         if (!config.isDefaultInstance) {
             return suffixed
         }
         // A null key fails here, as in Java (callers catch it).
-        return suffixed ?: StorageHelper.getString(context, nameSpace, requireNotNull(rawKey), defaultValue)
+        return suffixed
+            ?: StorageHelper.getString(
+                context = context,
+                nameSpace = nameSpace,
+                key = requireNotNull(rawKey),
+                defaultValue = defaultValue,
+            )
     }
 
     // local cache/profile key expiry handling

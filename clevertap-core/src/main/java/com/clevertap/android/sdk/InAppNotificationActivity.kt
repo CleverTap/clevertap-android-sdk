@@ -329,7 +329,14 @@ internal class InAppNotificationActivity :
         button: CTInAppNotificationButton,
         buttonIndex: Int,
         activityContext: Context?,
-    ): Bundle? = currentListener()?.inAppNotificationDidClick(inAppNotification, button, buttonIndex, this)
+    ): Bundle? =
+        currentListener()
+            ?.inAppNotificationDidClick(
+                inAppNotification = inAppNotification,
+                button = button,
+                buttonIndex = buttonIndex,
+                activityContext = this,
+            )
 
     override fun inAppNotificationDidDismiss(inAppNotification: CTInAppNotification, formData: Bundle?) {
         didDismiss(formData)
@@ -348,11 +355,11 @@ internal class InAppNotificationActivity :
     ): Bundle? =
         currentListener()
             ?.inAppNotificationActionTriggered(
-                inAppNotification,
-                action,
-                callToAction,
-                additionalData,
-                this,
+                inAppNotification = inAppNotification,
+                action = action,
+                callToAction = callToAction,
+                additionalData = additionalData,
+                activityContext = this,
             )
 
     override fun didClickForHardPermissionWithFallbackSettings(fallbackToSettings: Boolean) {
@@ -433,7 +440,14 @@ internal class InAppNotificationActivity :
         notification: CTInAppNotification,
         button: CTInAppNotificationButton,
         buttonIndex: Int,
-    ): Bundle? = currentListener()?.inAppNotificationDidClick(notification, button, buttonIndex, this)
+    ): Bundle? =
+        currentListener()
+            ?.inAppNotificationDidClick(
+                inAppNotification = notification,
+                button = button,
+                buttonIndex = buttonIndex,
+                activityContext = this,
+            )
 
     private fun createContentFragment(
         notification: CTInAppNotification,
@@ -487,14 +501,24 @@ internal class InAppNotificationActivity :
                 .setTitle(notification.title)
                 .setMessage(notification.message)
                 .setPositiveButton(positiveButton.text) { _, _ ->
-                    onAlertButtonClick(notification, positiveButton, 0, true)
+                    onAlertButtonClick(
+                        notification = notification,
+                        button = positiveButton,
+                        buttonIndex = 0,
+                        isPositive = true,
+                    )
                 }
                 .create()
 
         if (buttons.size == 2) {
             val negativeButton = buttons[1]
             alertDialog.setButton(DialogInterface.BUTTON_NEGATIVE, negativeButton.text) { _, _ ->
-                onAlertButtonClick(notification, negativeButton, 1, false)
+                onAlertButtonClick(
+                    notification = notification,
+                    button = negativeButton,
+                    buttonIndex = 1,
+                    isPositive = false,
+                )
             }
         }
 

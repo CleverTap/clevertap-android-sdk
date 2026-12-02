@@ -118,14 +118,15 @@ internal class InAppActionHandler(
         }
 
         return pushPermissionHandler.requestPermission(
-            currentActivity,
-            fallbackToSettings,
-            object : PushPermissionHandler.PushPermissionRequestCallback {
-                override fun onRequestPermission() {
-                    presenter.showPrompt(currentActivity)
-                }
-            },
-            alwaysRequestIfNotGranted,
+            activity = currentActivity,
+            fallbackToSettings = fallbackToSettings,
+            requestCallback =
+                object : PushPermissionHandler.PushPermissionRequestCallback {
+                    override fun onRequestPermission() {
+                        presenter.showPrompt(currentActivity)
+                    }
+                },
+            alwaysRequestIfNotGranted = alwaysRequestIfNotGranted,
         )
     }
 }

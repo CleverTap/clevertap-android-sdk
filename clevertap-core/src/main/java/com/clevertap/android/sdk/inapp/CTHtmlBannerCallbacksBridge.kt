@@ -61,11 +61,11 @@ internal class CTHtmlBannerCallbacksBridge(
         val parsed = InAppActionParser.parse(action, callToAction, additionalData, config)
         pendingDismissData =
             inAppListener.inAppNotificationActionTriggered(
-                notification,
-                parsed.action,
-                parsed.callToAction.orEmpty(),
-                parsed.additionalData,
-                overlay?.activity,
+                inAppNotification = notification,
+                action = parsed.action,
+                callToAction = parsed.callToAction.orEmpty(),
+                additionalData = parsed.additionalData,
+                activityContext = overlay?.activity,
             )
         overlay?.dismiss()
     }

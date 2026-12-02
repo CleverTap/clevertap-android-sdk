@@ -136,7 +136,14 @@ public class CleverTapInstanceConfig : Parcelable {
     private fun addPushTypeFromManifest(provider: String?) {
         val splits = provider?.split(",")?.dropLastWhile { it.isEmpty() } ?: return
         if (splits.size == PUSH_TYPE_FIELD_COUNT) {
-            addPushType(PushType(splits[0].trim(), splits[1].trim(), splits[2].trim(), splits[3].trim()))
+            addPushType(
+                PushType(
+                    type = splits[0].trim(),
+                    prefKey = splits[1].trim(),
+                    className = splits[2].trim(),
+                    messagingSDKClassName = splits[3].trim(),
+                ),
+            )
         }
     }
 
@@ -792,11 +799,11 @@ public class CleverTapInstanceConfig : Parcelable {
                 return null
             }
             return createInstanceWithManifest(
-                info,
-                accountId,
-                accountToken,
-                info.accountRegion,
-                true,
+                manifest = info,
+                accountId = accountId,
+                accountToken = accountToken,
+                accountRegion = info.accountRegion,
+                isDefaultInstance = true,
             )
         }
 
@@ -810,7 +817,8 @@ public class CleverTapInstanceConfig : Parcelable {
             context: Context?,
             accountId: String?,
             accountToken: String?,
-        ): CleverTapInstanceConfig? = createInstance(context, accountId, accountToken, null)
+        ): CleverTapInstanceConfig? =
+            createInstance(context = context, accountId = accountId, accountToken = accountToken, accountRegion = null)
 
         /**
          * Creates a CleverTapInstanceConfig for an additional instance.
@@ -829,7 +837,13 @@ public class CleverTapInstanceConfig : Parcelable {
                 return null
             }
             val manifestInfo = ManifestInfo.getInstance(context)
-            return createInstanceWithManifest(manifestInfo, accountId, accountToken, accountRegion, false)
+            return createInstanceWithManifest(
+                manifest = manifestInfo,
+                accountId = accountId,
+                accountToken = accountToken,
+                accountRegion = accountRegion,
+                isDefaultInstance = false,
+            )
         }
 
         // @RestrictTo keeps the BCV dump clean: @JvmName makes BCV treat this internal member as public.
@@ -843,7 +857,13 @@ public class CleverTapInstanceConfig : Parcelable {
             accountRegion: String?,
             isDefaultInstance: Boolean,
         ): CleverTapInstanceConfig =
-            CleverTapInstanceConfig(manifest, accountId, accountToken, accountRegion, isDefaultInstance)
+            CleverTapInstanceConfig(
+                manifest = manifest,
+                accountId = accountId,
+                accountToken = accountToken,
+                accountRegion = accountRegion,
+                isDefault = isDefaultInstance,
+            )
 
         /** Restores a config from its [toJSONString] form; `null` if the JSON is invalid. */
         @RestrictTo(Scope.LIBRARY_GROUP)
