@@ -2,27 +2,33 @@ package com.clevertap.android.geofence
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import android.content.BroadcastReceiver.PendingResult
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.MainThread
+import androidx.annotation.RestrictTo
 import com.clevertap.android.geofence.CTGeofenceAPI.Companion.GEOFENCE_LOG_TAG
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/** A [BroadcastReceiver] which will reset geofence monitoring and location updates on device boot */
-public open class CTGeofenceBootReceiver : BroadcastReceiver() {
+/**
+ * Logic of the Java [CTGeofenceBootReceiver], which stays Java so both 8.x Kotlin override styles compile. The receiver
+ * passes itself to [onReceive] for [BroadcastReceiver.goAsync].
+ */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object CTGeofenceBootReceiverImpl {
+
+    /** Timeout to prevent ANR */
+    private const val BROADCAST_INTENT_TIME_MS: Long = 3000
 
     /**
      * Validates necessary location permissions and creates [GeofenceUpdateTask] and [LocationUpdateTask] to sends it to
      * Queue using [CTGeofenceTaskManager]
-     *
-     * @param context application [Context]
-     * @param intent an instance of [Intent]
      */
+    @JvmStatic
     @MainThread
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+    fun onReceive(receiver: BroadcastReceiver, context: Context?, intent: Intent?) {
         if (context == null || intent == null) {
             return
         }
@@ -59,7 +65,7 @@ public open class CTGeofenceBootReceiver : BroadcastReceiver() {
                 return
             }
 
-            val result = goAsync()
+            val result = receiver.goAsync()
 
             val thread: Thread =
                 object : Thread() {
@@ -172,10 +178,5 @@ public open class CTGeofenceBootReceiver : BroadcastReceiver() {
                     "Boot receiver Pending Intent is finished",
                 )
         }
-    }
-
-    private companion object {
-        /** Timeout to prevent ANR */
-        private const val BROADCAST_INTENT_TIME_MS: Long = 3000
     }
 }

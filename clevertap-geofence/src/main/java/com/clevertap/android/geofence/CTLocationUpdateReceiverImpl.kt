@@ -1,34 +1,36 @@
 package com.clevertap.android.geofence
 
 import android.content.BroadcastReceiver
+import android.content.BroadcastReceiver.PendingResult
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.MainThread
+import androidx.annotation.RestrictTo
 import com.google.android.gms.location.LocationResult
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * A [BroadcastReceiver] which receives location updates in foreground as well as in background and in killed state.
- * This will be active when location fetch mode set by client is [CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC]
- * Accuracy and Frequency of location updates depends on accuracy, interval, fastest interval and smallest displacement
- * as set by Client through [CTGeofenceAPI.init]
+ * Logic of the Java [CTLocationUpdateReceiver], which stays Java so both 8.x Kotlin override styles compile. The
+ * receiver passes itself to [onReceive] for [BroadcastReceiver.goAsync].
  */
-public open class CTLocationUpdateReceiver : BroadcastReceiver() {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object CTLocationUpdateReceiverImpl {
 
-    /**
-     * Creates [PushLocationEventTask] and sends it to Queue using [CTGeofenceTaskManager]
-     *
-     * @param context application [Context]
-     * @param intent an instance of [Intent] containing current location of user
-     */
+    /** Timeout to prevent ANR */
+    private const val BROADCAST_INTENT_TIME_MS: Long = 8000
+
+    /** Creates [PushLocationEventTask] and sends it to Queue using [CTGeofenceTaskManager] */
+    // Nullable on purpose: the Java receiver passes the platform-typed context straight through, and a null one must
+    // return here rather than throw from a non-null parameter check.
+    @Suppress("CanBeNonNullable")
+    @JvmStatic
     @MainThread
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+    fun onReceive(receiver: BroadcastReceiver, context: Context?, intent: Intent?) {
         if (context == null) {
             return
         }
-        val result = goAsync()
+        val result = receiver.goAsync()
 
         try {
             CTGeofenceAPI.getLogger()
@@ -114,10 +116,5 @@ public open class CTLocationUpdateReceiver : BroadcastReceiver() {
                     "Location receiver Pending Intent is finished",
                 )
         }
-    }
-
-    private companion object {
-        /** Timeout to prevent ANR */
-        private const val BROADCAST_INTENT_TIME_MS: Long = 8000
     }
 }

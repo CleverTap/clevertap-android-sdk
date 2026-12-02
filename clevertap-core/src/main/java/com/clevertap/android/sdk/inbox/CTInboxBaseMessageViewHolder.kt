@@ -446,6 +446,8 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
      * over the simple row: it logs the Glide version notice before every square poster load, and clears the background
      * behind a square video placeholder.
      */
+    // One branch per orientation (landscape, portrait, square) kept side by side; ktfmt (SDK-6430) makes it 60+ lines.
+    @Suppress("LongMethod", "NestedBlockDepth")
     protected fun bindMedia(
         inboxMessage: CTInboxMessage,
         content: CTInboxMessageContent,

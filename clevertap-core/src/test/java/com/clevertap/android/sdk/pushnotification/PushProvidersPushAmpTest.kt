@@ -44,7 +44,7 @@ class PushProvidersPushAmpTest : BaseTestCase() {
     @Before
     override fun setUp() {
         super.setUp()
-        cleverTapInstanceConfig.isBackgroundSync = true
+        cleverTapInstanceConfig.setBackgroundSync(true)
         mockkStatic(CTExecutorFactory::class)
         every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(cleverTapInstanceConfig)
         mockkStatic(CTWorkManagerAccessor::class)

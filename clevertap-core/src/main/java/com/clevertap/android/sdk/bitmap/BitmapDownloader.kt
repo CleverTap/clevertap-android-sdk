@@ -17,8 +17,8 @@ public class BitmapDownloader(
     private val bitmapInputStreamReader: IBitmapInputStreamReader,
     private val sizeConstrainedPair: Pair<Boolean, Int> = Pair(false, 0),
 ) {
-    public companion object {
-        public const val NETWORK_TAG_DOWNLOAD_REQUESTS: Int = 21
+    private companion object {
+        const val NETWORK_TAG_DOWNLOAD_REQUESTS: Int = 21
         private const val TAG = "BitmapDownloader"
     }
 

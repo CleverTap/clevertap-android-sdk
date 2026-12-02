@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.copy
@@ -30,12 +31,16 @@ public class CTInAppNotification : Parcelable {
     public var campaignId: String? = null
         private set
 
-    /** The template of this in-app, or [CTInAppType.UNKNOWN] for an unrecognised type. */
+    /**
+     * The template of this in-app, or [CTInAppType.UNKNOWN] for an unrecognised type. `null` for an HTML in-app whose
+     * position and size match no preset layout.
+     */
     public var inAppType: CTInAppType? = null
         private set
 
     /** `true` when the campaign is excluded from the global frequency caps (`efc` or `excludeGlobalFCaps` is 1). */
-    public var isExcludeFromCaps: Boolean = false
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var isExcludeFromCaps: Boolean = false
         private set
 
     private var _actionExtras: JSONObject? = null
@@ -55,11 +60,13 @@ public class CTInAppNotification : Parcelable {
      * Legacy field: it is only restored from a [Parcel] and is never set from the payload, so it is `null` for in-apps
      * built by the SDK.
      */
-    public var landscapeImageUrl: String? = null
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var landscapeImageUrl: String? = null
         private set
 
     /** The maximum number of times per session this in-app may be shown (`mdc`); -1 when not set. */
-    public var maxPerSession: Int = 0
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var maxPerSession: Int = 0
         private set
 
     private val _buttons = ArrayList<CTInAppNotificationButton>()
@@ -69,14 +76,16 @@ public class CTInAppNotification : Parcelable {
         get() = _buttons
 
     /** `true` when the in-app supports landscape orientation; `false` for HTML in-apps. */
-    public var isLandscape: Boolean = false
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var isLandscape: Boolean = false
         private set
 
     /**
      * `true` when the in-app supports portrait orientation (the default when the payload doesn't say); `false` for HTML
      * in-apps.
      */
-    public var isPortrait: Boolean = false
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var isPortrait: Boolean = false
         private set
 
     /** The title text of a native in-app template; `null` if the payload has no title object. */
@@ -91,37 +100,44 @@ public class CTInAppNotification : Parcelable {
      * When the in-app expires, in Unix epoch seconds (`wzrk_ttl`); defaults to two days after it was parsed
      * ([defaultTtl]).
      */
-    public var timeToLive: Long = 0
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var timeToLive: Long = 0
         private set
 
     /** The maximum number of times per day this in-app may be shown (`tdc`); -1 when not set. */
-    public var totalDailyCount: Int = 0
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var totalDailyCount: Int = 0
         private set
 
     /** The maximum number of times in total this in-app may be shown (`tlc`); -1 when not set. */
-    public var totalLifetimeCount: Int = 0
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var totalLifetimeCount: Int = 0
         private set
 
     /** `true` for an in-app built with [CTLocalInApp] rather than sent by a campaign. */
-    public var isLocalInApp: Boolean = false
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var isLocalInApp: Boolean = false
         private set
 
     /**
      * `true` when a local push-permission in-app should open the notification settings if the permission was already
      * denied (see [CTLocalInApp.Builder.Builder6.setFallbackToSettings]).
      */
-    public var fallBackToNotificationSettings: Boolean = false
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var fallBackToNotificationSettings: Boolean = false
         private set
 
     /** `true` when the in-app requests the push notification permission (`rfp`). */
-    public var isRequestForPushPermission: Boolean = false
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var isRequestForPushPermission: Boolean = false
         private set
 
     /**
      * Per-campaign dismiss-gesture flag. Default to `true` when the JSON key is absent or an explicit null (parsed
      * null-safely via [org.json.JSONObject.optBoolean]).
      */
-    public var swipeToDismiss: Boolean = true
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal var swipeToDismiss: Boolean = true
         private set
 
     internal var customTemplateData: CustomTemplateInAppData? = null
@@ -203,6 +219,7 @@ public class CTInAppNotification : Parcelable {
     internal var widthPercentage: Int = 0
         private set
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     internal constructor(jsonObject: JSONObject, videoSupported: Boolean) {
         isVideoSupported = videoSupported
         _jsonDescription = jsonObject
@@ -797,7 +814,7 @@ public class CTInAppNotification : Parcelable {
 
     public companion object {
         /** Sentinel aspect ratio meaning an HTML in-app has no aspect ratio set. */
-        public const val HTML_DEFAULT_ASPECT_RATIO: Double = -1.0
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val HTML_DEFAULT_ASPECT_RATIO: Double = -1.0
 
         private const val EMPTY_JSON = "{}"
 
@@ -826,8 +843,9 @@ public class CTInAppNotification : Parcelable {
          *
          * @return the default expiry, in Unix epoch seconds
          */
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
-        public fun defaultTtl(): Long {
+        internal fun defaultTtl(): Long {
             return (System.currentTimeMillis() + 2 * Constants.ONE_DAY_IN_MILLIS) / 1000
         }
 

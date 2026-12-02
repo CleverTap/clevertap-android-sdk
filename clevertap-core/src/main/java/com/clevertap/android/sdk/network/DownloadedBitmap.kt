@@ -25,6 +25,7 @@ constructor(
      *
      * @property statusValue The value associated with the status.
      */
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     public enum class Status(public val statusValue: String) {
         NO_IMAGE("NO_IMAGE"),
         SUCCESS("SUCCESS"),

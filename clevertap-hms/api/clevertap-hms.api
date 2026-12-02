@@ -23,15 +23,7 @@ public class com/clevertap/android/hms/CTHmsMessageService : com/huawei/hms/push
 }
 
 public final class com/clevertap/android/hms/HmsConstants {
-	public static final field APP_ID_KEY Ljava/lang/String;
-	public static final field CT_HUAWEI_PROVIDER_CLASS Ljava/lang/String;
-	public static final field HCM_SCOPE Ljava/lang/String;
-	public static final field HMS_DELIVERY_TYPE Ljava/lang/String;
-	public static final field HMS_LOG_TAG Ljava/lang/String;
 	public static final field HPS Lcom/clevertap/android/sdk/pushnotification/PushType;
-	public static final field HPS_PROPERTY_REG_ID Ljava/lang/String;
-	public static final field HUAWEI_SDK_CLASS Ljava/lang/String;
 	public static final field INSTANCE Lcom/clevertap/android/hms/HmsConstants;
-	public static final field MIN_CT_ANDROID_SDK_VERSION I
 }
 

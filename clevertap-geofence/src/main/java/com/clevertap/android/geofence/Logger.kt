@@ -2,6 +2,7 @@ package com.clevertap.android.geofence
 
 import android.util.Log
 import androidx.annotation.IntDef
+import androidx.annotation.RestrictTo
 
 /**
  * The Geofence SDK's logcat logger, returned by [CTGeofenceAPI.getLogger]. Messages are logged under the tag
@@ -10,7 +11,7 @@ import androidx.annotation.IntDef
  * [CTGeofenceSettings.getLogLevel]. Overloads without a [Throwable] throw a [NullPointerException] for a `null` message
  * when the level is enabled.
  */
-public class Logger internal constructor(@LogLevel level: Int) {
+public class Logger @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal constructor(@LogLevel level: Int) {
 
     /** The log levels accepted by [setDebugLevel]: [OFF], [INFO], [DEBUG] or [VERBOSE]. */
     @IntDef(OFF, INFO, DEBUG, VERBOSE) @Retention(AnnotationRetention.SOURCE) public annotation class LogLevel
@@ -78,7 +79,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
     }
 
     /**
-     * Logs a info message under the tag `CTGeofence:<suffix>`.
+     * Logs an info message under the tag `CTGeofence:<suffix>`.
      *
      * @param suffix appended to the log tag
      * @param message the message
@@ -90,7 +91,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
     }
 
     /**
-     * Logs a info message and a throwable under the tag `CTGeofence:<suffix>`.
+     * Logs an info message and a throwable under the tag `CTGeofence:<suffix>`.
      *
      * @param suffix appended to the log tag
      * @param message the message
@@ -103,7 +104,7 @@ public class Logger internal constructor(@LogLevel level: Int) {
     }
 
     /**
-     * Logs a info message and a throwable under the tag `CTGeofence`.
+     * Logs an info message and a throwable under the tag `CTGeofence`.
      *
      * @param message the message
      * @param t the throwable whose stack trace is logged

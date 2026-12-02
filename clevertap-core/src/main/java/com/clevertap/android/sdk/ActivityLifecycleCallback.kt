@@ -5,18 +5,16 @@ import android.app.Application
 import android.os.Bundle
 
 /** Class for handling activity lifecycle events */
-@Suppress(
-    "unused",
-    "MemberVisibilityCanBePrivate",
-    "UtilityClassWithPublicConstructor", // public API: the constructor is in the .api dump
-)
-public class ActivityLifecycleCallback {
+@Suppress("unused", "MemberVisibilityCanBePrivate")
+public class ActivityLifecycleCallback private constructor() {
 
     public companion object {
 
         /**
          * `true` once [register] has attached the SDK's lifecycle callbacks to the [Application]; further [register]
-         * calls are then ignored. Set by the SDK — read it, don't write it.
+         * calls are then ignored. Set by the SDK; apps should not change it. It is public API on purpose, not
+         * `@RestrictTo`: Leanplum (outside the com.clevertap group) reads it, and `@RestrictTo` would raise
+         * RestrictedApi lint errors in its build (SDK-6436).
          */
         @JvmField public var registered: Boolean = false
 

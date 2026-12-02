@@ -364,7 +364,7 @@ internal constructor(
         config.logger.verbose("Stored Ping Frequency - " + getPingFrequency(context))
         if (frequency != getPingFrequency(context)) {
             setPingFrequency(context, frequency)
-            if (config.isBackgroundSync && !config.isAnalyticsOnly) {
+            if (config.isBackgroundSync() && !config.isAnalyticsOnly) {
                 val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Unit>(TAG)
                 task.execute("createOrResetWorker") { createOrResetWorker(true) }
             }
@@ -648,7 +648,7 @@ internal constructor(
         val task = CTExecutorFactory.executors(config).postAsyncSafelyTask<Unit>(TAG)
         task.execute("createOrResetWorker") {
             stopJobScheduler(context)
-            if (config.isBackgroundSync && !config.isAnalyticsOnly) {
+            if (config.isBackgroundSync() && !config.isAnalyticsOnly) {
                 createOrResetWorker(false)
             } else {
                 config.logger.debug(

@@ -4,29 +4,29 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.MainThread
+import androidx.annotation.RestrictTo
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 /**
- * A [BroadcastReceiver] which receives geofence enter/exit event updates in foreground as well as in background and in
- * killed state.
+ * Logic of the Java [CTGeofenceReceiver], which stays Java so both 8.x Kotlin override styles compile. The receiver
+ * passes itself to [onReceive] for [BroadcastReceiver.goAsync].
  */
-public open class CTGeofenceReceiver : BroadcastReceiver() {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object CTGeofenceReceiverImpl {
 
-    /**
-     * Creates [PushGeofenceEventTask] and sends it to Queue using [CTGeofenceTaskManager]
-     *
-     * @param context application [Context]
-     * @param intent an instance of [Intent] containing triggered [com.google.android.gms.location.GeofencingEvent]
-     */
+    /** Timeout to prevent ANR */
+    private const val BROADCAST_INTENT_TIME_MS: Long = 8000
+
+    /** Creates [PushGeofenceEventTask] and sends it to Queue using [CTGeofenceTaskManager] */
+    @JvmStatic
     @MainThread
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+    fun onReceive(receiver: BroadcastReceiver, context: Context?, intent: Intent?) {
         if (context == null || intent == null) {
             return
         }
 
-        val result = goAsync()
+        val result = receiver.goAsync()
 
         try {
             CTGeofenceAPI.getLogger()
@@ -101,10 +101,5 @@ public open class CTGeofenceReceiver : BroadcastReceiver() {
                 CTGeofenceAPI.GEOFENCE_LOG_TAG,
                 "Returning from Geofence receiver",
             )
-    }
-
-    private companion object {
-        /** Timeout to prevent ANR */
-        private const val BROADCAST_INTENT_TIME_MS: Long = 8000
     }
 }

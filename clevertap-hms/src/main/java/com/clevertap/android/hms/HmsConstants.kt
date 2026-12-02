@@ -1,14 +1,17 @@
 package com.clevertap.android.hms
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.pushnotification.PushType
 
-/** Huawei (HMS) push constants, e.g. the `HPS` push type used to identify the Huawei push provider. */
+/** Huawei (HMS) push constants. Only [HPS], the push type that identifies the Huawei push provider, is public API. */
 public object HmsConstants {
-    public const val HMS_DELIVERY_TYPE: String = "hps"
-    public const val HPS_PROPERTY_REG_ID: String = "hps_token"
-    public const val CT_HUAWEI_PROVIDER_CLASS: String = "com.clevertap.android.hms.HmsPushProvider"
-    public const val HUAWEI_SDK_CLASS: String = "com.huawei.hms.push.HmsMessageService"
-    public const val HMS_LOG_TAG: String = "HPS"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val HMS_DELIVERY_TYPE: String = "hps"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val HPS_PROPERTY_REG_ID: String = "hps_token"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal const val CT_HUAWEI_PROVIDER_CLASS: String = "com.clevertap.android.hms.HmsPushProvider"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal const val HUAWEI_SDK_CLASS: String = "com.huawei.hms.push.HmsMessageService"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val HMS_LOG_TAG: String = "HPS"
 
     @JvmField
     public val HPS: PushType =
@@ -18,7 +21,7 @@ public object HmsConstants {
             CT_HUAWEI_PROVIDER_CLASS,
             HUAWEI_SDK_CLASS,
         )
-    public const val HCM_SCOPE: String = "HCM"
-    public const val APP_ID_KEY: String = "client/app_id"
-    public const val MIN_CT_ANDROID_SDK_VERSION: Int = 30800
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val HCM_SCOPE: String = "HCM"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val APP_ID_KEY: String = "client/app_id"
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val MIN_CT_ANDROID_SDK_VERSION: Int = 30800
 }

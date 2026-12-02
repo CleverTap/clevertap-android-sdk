@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.pushnotification.fcm
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.interfaces.INotificationParser
@@ -13,6 +14,7 @@ import com.google.firebase.messaging.RemoteMessage
 
 /** implementation of [IFcmMessageHandler] and [IPushAmpHandler] for Firebase notification message */
 public open class CTFcmMessageHandler
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private val parser: INotificationParser<RemoteMessage>,
 ) : IFcmMessageHandler, IPushAmpHandler<RemoteMessage?> {

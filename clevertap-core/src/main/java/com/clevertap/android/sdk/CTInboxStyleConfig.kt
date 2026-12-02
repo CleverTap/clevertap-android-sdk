@@ -10,7 +10,7 @@ import com.clevertap.android.sdk.inbox.CTInboxActivity
  * are public and the object of this class is made immutable by [CleverTapAPI]
  */
 @Suppress("unused", "MemberVisibilityCanBePrivate")
-public open class CTInboxStyleConfig() : Parcelable {
+public class CTInboxStyleConfig() : Parcelable {
 
     private var backButtonColorValue: String? = "#333333"
     private var firstTabTitleValue: String? = "ALL"
@@ -26,9 +26,7 @@ public open class CTInboxStyleConfig() : Parcelable {
     private var tabsValue: Array<String?>? = emptyArray()
     private var unselectedTabColorValue: String? = "#808080"
 
-    // Private (Java had it package-private): a JVM-public (CTInboxStyleConfig) overload would make a
-    // Java subclass's `super(null)` ambiguous with the protected (Parcel) constructor. The SDK copies
-    // through [immutableCopyOf].
+    // Private (Java had it package-private). The SDK copies through [immutableCopyOf].
     private constructor(config: CTInboxStyleConfig) : this() {
         navBarColorValue = config.navBarColorValue
         navBarTitleValue = config.navBarTitleValue
@@ -45,7 +43,7 @@ public open class CTInboxStyleConfig() : Parcelable {
         firstTabTitleValue = config.firstTabTitleValue
     }
 
-    protected constructor(parcel: Parcel) : this() {
+    private constructor(parcel: Parcel) : this() {
         navBarColorValue = parcel.readString()
         navBarTitleValue = parcel.readString()
         navBarTitleColorValue = parcel.readString()
@@ -68,14 +66,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the color of the back button on the top navigation toolbar (String - hexcode of the color).
      */
-    public open fun getBackButtonColor(): String? = backButtonColorValue
+    public fun getBackButtonColor(): String? = backButtonColorValue
 
     /**
      * Sets the color of the back button on the top navigation toolbar.
      *
      * @param backButtonColor the hex code of the color, for example `#000000`
      */
-    public open fun setBackButtonColor(backButtonColor: String?) {
+    public fun setBackButtonColor(backButtonColor: String?) {
         backButtonColorValue = backButtonColor
     }
 
@@ -89,14 +87,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the title of the first tab of the App Inbox (String - title of the first tab).
      */
-    public open fun getFirstTabTitle(): String? = firstTabTitleValue
+    public fun getFirstTabTitle(): String? = firstTabTitleValue
 
     /**
      * Sets the title of the first tab of the App Inbox (the tab that shows all messages).
      *
      * @param title the title
      */
-    public open fun setFirstTabTitle(title: String?) {
+    public fun setFirstTabTitle(title: String?) {
         firstTabTitleValue = title
     }
 
@@ -110,14 +108,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the background color for the entire inbox (String - hexcode of the color).
      */
-    public open fun getInboxBackgroundColor(): String? = inboxBackgroundColorValue
+    public fun getInboxBackgroundColor(): String? = inboxBackgroundColorValue
 
     /**
      * Sets the background color for the entire inbox.
      *
      * @param inboxBackgroundColor the hex code of the color
      */
-    public open fun setInboxBackgroundColor(inboxBackgroundColor: String?) {
+    public fun setInboxBackgroundColor(inboxBackgroundColor: String?) {
         inboxBackgroundColorValue = inboxBackgroundColor
     }
 
@@ -131,14 +129,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the color for the top navigation toolbar (String - hexcode of the color).
      */
-    public open fun getNavBarColor(): String? = navBarColorValue
+    public fun getNavBarColor(): String? = navBarColorValue
 
     /**
      * Sets the color of the top navigation toolbar.
      *
      * @param navBarColor the hex code of the color
      */
-    public open fun setNavBarColor(navBarColor: String?) {
+    public fun setNavBarColor(navBarColor: String?) {
         navBarColorValue = navBarColor
     }
 
@@ -152,14 +150,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the text for the top navigation toolbar (String).
      */
-    public open fun getNavBarTitle(): String? = navBarTitleValue
+    public fun getNavBarTitle(): String? = navBarTitleValue
 
     /**
      * Sets the title shown in the top navigation toolbar.
      *
      * @param navBarTitle the title
      */
-    public open fun setNavBarTitle(navBarTitle: String?) {
+    public fun setNavBarTitle(navBarTitle: String?) {
         navBarTitleValue = navBarTitle
     }
 
@@ -173,14 +171,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the color for the title in the top navigation toolbar (String - hexcode of the color).
      */
-    public open fun getNavBarTitleColor(): String? = navBarTitleColorValue
+    public fun getNavBarTitleColor(): String? = navBarTitleColorValue
 
     /**
      * Sets the color of the title in the top navigation toolbar.
      *
      * @param navBarTitleColor the hex code of the color
      */
-    public open fun setNavBarTitleColor(navBarTitleColor: String?) {
+    public fun setNavBarTitleColor(navBarTitleColor: String?) {
         navBarTitleColorValue = navBarTitleColor
     }
 
@@ -194,14 +192,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the text for when there are no messages in the App Inbox (String).
      */
-    public open fun getNoMessageViewText(): String? = noMessageViewTextValue
+    public fun getNoMessageViewText(): String? = noMessageViewTextValue
 
     /**
      * Sets the text shown when there are no messages in the App Inbox.
      *
      * @param noMessageViewText the text
      */
-    public open fun setNoMessageViewText(noMessageViewText: String?) {
+    public fun setNoMessageViewText(noMessageViewText: String?) {
         noMessageViewTextValue = noMessageViewText
     }
 
@@ -216,14 +214,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      * Setter: sets the color of the text for when there are no messages in the App Inbox (String - hexcode of the
      * color).
      */
-    public open fun getNoMessageViewTextColor(): String? = noMessageViewTextColorValue
+    public fun getNoMessageViewTextColor(): String? = noMessageViewTextColorValue
 
     /**
      * Sets the color of the text shown when there are no messages in the App Inbox.
      *
      * @param noMessageViewTextColor the hex code of the color
      */
-    public open fun setNoMessageViewTextColor(noMessageViewTextColor: String?) {
+    public fun setNoMessageViewTextColor(noMessageViewTextColor: String?) {
         noMessageViewTextColorValue = noMessageViewTextColor
     }
 
@@ -237,14 +235,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the color of the selected tab (String - hexcode of the color).
      */
-    public open fun getSelectedTabColor(): String? = selectedTabColorValue
+    public fun getSelectedTabColor(): String? = selectedTabColorValue
 
     /**
      * Sets the color of the selected tab.
      *
      * @param selectedTabColor the hex code of the color
      */
-    public open fun setSelectedTabColor(selectedTabColor: String?) {
+    public fun setSelectedTabColor(selectedTabColor: String?) {
         selectedTabColorValue = selectedTabColor
     }
 
@@ -258,14 +256,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the color of the indicator of the selected tab (String - hexcode of the color).
      */
-    public open fun getSelectedTabIndicatorColor(): String? = selectedTabIndicatorColorValue
+    public fun getSelectedTabIndicatorColor(): String? = selectedTabIndicatorColorValue
 
     /**
      * Sets the color of the indicator of the selected tab.
      *
      * @param selectedTabIndicatorColor the hex code of the color
      */
-    public open fun setSelectedTabIndicatorColor(selectedTabIndicatorColor: String?) {
+    public fun setSelectedTabIndicatorColor(selectedTabIndicatorColor: String?) {
         selectedTabIndicatorColorValue = selectedTabIndicatorColor
     }
 
@@ -279,14 +277,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the background color for the tabs (String - hexcode of the color).
      */
-    public open fun getTabBackgroundColor(): String? = tabBackgroundColorValue
+    public fun getTabBackgroundColor(): String? = tabBackgroundColorValue
 
     /**
      * Sets the background color of the tabs.
      *
      * @param tabBackgroundColor the hex code of the color
      */
-    public open fun setTabBackgroundColor(tabBackgroundColor: String?) {
+    public fun setTabBackgroundColor(tabBackgroundColor: String?) {
         tabBackgroundColorValue = tabBackgroundColor
     }
 
@@ -302,7 +300,7 @@ public open class CTInboxStyleConfig() : Parcelable {
      * tab. A `null` or empty list is ignored; only the first two entries are kept.
      */
     @Suppress("UNCHECKED_CAST")
-    public open fun getTabs(): ArrayList<String> = ArrayList(tabsValue.orEmpty().asList()) as ArrayList<String>
+    public fun getTabs(): ArrayList<String> = ArrayList(tabsValue.orEmpty().asList()) as ArrayList<String>
 
     /**
      * Sets the names of up to two extra tabs; messages are shown in a tab when they carry its name as a tag. A `null`
@@ -310,7 +308,7 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * @param tabs the tab names
      */
-    public open fun setTabs(tabs: ArrayList<String>?) {
+    public fun setTabs(tabs: ArrayList<String>?) {
         if (tabs.isNullOrEmpty()) {
             return
         }
@@ -327,14 +325,14 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * Setter: sets the color of the unselected tab (String - hexcode of the color).
      */
-    public open fun getUnselectedTabColor(): String? = unselectedTabColorValue
+    public fun getUnselectedTabColor(): String? = unselectedTabColorValue
 
     /**
      * Sets the color of the unselected tabs.
      *
      * @param unselectedTabColor the hex code of the color
      */
-    public open fun setUnselectedTabColor(unselectedTabColor: String?) {
+    public fun setUnselectedTabColor(unselectedTabColor: String?) {
         unselectedTabColorValue = unselectedTabColor
     }
 
@@ -348,7 +346,7 @@ public open class CTInboxStyleConfig() : Parcelable {
      *
      * @return `true` if at least one tab name is set
      */
-    public open fun isUsingTabs(): Boolean = !tabsValue.isNullOrEmpty()
+    public fun isUsingTabs(): Boolean = !tabsValue.isNullOrEmpty()
 
     /** Kotlin property syntax, equivalent to [isUsingTabs]. */
     public val isUsingTabs: Boolean

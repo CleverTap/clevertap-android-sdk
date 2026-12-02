@@ -5,6 +5,7 @@
 * Updates Minimum Android SDK version to API 23 (Android 6.0)
 * Removes `printStackTrace` calls.
 * `HmsConstants` is now a Kotlin `object`. `HmsConstants.HPS` and `import com.clevertap.android.hms.HmsConstants.HPS` work as before, but the class can no longer be instantiated or subclassed.
+* Every `HmsConstants` member except `HPS` (`HMS_DELIVERY_TYPE`, `HPS_PROPERTY_REG_ID`, `CT_HUAWEI_PROVIDER_CLASS`, `HUAWEI_SDK_CLASS`, `HMS_LOG_TAG`, `HCM_SCOPE`, `APP_ID_KEY`, `MIN_CT_ANDROID_SDK_VERSION`) is now SDK-internal. They were never documented. Kotlin code that uses them no longer compiles; Java code still compiles (the constants are inlined) but lint reports `RestrictedApi`.
 
 ### Version 1.5.1 (September 29, 2025)
 * Adds support for custom initialization of `AGConnect` using `agconnect-services.json` from the assets folder.

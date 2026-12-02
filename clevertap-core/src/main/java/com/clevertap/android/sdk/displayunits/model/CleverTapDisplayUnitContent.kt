@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Content class for holding Display Unit Content Data */
-public open class CleverTapDisplayUnitContent
+public class CleverTapDisplayUnitContent
 private constructor(
     private val titleValue: String?,
     private val titleColorValue: String?,
@@ -58,7 +58,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getActionUrl(): String? = actionUrlValue
+    public fun getActionUrl(): String? = actionUrlValue
 
     /** Kotlin property syntax, equivalent to [getActionUrl]. */
     public val actionUrl: String?
@@ -71,7 +71,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getContentType(): String? = contentTypeValue
+    public fun getContentType(): String? = contentTypeValue
 
     internal fun setContentType(contentType: String?) {
         contentTypeValue = contentType
@@ -87,7 +87,7 @@ private constructor(
      *
      * @return the error message, or `null` if it was built successfully
      */
-    public open fun getError(): String? = errorValue
+    public fun getError(): String? = errorValue
 
     /** Kotlin property syntax, equivalent to [getError]. */
     public val error: String?
@@ -98,7 +98,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getIcon(): String? = iconValue
+    public fun getIcon(): String? = iconValue
 
     /** Kotlin property syntax, equivalent to [getIcon]. */
     public val icon: String?
@@ -109,7 +109,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getMedia(): String? = mediaValue
+    public fun getMedia(): String? = mediaValue
 
     /** Kotlin property syntax, equivalent to [getMedia]. */
     public val media: String?
@@ -121,7 +121,7 @@ private constructor(
      * @return attribution map, or `null`
      */
     // Defensive copy, same reason as CleverTapDisplayUnit#getMetaDataForContent(int).
-    public open fun getMetaData(): HashMap<String, Any>? = metaDataValue?.let { HashMap(it) }
+    public fun getMetaData(): HashMap<String, Any>? = metaDataValue?.let { HashMap(it) }
 
     /** Kotlin property syntax, equivalent to [getMetaData]. */
     public val metaData: HashMap<String, Any>?
@@ -132,7 +132,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getMessage(): String? = messageValue
+    public fun getMessage(): String? = messageValue
 
     /** Kotlin property syntax, equivalent to [getMessage]. */
     public val message: String?
@@ -143,7 +143,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getMessageColor(): String? = messageColorValue
+    public fun getMessageColor(): String? = messageColorValue
 
     /** Kotlin property syntax, equivalent to [getMessageColor]. */
     public val messageColor: String?
@@ -154,7 +154,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getPosterUrl(): String? = posterUrlValue
+    public fun getPosterUrl(): String? = posterUrlValue
 
     /** Kotlin property syntax, equivalent to [getPosterUrl]. */
     public val posterUrl: String?
@@ -165,7 +165,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getTitle(): String? = titleValue
+    public fun getTitle(): String? = titleValue
 
     /** Kotlin property syntax, equivalent to [getTitle]. */
     public val title: String?
@@ -176,7 +176,7 @@ private constructor(
      *
      * @return String
      */
-    public open fun getTitleColor(): String? = titleColorValue
+    public fun getTitleColor(): String? = titleColorValue
 
     /** Kotlin property syntax, equivalent to [getTitleColor]. */
     public val titleColor: String?
@@ -187,21 +187,21 @@ private constructor(
      *
      * @return boolean - | true, if the media type is audio | false, if the media type is not an audio
      */
-    public open fun mediaIsAudio(): Boolean = mediaContentType?.startsWith("audio") == true
+    public fun mediaIsAudio(): Boolean = mediaContentType?.startsWith("audio") == true
 
     /**
      * Method to check whether media in the [CleverTapDisplayUnitContent] object is a GIF.
      *
      * @return boolean - | true, if the media type is GIF | false, if the media type is not a GIF
      */
-    public open fun mediaIsGIF(): Boolean = mediaContentType == "image/gif"
+    public fun mediaIsGIF(): Boolean = mediaContentType == "image/gif"
 
     /**
      * Method to check whether media in the [CleverTapDisplayUnitContent] object is an image.
      *
      * @return boolean - | true, if the media type is image | false, if the media type is not an image
      */
-    public open fun mediaIsImage(): Boolean {
+    public fun mediaIsImage(): Boolean {
         val contentType = mediaContentType
         return contentType != null && contentType.startsWith("image") && contentType != "image/gif"
     }
@@ -211,7 +211,7 @@ private constructor(
      *
      * @return boolean - | true, if the media type is video | false, if the media type is not a video
      */
-    public open fun mediaIsVideo(): Boolean = mediaContentType?.startsWith("video") == true
+    public fun mediaIsVideo(): Boolean = mediaContentType?.startsWith("video") == true
 
     /** The content type, or null when there is no media. */
     private val mediaContentType: String?

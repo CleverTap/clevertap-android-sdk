@@ -81,21 +81,22 @@ import org.json.JSONObject
  * <h1>CleverTapAPI</h1>
  * This is the main CleverTapAPI class that manages the SDK instances
  */
-public open class CleverTapAPI
+public class CleverTapAPI
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal constructor(
     private val context: Context,
     config: CleverTapInstanceConfig,
     coreState: CoreState,
     clock: Clock,
-) : CTInboxActivity.InboxActivityListener {
+) {
 
     /** Implement to get called back when the device push token is refreshed */
     public fun interface DevicePushTokenRefreshListener {
 
         /**
-         * Both parameters are declared nullable, as Android Studio generated them for 8.x implementers, so existing
-         * overrides keep compiling. In practice the SDK never passes `null`: it only calls this with a non-empty token
-         * and the push type that issued it.
+         * Both parameters are declared nullable, as Android Studio generated them for 8.x implementers, so those
+         * overrides and lambdas keep compiling; a Kotlin override must declare `String?` and `PushType?`. In practice
+         * the SDK never passes `null`: it only calls this with a non-empty token and the push type that issued it.
          *
          * @param token the device token; never null in practice
          * @param type the token type com.clevertap.android.sdk.PushType (FCM); never null in practice
@@ -116,7 +117,8 @@ internal constructor(
 
     /**
      * SDK log levels, from least to most verbose. Set the global level with `CleverTapAPI.setDebugLevel` or an
-     * instance's level with [CleverTapInstanceConfig.setDebugLevel].
+     * instance's level with [CleverTapInstanceConfig.setDebugLevel]. The instance level only controls that instance's
+     * info messages; debug and verbose messages follow the global level.
      */
     public enum class LogLevel(private val value: Int) {
         OFF(-1),
@@ -213,7 +215,7 @@ internal constructor(
      * Retrieve a [CustomTemplateContext] for a template that is currently displaying. If the provided template name is
      * not of a currently active template this method returns `null`.
      */
-    public open fun getActiveContextForTemplate(templateName: String): CustomTemplateContext? =
+    public fun getActiveContextForTemplate(templateName: String): CustomTemplateContext? =
         coreState.templatesManager.getActiveContextForTemplate(templateName)
 
     /**
@@ -222,7 +224,7 @@ internal constructor(
      * build of the application and the current logged-in user must be marked as a test profile through the web
      * dashboard.
      */
-    public open fun syncRegisteredInAppTemplates() {
+    public fun syncRegisteredInAppTemplates() {
         if (!isDevelopmentMode) {
             configLogger.debug(
                 "CustomTemplates",
@@ -248,7 +250,7 @@ internal constructor(
      *
      * @return boolean Returns true/false based on whether permission is granted or denied.
      */
-    public open fun isPushPermissionGranted(): Boolean = coreState.inAppController.isPushPermissionGranted()
+    public fun isPushPermissionGranted(): Boolean = coreState.inAppController.isPushPermissionGranted()
 
     /** Kotlin property syntax, equivalent to [isPushPermissionGranted]. */
     public val isPushPermissionGranted: Boolean
@@ -259,7 +261,7 @@ internal constructor(
      *
      * @param jsonObject JSONObject - Accepts jsonObject created by [CTLocalInApp] object
      */
-    public open fun promptPushPrimer(jsonObject: JSONObject?) {
+    public fun promptPushPrimer(jsonObject: JSONObject?) {
         coreState.inAppController.promptPushPrimer(jsonObject!!)
     }
 
@@ -269,7 +271,7 @@ internal constructor(
      * @param showFallbackSettings - boolean - If `showFallbackSettings` is true then we show a alert dialog which
      *   routes to app's notification settings page.
      */
-    public open fun promptForPushPermission(showFallbackSettings: Boolean) {
+    public fun promptForPushPermission(showFallbackSettings: Boolean) {
         coreState.inAppController.promptPermission(showFallbackSettings)
     }
 
@@ -285,7 +287,7 @@ internal constructor(
      * @param key String
      * @param value String
      */
-    public open fun addMultiValueForKey(key: String?, value: String?) {
+    public fun addMultiValueForKey(key: String?, value: String?) {
         addMultiValuesForKey(key, arrayListOf(value))
     }
 
@@ -302,7 +304,7 @@ internal constructor(
      * @param key String
      * @param values [ArrayList] with String values
      */
-    public open fun addMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
+    public fun addMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
         @Suppress("UNCHECKED_CAST") coreState.analyticsManager.addMultiValuesForKey(key, values as ArrayList<String?>?)
     }
 
@@ -311,7 +313,7 @@ internal constructor(
      *
      * @param message [CTInboxMessage] public object of inbox message
      */
-    public open fun deleteInboxMessage(message: CTInboxMessage?) {
+    public fun deleteInboxMessage(message: CTInboxMessage?) {
         inboxControllerOrLog()?.deleteInboxMessage(message)
     }
 
@@ -320,7 +322,7 @@ internal constructor(
      *
      * @param messageId String - messageId of [CTInboxMessage] public object of inbox message
      */
-    public open fun deleteInboxMessage(messageId: String?) {
+    public fun deleteInboxMessage(messageId: String?) {
         deleteInboxMessage(getInboxMessageForId(messageId))
     }
 
@@ -330,12 +332,12 @@ internal constructor(
      * @param messageIDs [ArrayList] with String values - list of messageIDs of [CTInboxMessage] public object of inbox
      *   message
      */
-    public open fun deleteInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
+    public fun deleteInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
         @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.deleteInboxMessagesForIDs(messageIDs as ArrayList<String>?)
     }
 
     /** Disables the Profile/Events Read and Synchronization API Personalization is enabled by default */
-    public open fun disablePersonalization() {
+    public fun disablePersonalization() {
         coreState.config.enablePersonalization(false)
     }
 
@@ -343,7 +345,7 @@ internal constructor(
      * Suspends the display of InApp Notifications and discards any new InApp Notifications to be shown after this
      * method is called. The InApp Notifications will be displayed only once resumeInAppNotifications() is called.
      */
-    public open fun discardInAppNotifications() {
+    public fun discardInAppNotifications() {
         discardInAppNotifications(false)
     }
 
@@ -356,7 +358,7 @@ internal constructor(
      * @param dismissInAppIfVisible if true, dismisses the currently visible InApp (if any) immediately; if false,
      *   allows the currently visible InApp to remain displayed
      */
-    public open fun discardInAppNotifications(dismissInAppIfVisible: Boolean) {
+    public fun discardInAppNotifications(dismissInAppIfVisible: Boolean) {
         if (!coreState.config.isAnalyticsOnly) {
             configLogger.debug(accountId, "Discarding InApp Notifications...")
             configLogger.debug(
@@ -378,12 +380,12 @@ internal constructor(
      *
      * @param value boolean Whether device network info reporting should be enabled/disabled.
      */
-    public open fun enableDeviceNetworkInfoReporting(value: Boolean) {
+    public fun enableDeviceNetworkInfoReporting(value: Boolean) {
         coreState.deviceInfo.enableDeviceNetworkInfoReporting(value)
     }
 
     /** Enables the Profile/Events Read and Synchronization API Personalization is enabled by default */
-    public open fun enablePersonalization() {
+    public fun enablePersonalization() {
         coreState.config.enablePersonalization(true)
     }
 
@@ -394,7 +396,7 @@ internal constructor(
      * @return object of [CTFeatureFlagsController] Handler to get the feature flag values
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun featureFlag(): CTFeatureFlagsController? {
+    public fun featureFlag(): CTFeatureFlagsController? {
         if (config.isAnalyticsOnly) {
             config.logger.debug(accountId, "Feature flag is not supported with analytics only configuration")
         }
@@ -402,7 +404,7 @@ internal constructor(
     }
 
     /** Sends all the events in the event queue. */
-    public open fun flush() {
+    public fun flush() {
         coreState.baseEventQueueManager.flush()
     }
 
@@ -415,7 +417,7 @@ internal constructor(
      */
     @RestrictTo(Scope.LIBRARY_GROUP)
     @WorkerThread
-    public open fun setSCDomainListener(scDomainListener: SCDomainListener?) {
+    public fun setSCDomainListener(scDomainListener: SCDomainListener?) {
         coreState.callbackManager.scDomainListener = scDomainListener
 
         val domain = coreState.networkManager.getDomain(EventGroup.REGULAR) ?: return
@@ -428,7 +430,7 @@ internal constructor(
      *
      * @return the account ID
      */
-    public open fun getAccountId(): String = coreState.config.accountId
+    public fun getAccountId(): String = coreState.config.accountId
 
     /** Kotlin property syntax, equivalent to [getAccountId]. */
     public val accountId: String
@@ -439,7 +441,7 @@ internal constructor(
      *
      * @return ArrayList<CleverTapDisplayUnit> - could be null, if there is no Display Unit campaigns
      */
-    public open fun getAllDisplayUnits(): ArrayList<CleverTapDisplayUnit>? {
+    public fun getAllDisplayUnits(): ArrayList<CleverTapDisplayUnit>? {
         val cache = coreState.controllerManager.displayUnitCache
         if (cache == null) {
             configLogger.verbose(accountId, "${Constants.FEATURE_DISPLAY_UNIT}Failed to get all Display Units")
@@ -457,7 +459,7 @@ internal constructor(
      *
      * @return ArrayList of [CTInboxMessage] of Inbox Messages
      */
-    public open fun getAllInboxMessages(): ArrayList<CTInboxMessage> {
+    public fun getAllInboxMessages(): ArrayList<CTInboxMessage> {
         Logger.d("CleverTapAPI:getAllInboxMessages: called")
         synchronized(coreState.cTLockManager.inboxControllerLock) {
             // return empty list to avoid null pointer exceptions
@@ -478,7 +480,7 @@ internal constructor(
      *
      * Getter returns the [CTInboxListener] object; setter sets the CTInboxListener.
      */
-    public open fun getCTNotificationInboxListener(): CTInboxListener? = coreState.callbackManager.inboxListener
+    public fun getCTNotificationInboxListener(): CTInboxListener? = coreState.callbackManager.inboxListener
 
     /**
      * Sets the listener for App Inbox initialisation and updates.
@@ -486,7 +488,7 @@ internal constructor(
      * @param notificationInboxListener the listener, or `null` to remove it
      * @see CTInboxListener
      */
-    public open fun setCTNotificationInboxListener(notificationInboxListener: CTInboxListener?) {
+    public fun setCTNotificationInboxListener(notificationInboxListener: CTInboxListener?) {
         coreState.callbackManager.inboxListener = notificationInboxListener
     }
 
@@ -504,7 +506,7 @@ internal constructor(
      *
      * Getter returns the [CTPushAmpListener] object; setter sets the CTPushAmpListener.
      */
-    public open fun getCTPushAmpListener(): CTPushAmpListener? = coreState.callbackManager.pushAmpListener
+    public fun getCTPushAmpListener(): CTPushAmpListener? = coreState.callbackManager.pushAmpListener
 
     /**
      * Sets the listener that receives Push Amplification payloads. It is called on a CleverTap background thread while
@@ -512,7 +514,7 @@ internal constructor(
      *
      * @param pushAmpListener the listener, or `null` to remove it
      */
-    public open fun setCTPushAmpListener(pushAmpListener: CTPushAmpListener?) {
+    public fun setCTPushAmpListener(pushAmpListener: CTPushAmpListener?) {
         coreState.callbackManager.pushAmpListener = pushAmpListener
     }
 
@@ -526,7 +528,7 @@ internal constructor(
      *
      * Getter returns the [CTPushNotificationListener] object; setter sets the CTPushNotificationListener.
      */
-    public open fun getCTPushNotificationListener(): CTPushNotificationListener? =
+    public fun getCTPushNotificationListener(): CTPushNotificationListener? =
         coreState.callbackManager.pushNotificationListener
 
     /**
@@ -535,7 +537,7 @@ internal constructor(
      *
      * @param pushNotificationListener the listener, or `null` to remove it
      */
-    public open fun setCTPushNotificationListener(pushNotificationListener: CTPushNotificationListener?) {
+    public fun setCTPushNotificationListener(pushNotificationListener: CTPushNotificationListener?) {
         coreState.callbackManager.pushNotificationListener = pushNotificationListener
     }
 
@@ -563,7 +565,7 @@ internal constructor(
         "Deprecated as of version 4.2.0 and will be removed in future versions. Use CleverTapAPI#getCleverTapID(OnInitCleverTapIDListener) instead",
     )
     @WorkerThread
-    public open fun getCleverTapAttributionIdentifier(): String? = coreState.deviceInfo.attributionID
+    public fun getCleverTapAttributionIdentifier(): String? = coreState.deviceInfo.attributionID
 
     /** Kotlin property syntax, equivalent to [getCleverTapAttributionIdentifier]. */
     @Deprecated(
@@ -580,7 +582,7 @@ internal constructor(
      * <p><br><span style="color:red;background:#ffcc99" >&#9888; this method may take a long time to return, so you
      * should not call it from the application main thread</span></p>
      */
-    @WorkerThread public open fun getCleverTapID(): String? = coreState.deviceInfo.deviceID
+    @WorkerThread public fun getCleverTapID(): String? = coreState.deviceInfo.deviceID
 
     /** Kotlin property syntax, equivalent to [getCleverTapID]. */
     public val cleverTapID: String?
@@ -592,7 +594,7 @@ internal constructor(
      * @param key String
      * @param value Number
      */
-    public open fun decrementValue(key: String?, value: Number?) {
+    public fun decrementValue(key: String?, value: Number?) {
         coreState.analyticsManager.decrementValue(key, value)
     }
 
@@ -613,7 +615,7 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserEventLogCount(String) instead. getUserEventLogCount() provides user-specific event counts.",
     )
-    public open fun getCount(event: String?): Int = coreState.localDataStore.getEventDetail(event)?.count ?: -1
+    public fun getCount(event: String?): Int = coreState.localDataStore.getEventDetail(event)?.count ?: -1
 
     /**
      * Retrieves the count of logged events for a specific event name associated with the current user/[CleverTap
@@ -630,7 +632,7 @@ internal constructor(
      * @return The number of times the specified event has occurred for current user, or -1 if there was an error
      */
     @WorkerThread
-    public open fun getUserEventLogCount(eventName: String?): Int {
+    public fun getUserEventLogCount(eventName: String?): Int {
         if (!config.isPersonalizationEnabled) {
             return -1
         }
@@ -648,7 +650,7 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserEventLog(String) instead. getUserEventLog() provides user-specific event log.",
     )
-    public open fun getDetails(event: String?): EventDetail? = coreState.localDataStore.getEventDetail(event)
+    public fun getDetails(event: String?): EventDetail? = coreState.localDataStore.getEventDetail(event)
 
     /**
      * Retrieves user-specific event log associated with the current user/ [CleverTap ID][CleverTapAPI.getCleverTapID].
@@ -665,7 +667,7 @@ internal constructor(
      * @return [UserEventLog] or null if the event log does not exist or there was an error
      */
     @WorkerThread
-    public open fun getUserEventLog(eventName: String?): UserEventLog? {
+    public fun getUserEventLog(eventName: String?): UserEventLog? {
         if (!config.isPersonalizationEnabled) {
             return null
         }
@@ -681,23 +683,24 @@ internal constructor(
      *   the token is available
      */
     // A null type returns null (PushProviders.getCachedToken handles it), as in Java.
-    public open fun getDevicePushToken(type: PushType?): String? = coreState.pushProviders.getCachedToken(type)
+    public fun getDevicePushToken(type: PushType?): String? = coreState.pushProviders.getCachedToken(type)
 
     /**
      * The DevicePushTokenRefreshListener.
      *
      * Getter returns the [DevicePushTokenRefreshListener] object; setter sets it.
      */
-    public open fun getDevicePushTokenRefreshListener(): DevicePushTokenRefreshListener? =
+    public fun getDevicePushTokenRefreshListener(): DevicePushTokenRefreshListener? =
         coreState.pushProviders.getDevicePushTokenRefreshListener()
 
     /**
-     * Sets the listener notified when a push token is refreshed. It is called on the thread that delivers the new
-     * token, for example the FCM service thread.
+     * Sets the listener notified when the SDK fetches a push token. It is called on the thread that delivers the new
+     * token: the main thread for FCM, and a CleverTap background thread for HMS. It is not called when the token
+     * arrives through a messaging service's `onNewToken`.
      *
      * @param tokenRefreshListener the listener, or `null` to remove it
      */
-    public open fun setDevicePushTokenRefreshListener(tokenRefreshListener: DevicePushTokenRefreshListener?) {
+    public fun setDevicePushTokenRefreshListener(tokenRefreshListener: DevicePushTokenRefreshListener?) {
         coreState.pushProviders.setDevicePushTokenRefreshListener(tokenRefreshListener)
     }
 
@@ -718,7 +721,7 @@ internal constructor(
     // Nullable on purpose: Java passed null here without a crash at the call; a null listener is a no-op.
     @Suppress("CanBeNonNullable")
     @RestrictTo(Scope.LIBRARY_GROUP)
-    public open fun setRequestDevicePushTokenListener(requestTokenListener: RequestDevicePushTokenListener?) {
+    public fun setRequestDevicePushTokenListener(requestTokenListener: RequestDevicePushTokenListener?) {
         try {
             Logger.v(LOG_TAG, "${FCM_LOG_TAG}Requesting FCM token using googleservices.json")
             FirebaseMessaging.getInstance()
@@ -758,7 +761,7 @@ internal constructor(
      * @param unitID - unitID of the Display Unit [CleverTapDisplayUnit.getUnitID]
      * @return CleverTapDisplayUnit - could be null, if there is no Display Unit campaign with the identifier
      */
-    public open fun getDisplayUnitForId(unitID: String?): CleverTapDisplayUnit? {
+    public fun getDisplayUnitForId(unitID: String?): CleverTapDisplayUnit? {
         val cache = coreState.controllerManager.displayUnitCache
         if (cache == null) {
             configLogger.verbose(
@@ -781,24 +784,19 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserEventLog(String) instead. It provides user-specific event log with first occurrence timestamp.",
     )
-    public open fun getFirstTime(event: String?): Int = coreState.localDataStore.getEventDetail(event)?.firstTime ?: -1
+    public fun getFirstTime(event: String?): Int = coreState.localDataStore.getEventDetail(event)?.firstTime ?: -1
 
     /**
      * The GeofenceCallback used by clevertap-geofence-sdk to handle geofence responses from CleverTap. SDK-internal
      * (`@RestrictTo(LIBRARY_GROUP)`); not part of the public API.
      */
     @RestrictTo(Scope.LIBRARY_GROUP)
-    public open fun getGeofenceCallback(): GeofenceCallback? = coreState.callbackManager.geofenceCallback
+    public fun getGeofenceCallback(): GeofenceCallback? = coreState.callbackManager.geofenceCallback
 
     @RestrictTo(Scope.LIBRARY_GROUP)
-    public open fun setGeofenceCallback(geofenceCallback: GeofenceCallback?) {
+    public fun setGeofenceCallback(geofenceCallback: GeofenceCallback?) {
         coreState.callbackManager.geofenceCallback = geofenceCallback
     }
-
-    /** Kotlin property syntax, equivalent to [getGeofenceCallback] / [setGeofenceCallback]. */
-    public var geofenceCallback: GeofenceCallback?
-        @JvmSynthetic @JvmName("ktGetGeofenceCallback") inline get() = getGeofenceCallback()
-        @JvmSynthetic @JvmName("ktSetGeofenceCallback") inline set(value) = setGeofenceCallback(value)
 
     /**
      * Returns a Map of event names and corresponding event details of all the events raised
@@ -810,7 +808,7 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserEventLogHistory() instead. getUserEventLogHistory() provides user-specific event logs.",
     )
-    public open fun getHistory(): Map<String, EventDetail>? = coreState.localDataStore.getEventHistory(context)
+    public fun getHistory(): Map<String, EventDetail>? = coreState.localDataStore.getEventHistory(context)
 
     /** Kotlin property syntax, equivalent to [getHistory]. */
     @Deprecated(
@@ -833,7 +831,7 @@ internal constructor(
      * @return Map of event name to [UserEventLog] for all events by current user, or empty map if there was an error
      */
     @WorkerThread
-    public open fun getUserEventLogHistory(): Map<String, UserEventLog> {
+    public fun getUserEventLogHistory(): Map<String, UserEventLog> {
         if (!config.isPersonalizationEnabled) {
             return LinkedHashMap()
         }
@@ -849,7 +847,7 @@ internal constructor(
      *
      * Getter returns the [InAppNotificationListener] object; setter sets it.
      */
-    public open fun getInAppNotificationListener(): InAppNotificationListener? =
+    public fun getInAppNotificationListener(): InAppNotificationListener? =
         coreState.callbackManager.inAppNotificationListener
 
     /**
@@ -858,7 +856,7 @@ internal constructor(
      * @param inAppNotificationListener the listener, or `null` to remove it
      * @see InAppNotificationListener
      */
-    public open fun setInAppNotificationListener(inAppNotificationListener: InAppNotificationListener?) {
+    public fun setInAppNotificationListener(inAppNotificationListener: InAppNotificationListener?) {
         coreState.callbackManager.inAppNotificationListener = inAppNotificationListener
     }
 
@@ -874,7 +872,7 @@ internal constructor(
      *
      * @param pushPermissionResponseListener An [PushPermissionResponseListener] object
      */
-    public open fun unregisterPushPermissionNotificationResponseListener(
+    public fun unregisterPushPermissionNotificationResponseListener(
         pushPermissionResponseListener: PushPermissionResponseListener?,
     ) {
         coreState.callbackManager.unregisterPushPermissionResponseListener(pushPermissionResponseListener)
@@ -888,7 +886,7 @@ internal constructor(
      *
      * @param pushPermissionResponseListener An [PushPermissionResponseListener] object
      */
-    public open fun registerPushPermissionNotificationResponseListener(
+    public fun registerPushPermissionNotificationResponseListener(
         pushPermissionResponseListener: PushPermissionResponseListener?,
     ) {
         coreState.callbackManager.registerPushPermissionResponseListener(pushPermissionResponseListener)
@@ -899,7 +897,7 @@ internal constructor(
      *
      * @return int - count of all inbox messages
      */
-    public open fun getInboxMessageCount(): Int =
+    public fun getInboxMessageCount(): Int =
         synchronized(coreState.cTLockManager.inboxControllerLock) { inboxControllerOrLog()?.count() ?: -1 }
 
     /** Kotlin property syntax, equivalent to [getInboxMessageCount]. */
@@ -912,7 +910,7 @@ internal constructor(
      * @param messageId String - unique id of the inbox message
      * @return [CTInboxMessage] public object of inbox message
      */
-    public open fun getInboxMessageForId(messageId: String?): CTInboxMessage? {
+    public fun getInboxMessageForId(messageId: String?): CTInboxMessage? {
         Logger.d("CleverTapAPI:getInboxMessageForId() called with: messageId = [$messageId]")
         return synchronized(coreState.cTLockManager.inboxControllerLock) {
             inboxControllerOrLog()?.getMessageForId(messageId)?.let { CTInboxMessage(it.toJSON()) }
@@ -924,7 +922,7 @@ internal constructor(
      *
      * @return int - count of all unread messages
      */
-    public open fun getInboxMessageUnreadCount(): Int =
+    public fun getInboxMessageUnreadCount(): Int =
         synchronized(coreState.cTLockManager.inboxControllerLock) { inboxControllerOrLog()?.unreadCount() ?: -1 }
 
     /** Kotlin property syntax, equivalent to [getInboxMessageUnreadCount]. */
@@ -942,7 +940,7 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserEventLog(String) instead. It provides user-specific event log with last occurrence timestamp.",
     )
-    public open fun getLastTime(event: String?): Int = coreState.localDataStore.getEventDetail(event)?.lastTime ?: -1
+    public fun getLastTime(event: String?): Int = coreState.localDataStore.getEventDetail(event)?.lastTime ?: -1
 
     /**
      * The current device location / the user profile location in CleverTap.
@@ -953,16 +951,17 @@ internal constructor(
      *
      * Setter: set the user profile location in CleverTap; location can then be used for geo-segmentation etc.
      */
-    public open fun getLocation(): Location? = coreState.locationManager.findBestLocation()
+    public fun getLocation(): Location? = coreState.locationManager.findBestLocation()
 
     /**
      * Sets the user's location in CleverTap, for example for geo-segmentation. A `null` location is ignored. The
-     * location is sent to CleverTap while the app is in the foreground (or when it comes from the Geofence SDK), at
+     * location is stored and attached to every later request the SDK sends to CleverTap. In addition, a location ping
+     * event is sent right away when the app is in the foreground (or when the location comes from the Geofence SDK), at
      * most once every 10 seconds.
      *
      * @param location the location
      */
-    public open fun setLocation(location: Location?) {
+    public fun setLocation(location: Location?) {
         coreState.locationManager.updateLocation(location)
     }
 
@@ -981,7 +980,7 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserLastVisitTs() instead. getUserLastVisitTs() provides user-specific last visit timestamp.",
     )
-    public open fun getPreviousVisitTime(): Int = coreState.sessionManager.lastVisitTime
+    public fun getPreviousVisitTime(): Int = coreState.sessionManager.lastVisitTime
 
     /** Kotlin property syntax, equivalent to [getPreviousVisitTime]. */
     @Deprecated(
@@ -1000,7 +999,7 @@ internal constructor(
      *
      * @return Timestamp of last visit by current user, or -1 if there was an error
      */
-    public open fun getUserLastVisitTs(): Long {
+    public fun getUserLastVisitTs(): Long {
         if (!config.isPersonalizationEnabled) {
             return -1
         }
@@ -1024,7 +1023,7 @@ internal constructor(
      *   disabled. The return type can be String, Number, Boolean, or a date string with "$D_" prefix.
      */
     @WorkerThread
-    public open fun getProperty(name: String?): Any? {
+    public fun getProperty(name: String?): Any? {
         if (!coreState.config.isPersonalizationEnabled) {
             return null
         }
@@ -1054,7 +1053,7 @@ internal constructor(
      * @return A JSONObject containing all user profile properties, or null if personalization is disabled.
      */
     @WorkerThread
-    public open fun getProfile(): JSONObject? {
+    public fun getProfile(): JSONObject? {
         if (!coreState.config.isPersonalizationEnabled) {
             return null
         }
@@ -1067,14 +1066,14 @@ internal constructor(
 
     /** Returns the token for a particular push type */
     // A null type returns null (PushProviders.getCachedToken handles it), as in Java.
-    public open fun getPushToken(pushType: PushType?): String? = coreState.pushProviders.getCachedToken(pushType)
+    public fun getPushToken(pushType: PushType?): String? = coreState.pushProviders.getCachedToken(pushType)
 
     /**
      * Returns the number of screens which have been displayed by the app
      *
      * @return Total number of screens which have been displayed by the app
      */
-    public open fun getScreenCount(): Int = CoreMetaData.getActivityCount()
+    public fun getScreenCount(): Int = CoreMetaData.getActivityCount()
 
     /** Kotlin property syntax, equivalent to [getScreenCount]. */
     public val screenCount: Int
@@ -1085,7 +1084,7 @@ internal constructor(
      *
      * Getter returns the [SyncListener] object; setter sets it.
      */
-    @Suppress("DEPRECATION") public open fun getSyncListener(): SyncListener? = coreState.callbackManager.syncListener
+    @Suppress("DEPRECATION") public fun getSyncListener(): SyncListener? = coreState.callbackManager.syncListener
 
     /**
      * Sets the deprecated [SyncListener].
@@ -1093,7 +1092,7 @@ internal constructor(
      * @param syncListener the listener, or `null` to remove it
      */
     @Suppress("DEPRECATION")
-    public open fun setSyncListener(syncListener: SyncListener?) {
+    public fun setSyncListener(syncListener: SyncListener?) {
         coreState.callbackManager.syncListener = syncListener
     }
 
@@ -1108,7 +1107,7 @@ internal constructor(
      *
      * @return Time elapsed by user on the app in int
      */
-    public open fun getTimeElapsed(): Int {
+    public fun getTimeElapsed(): Int {
         val currentSession = coreState.coreMetaData.currentSessionId
         if (currentSession == 0) {
             return -1
@@ -1130,8 +1129,7 @@ internal constructor(
     @Deprecated(
         "since v7.1.0. Use getUserAppLaunchCount() instead. getUserAppLaunchCount() provides user-specific app launch count.",
     )
-    public open fun getTotalVisits(): Int =
-        coreState.localDataStore.getEventDetail(Constants.APP_LAUNCHED_EVENT)?.count ?: 0
+    public fun getTotalVisits(): Int = coreState.localDataStore.getEventDetail(Constants.APP_LAUNCHED_EVENT)?.count ?: 0
 
     /** Kotlin property syntax, equivalent to [getTotalVisits]. */
     @Deprecated(
@@ -1153,7 +1151,7 @@ internal constructor(
      * @return Number of times app launched by current user, or -1 if there was an error
      */
     @WorkerThread
-    public open fun getUserAppLaunchCount(): Int {
+    public fun getUserAppLaunchCount(): Int {
         if (!config.isPersonalizationEnabled) {
             return -1
         }
@@ -1169,7 +1167,7 @@ internal constructor(
      *
      * @return The [UTMDetail] object
      */
-    public open fun getUTMDetails(): UTMDetail =
+    public fun getUTMDetails(): UTMDetail =
         UTMDetail().apply {
             source = coreState.coreMetaData.source
             medium = coreState.coreMetaData.medium
@@ -1185,7 +1183,7 @@ internal constructor(
      *
      * @return ArrayList of [CTInboxMessage] of unread Inbox Messages
      */
-    public open fun getUnreadInboxMessages(): ArrayList<CTInboxMessage> {
+    public fun getUnreadInboxMessages(): ArrayList<CTInboxMessage> {
         synchronized(coreState.cTLockManager.inboxControllerLock) {
             // return empty list to avoid null pointer exceptions
             val inboxController = inboxControllerOrLog() ?: return ArrayList()
@@ -1201,7 +1199,7 @@ internal constructor(
      * Initializes the inbox controller and sends a callback to the [CTInboxListener] This method needs to be called
      * separately for each instance of [CleverTapAPI]
      */
-    public open fun initializeInbox() {
+    public fun initializeInbox() {
         coreState.controllerManager.initializeInbox()
     }
 
@@ -1213,7 +1211,7 @@ internal constructor(
      *
      * Safe to call from any thread. Does not block the caller.
      */
-    public open fun fetchInbox() {
+    public fun fetchInbox() {
         fetchInbox(null)
     }
 
@@ -1226,7 +1224,7 @@ internal constructor(
      *
      * @param callback notified with `true` on success, `false` otherwise. May be `null`.
      */
-    public open fun fetchInbox(callback: FetchInboxCallback?) {
+    public fun fetchInbox(callback: FetchInboxCallback?) {
         if (coreState.controllerManager.ctInboxController == null) {
             configLogger.debug(
                 accountId,
@@ -1245,11 +1243,7 @@ internal constructor(
      * @hide
      */
     @RestrictTo(Scope.LIBRARY)
-    public open fun isInboxFetchDisabledForSession(): Boolean = coreState.inboxV2Bridge.isInboxFetchDisabledForSession
-
-    /** Kotlin property syntax, equivalent to [isInboxFetchDisabledForSession]. */
-    public val isInboxFetchDisabledForSession: Boolean
-        @JvmSynthetic @JvmName("ktIsInboxFetchDisabledForSession") inline get() = isInboxFetchDisabledForSession()
+    public fun isInboxFetchDisabledForSession(): Boolean = coreState.inboxV2Bridge.isInboxFetchDisabledForSession
 
     /**
      * Marks the given [CTInboxMessage] object as read
@@ -1257,7 +1251,7 @@ internal constructor(
      * @param message [CTInboxMessage] public object of inbox message
      */
     // marks the message as read
-    public open fun markReadInboxMessage(message: CTInboxMessage?) {
+    public fun markReadInboxMessage(message: CTInboxMessage?) {
         inboxControllerOrLog()?.markReadInboxMessage(message)
     }
 
@@ -1266,7 +1260,7 @@ internal constructor(
      *
      * @param messageId String - messageId of [CTInboxMessage] public object of inbox message
      */
-    public open fun markReadInboxMessage(messageId: String?) {
+    public fun markReadInboxMessage(messageId: String?) {
         markReadInboxMessage(getInboxMessageForId(messageId))
     }
 
@@ -1276,13 +1270,40 @@ internal constructor(
      * @param messageIDs [ArrayList] with String values - list of messageIDs of [CTInboxMessage] public object of inbox
      *   message
      */
-    public open fun markReadInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
+    public fun markReadInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
         @Suppress("UNCHECKED_CAST")
         inboxControllerOrLog()?.markReadInboxMessagesForIDs(messageIDs as ArrayList<String>?)
     }
 
-    override fun messageDidClick(
-        ctInboxActivity: CTInboxActivity?,
+    /**
+     * Receives the inbox screen's click and show callbacks. A private delegate, so [CleverTapAPI] itself does not
+     * expose the SDK-internal [CTInboxActivity.InboxActivityListener] contract. [CTInboxActivity] holds it weakly; this
+     * instance keeps it alive.
+     */
+    @get:RestrictTo(Scope.LIBRARY_GROUP)
+    internal val inboxActivityListener: CTInboxActivity.InboxActivityListener =
+        object : CTInboxActivity.InboxActivityListener {
+            override fun messageDidClick(
+                ctInboxActivity: CTInboxActivity?,
+                contentPageIndex: Int,
+                inboxMessage: CTInboxMessage,
+                data: Bundle?,
+                keyValue: HashMap<String, String>?,
+                buttonIndex: Int,
+            ) {
+                inboxMessageDidClick(contentPageIndex, inboxMessage, data, keyValue, buttonIndex)
+            }
+
+            override fun messageDidShow(
+                ctInboxActivity: CTInboxActivity?,
+                inboxMessage: CTInboxMessage?,
+                data: Bundle?,
+            ) {
+                inboxMessageDidShow(inboxMessage, data)
+            }
+        }
+
+    private fun inboxMessageDidClick(
         contentPageIndex: Int,
         inboxMessage: CTInboxMessage,
         data: Bundle?,
@@ -1304,7 +1325,7 @@ internal constructor(
 
     // Session
 
-    override fun messageDidShow(ctInboxActivity: CTInboxActivity?, inboxMessage: CTInboxMessage?, data: Bundle?) {
+    private fun inboxMessageDidShow(inboxMessage: CTInboxMessage?, data: Bundle?) {
         coreState.executors.postAsyncSafelyTask<Void?>().execute("handleMessageDidShow") {
             // Nothing to record without a message (Java failed this task with an NPE instead).
             val messageId = inboxMessage?.messageId ?: return@execute null
@@ -1351,7 +1372,7 @@ internal constructor(
      * @param profile The map keyed by the type of identity, with the value as the identity
      * @param cleverTapID Custom CleverTap ID passed by the App
      */
-    public open fun onUserLogin(profile: Map<String, Any?>?, cleverTapID: String?) {
+    public fun onUserLogin(profile: Map<String, Any?>?, cleverTapID: String?) {
         coreState.loginController.onUserLogin(profile, cleverTapID)
     }
 
@@ -1381,7 +1402,7 @@ internal constructor(
      *
      * @param profile The map keyed by the type of identity, with the value as the identity
      */
-    public open fun onUserLogin(profile: Map<String, Any?>?) {
+    public fun onUserLogin(profile: Map<String, Any?>?) {
         onUserLogin(profile, null)
     }
 
@@ -1393,7 +1414,7 @@ internal constructor(
      * @return - the instance of [CTProductConfigController]
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun productConfig(): CTProductConfigController? {
+    public fun productConfig(): CTProductConfigController? {
         if (config.isAnalyticsOnly) {
             config.logger.debug(
                 accountId,
@@ -1412,7 +1433,7 @@ internal constructor(
      * @param items An [ArrayList] which contains up to 15 [HashMap] objects, where each HashMap object describes a
      *   particular item purchased
      */
-    public open fun pushChargedEvent(
+    public fun pushChargedEvent(
         chargeDetails: HashMap<String, out Any?>?,
         items: ArrayList<out HashMap<String, out Any?>>?,
     ) {
@@ -1428,7 +1449,7 @@ internal constructor(
      *
      * @param uri URI of the deeplink
      */
-    public open fun pushDeepLink(uri: Uri?) {
+    public fun pushDeepLink(uri: Uri?) {
         coreState.analyticsManager.pushDeepLink(uri, false)
     }
 
@@ -1447,7 +1468,7 @@ internal constructor(
      *
      * @since 8.3.0
      */
-    public open fun setDisplayUnitCache(cache: DisplayUnitCache?) {
+    public fun setDisplayUnitCache(cache: DisplayUnitCache?) {
         coreState.controllerManager.displayUnitCache = cache
     }
 
@@ -1456,7 +1477,7 @@ internal constructor(
      *
      * @param unitID - unitID of the Display Unit[CleverTapDisplayUnit.getUnitID]
      */
-    public open fun pushDisplayUnitClickedEventForID(unitID: String?) {
+    public fun pushDisplayUnitClickedEventForID(unitID: String?) {
         coreState.analyticsManager.pushDisplayUnitClickedEventForID(unitID)
     }
 
@@ -1478,7 +1499,7 @@ internal constructor(
      * @param additionalProperties per-click context including `wzrk_element_id` and other `wzrk_*` fields from BE
      *   action metadata
      */
-    public open fun pushDisplayUnitElementClickedEventForID(
+    public fun pushDisplayUnitElementClickedEventForID(
         unitID: String?,
         additionalProperties: HashMap<String, out Any?>?,
     ) {
@@ -1496,7 +1517,7 @@ internal constructor(
      * @param unitID the Display Unit ID
      * @param additionalProperties per-element context, typically from [CleverTapDisplayUnit.getMetaDataForContent]
      */
-    public open fun pushDisplayUnitElementViewedEventForID(
+    public fun pushDisplayUnitElementViewedEventForID(
         unitID: String?,
         additionalProperties: HashMap<String, out Any?>?,
     ) {
@@ -1512,7 +1533,7 @@ internal constructor(
      *
      * @param unitID - unitID of the Display Unit[CleverTapDisplayUnit.getUnitID]
      */
-    public open fun pushDisplayUnitViewedEventForID(unitID: String?) {
+    public fun pushDisplayUnitViewedEventForID(unitID: String?) {
         coreState.analyticsManager.pushDisplayUnitViewedEventForID(unitID)
     }
 
@@ -1522,7 +1543,9 @@ internal constructor(
      * @param errorMessage The error message
      * @param errorCode The error code
      */
-    public open fun pushError(errorMessage: String?, errorCode: Int) {
+    // Public API on purpose, not @RestrictTo: integration partners outside the com.clevertap group (Segment) calls it,
+    // and @RestrictTo would raise RestrictedApi lint errors in its build (SDK-6436).
+    public fun pushError(errorMessage: String?, errorCode: Int) {
         coreState.analyticsManager.pushError(errorMessage, errorCode)
     }
 
@@ -1531,7 +1554,7 @@ internal constructor(
      *
      * @param eventName The name of the event
      */
-    public open fun pushEvent(eventName: String?) {
+    public fun pushEvent(eventName: String?) {
         if (eventName.isNullOrBlank()) {
             return
         }
@@ -1545,7 +1568,7 @@ internal constructor(
      * @param eventActions A [HashMap], with keys as strings, and values as [String], [Integer], [Long], [Boolean],
      *   [Float], [Double], [java.util.Date], or [Character]
      */
-    public open fun pushEvent(eventName: String?, eventActions: Map<String, Any?>?) {
+    public fun pushEvent(eventName: String?, eventActions: Map<String, Any?>?) {
         coreState.analyticsManager.pushEvent(eventName, eventActions)
     }
 
@@ -1556,7 +1579,7 @@ internal constructor(
      * @param register Boolean indicating whether to register or not for receiving push messages from CleverTap. Set
      *   this to true to receive push messages from CleverTap, and false to not receive any messages from CleverTap.
      */
-    public open fun pushFcmRegistrationId(fcmId: String?, register: Boolean) {
+    public fun pushFcmRegistrationId(fcmId: String?, register: Boolean) {
         coreState.pushProviders.handleToken(fcmId, PushConstants.FCM, register)
     }
 
@@ -1567,7 +1590,8 @@ internal constructor(
      * @param eventProperties The [JSONObject] object that contains the event properties regarding Signed Call event
      */
     @Deprecated("Deprecated")
-    public open fun pushSignedCallEvent(eventName: String?, eventProperties: JSONObject?): Future<*>? =
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    public fun pushSignedCallEvent(eventName: String?, eventProperties: JSONObject?): Future<*>? =
         coreState.analyticsManager.raiseEventForSignedCall(eventName, eventProperties)
 
     /**
@@ -1576,7 +1600,8 @@ internal constructor(
      * @param errorCode - int - predefined error code for geofences
      * @param errorMessage - String - error message
      */
-    public open fun pushGeoFenceError(errorCode: Int, errorMessage: String?) {
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    public fun pushGeoFenceError(errorCode: Int, errorMessage: String?) {
         coreState.validationResultStack.pushValidationResult(ValidationResult(errorCode, errorMessage))
     }
 
@@ -1587,7 +1612,8 @@ internal constructor(
      *   Exited event
      */
     // Java dereferenced null properties too (NPE); the parameter stays nullable for Kotlin source compatibility.
-    public open fun pushGeoFenceExitedEvent(geoFenceProperties: JSONObject?): Future<*>? =
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    public fun pushGeoFenceExitedEvent(geoFenceProperties: JSONObject?): Future<*>? =
         coreState.analyticsManager.raiseEventForGeofences(Constants.GEOFENCE_EXITED_EVENT_NAME, geoFenceProperties!!)
 
     /**
@@ -1597,7 +1623,8 @@ internal constructor(
      *   Entered event
      */
     // Java dereferenced null properties too (NPE); the parameter stays nullable for Kotlin source compatibility.
-    public open fun pushGeofenceEnteredEvent(geofenceProperties: JSONObject?): Future<*>? =
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    public fun pushGeofenceEnteredEvent(geofenceProperties: JSONObject?): Future<*>? =
         coreState.analyticsManager.raiseEventForGeofences(Constants.GEOFENCE_ENTERED_EVENT_NAME, geofenceProperties!!)
 
     /**
@@ -1605,7 +1632,7 @@ internal constructor(
      *
      * @param messageId String - messageId of [CTInboxMessage]
      */
-    public open fun pushInboxNotificationClickedEvent(messageId: String?) {
+    public fun pushInboxNotificationClickedEvent(messageId: String?) {
         Logger.v("CleverTapAPI:pushInboxNotificationClickedEvent() called with: messageId = [$messageId]")
         // An unknown id has no message; Java threw an NPE further down for it as well.
         coreState.analyticsManager.pushInboxMessageStateEvent(true, getInboxMessageForId(messageId)!!, null)
@@ -1616,7 +1643,7 @@ internal constructor(
      *
      * @param messageId String - messageId of [CTInboxMessage]
      */
-    public open fun pushInboxNotificationViewedEvent(messageId: String?) {
+    public fun pushInboxNotificationViewedEvent(messageId: String?) {
         Logger.v("CleverTapAPI:pushInboxNotificationViewedEvent() called with: messageId = [$messageId]")
         // An unknown id has no message; Java threw an NPE further down for it as well.
         coreState.analyticsManager.pushInboxMessageStateEvent(false, getInboxMessageForId(messageId)!!, null)
@@ -1627,7 +1654,7 @@ internal constructor(
      *
      * @param url A String with the install referrer parameters
      */
-    public open fun pushInstallReferrer(url: String?) {
+    public fun pushInstallReferrer(url: String?) {
         coreState.analyticsManager.pushInstallReferrer(url)
     }
 
@@ -1639,7 +1666,7 @@ internal constructor(
      * @param campaign The UTM campaign parameter
      */
     @Synchronized
-    public open fun pushInstallReferrer(source: String?, medium: String?, campaign: String?) {
+    public fun pushInstallReferrer(source: String?, medium: String?, campaign: String?) {
         coreState.analyticsManager.pushInstallReferrer(source, medium, campaign)
     }
 
@@ -1648,7 +1675,7 @@ internal constructor(
      *
      * @param extras The [Bundle] object that contains the notification details
      */
-    public open fun pushNotificationClickedEvent(extras: Bundle?) {
+    public fun pushNotificationClickedEvent(extras: Bundle?) {
         coreState.analyticsManager.pushNotificationClickedEvent(extras)
     }
 
@@ -1657,7 +1684,7 @@ internal constructor(
      *
      * @param extras The [Bundle] object that contains the notification details
      */
-    public open fun pushNotificationViewedEvent(extras: Bundle?) {
+    public fun pushNotificationViewedEvent(extras: Bundle?) {
         coreState.analyticsManager.pushNotificationViewedEvent(extras)
     }
 
@@ -1667,7 +1694,7 @@ internal constructor(
      * @param profile A [Map], with keys as strings, and values as [String], [Integer], [Long], [Boolean], [Float],
      *   [Double], [java.util.Date], or [Character]
      */
-    public open fun pushProfile(profile: Map<String, Any?>?) {
+    public fun pushProfile(profile: Map<String, Any?>?) {
         coreState.analyticsManager.pushProfile(profile)
     }
 
@@ -1676,7 +1703,7 @@ internal constructor(
      *
      * @param screenName String, the name of the screen
      */
-    public open fun recordScreen(screenName: String?) {
+    public fun recordScreen(screenName: String?) {
         val currentScreenName = coreState.coreMetaData.screenName
         if (screenName == null || (!currentScreenName.isNullOrEmpty() && currentScreenName == screenName)) {
             return
@@ -1696,7 +1723,7 @@ internal constructor(
      * @param key String
      * @param value String
      */
-    public open fun removeMultiValueForKey(key: String?, value: String?) {
+    public fun removeMultiValueForKey(key: String?, value: String?) {
         removeMultiValuesForKey(key, arrayListOf(value))
     }
 
@@ -1711,7 +1738,7 @@ internal constructor(
      * @param key String
      * @param values [ArrayList] with String values
      */
-    public open fun removeMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
+    public fun removeMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
         @Suppress("UNCHECKED_CAST")
         coreState.analyticsManager.removeMultiValuesForKey(key, values as ArrayList<String?>?)
     }
@@ -1722,7 +1749,7 @@ internal constructor(
      *
      * @param key String
      */
-    public open fun removeValueForKey(key: String?) {
+    public fun removeValueForKey(key: String?) {
         coreState.analyticsManager.removeValueForKey(key)
     }
 
@@ -1735,7 +1762,7 @@ internal constructor(
      * If discardInAppNotifications() was called previously, calling this method will only resume InApp Notifications on
      * events raised after this method is called.
      */
-    public open fun resumeInAppNotifications() {
+    public fun resumeInAppNotifications() {
         if (!coreState.config.isAnalyticsOnly) {
             configLogger.debug(accountId, "Resuming InApp Notifications...")
             coreState.inAppController.resumeInApps()
@@ -1755,7 +1782,7 @@ internal constructor(
      * @param key String
      * @param value Number
      */
-    public open fun incrementValue(key: String?, value: Number?) {
+    public fun incrementValue(key: String?, value: Number?) {
         coreState.analyticsManager.incrementValue(key, value)
     }
 
@@ -1769,7 +1796,7 @@ internal constructor(
      */
     @Suppress("DEPRECATION")
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setCTFeatureFlagsListener(featureFlagsListener: CTFeatureFlagsListener?) {
+    public fun setCTFeatureFlagsListener(featureFlagsListener: CTFeatureFlagsListener?) {
         coreState.callbackManager.featureFlagListener = featureFlagsListener
     }
 
@@ -1782,7 +1809,7 @@ internal constructor(
      */
     @Suppress("DEPRECATION")
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public open fun setCTProductConfigListener(listener: CTProductConfigListener?) {
+    public fun setCTProductConfigListener(listener: CTProductConfigListener?) {
         coreState.callbackManager.productConfigListener = listener
     }
 
@@ -1791,19 +1818,20 @@ internal constructor(
      *
      * @param listener [DisplayUnitListener]
      */
-    public open fun setDisplayUnitListener(listener: DisplayUnitListener?) {
+    public fun setDisplayUnitListener(listener: DisplayUnitListener?) {
         coreState.callbackManager.setDisplayUnitListener(listener)
     }
 
     // Listener
 
     /**
-     * Sets the listener that receives the key-value pairs of clicked in-app buttons.
+     * Sets the listener that receives the key-value pairs of clicked in-app buttons. The SDK only keeps a weak
+     * reference to it, so keep a strong reference yourself.
      *
      * @param listener the listener, or `null` to remove it
      * @see InAppNotificationButtonListener
      */
-    public open fun setInAppNotificationButtonListener(listener: InAppNotificationButtonListener?) {
+    public fun setInAppNotificationButtonListener(listener: InAppNotificationButtonListener?) {
         coreState.callbackManager.inAppNotificationButtonListener = listener
     }
 
@@ -1814,7 +1842,7 @@ internal constructor(
      * @param listener the listener, or `null` to remove it
      * @see InboxMessageButtonListener
      */
-    public open fun setInboxMessageButtonListener(listener: InboxMessageButtonListener?) {
+    public fun setInboxMessageButtonListener(listener: InboxMessageButtonListener?) {
         inboxMessageButtonListener = WeakReference(listener)
     }
 
@@ -1825,7 +1853,7 @@ internal constructor(
      * @param listener the listener, or `null` to remove it
      * @see InboxMessageListener
      */
-    public open fun setCTInboxMessageListener(listener: InboxMessageListener?) {
+    public fun setCTInboxMessageListener(listener: InboxMessageListener?) {
         inboxMessageListener = WeakReference(listener)
     }
 
@@ -1835,7 +1863,9 @@ internal constructor(
      *
      * @param library [String] library name
      */
-    public open fun setLibrary(library: String?) {
+    // Public API on purpose, not @RestrictTo: integration partners outside the com.clevertap group (Segment, Leanplum)
+    // call it, and @RestrictTo would raise RestrictedApi lint errors in their builds (SDK-6436).
+    public fun setLibrary(library: String?) {
         coreState.deviceInfo.library = library
     }
 
@@ -1844,7 +1874,8 @@ internal constructor(
      *
      * @param location android.location.Location
      */
-    public open fun setLocationForGeofences(location: Location?, sdkVersion: Int): Future<*>? {
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    public fun setLocationForGeofences(location: Location?, sdkVersion: Int): Future<*>? {
         coreState.coreMetaData.isLocationForGeofence = true
         coreState.coreMetaData.geofenceSDKVersion = sdkVersion
         return coreState.locationManager.updateLocation(location)
@@ -1858,7 +1889,7 @@ internal constructor(
      * @param key String
      * @param values [ArrayList] with String values
      */
-    public open fun setMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
+    public fun setMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
         @Suppress("UNCHECKED_CAST") coreState.analyticsManager.setMultiValuesForKey(key, values as ArrayList<String?>?)
     }
 
@@ -1870,7 +1901,7 @@ internal constructor(
      *
      * @param value boolean, true sets the sdk offline, false sets the sdk back online
      */
-    public open fun setOffline(value: Boolean) {
+    public fun setOffline(value: Boolean) {
         coreState.coreMetaData.isOffline = value
         if (value) {
             configLogger.debug(accountId, "CleverTap Instance has been set to offline, won't send events queue")
@@ -1887,7 +1918,7 @@ internal constructor(
      * The CleverTap backend can mute a client for a set duration (e.g., during a detected abuse scenario). Call this
      * method to override that mute and restore normal SDK operation without waiting for the mute period to expire.
      */
-    public open fun unmute() {
+    public fun unmute() {
         coreState.networkManager.unmute()
     }
 
@@ -1899,7 +1930,7 @@ internal constructor(
      *
      * @param userOptOut boolean Whether tracking opt out should be enabled/disabled.
      */
-    public open fun setOptOut(userOptOut: Boolean) {
+    public fun setOptOut(userOptOut: Boolean) {
         // this is legacy behavior, on opt out we should not allow system events
         // The second flag is set to support legacy method with correctness out of the box.
         setOptOut(userOptOut, !userOptOut)
@@ -1929,7 +1960,7 @@ internal constructor(
      * @param allowSystemEvents boolean: Set to `true` to allow system-level CleverTap events. Set to `false` to
      *   disallow system-level CleverTap events (only if `userOptOut` is also `true`).
      */
-    public open fun setOptOut(userOptOut: Boolean, allowSystemEvents: Boolean) {
+    public fun setOptOut(userOptOut: Boolean, allowSystemEvents: Boolean) {
         coreState.executors.postAsyncSafelyTask<Void?>().execute("setOptOut") {
             // Handle case with userOptOut = false, allowSystemEvents = false
             val resolvedAllowSystemEvents = !userOptOut || allowSystemEvents
@@ -1957,7 +1988,7 @@ internal constructor(
      *
      * @param styleConfig [CTInboxStyleConfig] configuration of various style parameters for the [CTInboxActivity]
      */
-    public open fun showAppInbox(styleConfig: CTInboxStyleConfig?) {
+    public fun showAppInbox(styleConfig: CTInboxStyleConfig?) {
         synchronized(coreState.cTLockManager.inboxControllerLock) {
             if (inboxControllerOrLog() == null) {
                 return
@@ -1982,7 +2013,7 @@ internal constructor(
     }
 
     /** Dismisses the App Inbox Activity if already opened */
-    public open fun dismissAppInbox() {
+    public fun dismissAppInbox() {
         try {
             val appInboxActivity =
                 coreState.coreMetaData.appInboxActivity ?: error("AppInboxActivity reference not found")
@@ -2000,7 +2031,7 @@ internal constructor(
     }
 
     /** Opens [CTInboxActivity] to display Inbox Messages with default [CTInboxStyleConfig] object */
-    public open fun showAppInbox() {
+    public fun showAppInbox() {
         showAppInbox(CTInboxStyleConfig())
     }
 
@@ -2008,7 +2039,7 @@ internal constructor(
      * Suspends display of InApp Notifications. The InApp Notifications are queued once this method is called and will
      * be displayed once resumeInAppNotifications() is called.
      */
-    public open fun suspendInAppNotifications() {
+    public fun suspendInAppNotifications() {
         if (!coreState.config.isAnalyticsOnly) {
             configLogger.debug(accountId, "Suspending InApp Notifications...")
             configLogger.debug(
@@ -2034,7 +2065,7 @@ internal constructor(
      * keep the screen free of all in-apps, pair this with [suspendInAppNotifications] on screen entry and
      * [resumeInAppNotifications] on exit.
      */
-    public open fun dismissPipInApp() {
+    public fun dismissPipInApp() {
         if (!coreState.config.isAnalyticsOnly) {
             configLogger.debug(accountId, "Dismissing PIP InApp Notification if visible...")
             coreState.inAppController.dismissPipInApp()
@@ -2048,11 +2079,11 @@ internal constructor(
 
     // CoreMetaData keys custom SDK versions by a non-null name; a null name is an NPE.
     @RestrictTo(Scope.LIBRARY_GROUP)
-    public open fun getCustomSdkVersion(customSdkName: String?): Int =
+    public fun getCustomSdkVersion(customSdkName: String?): Int =
         coreState.coreMetaData.getCustomSdkVersion(customSdkName!!)
 
     @RestrictTo(Scope.LIBRARY_GROUP)
-    public open fun setCustomSdkVersion(customSdkName: String?, customSdkVersion: Int) {
+    public fun setCustomSdkVersion(customSdkName: String?, customSdkVersion: Int) {
         coreState.coreMetaData.setCustomSdkVersion(customSdkName!!, customSdkVersion)
     }
 
@@ -2077,12 +2108,12 @@ internal constructor(
 
     /**
      * Subscribe to receive a unique identifier by which CleverTap identifies this user. The listener is called on the
-     * main thread and it is invoked each time the id changes until the listener is removed through
-     * [removeCleverTapIDListener]
+     * main thread: right away if the id is already known, and once when the SDK resolves the id at start-up. It is not
+     * called when the id changes later, for example after `onUserLogin`. Remove it with [removeCleverTapIDListener].
      *
      * @param onInitCleverTapIDListener non-null callback to retrieve identifier on main thread.
      */
-    public open fun getCleverTapID(onInitCleverTapIDListener: OnInitCleverTapIDListener) {
+    public fun getCleverTapID(onInitCleverTapIDListener: OnInitCleverTapIDListener) {
         coreState.executors.ioTask<Void?>().execute("getCleverTapID") {
             coreState.deviceInfo.deviceID?.let { deviceID ->
                 runOnUiThread { onInitCleverTapIDListener.onInitCleverTapID(deviceID) }
@@ -2097,7 +2128,7 @@ internal constructor(
      *
      * @param onInitCleverTapIDListener The same listener instance passed to [getCleverTapID] that should be removed.
      */
-    public open fun removeCleverTapIDListener(onInitCleverTapIDListener: OnInitCleverTapIDListener?) {
+    public fun removeCleverTapIDListener(onInitCleverTapIDListener: OnInitCleverTapIDListener?) {
         coreState.callbackManager.removeOnInitCleverTapIDListener(onInitCleverTapIDListener)
     }
 
@@ -2111,7 +2142,7 @@ internal constructor(
      * @return a [Future] for the rendering task, or `null` if it could not be scheduled
      */
     // TODO: start synchronizing entire flow from here
-    public open fun renderPushNotification(
+    public fun renderPushNotification(
         iNotificationRenderer: INotificationRenderer,
         context: Context?,
         extras: Bundle?,
@@ -2131,7 +2162,7 @@ internal constructor(
     }
 
     @RestrictTo(Scope.LIBRARY_GROUP)
-    public open fun renderPushNotificationOnCallerThread(
+    public fun renderPushNotificationOnCallerThread(
         iNotificationRenderer: INotificationRenderer,
         context: Context?,
         extras: Bundle?,
@@ -2170,13 +2201,11 @@ internal constructor(
      * Some functions (like [CleverTapAPI.syncVariables] and [CleverTapAPI.syncRegisteredInAppTemplates]) will only work
      * if the app is in development mode and the current user profile is set as a test profile in CT Dashboard.
      *
-     * @return `true` if the app is in development mode, `false` otherwise.
+     * `true` if the app is in development mode, `false` otherwise.
      */
-    public open fun isDevelopmentMode(): Boolean = isDevelopmentMode(context)
-
-    /** Kotlin property syntax, equivalent to [isDevelopmentMode]. */
-    public val isDevelopmentMode: Boolean
-        @JvmSynthetic @JvmName("ktIsDevelopmentMode") inline get() = isDevelopmentMode()
+    @get:RestrictTo(Scope.LIBRARY_GROUP)
+    internal val isDevelopmentMode: Boolean
+        get() = isDevelopmentMode(context)
 
     /**
      * Defines a new variable. If the default vale is null it won't resolve the type properly. In that case it is better
@@ -2188,7 +2217,7 @@ internal constructor(
      * @return Returns the Var instance.
      */
     // Var.define returns null for an invalid name or a null non-file default, as it did in Java.
-    public open fun <T> defineVariable(name: String?, defaultValue: T): Var<T>? =
+    public fun <T> defineVariable(name: String?, defaultValue: T): Var<T>? =
         Var.define(name, defaultValue, coreState.cTVariables)
 
     /**
@@ -2203,7 +2232,7 @@ internal constructor(
      */
     // Var.define returns null for an invalid name, as it did in Java.
     @Suppress("UNCHECKED_CAST")
-    public open fun defineFileVariable(name: String?): Var<String>? =
+    public fun defineFileVariable(name: String?): Var<String>? =
         Var.define<String?>(name, null, CTVariableUtils.FILE, coreState.cTVariables) as Var<String>?
 
     /**
@@ -2211,7 +2240,7 @@ internal constructor(
      *
      * @param instances Instance or instances to parse.
      */
-    public open fun parseVariables(vararg instances: Any?) {
+    public fun parseVariables(vararg instances: Any?) {
         coreState.parser.parseVariables(*instances)
     }
 
@@ -2220,7 +2249,7 @@ internal constructor(
      *
      * @param classes Class object or objects to parse.
      */
-    public open fun parseVariablesForClasses(vararg classes: Class<*>?) {
+    public fun parseVariablesForClasses(vararg classes: Class<*>?) {
         coreState.parser.parseVariablesForClasses(*classes)
     }
 
@@ -2230,7 +2259,7 @@ internal constructor(
      * @param name The name of the variable or the group.
      * @return The value of the variable or the group.
      */
-    public open fun getVariableValue(name: String?): Any? = name?.let { coreState.varCache.getMergedValue(it) }
+    public fun getVariableValue(name: String?): Any? = name?.let { coreState.varCache.getMergedValue(it) }
 
     /**
      * Get an instance of a variable or a group.
@@ -2238,10 +2267,10 @@ internal constructor(
      * @param name The name of the variable or the group.
      * @return The instance of the variable or the group, or null if not created yet.
      */
-    public open fun <T> getVariable(name: String?): Var<T>? = name?.let { coreState.varCache.getVariable(it) }
+    public fun <T> getVariable(name: String?): Var<T>? = name?.let { coreState.varCache.getVariable(it) }
 
     /** Fetches variable values from server. */
-    public open fun fetchVariables() {
+    public fun fetchVariables() {
         fetchVariables(null)
     }
 
@@ -2249,7 +2278,7 @@ internal constructor(
      * Returns information about the active variants for the current user. Each variant will contain an "id" key mapping
      * to the numeric ID of the variant.
      */
-    public open fun variants(): List<Map<String, Any>> {
+    public fun variants(): List<Map<String, Any>> {
         // An unmodifiable copy: Java callers get UnsupportedOperationException on mutation, as before.
         @Suppress("UNCHECKED_CAST")
         return Collections.unmodifiableList(coreState.varCache.variants().toList()) as List<Map<String, Any>>
@@ -2260,7 +2289,7 @@ internal constructor(
      *
      * @param callback Callback instance [FetchInAppsCallback] to be invoked when fetching is done.
      */
-    public open fun fetchInApps(callback: FetchInAppsCallback?) {
+    public fun fetchInApps(callback: FetchInAppsCallback?) {
         if (coreState.config.isAnalyticsOnly) {
             return
         }
@@ -2275,7 +2304,7 @@ internal constructor(
      * [com.clevertap.android.sdk.response.DisplayUnitResponse]). Old SDKs/servers ignore the unknown fetch type, so
      * this is forward/backward compatible.
      */
-    public open fun fetchNativeDisplayMeta() {
+    public fun fetchNativeDisplayMeta() {
         if (coreState.config.isAnalyticsOnly) {
             return
         }
@@ -2306,7 +2335,7 @@ internal constructor(
      *
      * @param callback Callback instance to be invoked when fetching is done.
      */
-    public open fun fetchVariables(callback: FetchVariablesCallback?) {
+    public fun fetchVariables(callback: FetchVariablesCallback?) {
         if (coreState.config.isAnalyticsOnly) {
             return
         }
@@ -2316,7 +2345,7 @@ internal constructor(
     }
 
     /** Uploads variables to server. */
-    public open fun syncVariables() {
+    public fun syncVariables() {
         if (isDevelopmentMode) {
             Logger.v("variables", "syncVariables: waiting for id to be available")
             getCleverTapID { _ ->
@@ -2335,7 +2364,7 @@ internal constructor(
      *
      * @param callback Callback to register.
      */
-    public open fun addVariablesChangedCallback(callback: VariablesChangedCallback) {
+    public fun addVariablesChangedCallback(callback: VariablesChangedCallback) {
         coreState.cTVariables.addVariablesChangedCallback(callback)
     }
 
@@ -2345,7 +2374,7 @@ internal constructor(
      *
      * @param callback Callback to register.
      */
-    public open fun addOneTimeVariablesChangedCallback(callback: VariablesChangedCallback) {
+    public fun addOneTimeVariablesChangedCallback(callback: VariablesChangedCallback) {
         coreState.cTVariables.addOneTimeVariablesChangedCallback(callback)
     }
 
@@ -2354,7 +2383,7 @@ internal constructor(
      *
      * @param callback Callback to remove.
      */
-    public open fun removeVariablesChangedCallback(callback: VariablesChangedCallback?) {
+    public fun removeVariablesChangedCallback(callback: VariablesChangedCallback?) {
         coreState.cTVariables.removeVariablesChangedCallback(callback)
     }
 
@@ -2363,39 +2392,41 @@ internal constructor(
      *
      * @param callback Callback to remove.
      */
-    public open fun removeOneTimeVariablesChangedCallback(callback: VariablesChangedCallback?) {
+    public fun removeOneTimeVariablesChangedCallback(callback: VariablesChangedCallback?) {
         coreState.cTVariables.removeOneTimeVariablesChangedHandler(callback)
     }
 
     /**
      * Adds a callback to be invoked when variables are initialised with server values and file downloads are also
      * completed for file type variables (if any) registered with [defineFileVariable]. Will be called each time new
-     * values are fetched.
+     * values are fetched. See [VariablesChangedCallback.variablesChanged] for the thread and timing. Not called if the
+     * app defines no variables.
      *
      * @param callback Callback to register.
      */
-    public open fun onVariablesChangedAndNoDownloadsPending(callback: VariablesChangedCallback) {
+    public fun onVariablesChangedAndNoDownloadsPending(callback: VariablesChangedCallback) {
         coreState.cTVariables.onVariablesChangedAndNoDownloadsPending(callback)
     }
 
     /**
      * Adds a callback to be invoked when variables are initialised with server values and file downloads are also
      * completed for file type variables (if any) registered with [defineFileVariable]. Will be called only once and
-     * then removed.
+     * then removed. See [VariablesChangedCallback.variablesChanged] for the thread and timing. Not called if the app
+     * defines no variables.
      *
      * @param callback Callback to register.
      */
-    public open fun onceVariablesChangedAndNoDownloadsPending(callback: VariablesChangedCallback) {
+    public fun onceVariablesChangedAndNoDownloadsPending(callback: VariablesChangedCallback) {
         coreState.cTVariables.onceVariablesChangedAndNoDownloadsPending(callback)
     }
 
     /** Removes all previously registered callbacks. */
-    public open fun removeAllVariablesChangedCallbacks() {
+    public fun removeAllVariablesChangedCallbacks() {
         coreState.cTVariables.removeAllVariablesChangedCallbacks()
     }
 
     /** Removes all previously registered one time callbacks. */
-    public open fun removeAllOneTimeVariablesChangedCallbacks() {
+    public fun removeAllOneTimeVariablesChangedCallbacks() {
         coreState.cTVariables.removeAllOneTimeVariablesChangedCallbacks()
     }
 
@@ -2405,14 +2436,14 @@ internal constructor(
      * Getter returns the customLocale string value; the setter sets a custom locale for the current CleverTap instance
      * (an empty value is ignored).
      */
-    public open fun getLocale(): String? = coreState.deviceInfo.customLocale
+    public fun getLocale(): String? = coreState.deviceInfo.customLocale
 
     /**
      * Sets a custom locale for this instance. A `null` or empty locale is ignored.
      *
      * @param locale the locale, for example `en_US`
      */
-    public open fun setLocale(locale: String?) {
+    public fun setLocale(locale: String?) {
         if (locale.isNullOrEmpty()) {
             Logger.i("Empty Locale provided for setLocale, not setting it")
             return
@@ -2431,7 +2462,7 @@ internal constructor(
      * @param expiredOnly to clear only assets which will not be needed further for inapps
      */
     @WorkerThread
-    public open fun clearInAppResources(expiredOnly: Boolean) {
+    public fun clearInAppResources(expiredOnly: Boolean) {
         clearResources(expiredOnly, CtCacheType.IMAGE)
     }
 
@@ -2443,7 +2474,7 @@ internal constructor(
      *   templates, app functions and variables etc.
      */
     @WorkerThread
-    public open fun clearFileResources(expiredOnly: Boolean) {
+    public fun clearFileResources(expiredOnly: Boolean) {
         clearResources(expiredOnly, CtCacheType.FILES)
     }
 
@@ -2464,14 +2495,14 @@ internal constructor(
      * @param register Boolean indicating whether to register or not for receiving push messages from CleverTap. Set
      *   this to true to receive push messages from CleverTap, and false to not receive any messages from CleverTap.
      */
-    public open fun pushRegistrationToken(token: String?, pushType: PushType?, register: Boolean) {
+    public fun pushRegistrationToken(token: String?, pushType: PushType?, register: Boolean) {
         coreState.pushProviders.handleToken(token, pushType, register)
     }
 
     public companion object {
 
         /** The push payload key that marks a notification as sent by CleverTap. */
-        public const val NOTIFICATION_TAG: String = "wzrk_pn"
+        @RestrictTo(Scope.LIBRARY_GROUP) internal const val NOTIFICATION_TAG: String = "wzrk_pn"
 
         /** An instance created this long after the app entered the foreground is "created post app launch". */
         private const val CREATED_POST_APP_LAUNCH_AFTER_SECONDS = 5
@@ -2638,11 +2669,12 @@ internal constructor(
          * Returns the instance for an account. When no instance exists at all yet, it is created: from the default
          * config for a `null` account ID, or for an account ID from the config stored for that account (or from the
          * default config when its account ID matches). When other instances already exist and none matches, nothing is
-         * created and `null` is returned.
+         * created and `null` is returned. For an account ID with no stored config, the default instance is created even
+         * when its account ID does not match; `null` is then returned.
          *
          * @param context a context, needed to create an instance
          * @param _accountId the account ID, or `null` for the default instance
-         * @return the instance, or `null` if none matches and none could be created
+         * @return the instance, or `null` if none matches (the default instance may still have been created)
          */
         @Suppress("FunctionParameterNaming") // public API: parameter name is visible to Kotlin named-argument callers
         @JvmStatic
@@ -3110,15 +3142,18 @@ internal constructor(
          *
          * @return the instances; changing the map does not affect the SDK
          */
-        @JvmStatic public fun getInstances(): HashMap<String, CleverTapAPI> = CleverTapInstanceStore.snapshot()
+        @RestrictTo(Scope.LIBRARY_GROUP)
+        @JvmStatic
+        internal fun getInstances(): HashMap<String, CleverTapAPI> = CleverTapInstanceStore.snapshot()
 
         /**
          * Replaces the SDK's registry of instances.
          *
          * @param instances the instances keyed by account ID, or `null` to clear the registry
          */
+        @RestrictTo(Scope.LIBRARY_GROUP)
         @JvmStatic
-        public fun setInstances(instances: HashMap<String, CleverTapAPI>?) {
+        internal fun setInstances(instances: HashMap<String, CleverTapAPI>?) {
             CleverTapInstanceStore.replaceAll(instances)
         }
 
@@ -3237,6 +3272,8 @@ internal constructor(
          *
          * @return The foreground status
          */
+        // Public API on purpose, not @RestrictTo: integration partners outside the com.clevertap group (Leanplum) calls
+        // it, and @RestrictTo would raise RestrictedApi lint errors in its build (SDK-6436).
         @JvmStatic public fun isAppForeground(): Boolean = CoreMetaData.isAppForeground()
 
         /**
@@ -3244,6 +3281,8 @@ internal constructor(
          *
          * @param appForeground boolean true/false
          */
+        // Public API on purpose, not @RestrictTo: integration partners outside the com.clevertap group (Segment,
+        // Rudder) call it, and @RestrictTo would raise RestrictedApi lint errors in their builds (SDK-6436).
         @JvmStatic
         public fun setAppForeground(appForeground: Boolean) {
             CoreMetaData.setAppForeground(appForeground)
@@ -3337,7 +3376,7 @@ internal constructor(
         public fun runJobWork(context: Context?) {
             if (CleverTapInstanceStore.isEmpty()) {
                 val instance = getDefaultInstance(context) ?: return
-                if (instance.config.isBackgroundSync) {
+                if (instance.config.isBackgroundSync()) {
                     // an instance exists only for a non-null context
                     instance.coreState.pushProviders.runPushAmpWork(context!!)
                 } else {
@@ -3350,7 +3389,7 @@ internal constructor(
                     Logger.d(instance.accountId, "Instance is Analytics Only not running the Job")
                     continue
                 }
-                if (!instance.config.isBackgroundSync) {
+                if (!instance.config.isBackgroundSync()) {
                     Logger.d(instance.accountId, "Instance doesn't allow Background sync, not running the Job")
                     continue
                 }
@@ -3623,7 +3662,6 @@ internal constructor(
             }
 
             // todo : pass manifest info here
-            // Same as the protected CleverTapInstanceConfig.createDefaultInstance (not visible from Kotlin here).
             val defaultInstanceConfig =
                 CleverTapInstanceConfig.createInstanceWithManifest(
                     ManifestInfo.getInstance(context),

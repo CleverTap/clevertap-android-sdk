@@ -227,7 +227,8 @@ internal constructor(
  *
  * @property tableName the SQL table name
  */
-public enum class Table(public val tableName: String) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal enum class Table(val tableName: String) {
     EVENTS("events"),
     PROFILE_EVENTS("profileEvents"),
     USER_PROFILES("userProfiles"),

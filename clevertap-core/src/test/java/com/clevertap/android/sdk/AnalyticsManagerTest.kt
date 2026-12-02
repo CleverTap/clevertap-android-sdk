@@ -745,7 +745,7 @@ class AnalyticsManagerTest {
 
     @Test
     fun `pushAppLaunchedEvent should not queue event when app launched event is disabled`() {
-        cleverTapInstanceConfig.isDisableAppLaunchedEvent = true
+        cleverTapInstanceConfig.setDisableAppLaunchedEvent(true)
         analyticsManagerSUT.pushAppLaunchedEvent()
         assertTrue(coreState.coreMetaData.isAppLaunchPushed)
         verify(exactly = 0) { eventQueueManager.queueEvent(any(), any(), any()) }

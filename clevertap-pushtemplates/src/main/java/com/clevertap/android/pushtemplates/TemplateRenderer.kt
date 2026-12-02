@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat.Builder
 import androidx.core.net.toUri
 import com.clevertap.android.pushtemplates.PTConstants.PT_COLLAPSE_KEY
@@ -90,7 +91,8 @@ constructor(
     internal var notificationId: Int = -1 // Creates a instance field for access in ContentViews->PendingIntentFactory
 
     /** Push Templates log levels, for [debugLevel]. */
-    public enum class LogLevel(private val value: Int) {
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal enum class LogLevel(private val value: Int) {
         @Suppress("unused") OFF(-1),
         INFO(0),
         DEBUG(2),
@@ -101,7 +103,7 @@ constructor(
          *
          * @return the integer value
          */
-        public fun intValue(): Int {
+        fun intValue(): Int {
             return value
         }
     }
@@ -389,6 +391,7 @@ constructor(
         return extras.getString(PT_COLLAPSE_KEY) ?: extras.getString(Constants.WZRK_COLLAPSE)
     }
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     override fun setSound(
         context: Context,
         extras: Bundle,
@@ -616,11 +619,8 @@ constructor(
 
     public companion object {
         /**
-         * The log level for PushTemplates. Enables or disables debugging. If enabled, see debug messages in Android's
-         * logcat utility. Debug messages are tagged as PTLog.
-         *
-         * @param debugLevel Can be one of the following: -1 (disables all debugging), 0 (default, shows minimal SDK
-         *   integration related logging), 2(shows debug output)
+         * The log level for PushTemplates. Messages are logged to logcat under the tag `PTLog`. -1 disables logging, 0
+         * (the default) shows minimal integration logs, 2 adds debug output and 3 adds verbose output.
          */
         @JvmStatic public var debugLevel: Int = LogLevel.INFO.intValue()
     }

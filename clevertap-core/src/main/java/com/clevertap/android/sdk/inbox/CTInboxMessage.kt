@@ -8,7 +8,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** Public facing model class for type of InboxMessage */
-public open class CTInboxMessage : Parcelable {
+public class CTInboxMessage : Parcelable {
 
     private var _actionUrl: String? = null
 
@@ -20,7 +20,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return always `null` for SDK-built messages
      */
-    public open fun getActionUrl(): String? = _actionUrl
+    public fun getActionUrl(): String? = _actionUrl
 
     /** Kotlin property syntax, equivalent to [getActionUrl]. */
     public val actionUrl: String?
@@ -34,7 +34,7 @@ public open class CTInboxMessage : Parcelable {
      * @return the background color, an empty string if the payload has none, or `null` if the payload has no `msg`
      *   object
      */
-    public open fun getBgColor(): String? = _bgColor
+    public fun getBgColor(): String? = _bgColor
 
     /** Kotlin property syntax, equivalent to [getBgColor]. */
     public val bgColor: String?
@@ -50,7 +50,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return always `null` for SDK-built messages
      */
-    public open fun getBody(): String? = _body
+    public fun getBody(): String? = _body
 
     /** Kotlin property syntax, equivalent to [getBody]. */
     public val body: String?
@@ -63,7 +63,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return the campaign id, or `"0_0"` when the payload has none
      */
-    public open fun getCampaignId(): String? = _campaignId
+    public fun getCampaignId(): String? = _campaignId
 
     /** Kotlin property syntax, equivalent to [getCampaignId]. */
     public val campaignId: String?
@@ -76,7 +76,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * Never `null` for a message built from JSON; only a malformed [Parcel] could leave it unset.
      */
-    public open fun getCustomData(): JSONObject = _customData
+    public fun getCustomData(): JSONObject = _customData
 
     /** Kotlin property syntax, equivalent to [getCustomData]. */
     public val customData: JSONObject
@@ -89,7 +89,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return the message JSON; never `null`
      */
-    public open fun getData(): JSONObject = _data
+    public fun getData(): JSONObject = _data
 
     /** Kotlin property syntax, equivalent to [getData]. */
     public val data: JSONObject
@@ -100,9 +100,9 @@ public open class CTInboxMessage : Parcelable {
     /**
      * Returns when the message was created, in Unix epoch seconds.
      *
-     * @return the payload's `date`, or the time the message was parsed when the payload has none
+     * @return the payload's `date`, or the time the SDK first received the message when the payload has none
      */
-    public open fun getDate(): Long = _date
+    public fun getDate(): Long = _date
 
     /** Kotlin property syntax, equivalent to [getDate]. */
     public val date: Long
@@ -111,12 +111,14 @@ public open class CTInboxMessage : Parcelable {
     private var _expires: Long = 0
 
     /**
-     * Returns when the message expires: the payload's `wzrk_ttl`, in Unix epoch seconds. When the payload has no
-     * `wzrk_ttl`, the SDK uses the parse time plus 24 hours, computed in milliseconds.
+     * Returns when the message expires, in Unix epoch seconds. For messages returned by the SDK this is always in
+     * seconds: when the payload has no `wzrk_ttl`, the SDK uses the time it received the message plus 24 hours. Only a
+     * message you build yourself with `CTInboxMessage(JSONObject)` and no `wzrk_ttl` gets now plus 24 hours in
+     * milliseconds.
      *
      * @return the expiry time
      */
-    public open fun getExpires(): Long = _expires
+    public fun getExpires(): Long = _expires
 
     /** Kotlin property syntax, equivalent to [getExpires]. */
     public val expires: Long
@@ -132,7 +134,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return always `null` for SDK-built messages
      */
-    public open fun getImageUrl(): String? = _imageUrl
+    public fun getImageUrl(): String? = _imageUrl
 
     /** Kotlin property syntax, equivalent to [getImageUrl]. */
     public val imageUrl: String?
@@ -147,7 +149,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return ArrayList of [CTInboxMessageContent] objects
      */
-    public open fun getInboxMessageContents(): ArrayList<CTInboxMessageContent> = _inboxMessageContents
+    public fun getInboxMessageContents(): ArrayList<CTInboxMessageContent> = _inboxMessageContents
 
     /** Kotlin property syntax, equivalent to [getInboxMessageContents]. */
     public val inboxMessageContents: ArrayList<CTInboxMessageContent>
@@ -158,7 +160,7 @@ public open class CTInboxMessage : Parcelable {
     private var _messageId: String = ""
 
     /** Never `null`: "0" when the payload has no id. */
-    public open fun getMessageId(): String = _messageId
+    public fun getMessageId(): String = _messageId
 
     /** Kotlin property syntax, equivalent to [getMessageId]. */
     public val messageId: String
@@ -171,7 +173,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return Returns "l" for landscape Returns "p" for portrait
      */
-    public open fun getOrientation(): String? = _orientation
+    public fun getOrientation(): String? = _orientation
 
     /** Kotlin property syntax, equivalent to [getOrientation]. */
     public val orientation: String?
@@ -184,7 +186,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return List of Strings
      */
-    public open fun getTags(): MutableList<String> = _tags
+    public fun getTags(): MutableList<String> = _tags
 
     /** Kotlin property syntax, equivalent to [getTags]. */
     public val tags: MutableList<String>
@@ -200,7 +202,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return always `null` for SDK-built messages
      */
-    public open fun getTitle(): String? = _title
+    public fun getTitle(): String? = _title
 
     /** Kotlin property syntax, equivalent to [getTitle]. */
     public val title: String?
@@ -213,7 +215,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return the message type, or `null` if the payload has no `msg` object or an unknown type
      */
-    public open fun getType(): CTInboxMessageType? = _type
+    public fun getType(): CTInboxMessageType? = _type
 
     /** Kotlin property syntax, equivalent to [getType]. */
     public val type: CTInboxMessageType?
@@ -360,7 +362,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return ArrayList of CTInboxImageData
      */
-    public open fun getCarouselImagesData(): ArrayList<CTInboxImageData> =
+    public fun getCarouselImagesData(): ArrayList<CTInboxImageData> =
         getInboxMessageContents().mapTo(ArrayList()) { content ->
             // CTInboxImageData takes non-null values; Java callers got this NullPointerException too.
             CTInboxImageData(
@@ -379,8 +381,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return ArrayList of Strings
      */
-    public open fun getCarouselImages(): ArrayList<String?> =
-        getInboxMessageContents().mapTo(ArrayList()) { it.getMedia() }
+    public fun getCarouselImages(): ArrayList<String?> = getInboxMessageContents().mapTo(ArrayList()) { it.getMedia() }
 
     /** Kotlin property syntax, equivalent to [getCarouselImages]. */
     public val carouselImages: ArrayList<String?>
@@ -391,7 +392,7 @@ public open class CTInboxMessage : Parcelable {
      *
      * @return JSONObject of wzrk_* parameters
      */
-    public open fun getWzrkParams(): JSONObject = _wzrkParams ?: JSONObject()
+    public fun getWzrkParams(): JSONObject = _wzrkParams ?: JSONObject()
 
     /** Kotlin property syntax, equivalent to [getWzrkParams]. */
     public val wzrkParams: JSONObject
@@ -403,7 +404,7 @@ public open class CTInboxMessage : Parcelable {
      * @return `true` if the message is read
      * @see com.clevertap.android.sdk.CleverTapAPI.markReadInboxMessage
      */
-    public open fun isRead(): Boolean = read
+    public fun isRead(): Boolean = read
 
     /** Kotlin property syntax, equivalent to [isRead]. */
     public val isRead: Boolean

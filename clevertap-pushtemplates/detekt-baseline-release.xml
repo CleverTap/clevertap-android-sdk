@@ -15,27 +15,27 @@
     <ID>CyclomaticComplexMethod:ProgressStyle.kt$ProgressStyle$private fun buildNative( api: NativeProgressApi.Methods, context: Context, extras: Bundle, nb: NotificationCompat.Builder, segments: List&lt;SegmentData&gt;, points: List&lt;PointData&gt;, trackerIcon: Bitmap?, ended: Boolean, ): NotificationCompat.Builder</ID>
     <ID>CyclomaticComplexMethod:ProgressTrackRenderer.kt$ProgressTrackRenderer$@Suppress("LongMethod") // one geometry pass over the segments; ktfmt layout puts it past 60 lines fun layout( spec: Spec, segments: List&lt;ProgressPayloadParser.SegmentData&gt;, points: List&lt;ProgressPayloadParser.PointData&gt;, total: Int, progress: Int, styledByProgress: Boolean, hasTracker: Boolean, titlePaint: TextPaint, ): Layout</ID>
     <ID>CyclomaticComplexMethod:ProgressTrackRenderer.kt$ProgressTrackRenderer$fun titleSlots(centers: List&lt;Float&gt;, widths: List&lt;Float&gt;, canvasWidth: Float, gap: Float): List&lt;TitleSlot&gt;</ID>
-    <ID>CyclomaticComplexMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>
-    <ID>CyclomaticComplexMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleManualCarouselNotification()</ID>
-    <ID>CyclomaticComplexMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
+    <ID>CyclomaticComplexMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>
+    <ID>CyclomaticComplexMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleManualCarouselNotification()</ID>
+    <ID>CyclomaticComplexMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
     <ID>CyclomaticComplexMethod:TemplateDataFactory.kt$TemplateDataFactory$fun createTemplateData( templateType: TemplateType?, extras: Bundle, isDarkMode: Boolean, defaultAltText: String, notificationIdsProvider: () -&gt; ArrayList&lt;Int&gt;, ): TemplateData?</ID>
     <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$internal fun getActionButtons( context: Context, extras: Bundle, notificationId: Int, actions: JSONArray?, ): List&lt;ActionButton&gt;</ID>
     <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$override fun renderNotification( extras: Bundle, context: Context, nb: Builder, config: CleverTapInstanceConfig, notificationId: Int, ): Builder?</ID>
-    <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
+    <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
     <ID>CyclomaticComplexMethod:TemplateRenderer.kt$TemplateRenderer$private fun createActionButtonPendingIntent( context: Context, action: JSONObject, extras: Bundle, notificationId: Int, ): PendingIntent?</ID>
     <ID>CyclomaticComplexMethod:TemplateType.kt$TemplateType.Companion$@JvmStatic fun fromString(type: String?): TemplateType?</ID>
     <ID>CyclomaticComplexMethod:ValidatorFactory.kt$ValidatorFactory.Companion$private fun buildCheckersForTemplateData(templateData: TemplateData): Map&lt;String, Checker&lt;out Any&gt;&gt;</ID>
     <ID>CyclomaticComplexMethod:ValidatorFactory.kt$ValidatorFactory.Companion$private fun createValidatorFromKeys( templateType: TemplateType, keys: Map&lt;String, Checker&lt;out Any&gt;&gt;, ): Validator?</ID>
-    <ID>LargeClass:PushTemplateReceiver.kt$PushTemplateReceiver$TemplateClick</ID>
+    <ID>LargeClass:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl$TemplateClick</ID>
     <ID>LargeClass:TemplateDataFactory.kt$TemplateDataFactory</ID>
     <ID>LargeClass:TemplateRenderer.kt$TemplateRenderer : INotificationRendererAudibleNotification</ID>
     <ID>LargeClass:Utils.kt$Utils</ID>
     <ID>LongMethod:ManualCarouselContentView.kt$ManualCarouselContentView$private fun setupCarouselNavigation( context: Context, data: ManualCarouselTemplateData, extras: Bundle, currentPosition: Int, tempImageList: ArrayList&lt;String&gt;, deepLinkList: ArrayList&lt;String&gt;, )</ID>
     <ID>LongMethod:PendingIntentFactory.kt$PendingIntentFactory$@JvmStatic @JvmOverloads fun getPendingIntent( context: Context, notificationId: Int, extras: Bundle, isLauncher: Boolean, identifier: Int, deepLink: String? = null, inputFeedback: String? = null, inputAutoOpen: String? = null, config: CleverTapInstanceConfig? = null, ): PendingIntent?</ID>
-    <ID>LongMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>
-    <ID>LongMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleManualCarouselNotification()</ID>
-    <ID>LongMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleProductDisplayNotification()</ID>
-    <ID>LongMethod:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
+    <ID>LongMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>
+    <ID>LongMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleManualCarouselNotification()</ID>
+    <ID>LongMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleProductDisplayNotification()</ID>
+    <ID>LongMethod:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
     <ID>LongMethod:TemplateRenderer.kt$TemplateRenderer$override fun renderNotification( extras: Bundle, context: Context, nb: Builder, config: CleverTapInstanceConfig, notificationId: Int, ): Builder?</ID>
     <ID>LongMethod:TemplateRenderer.kt$TemplateRenderer$private fun createActionButtonPendingIntent( context: Context, action: JSONObject, extras: Bundle, notificationId: Int, ): PendingIntent?</ID>
     <ID>LongParameterList:ContentView.kt$ContentView$( layoutId: Int, gifUrl: String?, bigImageUrl: String?, scaleType: PTScaleType, altText: String, gifFrames: Int, imageBorderData: ImageBorderData? = null, )</ID>
@@ -48,7 +48,7 @@
     <ID>LongParameterList:ProgressStyle.kt$ProgressStyle$( context: Context, segmented: Boolean, indeterminate: Boolean, title: String, message: String, chipText: String?, trackerIcon: Bitmap?, startIcon: Bitmap?, endIcon: Bitmap?, segments: List&lt;SegmentData&gt;, points: List&lt;PointData&gt;, progress: Int, progressMax: Int, styledByProgress: Boolean, )</ID>
     <ID>LongParameterList:ProgressTrackRenderer.kt$ProgressTrackRenderer$( spec: Spec, segments: List&lt;ProgressPayloadParser.SegmentData&gt;, points: List&lt;ProgressPayloadParser.PointData&gt;, total: Int, progress: Int, styledByProgress: Boolean, hasTracker: Boolean, titlePaint: TextPaint, )</ID>
     <ID>LongParameterList:ProgressTrackRenderer.kt$ProgressTrackRenderer$( spec: Spec, segments: List&lt;ProgressPayloadParser.SegmentData&gt;, points: List&lt;ProgressPayloadParser.PointData&gt;, total: Int, progress: Int, styledByProgress: Boolean, tracker: Bitmap?, )</ID>
-    <ID>LongParameterList:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$( notificationBuilder: NotificationCompat.Builder, smallIcon: Int, contentViewSmall: RemoteViews?, contentViewBig: RemoteViews?, pIntent: PendingIntent?, dIntent: PendingIntent?, )</ID>
+    <ID>LongParameterList:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$( notificationBuilder: NotificationCompat.Builder, smallIcon: Int, contentViewSmall: RemoteViews?, contentViewBig: RemoteViews?, pIntent: PendingIntent?, dIntent: PendingIntent?, )</ID>
     <ID>LongParameterList:TimerSmallContentView.kt$TimerSmallContentView$( style: ButtonStyle, bgColorStr: String?, borderColorStr: String?, gradientColor1: String?, gradientColor2: String?, gradientDirection: Double, cornerRadius: Float, borderWidth: Float?, )</ID>
     <ID>LongParameterList:TimerTemplateHandler.kt$TimerTemplateHandler$( context: Context, extras: Bundle, notificationId: Int, delay: Long?, data: TimerTemplateData, config: CleverTapInstanceConfig, handler: Handler = Handler(Looper.getMainLooper()), )</ID>
     <ID>LoopWithTooManyJumpStatements:ProgressTrackRenderer.kt$ProgressTrackRenderer$for</ID>
@@ -83,19 +83,19 @@
     <ID>MaxLineLength:TemplateRenderer.kt$TemplateRenderer$"Timer end value lesser than threshold (${PT_TIMER_MIN_THRESHOLD} seconds), rendering basic template with terminal content"</ID>
     <ID>MayBeConst:PTConstants.kt$PTConstants$@JvmField public val PT_SILENT_CHANNEL_NAME: CharSequence = "Silent Channel"</ID>
     <ID>NestedBlockDepth:PendingIntentFactory.kt$PendingIntentFactory$@JvmStatic @JvmOverloads fun getPendingIntent( context: Context, notificationId: Int, extras: Bundle, isLauncher: Boolean, identifier: Int, deepLink: String? = null, inputFeedback: String? = null, inputAutoOpen: String? = null, config: CleverTapInstanceConfig? = null, ): PendingIntent?</ID>
-    <ID>NestedBlockDepth:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun applyBigImageStyle( imgUrl: String?, notificationBuilder: NotificationCompat.Builder, altText: String?, config: CleverTapInstanceConfig?, )</ID>
-    <ID>NestedBlockDepth:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleManualCarouselNotification()</ID>
-    <ID>NestedBlockDepth:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
+    <ID>NestedBlockDepth:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun applyBigImageStyle( imgUrl: String?, notificationBuilder: NotificationCompat.Builder, altText: String?, config: CleverTapInstanceConfig?, )</ID>
+    <ID>NestedBlockDepth:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleManualCarouselNotification()</ID>
+    <ID>NestedBlockDepth:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$private fun handleRatingNotification(instanceConfig: CleverTapInstanceConfig)</ID>
     <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$internal fun getActionButtons( context: Context, extras: Bundle, notificationId: Int, actions: JSONArray?, ): List&lt;ActionButton&gt;</ID>
     <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$override fun renderNotification( extras: Bundle, context: Context, nb: Builder, config: CleverTapInstanceConfig, notificationId: Int, ): Builder?</ID>
-    <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
+    <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) override fun setSound( context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig, ): Builder</ID>
     <ID>NestedBlockDepth:TemplateRenderer.kt$TemplateRenderer$private fun createActionButtonPendingIntent( context: Context, action: JSONObject, extras: Bundle, notificationId: Int, ): PendingIntent?</ID>
     <ID>ReturnCount:PendingIntentFactory.kt$PendingIntentFactory$@JvmStatic @JvmOverloads fun getPendingIntent( context: Context, notificationId: Int, extras: Bundle, isLauncher: Boolean, identifier: Int, deepLink: String? = null, inputFeedback: String? = null, inputAutoOpen: String? = null, config: CleverTapInstanceConfig? = null, ): PendingIntent?</ID>
-    <ID>ReturnCount:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>
+    <ID>ReturnCount:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$@Suppress("ForbiddenMethodCall") // intentional: keeps the reply feedback visible before auto-opening the app private fun handleInputBoxNotification()</ID>
     <ID>ReturnCount:TimerSmallContentView.kt$TimerSmallContentView$private fun setupChronometerBackground( style: ButtonStyle, bgColorStr: String?, borderColorStr: String?, gradientColor1: String?, gradientColor2: String?, gradientDirection: Double, cornerRadius: Float, borderWidth: Float?, )</ID>
-    <ID>ThrowingExceptionsWithoutMessageOrCause:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$IllegalArgumentException()</ID>
+    <ID>ThrowingExceptionsWithoutMessageOrCause:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$IllegalArgumentException()</ID>
     <ID>TooGenericExceptionThrown:InputBoxStyle.kt$InputBoxStyle$throw Exception("Failed to fetch big picture!")</ID>
-    <ID>TooGenericExceptionThrown:PushTemplateReceiver.kt$PushTemplateReceiver.TemplateClick$throw Exception("Failed to fetch big picture!")</ID>
+    <ID>TooGenericExceptionThrown:PushTemplateReceiverImpl.kt$PushTemplateReceiverImpl.TemplateClick$throw Exception("Failed to fetch big picture!")</ID>
     <ID>TooGenericExceptionThrown:Utils.kt$Utils$throw Exception("Logo is null")</ID>
     <ID>TooManyFunctions:Utils.kt$Utils</ID>
     <ID>UnsafeCallOnNullableType:CarouselTemplateValidator.kt$CarouselTemplateValidator$keys[PT_DEEPLINK_LIST]!!</ID>

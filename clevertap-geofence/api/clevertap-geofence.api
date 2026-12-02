@@ -8,26 +8,25 @@ public final class com/clevertap/android/geofence/BuildConfig {
 	public fun <init> ()V
 }
 
-public class com/clevertap/android/geofence/CTGeofenceAPI : com/clevertap/android/sdk/GeofenceCallback {
+public final class com/clevertap/android/geofence/CTGeofenceAPI : com/clevertap/android/sdk/GeofenceCallback {
 	public static final field Companion Lcom/clevertap/android/geofence/CTGeofenceAPI$Companion;
-	public static final field GEOFENCE_LOG_TAG Ljava/lang/String;
 	public synthetic fun <init> (Landroid/content/Context;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun deactivate ()V
-	public fun getCtGeofenceEventsListener ()Lcom/clevertap/android/geofence/interfaces/CTGeofenceEventsListener;
-	public fun getCtLocationUpdatesListener ()Lcom/clevertap/android/geofence/interfaces/CTLocationUpdatesListener;
-	public fun getGeofenceSettings ()Lcom/clevertap/android/geofence/CTGeofenceSettings;
+	public final fun deactivate ()V
+	public final fun getCtGeofenceEventsListener ()Lcom/clevertap/android/geofence/interfaces/CTGeofenceEventsListener;
+	public final fun getCtLocationUpdatesListener ()Lcom/clevertap/android/geofence/interfaces/CTLocationUpdatesListener;
+	public final fun getGeofenceSettings ()Lcom/clevertap/android/geofence/CTGeofenceSettings;
 	public static final fun getInstance (Landroid/content/Context;)Lcom/clevertap/android/geofence/CTGeofenceAPI;
 	public static final fun getLogger ()Lcom/clevertap/android/geofence/Logger;
-	public fun init (Lcom/clevertap/android/geofence/CTGeofenceSettings;Lcom/clevertap/android/sdk/CleverTapAPI;)V
-	public fun initBackgroundLocationUpdates ()V
+	public final fun init (Lcom/clevertap/android/geofence/CTGeofenceSettings;Lcom/clevertap/android/sdk/CleverTapAPI;)V
+	public final fun initBackgroundLocationUpdates ()V
 	public final synthetic fun ktGetCtGeofenceEventsListener ()Lcom/clevertap/android/geofence/interfaces/CTGeofenceEventsListener;
 	public final synthetic fun ktGetCtLocationUpdatesListener ()Lcom/clevertap/android/geofence/interfaces/CTLocationUpdatesListener;
 	public final synthetic fun ktGetGeofenceSettings ()Lcom/clevertap/android/geofence/CTGeofenceSettings;
 	public final synthetic fun ktSetCtGeofenceEventsListener (Lcom/clevertap/android/geofence/interfaces/CTGeofenceEventsListener;)V
 	public final synthetic fun ktSetCtLocationUpdatesListener (Lcom/clevertap/android/geofence/interfaces/CTLocationUpdatesListener;)V
-	public fun setCtGeofenceEventsListener (Lcom/clevertap/android/geofence/interfaces/CTGeofenceEventsListener;)V
-	public fun setCtLocationUpdatesListener (Lcom/clevertap/android/geofence/interfaces/CTLocationUpdatesListener;)V
-	public fun setOnGeofenceApiInitializedListener (Lcom/clevertap/android/geofence/CTGeofenceAPI$OnGeofenceApiInitializedListener;)V
+	public final fun setCtGeofenceEventsListener (Lcom/clevertap/android/geofence/interfaces/CTGeofenceEventsListener;)V
+	public final fun setCtLocationUpdatesListener (Lcom/clevertap/android/geofence/interfaces/CTLocationUpdatesListener;)V
+	public final fun setOnGeofenceApiInitializedListener (Lcom/clevertap/android/geofence/CTGeofenceAPI$OnGeofenceApiInitializedListener;)V
 	public fun triggerLocation ()V
 }
 
@@ -50,7 +49,7 @@ public class com/clevertap/android/geofence/CTGeofenceReceiver : android/content
 	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
 }
 
-public class com/clevertap/android/geofence/CTGeofenceSettings {
+public final class com/clevertap/android/geofence/CTGeofenceSettings {
 	public static final field ACCURACY_HIGH B
 	public static final field ACCURACY_LOW B
 	public static final field ACCURACY_MEDIUM B
@@ -60,17 +59,17 @@ public class com/clevertap/android/geofence/CTGeofenceSettings {
 	public static final field FETCH_LAST_LOCATION_PERIODIC B
 	public synthetic fun <init> (Lcom/clevertap/android/geofence/CTGeofenceSettings$Builder;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public fun getFastestInterval ()J
-	public fun getGeofenceMonitoringCount ()I
-	public fun getGeofenceNotificationResponsiveness ()I
-	public fun getId ()Ljava/lang/String;
-	public fun getInterval ()J
-	public fun getLocationAccuracy ()I
-	public fun getLocationFetchMode ()I
-	public fun getLogLevel ()I
-	public fun getSmallestDisplacement ()F
+	public final fun getFastestInterval ()J
+	public final fun getGeofenceMonitoringCount ()I
+	public final fun getGeofenceNotificationResponsiveness ()I
+	public final fun getId ()Ljava/lang/String;
+	public final fun getInterval ()J
+	public final fun getLocationAccuracy ()I
+	public final fun getLocationFetchMode ()I
+	public final fun getLogLevel ()I
+	public final fun getSmallestDisplacement ()F
 	public fun hashCode ()I
-	public fun isBackgroundLocationUpdatesEnabled ()Z
+	public final fun isBackgroundLocationUpdatesEnabled ()Z
 	public final synthetic fun ktGetFastestInterval ()J
 	public final synthetic fun ktGetGeofenceMonitoringCount ()I
 	public final synthetic fun ktGetGeofenceNotificationResponsiveness ()I

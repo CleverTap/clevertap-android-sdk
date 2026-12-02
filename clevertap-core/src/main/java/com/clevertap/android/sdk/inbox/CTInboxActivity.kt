@@ -24,18 +24,16 @@ import com.clevertap.android.sdk.customviews.InboxVideoStates
 import com.google.android.material.tabs.TabLayout
 import java.lang.ref.WeakReference
 
-/**
- * This activity shows the [CTInboxMessage] objects as per [CTInboxStyleConfig] style parameters
- *
- * Stays public: [CleverTapAPI] implements the nested [InboxActivityListener].
- */
+/** This activity shows the [CTInboxMessage] objects as per [CTInboxStyleConfig] style parameters */
 @RestrictTo(Scope.LIBRARY)
 public open class CTInboxActivity :
     FragmentActivity(), CTInboxListViewFragment.InboxListener, DidClickForHardPermissionListener {
 
-    public interface InboxActivityListener {
+    /** Receives the screen's click and show callbacks: [CleverTapAPI]'s private delegate. */
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    internal interface InboxActivityListener {
 
-        public fun messageDidClick(
+        fun messageDidClick(
             ctInboxActivity: CTInboxActivity?,
             contentPageIndex: Int,
             inboxMessage: CTInboxMessage,
@@ -44,7 +42,7 @@ public open class CTInboxActivity :
             buttonIndex: Int,
         )
 
-        public fun messageDidShow(ctInboxActivity: CTInboxActivity?, inboxMessage: CTInboxMessage?, data: Bundle?)
+        fun messageDidShow(ctInboxActivity: CTInboxActivity?, inboxMessage: CTInboxMessage?, data: Bundle?)
     }
 
     internal var styleConfig: CTInboxStyleConfig? = null
@@ -99,7 +97,7 @@ public open class CTInboxActivity :
             cleverTapAPI = instance
             // a non-null instance implies a non-null config
             if (instance != null && config != null) {
-                listener = instance
+                listener = instance.inboxActivityListener
                 pushPermissionHandler =
                     PushPermissionHandler(
                         config,
@@ -285,10 +283,11 @@ public open class CTInboxActivity :
         listener?.messageDidShow(this, inboxMessage, data)
     }
 
-    public companion object {
+    @RestrictTo(Scope.LIBRARY_GROUP)
+    internal companion object {
 
-        // Public static field, as in Java (`CTInboxActivity.orientation`).
-        @JvmField public var orientation: Int = 0
+        // Static field, as in Java (`CTInboxActivity.orientation`).
+        @JvmField internal var orientation: Int = 0
 
         internal const val VIDEO_STATES_KEY = "videoStates"
 
