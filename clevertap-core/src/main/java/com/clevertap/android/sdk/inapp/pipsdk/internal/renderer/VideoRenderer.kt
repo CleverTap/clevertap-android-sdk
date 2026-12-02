@@ -51,7 +51,7 @@ internal class VideoRenderer(
         _isMuted = session.isMuted
         _isPlaying = session.isPlaying
 
-        // PIPVideoPlayerWrapper uses Media3 APIs exclusively — old ExoPlayer is not supported.
+        // PIPVideoPlayerWrapper uses Media3 APIs exclusively.
         if (VideoLibChecker.mediaLibType != VideoLibraryIntegrated.MEDIA3) {
             loadFallbackAsImage(container, config, "Media3 video library not available")
             return

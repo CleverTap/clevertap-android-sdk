@@ -6,6 +6,8 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.util.DisplayMetrics;
@@ -19,6 +21,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RestrictTo;
 import androidx.annotation.RestrictTo.Scope;
 import androidx.core.content.ContextCompat;
@@ -26,6 +29,11 @@ import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.request.target.Target;
 import com.clevertap.android.sdk.Constants;
 import com.clevertap.android.sdk.Logger;
 import com.clevertap.android.sdk.R;
@@ -40,8 +48,7 @@ import kotlin.jvm.functions.Function3;
 @RestrictTo(Scope.LIBRARY)
 public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
 
-    /** 40% opacity turns the black ct_video_1 circle into the light grey iOS uses. */
-    private static final int VIDEO_PLACEHOLDER_ALPHA = 102;
+    private static final int VIDEO_PLACEHOLDER_COLOR = 0xFFDDDDDD;
 
     Context context;
 
@@ -66,6 +73,12 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     private WeakReference<CTInboxListViewFragment> parentWeakReference;
 
     private boolean requiresMediaPlayer;
+    private ImageView playButton; // declared in the row layouts; null in a layout of the app that has none
+    private final Runnable hideProgress = () -> {
+        if (progressBarFrameLayout != null) {
+            progressBarFrameLayout.setVisibility(View.GONE);
+        }
+    };
 
     protected final ImageView readDot;
 
@@ -131,10 +144,17 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
 
         videoSurfaceView.setLayoutParams(new FrameLayout.LayoutParams(width, height));
 
+        // The shared player view may still sit in another row; a view can have only one parent.
+        final ViewGroup previousParent = (ViewGroup) videoSurfaceView.getParent();
+        if (previousParent != null) {
+            previousParent.removeView(videoSurfaceView);
+        }
         frameLayout.addView(videoSurfaceView);
         frameLayout.setBackgroundColor(Color.parseColor(message.getBgColor()));
 
         if (progressBarFrameLayout != null) {
+            progressBarFrameLayout.removeCallbacks(hideProgress); // a hide queued by playerRemoved() must not win
+            swallowTapsOnProgress(); // a tap while the video loads must not open the row's action
             progressBarFrameLayout.setVisibility(View.VISIBLE);
         }
         if (firstContentItem.mediaIsVideo()) {
@@ -163,6 +183,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
             frameLayout.addView(muteIcon);
         }
 
+        hidePlayButton();
         playMedia.invoke(firstContentItem.getMedia(), firstContentItem.mediaIsAudio(), firstContentItem.mediaIsVideo());
         return true;
     }
@@ -212,6 +233,8 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         message = inboxMessage;
         firstContentItem = message.getInboxMessageContents().get(0);
         requiresMediaPlayer = firstContentItem.mediaIsStreamable();
+        // The list knows which row plays; the row only shows what it is told
+        setPlayButtonVisible(!parent.isVideoPlayingIn(this) && !parent.isVideoStartPending());
     }
 
     int getImageBackgroundColor() {
@@ -219,7 +242,8 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     }
 
     /**
-     * Shows the video thumbnail for a message without a poster, fitted inside the media area.
+     * Shows the placeholder for a video message without a poster: a grey media area for the play button to
+     * sit on, with the video drawable of the app or the SDK on it, fitted inside the media area.
      * Set directly rather than through Glide, which rasterises the vector at its 32x18dp intrinsic
      * size and lets the scale type blow that bitmap up into a blurry circle; set as a drawable,
      * the vector redraws sharp at the view's size. The clear() cancels any request still pending
@@ -230,15 +254,74 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int drawableId = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL);
         Drawable icon = drawableId != -1 ? ContextCompat.getDrawable(context, drawableId) : null;
-        if (icon != null) {
-            // Muted grey rather than solid black, matching the iOS inbox placeholder.
-            icon.mutate().setAlpha(VIDEO_PLACEHOLDER_ALPHA);
-        }
         imageView.setImageDrawable(icon);
+        // The row binds the background again, so this grey stays with the placeholder only
+        imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR);
+    }
+
+    /**
+     * Loads the poster of a video message. Until the poster is there, and if it cannot be loaded, the media area
+     * shows the same grey as the placeholder of a video without a poster, with the video drawable of the app or the
+     * SDK on it. Once the poster is there the area gets back its own background.
+     */
+    void loadVideoPoster(final ImageView imageView, String posterUrl) {
+        final int areaColor = backgroundColorOf(imageView);
+        imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR);
+        int placeholder = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL);
+        try {
+            Glide.with(imageView.getContext())
+                    .load(posterUrl)
+                    .apply(new RequestOptions().placeholder(placeholder).error(placeholder))
+                    .listener(posterListener(imageView, areaColor))
+                    .into(imageView);
+        } catch (NoSuchMethodError error) {
+            Logger.d(
+                    "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info");
+            imageView.setBackgroundColor(areaColor);
+            Glide.with(imageView.getContext())
+                    .load(posterUrl)
+                    .into(imageView);
+        }
+    }
+
+    /** The color that the row gave to the background of [view]; transparent when it gave none. */
+    static int backgroundColorOf(View view) {
+        Drawable background = view.getBackground();
+        return background instanceof ColorDrawable ? ((ColorDrawable) background).getColor() : Color.TRANSPARENT;
+    }
+
+    /** Gives the media area its own background back when the poster is there; the error image stays on the grey. */
+    RequestListener<Drawable> posterListener(final ImageView imageView, final int areaColor) {
+        return new RequestListener<Drawable>() {
+            @Override
+            public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target,
+                    boolean isFirstResource) {
+                return false;
+            }
+
+            @Override
+            public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target,
+                    DataSource dataSource, boolean isFirstResource) {
+                imageView.setBackgroundColor(areaColor);
+                return false;
+            }
+        };
+    }
+
+    /**
+     * The spinner takes the taps while the video loads, so they do not reach the row. It does this with a touch
+     * listener and not with setClickable(), so that TalkBack does not stop on it as a clickable without a label.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private void swallowTapsOnProgress() {
+        progressBarFrameLayout.setOnTouchListener((view, event) -> true);
+        ViewCompat.setImportantForAccessibility(progressBarFrameLayout,
+                ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     CTInboxListViewFragment getParent() {
-        return parentWeakReference.get();
+        // Null for a row that has not been bound yet
+        return parentWeakReference != null ? parentWeakReference.get() : null;
     }
 
     void hideOneButton(Button mainButton, Button secondaryButton, Button tertiaryButton) {
@@ -262,12 +345,84 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         tertiaryButton.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0));
     }
 
+    /** Id of the message this holder currently shows, or null before the first bind. */
+    @Nullable
+    public String getMessageId() {
+        return message != null ? message.getMessageId() : null;
+    }
+
+    /** Media url of the message this holder currently shows, or null before the first bind. */
+    @Nullable
+    public String getMediaUrl() {
+        return firstContentItem != null ? firstContentItem.getMedia() : null;
+    }
+
+    /**
+     * The list tells the row whether to show the play button: it is shown for a video row that does not have the
+     * player, so the user can start it, and hidden when the list gives the player to the row.
+     */
+    public void setPlayButtonVisible(boolean visible) {
+        if (!visible || mediaLayout == null || !requiresMediaPlayer
+                || firstContentItem == null || !firstContentItem.mediaIsVideo()
+                || message == null || message.getMessageId() == null || !hasVideoPlayer()) {
+            hidePlayButton();
+            return;
+        }
+        if (playButton != null) {
+            playButton.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** Takes the play button that the row layout declares and makes it start the row. */
+    void bindPlayButton(@Nullable ImageView button) {
+        playButton = button;
+        if (button != null) {
+            button.setOnClickListener(v -> {
+                CTInboxListViewFragment parent = getParent();
+                if (parent != null) {
+                    parent.onPlayButtonClicked(this);
+                }
+            });
+        }
+    }
+
+    /** Without ExoPlayer or Media3 the list has no player, so a play button could not do anything. */
+    private boolean hasVideoPlayer() {
+        CTInboxListViewFragment parent = getParent();
+        return parent != null && parent.haveVideoPlayerSupport;
+    }
+
+    private void hidePlayButton() {
+        if (playButton != null) {
+            playButton.setVisibility(View.GONE);
+        }
+    }
+
+    /** The media area of the row (poster, placeholder and player), or null when the row has none. */
+    public View getMediaView() {
+        return mediaLayout;
+    }
+
+    /** True while the middle of the media area, where the play button sits, is on screen. */
+    public boolean isMediaVisible() {
+        if (mediaLayout == null || mediaLayout.getHeight() == 0) {
+            return false;
+        }
+        Rect visible = new Rect();
+        if (!mediaLayout.getLocalVisibleRect(visible)) {
+            return false;
+        }
+        int middle = mediaLayout.getHeight() / 2;
+        return visible.top <= middle && middle <= visible.bottom;
+    }
+
     public boolean needsMediaPlayer() {
         return requiresMediaPlayer;
     }
 
     public void playerBuffering() {
         if (progressBarFrameLayout != null) {
+            progressBarFrameLayout.removeCallbacks(hideProgress);
             progressBarFrameLayout.setVisibility(View.VISIBLE);
         }
     }
@@ -286,7 +441,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
     public void playerRemoved() {
         // .post here is imp
         if (progressBarFrameLayout != null) {
-            progressBarFrameLayout.post(() -> progressBarFrameLayout.setVisibility(View.GONE));
+            progressBarFrameLayout.post(hideProgress);
         }
         if (muteIcon != null) {
             muteIcon.post(() -> muteIcon.setVisibility(View.GONE));
@@ -294,7 +449,11 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
         FrameLayout frameLayout = getLayoutForMediaPlayer();
         if (frameLayout != null) {
             frameLayout.removeAllViews();
+            // playerReady() left it VISIBLE; nothing else hides it until the next bind.
+            frameLayout.setVisibility(View.GONE);
         }
+        CTInboxListViewFragment parent = getParent();
+        setPlayButtonVisible(parent == null || !parent.isVideoStartPending());
     }
 
     String getImageContentDescription(Context context, CTInboxMessage inboxMessage, int position) {
