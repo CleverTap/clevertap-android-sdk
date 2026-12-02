@@ -396,6 +396,36 @@ internal class InAppStore(
     }
 
     /**
+     * Removes the given campaigns from the stored Client-side In-Apps, both immediate and delayed.
+     *
+     * Used for the ids the server reports as stale (no longer running). The SDK clears their
+     * impressions and counts at the same time, so a stored copy would otherwise pass its frequency
+     * limits again and show a campaign that has ended. A list is only written back when something
+     * was actually removed from it.
+     *
+     * @param campaignIds The campaign ids (`ti`) to remove, compared as strings.
+     */
+    fun removeClientSideInAppsByIds(campaignIds: Set<String>) {
+        if (campaignIds.isEmpty()) return
+
+        val immediateInApps = readClientSideInApps()
+        val remainingImmediateInApps = immediateInApps.filterNot {
+            campaignIds.contains(it.optString(Constants.INAPP_ID_IN_PAYLOAD))
+        }
+        if (remainingImmediateInApps.size != immediateInApps.size) {
+            storeClientSideInApps(remainingImmediateInApps)
+        }
+
+        val delayedInApps = readClientSideDelayedInApps()
+        val remainingDelayedInApps = delayedInApps.filterNot {
+            campaignIds.contains(it.optString(Constants.INAPP_ID_IN_PAYLOAD))
+        }
+        if (remainingDelayedInApps.size != delayedInApps.size) {
+            storeClientSideDelayedInApps(remainingDelayedInApps)
+        }
+    }
+
+    /**
      * Callback method triggered when the user changes, updating the preferences associated with the new user.
      *
      * When called, it constructs a new

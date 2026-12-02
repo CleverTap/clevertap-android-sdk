@@ -496,6 +496,65 @@ class InAppStoreTest {
         assertEquals(expectedData.toString(), data.toString())
     }
 
+    // ==================== REMOVE CLIENT SIDE IN-APPS BY ID TESTS ====================
+
+    private fun csInApp(id: Any) = JSONObject("{\"ti\":$id}")
+
+    @Test
+    fun `removeClientSideInAppsByIds removes only the given campaigns from the immediate list`() {
+        every { cryptHandler.encrypt(any()) } returns "encryptedString"
+        inAppStore.storeClientSideInApps(listOf(csInApp(1), csInApp(2), csInApp(3)))
+        inAppStore.storeClientSideDelayedInApps(emptyList())
+
+        inAppStore.removeClientSideInAppsByIds(setOf("2"))
+
+        assertEquals(listOf("1", "3"), inAppStore.readClientSideInApps().map { it.optString("ti") })
+    }
+
+    @Test
+    fun `removeClientSideInAppsByIds removes the given campaigns from the delayed list too`() {
+        every { cryptHandler.encrypt(any()) } returns "encryptedString"
+        inAppStore.storeClientSideInApps(emptyList())
+        inAppStore.storeClientSideDelayedInApps(listOf(csInApp(10), csInApp(11)))
+
+        inAppStore.removeClientSideInAppsByIds(setOf("10"))
+
+        assertEquals(listOf("11"), inAppStore.readClientSideDelayedInApps().map { it.optString("ti") })
+    }
+
+    @Test
+    fun `removeClientSideInAppsByIds matches a numeric ti with a string id`() {
+        // The server sends ti as a number, and the stale ids are read as strings by the SDK.
+        every { cryptHandler.encrypt(any()) } returns "encryptedString"
+        inAppStore.storeClientSideInApps(listOf(csInApp(1796024206)))
+        inAppStore.storeClientSideDelayedInApps(emptyList())
+
+        inAppStore.removeClientSideInAppsByIds(setOf("1796024206"))
+
+        assertEquals(emptyList(), inAppStore.readClientSideInApps())
+    }
+
+    @Test
+    fun `removeClientSideInAppsByIds does not write when no stored campaign matches`() {
+        every { cryptHandler.encrypt(any()) } returns "encryptedString"
+        inAppStore.storeClientSideInApps(listOf(csInApp(1)))
+        inAppStore.storeClientSideDelayedInApps(listOf(csInApp(2)))
+
+        inAppStore.removeClientSideInAppsByIds(setOf("999"))
+
+        // Only the two initial writes, nothing after the removal
+        verify(exactly = 1) { ctPreference.writeString(Constants.PREFS_INAPP_KEY_CS, any()) }
+        verify(exactly = 1) { ctPreference.writeString(PREFS_DELAYED_INAPP_KEY_CS, any()) }
+    }
+
+    @Test
+    fun `removeClientSideInAppsByIds with no ids does nothing`() {
+        inAppStore.removeClientSideInAppsByIds(emptySet())
+
+        verify(exactly = 0) { ctPreference.readString(any(), any()) }
+        verify(exactly = 0) { ctPreference.writeString(any(), any()) }
+    }
+
     // ==================== DELAYED CLIENT SIDE IN-APPS TESTS ====================
 
     @Test

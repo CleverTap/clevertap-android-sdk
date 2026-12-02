@@ -24,7 +24,9 @@ import com.clevertap.android.sdk.network.ContentFetchItem;
 import com.clevertap.android.sdk.task.CTExecutorFactory;
 import com.clevertap.android.sdk.task.Task;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import kotlin.Pair;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -129,7 +131,7 @@ public class InAppResponse extends CleverTapResponseDecorator {
 
             Pair<Boolean, JSONArray> inappStaleList = res.getStaleInApps();
             if (inappStaleList.getFirst()) {
-                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager);
+                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager, inAppStore);
             }
 
             String mode = res.getInAppMode();
@@ -255,13 +257,18 @@ public class InAppResponse extends CleverTapResponseDecorator {
     }
 
     private void clearStaleInAppCache(JSONArray inappStaleList, ImpressionStore impressionStore,
-            final TriggerManager triggerManager) {
+            final TriggerManager triggerManager, final InAppStore inAppStore) {
         //Stale in-app ids used to remove in-app counts and triggers
+        final Set<String> staleIds = new HashSet<>();
         for (int i = 0; i < inappStaleList.length(); i++) {
             String inappStaleId = inappStaleList.optString(i);
             impressionStore.clear(inappStaleId);
             triggerManager.removeTriggers(inappStaleId);
+            staleIds.add(inappStaleId);
         }
+        // The counts are gone, so a stored client-side copy would pass its limits again and show an
+        // ended campaign. Remove it together with its counts.
+        inAppStore.removeClientSideInAppsByIds(staleIds);
     }
 
     private void displayInApp(List<JSONObject> inappNotifsList) {

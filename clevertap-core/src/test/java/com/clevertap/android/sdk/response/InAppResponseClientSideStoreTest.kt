@@ -138,4 +138,21 @@ class InAppResponseClientSideStoreTest : BaseTestCase() {
         verify(exactly = 0) { inAppStore.storeClientSideInApps(any()) }
         verify(exactly = 0) { inAppStore.storeClientSideDelayedInApps(any()) }
     }
+
+    @Test
+    fun `stale ids remove the stored campaigns even when the response has no cs key`() {
+        // The server attaches inapp_stale to any request that reports counts, with or without inapp_notifs_cs.
+        // The ids are numbers from the server and are removed by their string value.
+        process("""{"inapp_stale":[1796024206,"2"]}""")
+
+        verify(exactly = 1) { inAppStore.removeClientSideInAppsByIds(setOf("1796024206", "2")) }
+        verify(exactly = 0) { inAppStore.storeClientSideInApps(any()) }
+    }
+
+    @Test
+    fun `no stale ids leaves the stored campaigns untouched`() {
+        process("""{"inapp_notifs_ss":[]}""")
+
+        verify(exactly = 0) { inAppStore.removeClientSideInAppsByIds(any()) }
+    }
 }
