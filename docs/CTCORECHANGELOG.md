@@ -4,6 +4,14 @@
 #### New Features
 * **Android 17 Support:** Adds support for Android 17, making the SDK compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
 
+#### Breaking Changes
+* **ExoPlayer Support Removed:** Removes ExoPlayer (`com.google.android.exoplayer2`) support, as announced in 8.1.0.
+  Apps must use Media3 (`androidx.media3`). Without Media3, video and audio In-Apps are not shown, and App Inbox
+  messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when
+  Media3 is added later; messages that arrive inside event responses may not come back. The SDK logs a message.
+  **Add Media3 before updating to 9.0.0.** The enum value `VideoLibraryIntegrated.EXOPLAYER` is removed. See
+  [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
+
 #### Improvements
 * **Build Tools:** The SDK is now built with Android Gradle Plugin 9.1.1, Gradle 9.3.1 and compileSdk 37.
   App requirements do not change: compileSdk 35 or higher, Android Gradle Plugin 8.1.1 or higher,

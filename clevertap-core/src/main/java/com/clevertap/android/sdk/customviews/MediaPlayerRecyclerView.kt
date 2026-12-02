@@ -15,9 +15,6 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.inbox.CTInboxBaseMessageViewHolder
 import com.clevertap.android.sdk.video.InboxVideoPlayerHandle
-import com.clevertap.android.sdk.video.VideoLibChecker
-import com.clevertap.android.sdk.video.VideoLibraryIntegrated
-import com.clevertap.android.sdk.video.inbox.ExoplayerHandle
 import com.clevertap.android.sdk.video.inbox.Media3Handle
 
 /** Inbox list that plays the most visible video row with one shared player. */
@@ -319,14 +316,7 @@ class MediaPlayerRecyclerView : RecyclerView {
         super.onDetachedFromWindow()
     }
 
-    private fun createHandle(): InboxVideoPlayerHandle = when (VideoLibChecker.mediaLibType) {
-        VideoLibraryIntegrated.MEDIA3 -> {
-            Media3Handle()
-        }
-        else -> {
-            ExoplayerHandle()
-        }
-    }
+    private fun createHandle(): InboxVideoPlayerHandle = Media3Handle()
 
     /** The row to play, and whether it is the row that the user chose. */
     private class Target(val holder: CTInboxBaseMessageViewHolder, val isChosen: Boolean)
