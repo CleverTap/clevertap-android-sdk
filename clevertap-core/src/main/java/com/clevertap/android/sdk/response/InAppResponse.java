@@ -208,19 +208,21 @@ public class InAppResponse extends CleverTapResponseDecorator {
     // CS in-apps (inapp_notifs_cs). Guard: storeClientSideInApps is a full replace of a persisted
     // store. A content-fetch response carries only a partial (or empty) set, so applying it here
     // would wipe the client-side campaigns delivered by /a1. Only /a1 is authoritative for CS in-apps.
+    // When /a1 carries the key, the list is the full set of running CS campaigns, so it is stored even
+    // when empty: an empty list means no CS campaign is running and must drop the stored ones.
+    // When the key is absent the stored campaigns are left untouched.
     private void handleClientSideInApps(InAppResponseAdapter res, InAppStore inAppStore, CTResponseSource source) {
         if (source == CTResponseSource.CONTENT_FETCH) {
             logger.verbose(config.getAccountId(),
                     "Ignoring inapp_notifs_cs from a content fetch response to protect the client-side store");
             return;
         }
+        if (!res.getHasClientSideInAppsKey()) {
+            return;
+        }
         DurationPartitionedInApps.ImmediateAndDelayed partitionedClientSideInApps = res.getPartitionedClientSideInApps();
-        if (partitionedClientSideInApps.hasImmediateInApps()) {
-            inAppStore.storeClientSideInApps(partitionedClientSideInApps.getImmediateInApps());
-        }
-        if (partitionedClientSideInApps.hasDelayedInApps()) {
-            inAppStore.storeClientSideDelayedInApps(partitionedClientSideInApps.getDelayedInApps());
-        }
+        inAppStore.storeClientSideInApps(partitionedClientSideInApps.getImmediateInApps());
+        inAppStore.storeClientSideDelayedInApps(partitionedClientSideInApps.getDelayedInApps());
     }
 
     // SS in-apps metadata (inapp_notifs_ss -> IN-ACTION + NORMAL campaigns WITH advance display rules).
