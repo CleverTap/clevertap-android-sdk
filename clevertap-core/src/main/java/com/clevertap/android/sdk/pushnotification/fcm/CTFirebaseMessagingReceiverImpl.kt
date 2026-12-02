@@ -1,16 +1,16 @@
 package com.clevertap.android.sdk.pushnotification.fcm
 
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
+import android.content.BroadcastReceiver.PendingResult
 import android.content.Context
 import android.content.Intent
 import android.os.CountDownTimer
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.flushPushImpressionsOnPostAsyncSafely
-import com.clevertap.android.sdk.interfaces.NotificationRenderedListener
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.buildPushNotificationRenderedListenerKey
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getAccountIdFromNotificationBundle
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil.getPushIdFromNotificationBundle
@@ -18,10 +18,12 @@ import com.google.firebase.messaging.RemoteMessage
 import java.util.concurrent.TimeUnit
 
 /**
- * Receiver to receive firebase messaging broadcast directly from OS. This guarantees OS delivered broadcast reaches to
- * Receiver directly instead of FirebaseMessagingService.
+ * Logic and per-broadcast state of the Java [CTFirebaseMessagingReceiver], which stays Java so both 8.x Kotlin override
+ * styles compile. The receiver passes itself to [onReceive] on every call (not at construction), so
+ * [CTFirebaseMessagingReceiver.goAsync] and the rendered-listener registration act on the instance the OS called.
  */
-public open class CTFirebaseMessagingReceiver : BroadcastReceiver(), NotificationRenderedListener {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class CTFirebaseMessagingReceiverImpl {
 
     private var countDownTimer: CountDownTimer? = null
 
@@ -33,13 +35,9 @@ public open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificatio
 
     private var start: Long = 0
 
-    /**
-     * Callback when notification is rendered by core sdk.
-     *
-     * @param isRendered true if rendered successfully
-     */
+    /** Callback when notification is rendered by core sdk. */
     @SuppressLint("RestrictedApi")
-    override fun onNotificationRendered(isRendered: Boolean) {
+    fun onNotificationRendered() {
         Logger.v(
             TAG,
             "push impression sent successfully by core, i should inform OS to kill receiver. my callback key is $key",
@@ -86,7 +84,7 @@ public open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificatio
     }
 
     @SuppressLint("RestrictedApi")
-    override fun onReceive(context: Context?, intent: Intent?) {
+    fun onReceive(receiver: CTFirebaseMessagingReceiver, context: Context?, intent: Intent?) {
         start = System.nanoTime()
 
         Logger.d(TAG, "received a message from Firebase")
@@ -107,7 +105,7 @@ public open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificatio
         */
         val receiverLifeSpan = messageBundle.getString("ctrmt", "4500").toLong()
 
-        pendingResult = goAsync()
+        pendingResult = receiver.goAsync()
 
         val notificationInfo = CleverTapAPI.getNotificationInfo(messageBundle)
 
@@ -128,7 +126,7 @@ public open class CTFirebaseMessagingReceiver : BroadcastReceiver(), Notificatio
                 getAccountIdFromNotificationBundle(messageBundle),
                 getPushIdFromNotificationBundle(messageBundle),
             )
-        CleverTapAPI.addNotificationRenderedListener(key, this)
+        CleverTapAPI.addNotificationRenderedListener(key, receiver)
 
         val timer =
             object : CountDownTimer(receiverLifeSpan, COUNTDOWN_INTERVAL_MS) {

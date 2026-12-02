@@ -3,8 +3,8 @@
   <ManuallySuppressedIssues></ManuallySuppressedIssues>
   <CurrentIssues>
     <ID>CanBeNonNullable:CTGeofenceAPI.kt$CTGeofenceAPI$cleverTapAPI: CleverTapAPI?</ID>
-    <ID>CanBeNonNullable:CTGeofenceBootReceiver.kt$CTGeofenceBootReceiver$result: PendingResult?</ID>
-    <ID>CanBeNonNullable:CTLocationUpdateReceiver.kt$CTLocationUpdateReceiver$result: PendingResult?</ID>
+    <ID>CanBeNonNullable:CTGeofenceBootReceiverImpl.kt$CTGeofenceBootReceiverImpl$result: PendingResult?</ID>
+    <ID>CanBeNonNullable:CTLocationUpdateReceiverImpl.kt$CTLocationUpdateReceiverImpl$result: PendingResult?</ID>
     <ID>CanBeNonNullable:FileUtils.kt$FileUtils$context: Context?</ID>
     <ID>CanBeNonNullable:FileUtils.kt$FileUtils$dirName: String?</ID>
     <ID>CanBeNonNullable:FileUtils.kt$FileUtils$fileName: String?</ID>

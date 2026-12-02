@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Context.NOTIFICATION_SERVICE
 import android.content.Intent
@@ -17,6 +16,7 @@ import android.os.Bundle
 import android.text.Html
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import com.clevertap.android.pushtemplates.content.MANUAL_CAROUSEL_CONTENT_PENDING_INTENT
@@ -38,14 +38,18 @@ import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
 import com.clevertap.android.sdk.task.CTExecutorFactory
 
 /**
- * Handles the clicks on interactive push templates (rating, product display, input box, manual carousel, five icons,
- * vertical image) and the dismissal of template notifications.
+ * Logic of the Java [PushTemplateReceiver], which stays Java so both 8.x Kotlin override styles compile: handles the
+ * clicks on interactive push templates (rating, product display, input box, manual carousel, five icons, vertical
+ * image) and the dismissal of template notifications.
  */
 @Suppress("DEPRECATION")
-public open class PushTemplateReceiver : BroadcastReceiver() {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object PushTemplateReceiverImpl {
 
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+    private val STAR_IDS = intArrayOf(R.id.star1, R.id.star2, R.id.star3, R.id.star4, R.id.star5)
+
+    @JvmStatic
+    fun onReceive(context: Context?, intent: Intent?) {
         if (context == null || intent == null) {
             return
         }
@@ -723,12 +727,7 @@ public open class PushTemplateReceiver : BroadcastReceiver() {
             }
     }
 
-    private companion object {
-
-        private val STAR_IDS = intArrayOf(R.id.star1, R.id.star2, R.id.star3, R.id.star4, R.id.star5)
-
-        /** The value under [key], or the one under [fallbackKey] when it is missing or empty. */
-        private fun Bundle.stringOrFallback(key: String, fallbackKey: String): String? =
-            getString(key).takeUnless { it.isNullOrEmpty() } ?: getString(fallbackKey)
-    }
+    /** The value under [key], or the one under [fallbackKey] when it is missing or empty. */
+    private fun Bundle.stringOrFallback(key: String, fallbackKey: String): String? =
+        getString(key).takeUnless { it.isNullOrEmpty() } ?: getString(fallbackKey)
 }

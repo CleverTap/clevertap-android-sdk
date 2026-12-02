@@ -168,7 +168,6 @@
     <ID>LongMethod:CTInAppNotification.kt$CTInAppNotification$private fun configureWithJson(jsonObject: JSONObject)</ID>
     <ID>LongMethod:CTInAppNotification.kt$CTInAppNotification$private fun legacyConfigureWithJson(jsonObject: JSONObject)</ID>
     <ID>LongMethod:CTInboxActivity.kt$CTInboxActivity$public override fun onCreate(savedInstanceState: Bundle?)</ID>
-    <ID>LongMethod:CTInboxBaseMessageViewHolder.kt$CTInboxBaseMessageViewHolder$protected fun bindMedia( inboxMessage: CTInboxMessage, content: CTInboxMessageContent, mediaLayout: RelativeLayout, mediaImage: ImageView, squareImage: ImageView, defaultImage: ImageView, progressBar: FrameLayout, squarePosterLogsGlideNotice: Boolean = false, transparentSquarePlaceholder: Boolean = false, )</ID>
     <ID>LongMethod:CTInboxMessageContent.kt$CTInboxMessageContent$internal fun initWithJSON(contentObject: JSONObject): CTInboxMessageContent</ID>
     <ID>LongMethod:CleverTapFactory.kt$CleverTapFactory$@JvmStatic fun getCoreState( context: Context?, cleverTapInstanceConfig: CleverTapInstanceConfig?, cleverTapID: String?, ): CoreState</ID>
     <ID>LongMethod:EventDataNormalizer.kt$EventDataNormalizer$@Throws(JSONException::class) private fun cleanAnyValue( value: Any?, parentKey: String, keyCharsNotAllowed: Set&lt;Char&gt;?, maxKeyLength: Int?, valueCharsNotAllowed: Set&lt;Char&gt;?, maxValueLength: Int?, depth: Int, ): Any?</ID>
@@ -291,7 +290,6 @@
     <ID>NestedBlockDepth:CTInAppNotification.kt$CTInAppNotification.Companion$private fun getBundleFromJsonObject(notif: JSONObject): Bundle</ID>
     <ID>NestedBlockDepth:CTInboxActivity.kt$CTInboxActivity$override fun onDestroy()</ID>
     <ID>NestedBlockDepth:CTInboxBaseMessageViewHolder.kt$CTInboxBaseMessageViewHolder$private fun showMedia( content: CTInboxMessageContent, mediaLayout: RelativeLayout, target: ImageView, imageScale: ImageView.ScaleType, posterScale: ImageView.ScaleType, audioScale: ImageView.ScaleType, posterLogsGlideNotice: Boolean = false, transparentPlaceholder: Boolean = false, )</ID>
-    <ID>NestedBlockDepth:CTInboxBaseMessageViewHolder.kt$CTInboxBaseMessageViewHolder$protected fun bindMedia( inboxMessage: CTInboxMessage, content: CTInboxMessageContent, mediaLayout: RelativeLayout, mediaImage: ImageView, squareImage: ImageView, defaultImage: ImageView, progressBar: FrameLayout, squarePosterLogsGlideNotice: Boolean = false, transparentSquarePlaceholder: Boolean = false, )</ID>
     <ID>NestedBlockDepth:CTInboxMessageContent.kt$CTInboxMessageContent$internal fun initWithJSON(contentObject: JSONObject): CTInboxMessageContent</ID>
     <ID>NestedBlockDepth:CTInboxMessageContent.kt$CTInboxMessageContent$public open fun getLinkCopyText(jsonObject: JSONObject?): String</ID>
     <ID>NestedBlockDepth:CTInboxMessageContent.kt$CTInboxMessageContent$public open fun getLinkKeyValue(jsonObject: JSONObject?): HashMap&lt;String, String&gt;?</ID>
@@ -335,7 +333,7 @@
     <ID>ObjectLiteralToLambda:CleverTapAPI.kt$CleverTapAPI$object : OnCompleteListener&lt;String&gt; { override fun onComplete(task: com.google.android.gms.tasks.Task&lt;String&gt;) { if (!task.isSuccessful) { Logger.v( LOG_TAG, "${FCM_LOG_TAG}FCM token using googleservices.json failed", task.exception, ) requestTokenListener?.onDevicePushToken(null, FCM) return } val token = task.result Logger.v(LOG_TAG, "${FCM_LOG_TAG}FCM token using googleservices.json - $token") requestTokenListener?.onDevicePushToken(token, FCM) } }</ID>
     <ID>ReturnCount:AnalyticsManager.kt$AnalyticsManager$override fun pushNotificationClickedEvent(extras: Bundle?)</ID>
     <ID>ReturnCount:BitmapDownloader.kt$BitmapDownloader$public fun downloadBitmap(srcUrl: String): DownloadedBitmap</ID>
-    <ID>ReturnCount:CTFirebaseMessagingReceiver.kt$CTFirebaseMessagingReceiver$@SuppressLint("RestrictedApi") override fun onReceive(context: Context?, intent: Intent?)</ID>
+    <ID>ReturnCount:CTFirebaseMessagingReceiverImpl.kt$CTFirebaseMessagingReceiverImpl$@SuppressLint("RestrictedApi") fun onReceive(receiver: CTFirebaseMessagingReceiver, context: Context?, intent: Intent?)</ID>
     <ID>ReturnCount:CTInAppNotification.kt$CTInAppNotification$private fun validateNotifBundle(notif: Bundle): Boolean</ID>
     <ID>ReturnCount:CTProductConfigController.kt$CTProductConfigController$private fun getStoredValues(fullFilePath: String): HashMap&lt;String, String&gt;</ID>
     <ID>ReturnCount:CleverTapAPI.kt$CleverTapAPI.Companion$private fun soundUri(context: Context?, instance: CleverTapAPI, sound: String?): Uri?</ID>

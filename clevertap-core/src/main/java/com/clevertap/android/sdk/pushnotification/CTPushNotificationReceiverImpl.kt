@@ -1,6 +1,5 @@
 package com.clevertap.android.sdk.pushnotification
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -10,28 +9,12 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 
-/**
- * Android 12 prevents components that start other activities inside services or broadcast receivers when notification
- * is opened. If this requirement is not met, the system will prevent the activity from starting.
- *
- * As a part of these Android OS changes, CleverTap will be deprecating the CTPushNotificationReceiver class from v4.3.0
- *
- * CTPushNotificationReceiver was used to handle Push notifications with deep links pointing inside the app or
- * third-party applications/URLs. The receiver would first raise the Notification Clicked event and then open the
- * Activity as mentioned in the deep link.
- *
- * Android 12 restricts usage of notification trampolines, meaning that notification must start the activity directly on
- * the notification tap. Tracking of Notification Clicked events now happens in the [CleverTapAPI] instance registered
- * by [com.clevertap.android.sdk.ActivityLifecycleCallback]. The push payload is attached as an extra to the
- * notification intent and processed when the notification is tapped. If the deep link is to a third-party application
- * or a URL, then the Notification Clicked event will NO LONGER be tracked.
- */
-@Deprecated("Deprecated since 4.3.0: Android 12 notification trampoline restrictions.")
+/** Logic of the Java [CTPushNotificationReceiver], which stays Java so both 8.x Kotlin override styles compile. */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public open class CTPushNotificationReceiver : BroadcastReceiver() {
+internal object CTPushNotificationReceiverImpl {
 
-    override fun onReceive(context: Context?, intent: Intent?) {
-        // Android never passes null; nullable parameters keep both 8.x Kotlin override styles compiling.
+    @JvmStatic
+    fun onReceive(context: Context?, intent: Intent?) {
         if (context == null || intent == null) {
             return
         }
