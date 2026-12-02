@@ -154,7 +154,7 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
 
         if (progressBarFrameLayout != null) {
             progressBarFrameLayout.removeCallbacks(hideProgress); // a hide queued by playerRemoved() must not win
-            progressBarFrameLayout.setClickable(true); // a tap while the video loads must not open the row's action
+            swallowTapsOnProgress(); // a tap while the video loads must not open the row's action
             progressBarFrameLayout.setVisibility(View.VISIBLE);
         }
         if (firstContentItem.mediaIsVideo()) {
@@ -306,6 +306,17 @@ public class CTInboxBaseMessageViewHolder extends RecyclerView.ViewHolder {
                 return false;
             }
         };
+    }
+
+    /**
+     * The spinner takes the taps while the video loads, so they do not reach the row. It does this with a touch
+     * listener and not with setClickable(), so that TalkBack does not stop on it as a clickable without a label.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private void swallowTapsOnProgress() {
+        progressBarFrameLayout.setOnTouchListener((view, event) -> true);
+        ViewCompat.setImportantForAccessibility(progressBarFrameLayout,
+                ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     CTInboxListViewFragment getParent() {

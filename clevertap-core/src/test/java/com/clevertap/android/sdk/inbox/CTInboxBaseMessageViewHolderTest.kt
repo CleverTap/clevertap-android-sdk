@@ -334,15 +334,35 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         assertEquals(View.GONE, playButton(text)!!.visibility)
     }
 
+    private fun tapOn(view: View): Boolean {
+        val down = android.view.MotionEvent.obtain(0L, 0L, android.view.MotionEvent.ACTION_DOWN, 1f, 1f, 0)
+        return try {
+            view.dispatchTouchEvent(down)
+        } finally {
+            down.recycle()
+        }
+    }
+
     @Test
     fun `the spinner takes the taps while the video loads so they do not reach the row`() {
         bindWithMediaArea(videoMessage("msg_V"))
         val spinner = holder.progressBarFrameLayout
-        assertFalse(spinner.isClickable)
+        assertFalse("before the player, a tap on the spinner area is not taken", tapOn(spinner))
 
         addPlayer()
 
-        assertTrue(spinner.isClickable)
+        assertTrue("the spinner takes the tap", tapOn(spinner))
+    }
+
+    @Test
+    fun `the spinner is not a clickable stop for TalkBack`() {
+        bindWithMediaArea(videoMessage("msg_V"))
+        val spinner = holder.progressBarFrameLayout
+
+        addPlayer()
+
+        assertFalse("setClickable() would make TalkBack stop on it without a label", spinner.isClickable)
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, spinner.importantForAccessibility)
     }
 
     @Test
