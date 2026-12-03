@@ -71,7 +71,7 @@ You cannot measure. Do this and label it:
 4. New `PeriodicWorkRequest`/job/alarm/wake lock/foreground service in the diff must show up in these dumps. If the code adds it but the dump is empty, say so.
 
 ### F. Method count and class loading at init
-1. Size: use `skills/sdk-pr-review/scripts/size_delta.sh <base.aar> <head.aar>` for dex methods and classes (Phase 10 builds both AARs).
+1. Size: use `.claude/skills/sdk-pr-review/scripts/size_delta.sh <base.aar> <head.aar>` for dex methods and classes (Phase 10 builds both AARs).
 2. Init class loading and time: `adb shell am start --start-profiler /data/local/tmp/init.trace --sampling 1000 -n <pkg>/<activity>` then `adb shell am profile stop <pkg>` and `adb pull`; or Perfetto (`adb shell perfetto -o /data/misc/perfetto-traces/t.pftrace -t 15s sched am wm dalvik`), or `simpleperf record`. Open the trace and find `CleverTapAPI.instanceWithConfig`, `CleverTapFactory.getCoreState`, and `Class.forName` calls on the main thread.
 3. Only run this when A or B shows a regression, or the diff touches init. It is for finding the cause, not for the verdict.
 

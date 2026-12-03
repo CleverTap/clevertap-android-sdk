@@ -56,7 +56,7 @@ Flaky check: re-run only the failing classes once (`--tests '<Class>'`). Pass on
 CI also runs `testReleaseUnitTest`; run it when the PR touches `proguard`/consumer rules, R8-sensitive code or `BuildConfig` (RC `CP-03`, `CP-05`).
 
 **(d) `assembleRelease`, warnings and size.** Warnings: Kotlin `w:` lines, javac `warning:` lines, and Gradle/AGP 9 deprecation lines (run with `--warning-mode all`). Compare counts with the base. A new warning in changed code = MINOR; a new deprecation warning about a public API or AGP DSL that stops working in AGP 10 = MEDIUM.
-Size: build the base AAR in a clean base clone, pass it as `--base-repo`. The script calls `skills/sdk-pr-review/scripts/size_delta.sh` (AAR bytes, classes, dex methods). Thresholds come from `sdk-review-8-size-deps`; do not invent new ones here. Quote the numbers.
+Size: build the base AAR in a clean base clone, pass it as `--base-repo`. The script calls `.claude/skills/sdk-pr-review/scripts/size_delta.sh` (AAR bytes, classes, dex methods). Thresholds come from `sdk-review-8-size-deps`; do not invent new ones here. Quote the numbers.
 
 **(e) Sample app.** `:sample:assembleLocalDebug` (flavor `local` uses the project modules) when the PR touches consumer-facing code (`clevertap-*/src/main`, manifests, resources, consumer/proguard rules, version catalog). A failure from a missing `google-services.json` (the script marks it `ENV`) or SDK platform is an environment problem: say so, do not file it as a bug.
 
