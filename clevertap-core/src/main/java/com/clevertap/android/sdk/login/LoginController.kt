@@ -265,7 +265,7 @@ internal open class LoginController(
 
     private fun resetFeatureFlags() {
         val ctFeatureFlagsController = controllerManager.ctFeatureFlagsController
-        if (ctFeatureFlagsController != null && ctFeatureFlagsController.isInitialized) {
+        if (ctFeatureFlagsController != null && ctFeatureFlagsController.isInitialized()) {
             ctFeatureFlagsController.resetWithGuid(deviceInfo.deviceID)
             ctFeatureFlagsController.fetchFeatureFlags()
         } else {

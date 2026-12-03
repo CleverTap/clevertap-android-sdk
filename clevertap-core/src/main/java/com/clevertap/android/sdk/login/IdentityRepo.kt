@@ -11,8 +11,8 @@ internal interface IdentityRepo {
     /**
      * checks if a given key is an identity or not
      *
-     * @param key - String value of key
+     * @param key - String value of key; a `null` key (possible in a Java profile map) is never an identity
      * @return - true , if the given key is an identity key else false.
      */
-    fun hasIdentity(key: String): Boolean
+    fun hasIdentity(key: String?): Boolean
 }

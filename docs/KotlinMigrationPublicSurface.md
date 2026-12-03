@@ -622,7 +622,7 @@ The BCV dumps were cut to what clients consume (review evidence: binary refs fro
 artifacts plus the flutter, react-native, Leanplum, native-ui-kit, Segment and Rudder sources).
 
 - **Now `internal` (+ `@RestrictTo`):** undocumented members with no consumer: `CleverTapAPI`
-  `get/setInstances`, `isDevelopmentMode`, `NOTIFICATION_TAG`; `CleverTapInstanceConfig` `isBeta`,
+  `isDevelopmentMode`, `NOTIFICATION_TAG` (`get/setInstances` are public again, as in 8.x: SDK-6447); `CleverTapInstanceConfig` `isBeta`,
   `isDefaultInstance`, `isCreatedPostAppLaunch`, `KEY_ENCRYPTION_LEVEL`; the `CTInAppNotification` caps,
   TTL and layout getters, `HTML_DEFAULT_ASPECT_RATIO`, `defaultTtl`; `CTInAppType.fromString`,
   `InAppActionType`, `db.Table`, `TemplateRenderer.LogLevel` (`EncryptionLevel` `fromInt/intValue/shouldEncrypt` are public again, as in 8.x: SDK-6444);

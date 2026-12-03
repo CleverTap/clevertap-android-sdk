@@ -22,6 +22,8 @@ To get started, sign up [here](https://clevertap.com/live-product-demo/)
 ## 🎉 Installation
 [(Back to top)](#-table-of-contents)
 
+**Upgrading from 8.x?** Read the [9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md) first.
+
 We publish the SDK to `mavenCentral` as an `AAR` file. Just declare it as dependency in your `build.gradle` file.
 
 ```groovy

@@ -1669,7 +1669,8 @@ internal constructor(
      * @param eventName The name of the event
      */
     public fun pushEvent(eventName: String?) {
-        if (eventName.isNullOrBlank()) {
+        // Java trim() semantics (every char up to U+0020), as in 8.x; isBlank() uses Unicode whitespace (SDK-6447).
+        if (eventName == null || eventName.trim { it <= ' ' }.isEmpty()) {
             return
         }
         pushEvent(eventName, null)
@@ -3306,22 +3307,21 @@ internal constructor(
         }
 
         /**
-         * Returns a copy of all CleverTap instances created so far, keyed by account ID.
+         * Returns a copy of all CleverTap instances created so far, keyed by account ID. Public API, as in 8.x
+         * (SDK-6447).
          *
-         * @return the instances; changing the map does not affect the SDK
+         * @return the instances, an empty map before the first one; changing the map does not affect the SDK
          */
-        @RestrictTo(Scope.LIBRARY_GROUP)
-        @JvmStatic
-        internal fun getInstances(): HashMap<String, CleverTapAPI> = CleverTapInstanceStore.snapshot()
+        @JvmStatic public fun getInstances(): HashMap<String, CleverTapAPI> = CleverTapInstanceStore.snapshot()
 
         /**
-         * Replaces the SDK's registry of instances.
+         * Replaces the SDK's registry of instances. Kept public for compatibility with 8.x (SDK-6447); apps should not
+         * need it.
          *
          * @param instances the instances keyed by account ID, or `null` to clear the registry
          */
-        @RestrictTo(Scope.LIBRARY_GROUP)
         @JvmStatic
-        internal fun setInstances(instances: HashMap<String, CleverTapAPI>?) {
+        public fun setInstances(instances: HashMap<String, CleverTapAPI>?) {
             CleverTapInstanceStore.replaceAll(instances)
         }
 

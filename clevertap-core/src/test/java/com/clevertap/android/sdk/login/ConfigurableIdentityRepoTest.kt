@@ -187,5 +187,7 @@ class ConfigurableIdentityRepoTest : BaseTestCase() {
         assertEquals(true, configurableIdentityRepo.hasIdentity(Constants.TYPE_IDENTITY))
         assertEquals(true, configurableIdentityRepo.hasIdentity(Constants.TYPE_PHONE))
         assertEquals(false, configurableIdentityRepo.hasIdentity(Constants.TYPE_EMAIL))
+        // A null key from a Java profile map is not an identity, as in 8.x (SDK-6447).
+        assertEquals(false, configurableIdentityRepo.hasIdentity(null))
     }
 }

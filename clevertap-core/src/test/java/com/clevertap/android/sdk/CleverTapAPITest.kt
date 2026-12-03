@@ -720,6 +720,18 @@ class CleverTapAPITest : BaseTestCase() {
     }
 
     @Test
+    fun test_pushEvent_blankCheckUsesJavaTrimSemantics() {
+        // As in 8.x (SDK-6447): control characters up to U+0020 count as blank, a Unicode em space (U+2003) does not.
+        initializeCleverTapAPI()
+
+        cleverTapAPI.pushEvent("\u0001\t ")
+        cleverTapAPI.pushEvent(" ")
+
+        verify(exactly = 0) { coreState.analyticsManager.pushEvent("\u0001\t ", null) }
+        verify(exactly = 1) { coreState.analyticsManager.pushEvent(" ", null) }
+    }
+
+    @Test
     fun test_pushChargedEvent_withValidData() {
         // Arrange
         val chargeDetails =

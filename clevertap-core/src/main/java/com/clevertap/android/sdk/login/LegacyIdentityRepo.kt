@@ -11,8 +11,8 @@ internal open class LegacyIdentityRepo(private val config: CleverTapInstanceConf
     override val identitySet: IdentitySet =
         IdentitySet.default().also { config.log(LOG_TAG_ON_USER_LOGIN, "$TAG Setting the default IdentitySet[$it]") }
 
-    override fun hasIdentity(key: String): Boolean {
-        val hasIdentity = identitySet.contains(key)
+    override fun hasIdentity(key: String?): Boolean {
+        val hasIdentity = key != null && identitySet.contains(key)
         config.log(LOG_TAG_ON_USER_LOGIN, "isIdentity [Key: $key , Value: $hasIdentity]")
         return hasIdentity
     }
