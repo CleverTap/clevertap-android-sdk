@@ -14,9 +14,10 @@ import androidx.annotation.Nullable;
 public interface CTLocationUpdatesListener {
 
     /**
-     * This method will be invoked on main thread when a location will be available from OS
+     * Invoked on the main thread with the latest location from the OS, or with {@code null} when the
+     * location update carries no location.
      *
-     * @param location an instance of {@link Location}, or null when no location is available
+     * @param location the latest {@link Location}, or {@code null} when no location is available
      */
     void onLocationUpdates(@Nullable Location location);
 }

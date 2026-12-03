@@ -570,12 +570,16 @@ public final class com/clevertap/android/sdk/cryption/EncryptionLevel : java/lan
 	public static final field FULL_DATA Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
 	public static final field MEDIUM Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
 	public static final field NONE Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
+	public static final fun fromInt (I)Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun intValue ()I
+	public final fun shouldEncrypt ()Z
 	public static fun valueOf (Ljava/lang/String;)Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
 	public static fun values ()[Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
 }
 
 public final class com/clevertap/android/sdk/cryption/EncryptionLevel$Companion {
+	public final fun fromInt (I)Lcom/clevertap/android/sdk/cryption/EncryptionLevel;
 }
 
 public final class com/clevertap/android/sdk/displayunits/CTDisplayUnitType : java/lang/Enum {
@@ -1126,6 +1130,11 @@ public final class com/clevertap/android/sdk/pushnotification/NotificationInfo {
 	public final field fromCleverTap Z
 	public final field shouldRender Z
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/clevertap/android/sdk/pushnotification/PushConstants {
+	public static final field FCM Lcom/clevertap/android/sdk/pushnotification/PushType;
+	public static final field INSTANCE Lcom/clevertap/android/sdk/pushnotification/PushConstants;
 }
 
 public final class com/clevertap/android/sdk/pushnotification/PushNotificationHandler : com/clevertap/android/sdk/interfaces/ActionButtonClickHandler {

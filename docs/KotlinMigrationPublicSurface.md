@@ -119,7 +119,7 @@ Layout-inflated views (`customviews.*`, `gif.GifImageView`) are inflated reflect
 | `interfaces.INotificationParser` | hms |
 | `pushnotification.CTPushProvider`, `CTPushProviderListener` | hms |
 | `pushnotification.LaunchPendingIntentFactory` | pushtemplates |
-| `pushnotification.PushConstants` | hms (+ flutter) |
+| `pushnotification.PushConstants` (all but `FCM`, which is public API as in 8.x: SDK-6444) | hms (+ flutter) |
 | `pushnotification.PushNotificationUtil` | pushtemplates |
 | `task.CTExecutors`, `task.Task` (+ `OnSuccessListener`, `OnFailureListener`) | pushtemplates (+ Leanplum) |
 | plus from B: `GeofenceCallback`, `ILogger`, `IPushAmpHandler`, `ActionButtonClickHandler`, `Constants` | |
@@ -625,7 +625,7 @@ artifacts plus the flutter, react-native, Leanplum, native-ui-kit, Segment and R
   `get/setInstances`, `isDevelopmentMode`, `NOTIFICATION_TAG`; `CleverTapInstanceConfig` `isBeta`,
   `isDefaultInstance`, `isCreatedPostAppLaunch`, `KEY_ENCRYPTION_LEVEL`; the `CTInAppNotification` caps,
   TTL and layout getters, `HTML_DEFAULT_ASPECT_RATIO`, `defaultTtl`; `CTInAppType.fromString`,
-  `InAppActionType`, `db.Table`, `TemplateRenderer.LogLevel`; `EncryptionLevel` `fromInt/intValue/shouldEncrypt`;
+  `InAppActionType`, `db.Table`, `TemplateRenderer.LogLevel` (`EncryptionLevel` `fromInt/intValue/shouldEncrypt` are public again, as in 8.x: SDK-6444);
   the `PushType` JSON and class-name helpers; `CTDisplayUnitType.type`; `CTInboxMessageContent.setPosterUrl`;
   `Var.update/triggerFileIsReady`; the `CTLocalInApp` `Builder1..6(JSONObject)` constructors and JSON keys;
   the feature-flag / product-config controller callbacks; `CustomTemplateContext.argumentValues/logger`;

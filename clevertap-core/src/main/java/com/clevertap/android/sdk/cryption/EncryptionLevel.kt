@@ -1,8 +1,9 @@
 package com.clevertap.android.sdk.cryption
 
-import androidx.annotation.RestrictTo
-
-/** Encryption levels indicating the degree of security. */
+/**
+ * Encryption levels indicating the degree of security. [intValue], [shouldEncrypt] and [fromInt] are public API, as in
+ * 8.x; [fromInt] maps the value of `CleverTapInstanceConfig.getEncryptionLevel()` back to a level.
+ */
 public enum class EncryptionLevel(private val value: Int) {
     NONE(0), // No encryption
     MEDIUM(1), // Medium level encryption
@@ -14,25 +15,25 @@ public enum class EncryptionLevel(private val value: Int) {
      * @return the integer value of this level
      * @see fromInt
      */
-    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal fun intValue(): Int = value
+    public fun intValue(): Int = value
 
     /**
      * Returns whether this level encrypts anything at all.
      *
      * @return `true` for [MEDIUM] and [FULL_DATA], `false` for [NONE]
      */
-    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal fun shouldEncrypt(): Boolean = value > 0
+    public fun shouldEncrypt(): Boolean = value > 0
 
     public companion object {
         /**
-         * Maps an integer (as returned by [intValue]) back to its level.
+         * Maps an integer (as returned by [intValue] or `CleverTapInstanceConfig.getEncryptionLevel()`) back to its
+         * level.
          *
          * @param value the integer value of a level
          * @return the matching level, or [NONE] when [value] matches no level
          */
-        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
-        internal fun fromInt(value: Int): EncryptionLevel {
+        public fun fromInt(value: Int): EncryptionLevel {
             return EncryptionLevel.values().firstOrNull { it.value == value } ?: NONE
         }
     }

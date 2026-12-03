@@ -78,7 +78,7 @@ SDK-internal classes below and these calls that pass an explicit `null`:
     `isRequestForPushPermission`, `swipeToDismiss`, `isPortrait`, `isLandscape`, `landscapeImageUrl`),
     `HTML_DEFAULT_ASPECT_RATIO` and `defaultTtl()`.
   * Model and helper internals: `CTInAppType.fromString`, `InAppActionType`, `db.Table`,
-    `EncryptionLevel.fromInt`/`intValue`/`shouldEncrypt`, `PushType.toJSONObject`/`fromJSONObject`/
+    `PushType.toJSONObject`/`fromJSONObject`/
     `getTokenPrefKey`/`getCtProviderClassName`/`getMessagingSDKClassName` (its constructor and `getType` stay),
     `CTDisplayUnitType.type`, `CTInboxMessageContent.setPosterUrl`, the `CTLocalInApp` `Builder1`–`Builder6`
     constructors and its `IS_LOCAL_INAPP`/`FALLBACK_TO_NOTIFICATION_SETTINGS` keys, `Var.update`/
@@ -120,13 +120,16 @@ These affect Kotlin code only. Java callers and implementers are unaffected.
 
 **Unchanged.** Core calls (`pushEvent`, `onUserLogin`, `pushProfile`, ...), SAM lambdas, property syntax
 (`cleverTapAPI.inboxMessageCount`), qualified statics (`CleverTapAPI.getDefaultInstance(context)`,
-`CleverTapAPI.LogLevel.DEBUG`, `HmsConstants.HPS`), `import ...PTConstants.PT_ID` and
+`CleverTapAPI.LogLevel.DEBUG`, `HmsConstants.HPS`, `PushConstants.FCM`), `import ...PTConstants.PT_ID` and
 `import ...HmsConstants.HPS`, and callback overrides written either way (except
 `DevicePushTokenRefreshListener`, below):
 ```kotlin
 override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>?) { }  // compiles
 override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>) { }   // also compiles
 ```
+
+**`FetchInAppsCallback` takes a lambda.** It is now a `fun interface`, so `cleverTapAPI.fetchInApps { isSuccess -> }`
+compiles; `object : FetchInAppsCallback` still works.
 
 **`CleverTapAPI.DevicePushTokenRefreshListener` is now a Kotlin interface.** An override must declare both
 parameters nullable, as Android Studio generated them for 8.x. A lambda is unaffected:
