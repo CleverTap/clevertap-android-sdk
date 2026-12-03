@@ -15,11 +15,11 @@ This phase owns: is the new public API well named, well documented and easy to u
 If a point belongs to Phase 5 or 9, write one line and point there; do not duplicate the finding.
 
 ## Two states: develop today and after the Kotlin migration
-the Kotlin migration (Kotlin migration, not merged yet) changes how the public surface is found. Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`).
+the Kotlin migration changes how the public surface is found. Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`).
 - **On `develop` today:** no API dump. Find the public surface by reading the diff (step 2). `@RestrictTo` counts below are a `develop` snapshot.
 - **After the Kotlin migration (or a PR based on it):** `<module>/api/<module>.api` is the public surface. Read its diff first: every added line is new API to review for name, docs and Java friendliness, every removed line is a break (Phase 9 owns the verdict). `explicitApi()` makes the modifier and return type explicit, but it does not write KDoc: still check new public members. `@RestrictTo` members are not in the dump but stay callable (lint-only), so a new one is still a design decision.
-- **Parameter types:** a public method that takes `ArrayList`/`HashMap` should take `List`/`Map`; the old signature stays as `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge with the old descriptor (the collection-parameter change, not merged yet). Check the dump keeps both lines, and that the new type is documented (is the argument copied or kept?).
-- Docs and `docs/UPGRADING_TO_9.0.0.md` (source `templates/UPGRADING_TO_9.0.0.md`, the migration review fixes, not merged yet) must list public API changes; see `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
+- **Parameter types:** a public method that takes `ArrayList`/`HashMap` should take `List`/`Map`; the old signature stays as `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge with the old descriptor (the collection-parameter change). Check the dump keeps both lines, and that the new type is documented (is the argument copied or kept?).
+- Docs and `docs/UPGRADING_TO_9.0.0.md` (source `templates/UPGRADING_TO_9.0.0.md`, the migration review fixes) must list public API changes; see `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
 
 ## Inputs
 `<PR number | branch | base..head>` and optional `--run-dir <dir>`. For a PR number: `gh pr view <N> --json title,body,headRefName,baseRefName,headRefOid,files`

@@ -1,15 +1,15 @@
 # Kotlin migration - what changes for a reviewer
 
 Read this when `scripts/live_facts.sh` says `Kotlin migration merged: yes`, or when the PR touches `*/api/*.api`, `config/api-interop`, `config/detekt`, detekt baselines, `ktfmt`, `.githooks` or `explicitApi`.
-Numbers here are a snapshot from the open PRs; `facts.md` wins.
+Numbers here are a snapshot from the migration branches; `facts.md` wins.
 
 ## State: what is where (re-check with `live_facts.sh`)
-| Item | develop today | Only on open PRs |
+| Item | develop today | Only on the migration branches |
 |---|---|---|
 | Java-heavy core (168 Java files in `clevertap-core/src/main`), no `.api` files, no `explicitApi`, no ktfmt, detekt without baselines | yes | |
-| The Kotlin migration (branch `feat/kotlin-migration`, base develop): Java to Kotlin, all gates below, consumer R8 rules | | yes, NOT merged |
-| The collection-parameter change (base `feat/kotlin-migration`): `List`/`Map` parameters with hidden bridges | | yes, NOT merged |
-| The migration review fixes (base `feat/kotlin-migration`): fixes from the Kotlin migration re-review (SDK-6447) | | yes, NOT merged |
+| The Kotlin migration (branch `feat/kotlin-migration`, base develop): Java to Kotlin, all gates below, consumer R8 rules | | yes |
+| The collection-parameter change (base `feat/kotlin-migration`): `List`/`Map` parameters with hidden bridges | | yes |
+| The migration review fixes (base `feat/kotlin-migration`): fixes from the Kotlin migration re-review (SDK-6447) | | yes |
 
 Before the merge, every gate below is ABSENT on develop: write `ABSENT`, never "passed". After the merge, a missing gate is a finding. Detect, do not assume: `./gradlew tasks --all | grep -E 'apiCheck|apiInteropCheck|consumerLinkCheck|ktfmtCheck|detektRelease'`.
 

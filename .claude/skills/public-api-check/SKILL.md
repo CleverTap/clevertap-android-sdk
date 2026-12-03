@@ -8,7 +8,7 @@ description: Find out whether a change alters the SDK's public API (signatures, 
 Customers and the hybrid wrappers (Flutter, React Native, Cordova, .NET) call the SDK. A removed or changed
 public member breaks them at compile time or, for binary changes, at run time. On `develop` today this repo has no
 API dump and no binary-compatibility plugin, so compare the compiled classes by hand (the steps below).
-Once the Kotlin migration (Kotlin migration, not merged yet) is merged, the dump exists: see "After the Kotlin migration is merged".
+Once the Kotlin migration is merged, the dump exists: see "After the Kotlin migration is merged".
 Detect which state you are in: `clevertap-core/api/clevertap-core.api` exists, or `./gradlew tasks --all` lists `apiCheck`.
 
 ## After the Kotlin migration is merged (or on a branch based on it)
@@ -23,7 +23,7 @@ Run these first; the by-hand steps below then only cover what the tools cannot s
 - `consumerLinkCheck` checks that shipped wrapper and partner artifacts still link (`config/api-interop/consumers.txt`).
 - Explicit API mode is on: a public declaration without a visibility and return type does not compile.
 - Changing a parameter type: keep the old signature as a `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge with the
-  exact old descriptor (the collection-parameter change does this for 9 methods, not merged yet). Check the dump keeps both lines.
+  exact old descriptor (the collection-parameter change does this for 9 methods). Check the dump keeps both lines.
 - A baseline or `.api` file updated to hide a regression is a finding. More detail: `sdk-pr-review/references/kotlin-migration.md`.
 
 ## What is public

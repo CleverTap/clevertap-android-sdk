@@ -10,7 +10,7 @@
 
 ### F-SHARED-COLLECTION - Plain collection shared across threads / iterated while mutated
 - **Shared root cause:** ArrayList/HashMap written on one execution context, iterated or replaced on another
-- **Members:** RC-02 [FIXED 7.0.x-7.4.x] ConcurrentModificationException iterating listener lists; RC-03 [FIXED 8.1.0] IndexOutOfBounds from ArrayList mutated by coroutines (file preload/cleanup); RC-04 [FIXED 4.7.x] Instance map iterated from job-service thread (HashMap); RC-10 [FOUND in review (1106, CSV)] Plain ArrayList/HashMap shared between serial queue, coroutine and IO; RC-13 [REVERTED (fix not kept)] Push provider list CME (fix reverted); RC-06 [FIXED] Network encryption session key not thread safe; RC-07 [FIXED 4.0.3 / 4.7.x] Product Config / Feature Flag / VarCache init and fetch concurrency; JO-10 [OPEN SDK-1515 (To Do, P2, old 2022; 2025 comment says re-run automation to see if still present)] renderPushNotification overwrites shared PushProviders renderer when core and template pushes arrive together; RC-17 [KNOWN, not fixed (develop: HashMap get/put; ported as getOrPut in the Kotlin migration)] CTExecutors.postAsyncSafelyTask unsynchronized check-then-put; RC-18 [KNOWN, not fixed (develop: ArrayList; the Kotlin migration keeps plain lists)] Task listener lists are half-synchronized; RC-19 [DOCUMENTED, behaviour preserved in the Kotlin migration (open); not fixed] Thread-id 'run inline' shortcut uses plain (and sometimes static) fields; KM-11 [DOCUMENTED, behaviour preserved in the Kotlin migration (open); not fixed] synchronized(this) inside an anonymous Callable locks the Callable, protecting nothing; KM-13 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Live mutable list handed out of a lock
+- **Members:** RC-02 [FIXED 7.0.x-7.4.x] ConcurrentModificationException iterating listener lists; RC-03 [FIXED 8.1.0] IndexOutOfBounds from ArrayList mutated by coroutines (file preload/cleanup); RC-04 [FIXED 4.7.x] Instance map iterated from job-service thread (HashMap); RC-10 [FOUND in review (1106, CSV)] Plain ArrayList/HashMap shared between serial queue, coroutine and IO; RC-13 [REVERTED (fix not kept)] Push provider list CME (fix reverted); RC-06 [FIXED] Network encryption session key not thread safe; RC-07 [FIXED 4.0.3 / 4.7.x] Product Config / Feature Flag / VarCache init and fetch concurrency; JO-10 [OPEN SDK-1515 (To Do, P2, old 2022; 2025 comment says re-run automation to see if still present)] renderPushNotification overwrites shared PushProviders renderer when core and template pushes arrive together; RC-17 [KNOWN, not fixed (develop: HashMap get/put; ported as getOrPut in the Kotlin migration)] CTExecutors.postAsyncSafelyTask unsynchronized check-then-put; RC-18 [KNOWN, not fixed (develop: ArrayList; the Kotlin migration keeps plain lists)] Task listener lists are half-synchronized; RC-19 [DOCUMENTED, behaviour preserved in the Kotlin migration; not fixed] Thread-id 'run inline' shortcut uses plain (and sometimes static) fields; KM-11 [DOCUMENTED, behaviour preserved in the Kotlin migration; not fixed] synchronized(this) inside an anonymous Callable locks the Callable, protecting nothing; KM-13 [DOCUMENTED, behaviour preserved in the Kotlin migration] Live mutable list handed out of a lock
 - **Hunt for unreported siblings:** grep `ArrayList<|HashMap<|mutableListOf|mutableMapOf|HashSet<` in main sources; for each field list writers and readers by thread (serial queue / IO / coroutine / main). Listener lists, caches, handler maps, provider lists, pending queues.
 
 ### F-RMW-COUNTER - Non-atomic read-modify-write on counters and persisted state
@@ -80,7 +80,7 @@
 
 ### F-R8-REFLECTION - Things that only break in minified/shrunk release builds
 - **Shared root cause:** names, reflection, generated constructors, resource names do not survive R8
-- **Members:** CP-03 [FIXED 8.6.0 (must exist on shipping branch)] R8/AGP 9 strips Room database constructor; CP-04 [FIXED] Resource looked up by name vanishes under strict resource shrinking; CP-05 [FIXED] Obfuscated release: reflection, class names, enums; CR-04 [FIXED] Parcel unmarshalling / CREATOR stripped in release; KM-06 [FIX OPEN in the migration review fixes (open); the gap is also in today's develop consumer-rules.pro and in 8.x] Consumer R8 rule missing for a class read by name (AdvertisingIdClient$Info); KM-07 [FIX OPEN in the migration review fixes (open); present only on origin/feat/kotlin-migration (the Kotlin migration), not on develop today] Invalid ProGuard attribute name in consumer rules
+- **Members:** CP-03 [FIXED 8.6.0 (must exist on shipping branch)] R8/AGP 9 strips Room database constructor; CP-04 [FIXED] Resource looked up by name vanishes under strict resource shrinking; CP-05 [FIXED] Obfuscated release: reflection, class names, enums; CR-04 [FIXED] Parcel unmarshalling / CREATOR stripped in release; KM-06 [FIX IN the migration review fixes; the gap is also in today's develop consumer-rules.pro and in 8.x] Consumer R8 rule missing for a class read by name (AdvertisingIdClient$Info); KM-07 [FIX IN the migration review fixes; present only on origin/feat/kotlin-migration (the Kotlin migration), not on develop today] Invalid ProGuard attribute name in consumer rules
 - **Hunt for unreported siblings:** grep `Class.forName|getIdentifier|valueOf\(|javaClass.name|Parcelable|_Impl`; confirm keep rules exist in consumer-rules.pro on the SHIPPING branch; test with minify+shrinkResources.
 
 ### F-VERSION-SKEW - Host library / module / OS version skew
@@ -95,7 +95,7 @@
 
 ### F-BAD-INPUT - Malformed or unexpected input crashes
 - **Shared root cause:** server/push/Intent data trusted without validation
-- **Members:** CR-01 [FIXED 7.7.0] Invalid colour string in in-app payload; CR-02 [FIXED] Null/uninitialised inbox/in-app/listener used; CR-03 [FIXED] Wrong type from server (Int vs String, Int vs Long, Double vs Long); CR-04 [FIXED] Parcel unmarshalling / CREATOR stripped in release; CR-05 [FIXED then policy reverted] Custom/preview payload can crash or drive UI; LC-03 [FIXED partly; guard reverted (0d6b513ed)] CTInboxActivity NPE without configBundle / getCoreState null in onDestroy; KM-02 [FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)] Java-to-Kotlin: non-null parameter turns a null key into an NPE that drops a whole login; KM-15 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Unguarded Color.parseColor, dots[0] and fields used in onDestroy that onCreate may not have set
+- **Members:** CR-01 [FIXED 7.7.0] Invalid colour string in in-app payload; CR-02 [FIXED] Null/uninitialised inbox/in-app/listener used; CR-03 [FIXED] Wrong type from server (Int vs String, Int vs Long, Double vs Long); CR-04 [FIXED] Parcel unmarshalling / CREATOR stripped in release; CR-05 [FIXED then policy reverted] Custom/preview payload can crash or drive UI; LC-03 [FIXED partly; guard reverted (0d6b513ed)] CTInboxActivity NPE without configBundle / getCoreState null in onDestroy; KM-02 [FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration] Java-to-Kotlin: non-null parameter turns a null key into an NPE that drops a whole login; KM-15 [DOCUMENTED, behaviour preserved in the Kotlin migration] Unguarded Color.parseColor, dots[0] and fields used in onDestroy that onCreate may not have set
 - **Hunt for unreported siblings:** every parser of payload fields: missing, null, wrong type, empty, huge; every API usable before its sub-module is initialised.
 
 ### F-RELEASE-DRIFT - Release drift
@@ -150,12 +150,12 @@
 
 ### F-PORT-SEMANTICS - Java-to-Kotlin port changes a runtime behaviour (math, null, string, exceptions)
 - **Shared root cause:** Kotlin looks the same but differs from Java in small rules: roundToLong throws on NaN, isBlank is not trim(), a non-null parameter throws on a Java null, platform types turn into !!. Found in the Kotlin migration re-review (the migration review fixes fixes the first three).
-- **Members:** KM-01 [FIX OPEN in the migration review fixes (open, not merged); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)] Java-to-Kotlin: roundToLong() throws on NaN where Math.round returned 0; KM-02 [FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)] Java-to-Kotlin: non-null parameter turns a null key into an NPE that drops a whole login; KM-03 [FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)] Java-to-Kotlin: trim() vs isBlank()/isNullOrBlank() differ on which characters count as empty; KM-04 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Java-to-Kotlin: implicit platform-type NPE became an explicit !! / IllegalStateException; KM-14 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Parcel and getter code that throws on content without an optional field; KM-19 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Log line prints a field instead of the parameter (copy of a Java slip)
+- **Members:** KM-01 [FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration] Java-to-Kotlin: roundToLong() throws on NaN where Math.round returned 0; KM-02 [FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration] Java-to-Kotlin: non-null parameter turns a null key into an NPE that drops a whole login; KM-03 [FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration] Java-to-Kotlin: trim() vs isBlank()/isNullOrBlank() differ on which characters count as empty; KM-04 [DOCUMENTED, behaviour preserved in the Kotlin migration] Java-to-Kotlin: implicit platform-type NPE became an explicit !! / IllegalStateException; KM-14 [DOCUMENTED, behaviour preserved in the Kotlin migration] Parcel and getter code that throws on content without an optional field; KM-19 [DOCUMENTED, behaviour preserved in the Kotlin migration] Log line prints a field instead of the parameter (copy of a Java slip)
 - **Hunt for unreported siblings:** In every ported function, read the Java original on 8.x (git show of the 8.x tag) beside the Kotlin: list each numeric conversion, trim/blank/isEmpty call, parameter that Java callers can pass null to, and `!!`/checkNotNull. Check the SDK-wide Phase 1 family reference (sdk-pr-review/references/kotlin-migration.md).
 
 ### F-KOTLIN-BINARY-SURFACE - Public JVM surface changes in a Kotlin port (names, descriptors, overloads, statics)
 - **Shared root cause:** Apps and wrappers (Cordova, Flutter, RN, Segment, Rudder, Leanplum) link by JVM name and descriptor: internal name mangling, changed parameter types, missing @JvmOverloads or @JvmStatic break them at run time even when source still compiles.
-- **Members:** KM-05 [FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)] Kotlin `internal` member gets a mangled JVM name; wrappers that call it break; KM-08 [HANDLED in the collection-parameter change for 9 methods (open, not merged); a general rule for any later signature change] Public signature changed without a hidden synthetic bridge: apps compiled against 8.x break; KM-09 [DOCUMENTED (2 findings kept in config/api-interop/baseline.txt on the Kotlin migration, open)] Kotlin default arguments without @JvmOverloads: Java and hybrid callers lose the short overloads; KM-10 [HANDLED in the Kotlin migration (open) for the former Java statics; a hazard for every new companion] Kotlin companion object members without @JvmStatic: Java static calls stop linking; CP-09 [FOUND in review] Public API behaviour changed without a note (live->copy, never null, side effects); CP-10 [DECISION (1163 obsolete)] Nullability annotations on public callbacks break Kotlin overrides
+- **Members:** KM-05 [FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration] Kotlin `internal` member gets a mangled JVM name; wrappers that call it break; KM-08 [HANDLED in the collection-parameter change for 9 methods; a general rule for any later signature change] Public signature changed without a hidden synthetic bridge: apps compiled against 8.x break; KM-09 [DOCUMENTED (2 findings kept in config/api-interop/baseline.txt on the Kotlin migration)] Kotlin default arguments without @JvmOverloads: Java and hybrid callers lose the short overloads; KM-10 [HANDLED in the Kotlin migration for the former Java statics; a hazard for every new companion] Kotlin companion object members without @JvmStatic: Java static calls stop linking; CP-09 [FOUND in review] Public API behaviour changed without a note (live->copy, never null, side effects); CP-10 [DECISION (1163 obsolete)] Nullability annotations on public callbacks break Kotlin overrides
 - **Hunt for unreported siblings:** Diff the public API (clevertap-core/api/*.api once it exists, else javap or phase 15 public_api_diff.sh): every removed or changed line needs a hidden synthetic bridge or a reason. Check wrapper calls in consumers.txt (consumerLinkCheck).
 
 ### F-COROUTINE-SCOPE-OWNER - Coroutine scope, job and blocking-join ownership
@@ -165,7 +165,7 @@
 
 ### F-PORT-LATENT-BUGS - Latent bugs copied from Java into Kotlin and kept on purpose
 - **Shared root cause:** The port preserves behaviour, so old Java flaws came along; the migration doc lists them. They are not regressions of the PR, but a PR that touches the same code should not make them worse and may fix them.
-- **Members:** KM-11 [DOCUMENTED, behaviour preserved in the Kotlin migration (open); not fixed] synchronized(this) inside an anonymous Callable locks the Callable, protecting nothing; KM-12 [FIXED on the Kotlin migration head for ControllerManager._initializeInbox (open, not merged); the pattern stays a hunt] Racy repeated reads of a mutable id (deviceID read three times); KM-13 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Live mutable list handed out of a lock; KM-14 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Parcel and getter code that throws on content without an optional field; KM-15 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Unguarded Color.parseColor, dots[0] and fields used in onDestroy that onCreate may not have set; KM-16 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] hashCode() identity-based while equals() compares values (and NPEs on a null id); KM-17 [DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration (open)] Expiry in milliseconds on one path and seconds on the others; KM-18 [DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration (open)] Public API fields and callbacks that are never set or never called; KM-19 [DOCUMENTED, behaviour preserved in the Kotlin migration (open)] Log line prints a field instead of the parameter (copy of a Java slip); RC-19 [DOCUMENTED, behaviour preserved in the Kotlin migration (open); not fixed] Thread-id 'run inline' shortcut uses plain (and sometimes static) fields
+- **Members:** KM-11 [DOCUMENTED, behaviour preserved in the Kotlin migration; not fixed] synchronized(this) inside an anonymous Callable locks the Callable, protecting nothing; KM-12 [FIXED on the Kotlin migration head for ControllerManager._initializeInbox; the pattern stays a hunt] Racy repeated reads of a mutable id (deviceID read three times); KM-13 [DOCUMENTED, behaviour preserved in the Kotlin migration] Live mutable list handed out of a lock; KM-14 [DOCUMENTED, behaviour preserved in the Kotlin migration] Parcel and getter code that throws on content without an optional field; KM-15 [DOCUMENTED, behaviour preserved in the Kotlin migration] Unguarded Color.parseColor, dots[0] and fields used in onDestroy that onCreate may not have set; KM-16 [DOCUMENTED, behaviour preserved in the Kotlin migration] hashCode() identity-based while equals() compares values (and NPEs on a null id); KM-17 [DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration] Expiry in milliseconds on one path and seconds on the others; KM-18 [DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration] Public API fields and callbacks that are never set or never called; KM-19 [DOCUMENTED, behaviour preserved in the Kotlin migration] Log line prints a field instead of the parameter (copy of a Java slip); RC-19 [DOCUMENTED, behaviour preserved in the Kotlin migration; not fixed] Thread-id 'run inline' shortcut uses plain (and sometimes static) fields
 - **Hunt for unreported siblings:** When the diff touches a class named in the entry, label the bug PRE-EXISTING (documented in docs/KotlinMigrationPublicSurface.md), say whether the diff fixes it or worsens it, and look for the same shape next to it.
 
 ## Entries by category
@@ -382,7 +382,7 @@
 - **Evidence:** CAND-2 of the web-research pass; code read on develop and on the Kotlin migration branch
 
 #### RC-19 - Thread-id 'run inline' shortcut uses plain (and sometimes static) fields
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open); not fixed
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration; not fixed
 - **Symptom:** A wrong 'same thread' answer runs a task inline on the caller thread (possibly main) instead of the serial queue. The static copy in LocalDataStore is shared by all accounts. Needs a trace to prove; likely MINOR.
 - **Root cause:** `EXECUTOR_THREAD_ID` is a plain `long`/`var Long` (no volatile) written on the executor thread and read on any thread: PostAsyncSafelyExecutor (instance), LocalDataStore (static, process-global in a per-account class), CTGeofenceTaskManager. Thread ids can also be reused after a thread dies. Related: in PostAsyncSafelyExecutor.submit(Callable) the inline path returns null for the Future, so a caller already on the executor thread gets a logged failure from Task.submitAndGetResult.
 - **Signature in a diff:** `Thread.currentThread().id == <field>` compare, a new `executorThreadId` field, or a `static`/`companion` var holding a thread id.
@@ -402,7 +402,7 @@
 - **Evidence:** CAND-4; code read on develop and on the Kotlin migration branch
 
 #### KM-11 - synchronized(this) inside an anonymous Callable locks the Callable, protecting nothing
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open); not fixed
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration; not fixed
 - **Symptom:** The feature-flag and product-config init/fetch bodies are not mutually exclusive as the code reads; two runs can interleave on the controller state.
 - **Root cause:** Inside `object : Callable<Boolean> { override fun call() { synchronized(this) {...} } }` `this` is the Callable, a new object per call. The Java original had the same flaw. Seen in CTFeatureFlagsController and CTProductConfigController (several sites).
 - **Signature in a diff:** `synchronized(this)`, `@Synchronized` or `Mutex` inside an anonymous object, lambda or inner class that is created per call.
@@ -412,7 +412,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md 'Possible latent bugs' (the Kotlin migration); RC-07
 
 #### KM-12 - Racy repeated reads of a mutable id (deviceID read three times)
-- **Status:** FIXED on the Kotlin migration head for ControllerManager._initializeInbox (open, not merged); the pattern stays a hunt
+- **Status:** FIXED on the Kotlin migration head for ControllerManager._initializeInbox; the pattern stays a hunt
 - **Symptom:** The inbox controller can be built from a guid that changed between reads, or from a null on the second read.
 - **Root cause:** Java re-read `deviceInfo.getDeviceID()` three times while building the controller. The ported code reads once into a local. The doc section still lists it, so check other readers.
 - **Signature in a diff:** Two or more reads of `deviceInfo.deviceID` / a volatile or lazily set id in one method.
@@ -422,7 +422,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md (the Kotlin migration); code read on the branch
 
 #### KM-13 - Live mutable list handed out of a lock
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open)
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration
 - **Symptom:** Callers iterate ValidationResultStack.pendingValidationResults while pushValidationResult/pop mutate it: ConcurrentModificationException or a missed result.
 - **Root cause:** `var pendingValidationResults = ArrayList<...>()` is a public property: it hands out the live list that the class only mutates under `pendingValidationResultsLock`.
 - **Signature in a diff:** A getter or public/internal `var` returning an ArrayList/HashMap field that other methods change under a lock.
@@ -972,7 +972,7 @@
 - **Evidence:** SDK-6422, SDK-6231
 
 #### KM-01 - Java-to-Kotlin: roundToLong() throws on NaN where Math.round returned 0
-- **Status:** FIX OPEN in the migration review fixes (open, not merged); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)
+- **Status:** FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration
 - **Symptom:** Every device-info read throws when screen width and density are 0 (NaN after the division); Java returned 0 and the SDK kept running.
 - **Root cause:** DeviceInfo.toTwoPlaces became `(n * 100).roundToLong() / 100.0`. Kotlin `roundToLong()` throws IllegalArgumentException on NaN; Java `Math.round(NaN)` is 0.
 - **Signature in a diff:** A port that replaces Math.round/Math.floor/(int) casts with roundToInt/roundToLong/toInt()/toLong() on a Double or Float that can be NaN or infinite.
@@ -982,7 +982,7 @@
 - **Evidence:** the migration review fixes (M2); the Kotlin migration
 
 #### KM-02 - Java-to-Kotlin: non-null parameter turns a null key into an NPE that drops a whole login
-- **Status:** FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)
+- **Status:** FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration
 - **Symptom:** onUserLogin with a Java profile map holding a null key: the whole login is dropped (NPE is caught and logged); Java skipped only that key.
 - **Root cause:** IdentityRepo.hasIdentity(key: String) became non-null. A Java caller can still pass null; Kotlin inserts a null check that throws before the body runs.
 - **Signature in a diff:** A port of a Java method taking a value from a Map/JSON/Bundle/Intent (all can hold null) to a non-null Kotlin parameter, or `!!` on such a value.
@@ -992,7 +992,7 @@
 - **Evidence:** the migration review fixes (m1); the Kotlin migration
 
 #### KM-04 - Java-to-Kotlin: implicit platform-type NPE became an explicit !! / IllegalStateException
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open)
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration
 - **Symptom:** A host app with no launcher intent makes pushtemplates PendingIntentFactory throw; CTInboxActivity.onDestroy throws if onCreate bailed out early. Java threw an NPE at the same places, so users see the same crash, now with a different type and message.
 - **Root cause:** Java dereferenced a nullable framework return (getLaunchIntentForPackage, a field set late in onCreate) and an NPE appeared on use. The port writes `!!` or `checkNotNull(...)`, which is the same crash made visible. Latent bug, not new.
 - **Signature in a diff:** New `!!`, `checkNotNull`, `requireNotNull` or `lateinit` on a framework or Java return value in SDK code that runs on a host thread (the SDK must never crash the host app).
@@ -1002,7 +1002,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md 'Possible latent bugs found during conversion' (the Kotlin migration)
 
 #### KM-14 - Parcel and getter code that throws on content without an optional field
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open)
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration
 - **Symptom:** CTInboxMessageContent.writeToParcel throws NullPointerException for content without an 'action' object; CTInboxMessage.getCarouselImagesData() throws when a carousel item has no media or alt text. Both can crash the host when the inbox is saved or rendered.
 - **Root cause:** Java unboxed a null Boolean/String there; the port keeps the exception on purpose (explicit `throw NullPointerException`).
 - **Signature in a diff:** Boolean/Integer `?:` throw, `!!` or non-null constructor arguments fed from server JSON inside writeToParcel, createFromParcel, getters of model classes.
@@ -1012,7 +1012,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md (the Kotlin migration); CR-02, PS-06
 
 #### KM-15 - Unguarded Color.parseColor, dots[0] and fields used in onDestroy that onCreate may not have set
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open)
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration
 - **Symptom:** An invalid colour string in the inbox style config throws IllegalArgumentException; a carousel with no dots throws IndexOutOfBounds; closing CTInboxActivity after an early bail-out in onCreate throws.
 - **Root cause:** Style colours are passed to Color.parseColor with no try/catch in CTInboxActivity (8 call sites) and in view holders; carousel holders index dots[0] with no empty check; onDestroy uses checkNotNull on fields that onCreate may not have set. Compare CR-01, where the in-app colours were already guarded.
 - **Signature in a diff:** New Color.parseColor(string from payload or config), a list index without a size check, or a lifecycle callback that assumes onCreate completed.
@@ -1022,7 +1022,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md (the Kotlin migration); CR-01, LC-03
 
 #### KM-16 - hashCode() identity-based while equals() compares values (and NPEs on a null id)
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open)
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration
 - **Symptom:** CTGeofenceSettings objects that are equal land in different HashSet/HashMap buckets; equals() on an object without an id throws.
 - **Root cause:** equals() compares all values and uses `idValue!!`; hashCode() returns super.hashCode() (identity). Breaks the equals/hashCode contract.
 - **Signature in a diff:** An overridden equals() with no hashCode() of the same fields (or `super.hashCode()`), or `!!` inside equals/hashCode/toString.
@@ -1032,7 +1032,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md (the Kotlin migration)
 
 #### KM-18 - Public API fields and callbacks that are never set or never called
-- **Status:** DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration (open)
+- **Status:** DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration
 - **Symptom:** Integrators read CTInboxMessage.getTitle/getBody/getImageUrl/getActionUrl or CTInAppNotification.actionExtras/landscapeImageUrl and always get null for messages the SDK builds (they are only restored from a Parcel); SyncListener.profileDataUpdated is never called.
 - **Root cause:** The JSON parser fills other fields; these were only written by the Parcel constructor. A documented public callback has no call site.
 - **Signature in a diff:** A new public getter or listener method with no writer or no call site in the SDK, or a removed writer during a port.
@@ -1184,7 +1184,7 @@
 - **Evidence:** SDK-4409
 
 #### KM-05 - Kotlin `internal` member gets a mangled JVM name; wrappers that call it break
-- **Status:** FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)
+- **Status:** FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration
 - **Symptom:** The Cordova plugin calls CTFeatureFlagsController.isInitialized() and fails at link/run time (NoSuchMethodError) against 9.0.0.
 - **Root cause:** isInitialized() became an `internal val`; the JVM name is `isInitialized$clevertap_core_release`. Internal members are not callable under their old name by Java, and wrappers are not Kotlin modules. The product-config twin was still public.
 - **Signature in a diff:** A Java public/protected/package-visible method changed to Kotlin `internal` or `private`, or a `public` member moved into an `internal` class, even with @RestrictTo.
@@ -1194,7 +1194,7 @@
 - **Evidence:** the migration review fixes (M1); the Kotlin migration
 
 #### KM-06 - Consumer R8 rule missing for a class read by name (AdvertisingIdClient$Info)
-- **Status:** FIX OPEN in the migration review fixes (open); the gap is also in today's develop consumer-rules.pro and in 8.x
+- **Status:** FIX IN the migration review fixes; the gap is also in today's develop consumer-rules.pro and in 8.x
 - **Symptom:** In minified apps that opted in to the ad id, the GAID is never sent: R8 renames isLimitAdTrackingEnabled() and getId() on the Info class.
 - **Root cause:** DeviceInfo reads `isLimitAdTrackingEnabled()` and `getId()` on `AdvertisingIdClient.Info` by name via reflection. consumer-rules.pro kept only `AdvertisingIdClient`, not the nested `$Info`.
 - **Signature in a diff:** New Class.forName/getMethod/getDeclaredField on a third-party class, or a consumer-rules.pro change, with no matching `-keep class ...$Inner{*;}` line.
@@ -1204,7 +1204,7 @@
 - **Evidence:** the migration review fixes (P1)
 
 #### KM-07 - Invalid ProGuard attribute name in consumer rules
-- **Status:** FIX OPEN in the migration review fixes (open); present only on origin/feat/kotlin-migration (the Kotlin migration), not on develop today
+- **Status:** FIX IN the migration review fixes; present only on origin/feat/kotlin-migration (the Kotlin migration), not on develop today
 - **Symptom:** `-keepattributes JavascriptInterface` is not a real attribute, so it keeps nothing and gives a false sense of safety; the real keep comes from `*Annotation*` already in the list.
 - **Root cause:** Attribute names for -keepattributes are a fixed list (Signature, *Annotation*, InnerClasses, EnclosingMethod ...). A made-up name is ignored silently.
 - **Signature in a diff:** A new `-keepattributes <name>` line whose name is not in the R8 attribute list, or a keep rule that duplicates an existing broader one.
@@ -1214,7 +1214,7 @@
 - **Evidence:** the migration review fixes (m6); the Kotlin migration
 
 #### KM-08 - Public signature changed without a hidden synthetic bridge: apps compiled against 8.x break
-- **Status:** HANDLED in the collection-parameter change for 9 methods (open, not merged); a general rule for any later signature change
+- **Status:** HANDLED in the collection-parameter change for 9 methods; a general rule for any later signature change
 - **Symptom:** NoSuchMethodError in apps and wrappers (Segment, Rudder, Leanplum, Flutter, RN) compiled against 8.x when a parameter type changes (ArrayList to List, HashMap to Map).
 - **Root cause:** The JVM descriptor includes the parameter types. Changing ArrayList to List is source compatible but a different method at link time. The collection-parameter change keeps the old method as `@Deprecated(level = HIDDEN)` so the compiler marks it ACC_SYNTHETIC with the exact 8.x descriptor and delegates to the new one, with an argument copy.
 - **Signature in a diff:** A changed parameter or return type, nullability on a platform name, or a removed overload on a public or @RestrictTo(LIBRARY_GROUP) method that wrappers call, with no `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge and no `.api` line marked synthetic.
@@ -1224,7 +1224,7 @@
 - **Evidence:** the collection-parameter change (SDK-6445)
 
 #### KM-09 - Kotlin default arguments without @JvmOverloads: Java and hybrid callers lose the short overloads
-- **Status:** DOCUMENTED (2 findings kept in config/api-interop/baseline.txt on the Kotlin migration, open)
+- **Status:** DOCUMENTED (2 findings kept in config/api-interop/baseline.txt on the Kotlin migration)
 - **Symptom:** Java callers (and wrappers) must pass every argument; a Java 8.x call that used a shorter overload no longer links.
 - **Root cause:** Kotlin generates one JVM method plus a synthetic `$default` method; Java sees only the full signature unless @JvmOverloads is present. the Kotlin migration added @JvmOverloads where the 8.x API had overloads, and baselines 2 DEFAULT_ARGS findings (CTInboxImageData.copy, UserEventLog.copy).
 - **Signature in a diff:** A public Kotlin function, constructor or `data class` copy() with default values that replaces two or more Java overloads, with no @JvmOverloads.
@@ -1234,7 +1234,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md; config/api-interop/baseline.txt (the Kotlin migration)
 
 #### KM-10 - Kotlin companion object members without @JvmStatic: Java static calls stop linking
-- **Status:** HANDLED in the Kotlin migration (open) for the former Java statics; a hazard for every new companion
+- **Status:** HANDLED in the Kotlin migration for the former Java statics; a hazard for every new companion
 - **Symptom:** Java and wrappers calling `Foo.getInstance(...)` or `Foo.CONST` get a compile or link error because the member now lives on `Foo.Companion`.
 - **Root cause:** Java `static` becomes `companion object` in Kotlin; without @JvmStatic / @JvmField / const val there is no static method on the class.
 - **Signature in a diff:** A Java `public static` member (method or field) ported into a companion object with none of @JvmStatic, @JvmField, const val.
@@ -1498,7 +1498,7 @@
 - **Evidence:** SDK-3930, LC-11
 
 #### KM-03 - Java-to-Kotlin: trim() vs isBlank()/isNullOrBlank() differ on which characters count as empty
-- **Status:** FIX OPEN in the migration review fixes (open); bug is on origin/feat/kotlin-migration (the Kotlin migration, open)
+- **Status:** FIX IN the migration review fixes; bug is on origin/feat/kotlin-migration
 - **Symptom:** pushEvent(name) with a name made of characters that Java trim() keeps or removes behaves differently from 8.x (an event is sent or dropped that was not before).
 - **Root cause:** Java String.trim() strips chars <= U+0020; Kotlin isBlank() uses Unicode whitespace (also removes U+2003 etc., keeps some control chars). `isNullOrBlank()` is not a drop-in for `trim().isEmpty()`.
 - **Signature in a diff:** `isBlank()`/`isNullOrBlank()`/`trim()` (Kotlin trim() is also Unicode-aware) replacing a Java `.trim().isEmpty()` or `.trim().length() == 0` on user input or server keys.
@@ -1508,7 +1508,7 @@
 - **Evidence:** the migration review fixes (m3); the Kotlin migration
 
 #### KM-17 - Expiry in milliseconds on one path and seconds on the others
-- **Status:** DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration (open)
+- **Status:** DOCUMENTED as-is (KDoc, SDK-6388); the Kotlin migration
 - **Symptom:** A message built by the app with CTInboxMessage(JSONObject) and no wzrk_ttl gets expiry now+24h in milliseconds, while every SDK-built message uses epoch seconds; the message looks never-expiring. Related to JO-12.
 - **Root cause:** CTMessageDAO.toJSON always writes wzrk_ttl (fallback receive time + 24h in seconds); the public constructor's fallback uses milliseconds.
 - **Signature in a diff:** Any new time/expiry/ttl field with a fallback or default computed with currentTimeMillis() where neighbours use seconds.
@@ -1518,7 +1518,7 @@
 - **Evidence:** docs/KotlinMigrationPublicSurface.md (the Kotlin migration); JO-12
 
 #### KM-19 - Log line prints a field instead of the parameter (copy of a Java slip)
-- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration (open)
+- **Status:** DOCUMENTED, behaviour preserved in the Kotlin migration
 - **Symptom:** asyncProfileSwitchUser logs the old `cachedGUID` field where it means the `cacheGuid` parameter, so the debug log misleads support.
 - **Root cause:** A Java slip ported literally; the Kotlin comment says so.
 - **Signature in a diff:** A field and a parameter with nearly the same name (`cachedGUID` / `cacheGuid`) used in one function.

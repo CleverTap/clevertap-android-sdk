@@ -19,7 +19,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 **Read `references/checklist.md` before starting and `references/false-positives.md` before reporting.**
 
 ## Two states: develop today and after the Kotlin migration
-The size numbers in this skill (`CleverTapAPI.java` 4,000+ lines, 168 Java files in core main) describe `develop` today. the Kotlin migration (Kotlin migration, not merged yet) turns them into Kotlin (`CleverTapAPI.kt`) and keeps only a small set of Java files in main (listener interfaces, receivers, `CTWorkManagerAccessor.java`). Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`) and re-run the scripts for numbers. On the migration line:
+The size numbers in this skill (`CleverTapAPI.java` 4,000+ lines, 168 Java files in core main) describe `develop` today. the Kotlin migration turns them into Kotlin (`CleverTapAPI.kt`) and keeps only a small set of Java files in main (listener interfaces, receivers, `CTWorkManagerAccessor.java`). Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`) and re-run the scripts for numbers. On the migration line:
 - Kotlin `internal` is per module, so a member that another module (pushtemplates, geofence, hms) calls must be `public` + `@RestrictTo(LIBRARY_GROUP)`. Every other `internal` also carries `@RestrictTo(LIBRARY_GROUP)` (checked by `apiInteropCheck`).
 - New public surface shows up in `<module>/api/<module>.api`; a new line there needs a reason (Phase 20).
 - A port PR stays language-only (H1 below); the layout rules are in `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.

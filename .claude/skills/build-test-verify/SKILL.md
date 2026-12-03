@@ -24,7 +24,7 @@ Replace `:clevertap-core` with your module.
 | Release AAR | `./gradlew :clevertap-core:assembleRelease` | `outputs/aar/` |
 | Sample app | `./gradlew :sample:installLocalDebug` | installs on a device |
 
-## Extra tasks after the Kotlin migration (Kotlin migration, not merged yet)
+## Extra tasks after the Kotlin migration
 
 These do not exist on `develop` today. Check with `./gradlew tasks --all`; once the Kotlin migration is merged, CI runs them and so should you:
 `apiCheck` and `apiInteropCheck` (public API), `consumerLinkCheck`, `:clevertap-core:detektRelease` (type-resolved, per-module

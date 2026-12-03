@@ -31,7 +31,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. Apply the verification protocol below. For each finding give the measured SDK share from `conventions.md` as evidence ("12 of 702 Java fields use `m`").
 
 ## Two states: develop today and after the Kotlin migration
-the Kotlin migration (Kotlin migration, not merged yet) changes the rules below. Detect the state first: does `clevertap-core/api/clevertap-core.api` exist, or does `explicitApi` appear in `gradle-scripts/commons.gradle`? Say which state you judged against.
+the Kotlin migration changes the rules below. Detect the state first: does `clevertap-core/api/clevertap-core.api` exist, or does `explicitApi` appear in `gradle-scripts/commons.gradle`? Say which state you judged against.
 - **On `develop` today:** Kotlin is the choice for new files, no `explicitApi`, `public` is the Kotlin default, no `ktfmt`, no API dump.
 - **After the Kotlin migration (or on a branch based on it):** `explicitApi()` is on (every public declaration needs an explicit visibility and return type); `internal` is also `@RestrictTo(LIBRARY_GROUP)` (`apiInteropCheck` fails otherwise); tests use `kotlin.test` (Hamcrest only for `samePropertyValuesAs`); `ktfmt` formats Kotlin (Phase 22). Do not add new Java files: the branch keeps a small set of Java files (public listener interfaces, receivers, `CTWorkManagerAccessor.java`).
 - A PR based on the migration branch is judged against the branch conventions. Read `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
