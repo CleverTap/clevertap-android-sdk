@@ -17,8 +17,6 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
-import android.os.Looper;
-import android.os.SystemClock;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -33,6 +31,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.RestrictTo;
 import androidx.annotation.RestrictTo.Scope;
+import androidx.annotation.VisibleForTesting;
 import androidx.annotation.WorkerThread;
 
 import com.clevertap.android.sdk.login.LoginInfoProvider;
@@ -54,7 +53,10 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import kotlin.jvm.functions.Function1;
 
 @RestrictTo(Scope.LIBRARY)
 public class DeviceInfo {
@@ -103,19 +105,7 @@ public class DeviceInfo {
 
         private final String locale;
 
-        // True when a read timed out, so its values here are fallbacks and not what the device reported.
-        private final boolean unfinished;
-
         DeviceCachedInfo() {
-            // One read per system service. They use only DeviceInfo fields, not this object's, so starting them
-            // here is safe.
-            DeviceRead<PackageValues> packageRead = DeviceStateKt.startExistingRead("package info", this::readPackageValues);
-            DeviceRead<TelephonyValues> telephonyRead = DeviceStateKt.startExistingRead("telephony", this::readTelephonyValues);
-            DeviceRead<WindowSize> windowRead = DeviceStateKt.startExistingRead("window size", this::getWindowSizeData);
-            DeviceRead<String> bucketRead = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                    ? DeviceStateKt.startExistingRead("app standby bucket", this::getAppBucket)
-                    : null;
-
             osName = getOsName();
             osVersion = getOsVersion();
             manufacturer = getManufacturer();
@@ -124,17 +114,18 @@ public class DeviceInfo {
             localInAppCount = getLocalInAppCountFromPreference();
             locale = getDeviceLocale();
 
-            PackageValues packageValues = packageRead.get();
+            // One read per system service, on the calling thread as before. A failing one leaves its values out.
+            PackageValues packageValues = DeviceStateKt.catchOrNull("package info", this::readPackageValues);
             versionName = packageValues != null ? packageValues.versionName : null;
             build = packageValues != null ? packageValues.build : 0;
             bluetoothVersion = packageValues != null ? packageValues.bluetoothVersion : null;
 
-            TelephonyValues telephonyValues = telephonyRead.get();
+            TelephonyValues telephonyValues = DeviceStateKt.catchOrNull("telephony", this::readTelephonyValues);
             carrier = telephonyValues != null ? telephonyValues.carrier : null;
             countryCode = telephonyValues != null && telephonyValues.countryCode != null
                     ? telephonyValues.countryCode : "";
 
-            WindowSize windowSize = windowRead.get();
+            WindowSize windowSize = DeviceStateKt.catchOrNull("window size", this::getWindowSizeData);
             if (windowSize == null) {
                 windowSize = new WindowSize(0, 0, 0);
             }
@@ -142,10 +133,9 @@ public class DeviceInfo {
             height = windowSize.height;
             dpi = windowSize.localDpi;
 
-            appBucket = bucketRead != null ? bucketRead.get() : null;
-
-            unfinished = packageRead.getUnfinished() || telephonyRead.getUnfinished() || windowRead.getUnfinished()
-                    || (bucketRead != null && bucketRead.getUnfinished());
+            appBucket = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? DeviceStateKt.catchOrNull("app standby bucket", this::getAppBucket)
+                    : null;
         }
 
         // One getPackageInfo for both version values, plus the feature lookups, all on PackageManager.
@@ -429,15 +419,7 @@ public class DeviceInfo {
 
     private boolean adIdRun = false;
 
-    private static final int READ_RETRIES = 2;
-
-    private static final long READ_RETRY_GAP_MS = 5_000L;
-
     private volatile DeviceCachedInfo cachedInfo;
-
-    private final AtomicInteger cachedInfoRetriesLeft = new AtomicInteger(READ_RETRIES);
-
-    private volatile long cachedInfoLastReadMs;
 
     private final CleverTapInstanceConfig config;
 
@@ -461,29 +443,47 @@ public class DeviceInfo {
 
     private final  NetworkMonitor networkMonitor;
 
-    // Read at init and on each resume, push status per request header.
+    // The af values fall into buckets by how often they can change. A new value goes in the slowest one that fits.
+    // - Per launch: cachedInfo and deviceSpecs, read once.
+    // - Per resume: deviceState, metered and lowData, read at init and on each resume.
+    // - Live: push status per request header, wifi, radio and bluetooth per af build, metered on network change.
+
+    // Per launch. Can't change while the app runs, so read once in the background.
+    private volatile DeviceSpecs deviceSpecs = DeviceSpecs.unread();
+
+    private final AtomicBoolean deviceSpecsRequested = new AtomicBoolean();
+
+    private final BackgroundRead activitySpecsRead;
+
+    private final BackgroundRead installerRead;
+
+    // Per resume. Background reads store into it, the request header stores the push status.
+    // Callers only take what is here, they never wait for a read.
     private volatile DeviceState deviceState;
 
-    // Guards deviceState. Each refresh takes a generation so only the newest result is stored.
+    // Guards writes to deviceState, deviceSpecs and the two fields below.
     private final Object deviceStateLock = new Object();
 
-    private long deviceStateGeneration = 0;
-
-    // Bumped on each push only refresh, guarded by deviceStateLock. A full read that overlaps one keeps its value.
+    // Bumped on each header push status, guarded by deviceStateLock. A background read that overlaps one is dropped.
     private long pushStatusGeneration = 0;
-
-    // Last push only read, guarded by deviceStateLock. Kept even before the first full read is stored.
-    private Integer latestPushStatus;
 
     // Last resumed activity's configuration, guarded by deviceStateLock. Its display values win.
     private Configuration activityConfiguration;
 
-    // Can't change while the app runs, so read once off the main thread at init.
-    private volatile DeviceSpecs deviceSpecs;
+    private final BackgroundRead powerRead;
 
-    private final AtomicInteger deviceSpecsRetriesLeft = new AtomicInteger(READ_RETRIES);
+    private final BackgroundRead batteryRead;
 
-    private volatile long deviceSpecsLastReadMs;
+    private final BackgroundRead reduceMotionRead;
+
+    private final BackgroundRead pushStatusRead;
+
+    // Per resume and on network change. Only sent when network info reporting is on, so not part of deviceState.
+    private volatile Boolean metered;
+
+    private volatile Boolean lowData;
+
+    private final BackgroundRead networkPolicyRead;
 
     // Device id the launch fields (CTJsonConverter.LAUNCH_AF_KEYS) were delivered for, null if not yet.
     private volatile String launchFieldsSentFor;
@@ -510,7 +510,7 @@ public class DeviceInfo {
 
         if (sDeviceType == NULL) {
 
-            Boolean isTv = DeviceStateKt.existingReadOrNull("ui mode", () -> {
+            Boolean isTv = DeviceStateKt.catchOrNull("ui mode", () -> {
                 UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
                 return uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
             });
@@ -527,7 +527,7 @@ public class DeviceInfo {
                 Logger.d(TAG, "Failed to decide whether device is a smart phone or tablet!", e);
                 type = UNKNOWN;
             }
-            // Not cached when the TV check failed or timed out, so a TV isn't reported as a phone for the session.
+            // Not cached when the TV check failed, so a TV isn't reported as a phone for the session.
             if (isTv == null) {
                 return type;
             }
@@ -538,13 +538,35 @@ public class DeviceInfo {
 
     DeviceInfo(Context context, CleverTapInstanceConfig config, String cleverTapID,
                CoreMetaData coreMetaData, NetworkMonitor networkMonitor) {
+        this(context, config, cleverTapID, coreMetaData, networkMonitor, DeviceStateKt.getReadExecutor());
+    }
+
+    @VisibleForTesting
+    DeviceInfo(Context context, CleverTapInstanceConfig config, String cleverTapID,
+               CoreMetaData coreMetaData, NetworkMonitor networkMonitor, Executor readExecutor) {
         this.context = context;
         this.config = config;
         this.library = null;
         this.customLocale = null;
         this.networkMonitor = networkMonitor;
         mCoreMetaData = coreMetaData;
-
+        // One read per system service, since a stuck service stalls every call to it.
+        powerRead = new BackgroundRead("power state",
+                () -> storeDeviceState(DeviceState.readPower(context)), readExecutor);
+        batteryRead = new BackgroundRead("battery state",
+                () -> storeDeviceState(DeviceState.readBattery(context)), readExecutor);
+        reduceMotionRead = new BackgroundRead("animator duration scale",
+                () -> storeDeviceState(DeviceState.readReduceMotion(context)), readExecutor);
+        pushStatusRead = new BackgroundRead("notification permission", this::readPushStatus, readExecutor);
+        networkPolicyRead = new BackgroundRead("metered and data saver", this::readNetworkPolicy, readExecutor);
+        activitySpecsRead = new BackgroundRead("activity manager",
+                () -> storeDeviceSpecs(DeviceSpecs.readActivity(context)), readExecutor);
+        installerRead = new BackgroundRead("install source",
+                () -> storeDeviceSpecs(DeviceSpecs.readInstaller(context)), readExecutor);
+        // Metered changes when the phone moves between wifi and mobile data, without a resume.
+        if (networkMonitor != null) {
+            networkMonitor.setOnNetworkChanged(this::requestNetworkPolicyRead);
+        }
     }
 
     public void forceNewDeviceID() {
@@ -660,7 +682,7 @@ public class DeviceInfo {
     }
 
     public String getNetworkType() {
-        return DeviceStateKt.existingReadOrNull("radio", this::readNetworkType);
+        return DeviceStateKt.catchOrNull("radio", this::readNetworkType);
     }
 
     private String readNetworkType() {
@@ -669,29 +691,17 @@ public class DeviceInfo {
     }
 
     /**
-     * Wifi, radio, bluetooth, metered and data saver state, read live for each af build. Metered and data
-     * saver are new, so they get their own read and a slow one can't drop wifi, radio and bluetooth.
+     * Network values for one af build. Wifi, radio and bluetooth are read on the calling thread as before.
+     * Metered and data saver come from the last background read, so neither waits.
      */
     @NonNull
     public LiveNetworkInfo getLiveNetworkInfo() {
-        DeviceRead<LiveNetworkInfo> existingRead = DeviceStateKt.startExistingRead("network info",
-                () -> new LiveNetworkInfo(
-                        DeviceStateKt.catchOrNull("wifi", this::readWifiConnected),
-                        DeviceStateKt.catchOrNull("radio", this::readNetworkType),
-                        DeviceStateKt.catchOrNull("bluetooth state", this::readBluetoothEnabled),
-                        null, null));
-        DeviceRead<LiveNetworkInfo> addedRead = DeviceStateKt.startRead("metered and data saver",
-                () -> new LiveNetworkInfo(null, null, null,
-                        DeviceStateKt.catchOrNull("metered network", () -> DeviceState.readMetered(context)),
-                        DeviceStateKt.catchOrNull("data saver", () -> DeviceState.readDataSaver(context))));
-        LiveNetworkInfo existing = existingRead.get();
-        LiveNetworkInfo added = addedRead.get();
         return new LiveNetworkInfo(
-                existing != null ? existing.wifi : null,
-                existing != null ? existing.radio : null,
-                existing != null ? existing.bluetoothEnabled : null,
-                added != null ? added.metered : null,
-                added != null ? added.lowData : null);
+                DeviceStateKt.catchOrNull("wifi", this::readWifiConnected),
+                DeviceStateKt.catchOrNull("radio", this::readNetworkType),
+                DeviceStateKt.catchOrNull("bluetooth state", this::readBluetoothEnabled),
+                metered,
+                lowData);
     }
 
     public static class LiveNetworkInfo {
@@ -771,7 +781,7 @@ public class DeviceInfo {
     @SuppressLint("MissingPermission")
     @SuppressWarnings("MissingPermission")
     public Boolean isBluetoothEnabled() {
-        return DeviceStateKt.existingReadOrNull("bluetooth state", this::readBluetoothEnabled);
+        return DeviceStateKt.catchOrNull("bluetooth state", this::readBluetoothEnabled);
     }
 
     @SuppressLint("MissingPermission")
@@ -797,7 +807,7 @@ public class DeviceInfo {
     }
 
     public Boolean isWifiConnected() {
-        return DeviceStateKt.existingReadOrNull("wifi", this::readWifiConnected);
+        return DeviceStateKt.catchOrNull("wifi", this::readWifiConnected);
     }
 
     private Boolean readWifiConnected() {
@@ -926,78 +936,69 @@ public class DeviceInfo {
         return deviceId != null && deviceId.equals(launchFieldsSentFor);
     }
 
-    /** Call when a request with this header succeeded. A failed request leaves the fields in the next header. */
-    public void onHeaderSent(@Nullable JSONObject header) {
-        JSONObject appFields = header != null ? header.optJSONObject("af") : null;
-        // ram comes from the same read as the last exit, so with it present that read had finished.
-        if (appFields != null && appFields.has("ram") && !getDeviceSpecs().getUnfinished()) {
-            launchFieldsSentFor = header.optString("g", null);
-        }
+    /**
+     * True once the specs reads have ended. It never goes back to false, so a header built after this
+     * carries every launch field that can be read.
+     */
+    public boolean isLaunchFieldsComplete() {
+        return getDeviceSpecs().getComplete();
+    }
+
+    /** Call when a request whose header carried the complete launch fields succeeded, with that header's device id. */
+    public void onLaunchFieldsSent(@Nullable String deviceId) {
+        launchFieldsSentFor = deviceId;
     }
 
     private DeviceSpecs getDeviceSpecs() {
-        DeviceSpecs specs = deviceSpecs;
-        if (specs == null) {
-            // Not read yet. No system calls on the main thread, so leave the values out until the init read lands.
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                return DeviceSpecs.UNKNOWN;
-            }
-            // Off the main thread, reading twice is harmless.
-            specs = DeviceSpecs.read(context);
-            deviceSpecs = specs;
-            deviceSpecsLastReadMs = SystemClock.elapsedRealtime();
-        } else if (specs.getUnfinished() && canRetryRead(deviceSpecsRetriesLeft, deviceSpecsLastReadMs)) {
-            // Same as cached info, a timed out read is not kept for the session.
-            deviceSpecsLastReadMs = SystemClock.elapsedRealtime();
-            DeviceSpecs retried = DeviceSpecs.read(context);
-            if (!retried.getUnfinished()) {
-                deviceSpecs = retried;
-                specs = retried;
-            }
+        if (deviceSpecsRequested.compareAndSet(false, true)) {
+            activitySpecsRead.request();
+            installerRead.request();
         }
-        return specs;
+        return deviceSpecs;
     }
 
-    // Off the main thread only, a few times and spaced out, so retries can't stack waits in one header.
-    private static boolean canRetryRead(AtomicInteger retriesLeft, long lastReadMs) {
-        return Looper.myLooper() != Looper.getMainLooper()
-                && SystemClock.elapsedRealtime() - lastReadMs >= READ_RETRY_GAP_MS
-                && retriesLeft.get() > 0 && retriesLeft.getAndDecrement() > 0;
+    private void storeDeviceSpecs(Function1<DeviceSpecs, DeviceSpecs> change) {
+        synchronized (deviceStateLock) {
+            deviceSpecs = change.invoke(deviceSpecs);
+        }
     }
 
     /**
-     * Returns a task that re-reads the device state, to run off the main thread.
-     * Only the newest prepared task's result is stored.
+     * Asks for a fresh read of the device state. Returns at once and the values land in the background,
+     * so it is safe on the main thread.
      */
-    Callable<Void> prepareDeviceStateRefresh() {
-        final long generation;
+    void requestDeviceStateRefresh() {
         synchronized (deviceStateLock) {
-            generation = ++deviceStateGeneration;
-        }
-        return () -> {
-            refreshDeviceState(generation);
-            return null;
-        };
-    }
-
-    // Dropped if a newer refresh was prepared.
-    @WorkerThread
-    private void refreshDeviceState(long generation) {
-        final long pushGeneration;
-        synchronized (deviceStateLock) {
-            pushGeneration = pushStatusGeneration;
-        }
-        DeviceState state = DeviceState.read(context, context.getResources().getConfiguration());
-        synchronized (deviceStateLock) {
-            if (generation == deviceStateGeneration) {
-                deviceState = withActivityDisplay(withLatestPushStatus(state, pushGeneration));
+            // No resumed activity yet, so take the display values from the app. No system call.
+            if (activityConfiguration == null && deviceState != null) {
+                deviceState = deviceState.withDisplay(context.getResources().getConfiguration());
             }
         }
+        powerRead.request();
+        batteryRead.request();
+        reduceMotionRead.request();
+        pushStatusRead.request();
+        requestNetworkPolicyRead();
     }
 
-    // Callers hold deviceStateLock. A push only refresh ran during this read, so keep what the last header sent.
-    private DeviceState withLatestPushStatus(DeviceState state, long pushGeneration) {
-        return pushGeneration == pushStatusGeneration ? state : state.withPushStatus(latestPushStatus);
+    private void storeDeviceState(Function1<DeviceState, DeviceState> change) {
+        synchronized (deviceStateLock) {
+            deviceState = change.invoke(currentDeviceState());
+        }
+    }
+
+    // Dropped if a header stored a newer push status during the read.
+    private void readPushStatus() {
+        final long generation;
+        synchronized (deviceStateLock) {
+            generation = pushStatusGeneration;
+        }
+        Integer pushStatus = DeviceState.readPushStatus(context);
+        synchronized (deviceStateLock) {
+            if (generation == pushStatusGeneration) {
+                deviceState = currentDeviceState().withPushStatus(pushStatus);
+            }
+        }
     }
 
     /** Stores a resumed activity's display values. No system calls, so safe on the main thread. */
@@ -1005,9 +1006,7 @@ public class DeviceInfo {
         Configuration copy = new Configuration(activityConfig);
         synchronized (deviceStateLock) {
             activityConfiguration = copy;
-            if (deviceState != null) {
-                deviceState = deviceState.withDisplay(copy);
-            }
+            deviceState = currentDeviceState().withDisplay(copy);
         }
     }
 
@@ -1015,48 +1014,36 @@ public class DeviceInfo {
     public void refreshPushStatus(boolean notificationsEnabled) {
         Integer pushStatus = DeviceState.pushStatus(notificationsEnabled);
         synchronized (deviceStateLock) {
-            latestPushStatus = pushStatus;
             pushStatusGeneration++;
-            if (deviceState != null) {
-                deviceState = deviceState.withPushStatus(pushStatus);
-            }
+            deviceState = currentDeviceState().withPushStatus(pushStatus);
         }
     }
 
-    // Callers hold deviceStateLock.
-    private DeviceState withActivityDisplay(DeviceState state) {
-        return activityConfiguration == null ? state : state.withDisplay(activityConfiguration);
+    // Callers hold deviceStateLock. Starts with the display values only, which need no system call.
+    private DeviceState currentDeviceState() {
+        if (deviceState == null) {
+            deviceState = DeviceState.displayOnly(activityConfiguration != null
+                    ? activityConfiguration : context.getResources().getConfiguration());
+        }
+        return deviceState;
     }
 
+    /** What is known now. Never reads or waits, so values not read yet are null and left out of af. */
     @NonNull
     public DeviceState getDeviceState() {
         DeviceState state = deviceState;
         if (state != null) {
             return state;
         }
-        // Not read yet. On the main thread, send only display values and a push status already read, no system call.
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            synchronized (deviceStateLock) {
-                DeviceState displayOnly = DeviceState.displayOnly(context.getResources().getConfiguration());
-                return withActivityDisplay(displayOnly.withPushStatus(latestPushStatus));
-            }
-        }
-        final long pushGeneration;
+        requestDeviceStateRefresh();
         synchronized (deviceStateLock) {
-            pushGeneration = pushStatusGeneration;
-        }
-        state = DeviceState.read(context, context.getResources().getConfiguration());
-        synchronized (deviceStateLock) {
-            // Keep a value a refresh stored meanwhile.
-            if (deviceState == null) {
-                deviceState = withActivityDisplay(withLatestPushStatus(state, pushGeneration));
-            }
-            return deviceState;
+            return currentDeviceState();
         }
     }
 
     void enableDeviceNetworkInfoReporting(boolean value) {
         enableNetworkInfoReporting = value;
+        requestNetworkPolicyRead();
         StorageHelper.putBoolean(context, config.getAccountId(), Constants.NETWORK_INFO, enableNetworkInfoReporting);
         config.getLogger()
                 .verbose(config.getAccountId(),
@@ -1086,15 +1073,9 @@ public class DeviceInfo {
             }
         });
 
-        // Own task, so it doesn't wait behind the snapshot above or get skipped if that throws.
-        Task<Void> taskDeviceState = CTExecutorFactory.executors(config).ioTask();
-        taskDeviceState.execute("initDeviceState", prepareDeviceStateRefresh());
-
-        Task<Void> taskDeviceSpecs = CTExecutorFactory.executors(config).ioTask();
-        taskDeviceSpecs.execute("initDeviceSpecs", () -> {
-            getDeviceSpecs();
-            return null;
-        });
+        // Neither waits. The reads run in the background and store their own results.
+        requestDeviceStateRefresh();
+        getDeviceSpecs();
     }
 
     public void setCurrentUserOptOutStateFromStorage() {
@@ -1168,6 +1149,19 @@ public class DeviceInfo {
                 .verbose(config.getAccountId(),
                         "Setting device network info reporting state from storage to " + enabled);
         enableNetworkInfoReporting = enabled;
+        requestNetworkPolicyRead();
+    }
+
+    // Skipped while reporting is off, so it is also asked for when reporting turns on.
+    private void requestNetworkPolicyRead() {
+        if (enableNetworkInfoReporting) {
+            networkPolicyRead.request();
+        }
+    }
+
+    private void readNetworkPolicy() {
+        metered = DeviceStateKt.catchOrNull("metered network", () -> DeviceState.readMetered(context));
+        lowData = DeviceStateKt.catchOrNull("data saver", () -> DeviceState.readDataSaver(context));
     }
 
     private String _getDeviceID() {
@@ -1257,28 +1251,8 @@ public class DeviceInfo {
         if (info == null) {
             info = new DeviceCachedInfo();
             cachedInfo = info;
-            cachedInfoLastReadMs = SystemClock.elapsedRealtime();
-        } else if (info.unfinished) {
-            info = retryCachedInfo(info);
         }
         return info;
-    }
-
-    // A timed out read left fallbacks like a 0 window size. Read again and keep the result only if nothing
-    // timed out, so a slow start is not cached for good.
-    private DeviceCachedInfo retryCachedInfo(DeviceCachedInfo info) {
-        if (!canRetryRead(cachedInfoRetriesLeft, cachedInfoLastReadMs)) {
-            return info;
-        }
-        cachedInfoLastReadMs = SystemClock.elapsedRealtime();
-        DeviceCachedInfo retried = new DeviceCachedInfo();
-        if (retried.unfinished) {
-            return info;
-        }
-        // The count is saved to preferences async, so the one in memory can be ahead of what was just read.
-        retried.localInAppCount = Math.max(retried.localInAppCount, info.localInAppCount);
-        cachedInfo = retried;
-        return retried;
     }
 
     private String getDeviceIdStorageKey() {

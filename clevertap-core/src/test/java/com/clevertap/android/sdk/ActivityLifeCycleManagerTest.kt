@@ -20,7 +20,6 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import junit.framework.Assert.assertEquals
 import org.json.JSONObject
-import java.util.concurrent.Callable
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -185,17 +184,14 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         val activity = mockk<Activity>(relaxed = true)
         val configuration = Configuration().apply { fontScale = 1.3f }
         every { activity.resources.configuration } returns configuration
-        var refreshRan = false
-        every { coreState.deviceInfo.prepareDeviceStateRefresh() } returns Callable { refreshRan = true; null }
 
         activityLifeCycleManager.activityResumed(activity)
 
         verifyOrder {
             coreState.deviceInfo.updateDisplayState(configuration)
             coreState.analyticsManager.pushAppLaunchedEvent()
-            coreState.deviceInfo.prepareDeviceStateRefresh()
+            coreState.deviceInfo.requestDeviceStateRefresh()
         }
-        assertTrue(refreshRan)
     }
 
     @Test
@@ -203,15 +199,13 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         coreState.coreMetaData.isAppLaunchPushed = false
         val activity = mockk<Activity>()
         every { activity.resources } throws IllegalStateException("no resources")
-        var refreshRan = false
-        every { coreState.deviceInfo.prepareDeviceStateRefresh() } returns Callable { refreshRan = true; null }
 
         activityLifeCycleManager.activityResumed(activity)
 
         verify(exactly = 0) { coreState.deviceInfo.updateDisplayState(any()) }
         verify { coreState.analyticsManager.pushAppLaunchedEvent() }
         verify { coreState.inAppController.showNotificationIfAvailable() }
-        assertTrue(refreshRan)
+        verify { coreState.deviceInfo.requestDeviceStateRefresh() }
     }
 
     @Test

@@ -1,7 +1,9 @@
 package com.clevertap.android.sdk
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.res.Configuration
+import android.net.ConnectivityManager
 import android.telephony.TelephonyManager
 import com.clevertap.android.sdk.network.NetworkMonitor
 import com.clevertap.android.sdk.utils.CTJsonConverter
@@ -9,20 +11,15 @@ import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.slot
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.json.JSONObject
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowSystemClock
-import java.time.Duration
-import java.util.concurrent.CountDownLatch
-import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -33,71 +30,62 @@ import kotlin.test.assertTrue
 @Config(sdk = [33])
 class DeviceInfoDeviceStateTest : BaseTestCase() {
 
-    @Before
-    @After
-    fun waitForReads() = awaitNoPendingReads()
+    // Device reads the test runs by hand, to decide when a background read lands.
+    private val queuedReads = ArrayDeque<Runnable>()
 
     private val notificationShadow
         get() = shadowOf(appCtx.getSystemService(NotificationManager::class.java))
 
-    @Test
-    fun `getters off the main thread read the state on first use when nothing has refreshed it yet`() {
-        notificationShadow.setNotificationsEnabled(true)
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
+    // Reads run as soon as they are asked for.
+    private fun deviceInfo(networkMonitor: NetworkMonitor? = null) =
+        DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), networkMonitor) { it.run() }
 
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, offMainThread { deviceInfo.getPushStatus() })
-        // Cached, so the main thread gets it too.
+    // Reads wait in queuedReads until runQueuedReads.
+    private fun deviceInfoWithQueuedReads() =
+        DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null) { queuedReads.add(it) }
+
+    private fun runQueuedReads() {
+        while (queuedReads.isNotEmpty()) queuedReads.removeFirst().run()
+    }
+
+    @Test
+    fun `getters never read on the calling thread, a first use sends display values and asks for the rest`() {
+        notificationShadow.setNotificationsEnabled(true)
+        val deviceInfo = deviceInfoWithQueuedReads()
+
+        val pushStatusBeforeRead = deviceInfo.getPushStatus()
+        val ramBeforeRead = deviceInfo.getRamTier()
+        val darkModeBeforeRead = deviceInfo.isDarkMode()
+        val readsAskedFor = queuedReads.size
+        runQueuedReads()
+
+        assertNull(pushStatusBeforeRead)
+        assertNull(ramBeforeRead)
+        assertEquals(false, darkModeBeforeRead)
+        // Power, battery, animation scale and push status, then the two specs reads.
+        assertEquals(6, readsAskedFor)
         assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
     }
 
     @Test
-    fun `getters on the main thread make no reads before the first refresh, only display values are sent`() {
+    fun `values stay cached until a refresh reads them again`() {
         notificationShadow.setNotificationsEnabled(true)
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-
-        assertNull(deviceInfo.getPushStatus())
-        assertNull(deviceInfo.getCpuCores())
-        assertNull(deviceInfo.getRamTier())
-        assertEquals(false, deviceInfo.isDarkMode())
-
-        // Nothing was cached, so the refresh stores a full read.
-        deviceInfo.prepareDeviceStateRefresh().call()
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
-    }
-
-    @Test
-    fun `values stay cached until refreshDeviceState reads them again`() {
-        notificationShadow.setNotificationsEnabled(true)
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        deviceInfo.prepareDeviceStateRefresh().call()
+        val deviceInfo = deviceInfo()
+        deviceInfo.requestDeviceStateRefresh()
         assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
 
         notificationShadow.setNotificationsEnabled(false)
         assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
 
-        deviceInfo.prepareDeviceStateRefresh().call()
+        deviceInfo.requestDeviceStateRefresh()
 
         assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
     }
 
     @Test
-    fun `an older refresh that finishes after a newer one is dropped`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        val older = deviceInfo.prepareDeviceStateRefresh()
-        val newer = deviceInfo.prepareDeviceStateRefresh()
-
-        notificationShadow.setNotificationsEnabled(true)
-        newer.call()
-        notificationShadow.setNotificationsEnabled(false)
-        older.call()
-
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
-    }
-
-    @Test
     fun `display values from the resumed activity apply to a state stored before them`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        deviceInfo.prepareDeviceStateRefresh().call()
+        val deviceInfo = deviceInfo()
+        deviceInfo.requestDeviceStateRefresh()
         assertEquals(false, deviceInfo.isDarkMode())
 
         deviceInfo.updateDisplayState(darkActivityConfiguration())
@@ -107,12 +95,13 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `display values from the resumed activity survive an app wide read that lands later`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        val initRead = deviceInfo.prepareDeviceStateRefresh()
+    fun `display values from the resumed activity survive reads and refreshes that land later`() {
+        val deviceInfo = deviceInfoWithQueuedReads()
+        deviceInfo.requestDeviceStateRefresh()
 
         deviceInfo.updateDisplayState(darkActivityConfiguration())
-        initRead.call()
+        runQueuedReads()
+        deviceInfo.requestDeviceStateRefresh()
 
         assertEquals(true, deviceInfo.isDarkMode())
         assertEquals(1.3, deviceInfo.getTextSize())
@@ -120,7 +109,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
 
     @Test
     fun `display values from the resumed activity apply before anything has been read`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
+        val deviceInfo = deviceInfoWithQueuedReads()
 
         deviceInfo.updateDisplayState(darkActivityConfiguration())
 
@@ -130,8 +119,8 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     @Test
     fun `refreshPushStatus updates only the push status`() {
         notificationShadow.setNotificationsEnabled(true)
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        deviceInfo.prepareDeviceStateRefresh().call()
+        val deviceInfo = deviceInfo()
+        deviceInfo.requestDeviceStateRefresh()
         deviceInfo.updateDisplayState(darkActivityConfiguration())
         assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
 
@@ -143,91 +132,49 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `a full refresh that overlaps refreshPushStatus keeps the header's push status`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        deviceInfo.prepareDeviceStateRefresh().call()
-
-        withPushRefreshDuringRead(deviceInfo) {
-            deviceInfo.prepareDeviceStateRefresh().call()
-        }
-
-        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
-    }
-
-    @Test
-    fun `an init refresh that overlaps refreshPushStatus on an empty cache keeps the header's push status`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-
-        withPushRefreshDuringRead(deviceInfo) {
-            deviceInfo.prepareDeviceStateRefresh().call()
-        }
-
-        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
-    }
-
-    @Test
-    fun `a lazy read that overlaps refreshPushStatus keeps the header's push status`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-
-        val pushStatus = withPushRefreshDuringRead(deviceInfo) {
-            offMainThread { deviceInfo.getPushStatus() }
-        }
-
-        assertEquals(DeviceState.PUSH_STATUS_DENIED, pushStatus)
-    }
-
-    @Test
-    fun `a full refresh queued before refreshPushStatus but read after stores its own push status`() {
-        notificationShadow.setNotificationsEnabled(true)
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        deviceInfo.prepareDeviceStateRefresh().call()
-        val queued = deviceInfo.prepareDeviceStateRefresh()
-        notificationShadow.setNotificationsEnabled(false)
-        deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
-
-        notificationShadow.setNotificationsEnabled(true)
-        queued.call()
-
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
-    }
-
-    @Test
-    fun `a lazy read that starts after refreshPushStatus stores its own push status`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        notificationShadow.setNotificationsEnabled(false)
-        deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
-
-        notificationShadow.setNotificationsEnabled(true)
-
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, offMainThread { deviceInfo.getPushStatus() })
-    }
-
-    @Test
-    fun `getters on the main thread send a push status already read before the first full read`() {
-        notificationShadow.setNotificationsEnabled(true)
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-
-        deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
-
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
-        assertNull(deviceInfo.getCpuCores())
-    }
-
-    // The full read sees push allowed, then a header reads denied before the full read stores.
-    private fun <T> withPushRefreshDuringRead(deviceInfo: DeviceInfo, block: () -> T): T {
+    fun `a background read that overlaps refreshPushStatus keeps the header's push status`() {
+        val deviceInfo = deviceInfo()
         mockkObject(DeviceState.Companion)
         try {
-            every { DeviceState.read(any(), any()) } answers {
+            // The background read sees push allowed, then a header reads denied before the read is stored.
+            every { DeviceState.readPushStatus(any()) } answers {
                 notificationShadow.setNotificationsEnabled(true)
                 val older = callOriginal()
                 notificationShadow.setNotificationsEnabled(false)
                 deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
                 older
             }
-            return block()
+
+            deviceInfo.requestDeviceStateRefresh()
         } finally {
             unmockkObject(DeviceState.Companion)
         }
+
+        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
+    }
+
+    @Test
+    fun `a background read that runs after refreshPushStatus stores its own push status`() {
+        val deviceInfo = deviceInfoWithQueuedReads()
+        deviceInfo.requestDeviceStateRefresh()
+        notificationShadow.setNotificationsEnabled(false)
+        deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
+
+        notificationShadow.setNotificationsEnabled(true)
+        runQueuedReads()
+
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+    }
+
+    @Test
+    fun `a push status the header already read is sent before any background read has landed`() {
+        notificationShadow.setNotificationsEnabled(true)
+        val deviceInfo = deviceInfoWithQueuedReads()
+
+        deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
+
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+        assertNull(deviceInfo.getDeviceState().lowPower)
     }
 
     private fun darkActivityConfiguration() = Configuration().apply {
@@ -328,7 +275,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `app fields take wifi, radio, bluetooth, metered and data saver from one grouped read`() {
+    fun `app fields take wifi, radio, bluetooth, metered and data saver from one network info snapshot`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
         every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(true, "4G", false, true, false)
@@ -346,51 +293,94 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `app fields leave out wifi, radio and bluetooth when their read did not finish or reporting is off`() {
+    fun `app fields leave out wifi, radio and bluetooth when they are unknown or reporting is off`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
         every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, null, null)
 
-        val unfinished = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
+        val unknown = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
         every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(true, "4G", false, true, false)
         val reportingOff = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
         listOf("wifi", "Radio", "BluetoothEnabled", "metered", "lowData").forEach {
-            assertFalse(unfinished.has(it), "$it should be left out")
+            assertFalse(unknown.has(it), "$it should be left out")
             assertFalse(reportingOff.has(it), "$it should be left out")
         }
     }
 
     @Test
-    fun `live network info leaves out what it can't read without dropping the read`() {
-        // No network monitor and no bluetooth permission here, so each value is null but the read finishes.
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
+    fun `live network info leaves out what it can't read`() {
+        // No network monitor and no bluetooth permission here, so each value is null.
+        val deviceInfo = deviceInfo()
 
         val info = deviceInfo.getLiveNetworkInfo()
 
-        assertNotNull(info)
         assertNull(info.radio)
+        assertNull(info.metered)
+        assertNull(info.lowData)
         assertNull(deviceInfo.getNetworkType())
     }
 
     @Test
-    fun `a stalled metered read does not drop wifi, radio and bluetooth`() {
-        val networkMonitor = mockk<NetworkMonitor>(relaxed = true)
-        every { networkMonitor.getNetworkTypeString() } returns "4G"
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), networkMonitor)
-        val release = CountDownLatch(1)
+    @Config(sdk = [33])
+    fun `metered and data saver come from one background read, not a read per request, and only with reporting on`() {
+        shadowApplication.grantPermissions(Manifest.permission.ACCESS_NETWORK_STATE)
+        val connectivity = shadowOf(appCtx.getSystemService(ConnectivityManager::class.java))
+        connectivity.setRestrictBackgroundStatus(ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
+        val deviceInfo = deviceInfo()
         mockkObject(DeviceState.Companion)
         try {
-            every { DeviceState.readMetered(any()) } answers { release.await(); true }
+            deviceInfo.requestDeviceStateRefresh()
+            val whileReportingIsOff = deviceInfo.getLiveNetworkInfo()
+            deviceInfo.enableDeviceNetworkInfoReporting(true)
+            val first = deviceInfo.getLiveNetworkInfo()
+            val second = deviceInfo.getLiveNetworkInfo()
 
-            val info = deviceInfo.getLiveNetworkInfo()
-
-            assertEquals("4G", info.radio)
-            assertNull(info.metered)
-            assertNull(info.lowData)
+            assertNull(whileReportingIsOff.metered)
+            assertNull(whileReportingIsOff.lowData)
+            assertNotNull(first.metered)
+            assertEquals(true, first.lowData)
+            assertEquals(first.metered, second.metered)
+            verify(exactly = 1) { DeviceState.readMetered(any()) }
+            verify(exactly = 1) { DeviceState.readDataSaver(any()) }
         } finally {
-            release.countDown()
             unmockkObject(DeviceState.Companion)
+        }
+    }
+
+    @Test
+    fun `a network change asks for metered and data saver again, without a resume`() {
+        val networkMonitor = mockk<NetworkMonitor>(relaxed = true)
+        val onNetworkChanged = slot<Runnable>()
+        every { networkMonitor.onNetworkChanged = capture(onNetworkChanged) } returns Unit
+        val deviceInfo = deviceInfo(networkMonitor)
+        deviceInfo.enableDeviceNetworkInfoReporting(true)
+        mockkObject(DeviceState.Companion)
+        try {
+            onNetworkChanged.captured.run()
+
+            verify(exactly = 1) { DeviceState.readMetered(any()) }
+        } finally {
+            unmockkObject(DeviceState.Companion)
+        }
+    }
+
+    @Test
+    fun `with every device read stuck, app fields are still built with the old values and without waiting`() {
+        val telephony = shadowOf(appCtx.getSystemService(TelephonyManager::class.java))
+        telephony.setNetworkOperatorName("Test Carrier")
+        val deviceInfo = deviceInfoWithQueuedReads()
+        deviceInfo.enableDeviceNetworkInfoReporting(true)
+
+        val appFields = deviceInfo.appLaunchedFields
+
+        // The queued reads never ran, the same as helper threads stuck in system calls.
+        assertTrue(queuedReads.isNotEmpty())
+        assertEquals("Test Carrier", appFields.getString("Carrier"))
+        assertTrue(appFields.getInt("dpi") > 0)
+        assertTrue(appFields.has("Build"))
+        listOf("batt", "lowPower", "ram", "metered", "lowData").forEach {
+            assertFalse(appFields.has(it), "$it should be left out")
         }
     }
 
@@ -439,20 +429,28 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `device specs are read once and then cached`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        val first = offMainThread { deviceInfo.getCpuCores() }
+    fun `device specs are read once in the background and then cached`() {
+        val deviceInfo = deviceInfo()
+        mockkObject(DeviceSpecs.Companion)
+        try {
+            val first = deviceInfo.getCpuCores()
+            deviceInfo.getRamTier()
+            deviceInfo.getInstallSource()
 
-        assertEquals(Runtime.getRuntime().availableProcessors(), first)
-        assertEquals(first, deviceInfo.getCpuCores())
+            assertEquals(Runtime.getRuntime().availableProcessors(), first)
+            verify(exactly = 1) { DeviceSpecs.readActivity(any()) }
+            verify(exactly = 1) { DeviceSpecs.readInstaller(any()) }
+        } finally {
+            unmockkObject(DeviceSpecs.Companion)
+        }
     }
 
     @Test
-    fun `cached info reads package, telephony and window values through grouped reads`() {
+    fun `cached info reads package, telephony and window values`() {
         val telephony = shadowOf(appCtx.getSystemService(TelephonyManager::class.java))
         telephony.setNetworkOperatorName("Test Carrier")
         telephony.setSimCountryIso("in")
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
+        val deviceInfo = deviceInfo()
 
         val packageInfo = appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)
         @Suppress("DEPRECATION")
@@ -464,72 +462,33 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `a timed out cached info read is not kept, it is read again off the main thread after a gap`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        val release = CountDownLatch(1)
-        // A full queue skips the cached info reads, the same as a timeout.
-        val stuck = (0 until 64).map { startRead("stuck read $it", timeoutMs = 10_000) { release.await(); it } }
-
-        val skipped = offMainThread { deviceInfo.getDPI() }
-        release.countDown()
-        stuck.forEach { it.get() }
-        deviceInfo.incrementLocalInAppCount()
-        val tooSoon = offMainThread { deviceInfo.getDPI() }
-        ShadowSystemClock.advanceBy(Duration.ofSeconds(6))
-        val onMain = deviceInfo.getDPI()
-        val retried = offMainThread { deviceInfo.getDPI() }
-
-        assertEquals(0, skipped)
-        assertEquals(0, tooSoon)
-        assertEquals(0, onMain)
-        assertTrue(retried > 0)
-        assertEquals(1, deviceInfo.getLocalInAppCount())
-    }
-
-    @Test
-    fun `a timed out specs read is not kept, it is read again off the main thread after a gap`() {
-        val deviceInfo = DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null)
-        mockkObject(DeviceSpecs.Companion)
-        try {
-            every { DeviceSpecs.read(any()) } returnsMany listOf(
-                DeviceSpecs(ram = null, cpu = 8, instSrc = null, unfinished = true),
-                DeviceSpecs(ram = 4, cpu = 8, instSrc = "store")
-            )
-
-            val timedOut = offMainThread { deviceInfo.getRamTier() }
-            val tooSoon = offMainThread { deviceInfo.getRamTier() }
-            ShadowSystemClock.advanceBy(Duration.ofSeconds(6))
-            val onMain = deviceInfo.getRamTier()
-            val retried = offMainThread { deviceInfo.getRamTier() }
-
-            assertNull(timedOut)
-            assertNull(tooSoon)
-            assertNull(onMain)
-            assertEquals(4, retried)
-            verify(exactly = 2) { DeviceSpecs.read(any()) }
-        } finally {
-            unmockkObject(DeviceSpecs.Companion)
-        }
-    }
-
-    @Test
-    fun `launch fields count as sent only after a header that carried them, and only for that device id`() {
+    fun `launch fields count as sent only for the device id they were delivered with`() {
         val deviceInfo = MockDeviceInfo(appCtx, cleverTapInstanceConfig, "id", CoreMetaData())
-        fun header(deviceId: String, key: String) =
-            JSONObject().put("g", deviceId).put("af", JSONObject().put(key, 8))
 
         val atStart = deviceInfo.isLaunchFieldsSent
-        deviceInfo.onHeaderSent(header("id", "cpu"))
-        val afterHeaderWithoutRam = deviceInfo.isLaunchFieldsSent
-        deviceInfo.onHeaderSent(header("id", "ram"))
-        val afterHeaderWithRam = deviceInfo.isLaunchFieldsSent
-        deviceInfo.onHeaderSent(header("another id", "ram"))
+        deviceInfo.onLaunchFieldsSent("id")
+        val afterDelivery = deviceInfo.isLaunchFieldsSent
+        deviceInfo.onLaunchFieldsSent("another id")
         val afterOtherDeviceId = deviceInfo.isLaunchFieldsSent
 
         assertFalse(atStart)
-        assertFalse(afterHeaderWithoutRam)
-        assertTrue(afterHeaderWithRam)
+        assertTrue(afterDelivery)
         assertFalse(afterOtherDeviceId)
+    }
+
+    @Test
+    fun `launch fields are complete only once both specs reads have landed`() {
+        val deviceInfo = deviceInfoWithQueuedReads()
+
+        val beforeReads = deviceInfo.isLaunchFieldsComplete
+        queuedReads.removeFirst().run()
+        val afterOneRead = deviceInfo.isLaunchFieldsComplete
+        runQueuedReads()
+        val afterBothReads = deviceInfo.isLaunchFieldsComplete
+
+        assertFalse(beforeReads)
+        assertFalse(afterOneRead)
+        assertTrue(afterBothReads)
     }
 
     private fun deviceState(
@@ -537,11 +496,4 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         reduceMotion: Boolean? = null, pushStatus: Int? = null, batt: Int? = null, chg: Boolean? = null,
         boldText: Boolean? = null
     ) = DeviceState(lowPower, thermal, darkMode, textSize, reduceMotion, pushStatus, batt, chg, boldText)
-
-    // Robolectric runs tests on the main looper, so off-main reads run here.
-    private fun <T> offMainThread(block: () -> T): T {
-        var result: Result<T>? = null
-        thread { result = runCatching(block) }.join()
-        return result!!.getOrThrow()
-    }
 }

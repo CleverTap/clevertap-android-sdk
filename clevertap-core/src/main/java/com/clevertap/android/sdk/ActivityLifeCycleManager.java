@@ -165,8 +165,7 @@ class ActivityLifeCycleManager {
     // Power or push permission may have changed in the background. Caught so it can't skip the work above.
     private void refreshDeviceState() {
         try {
-            Task<Void> refreshTask = executors.ioTask();
-            refreshTask.execute("refreshDeviceState", deviceInfo.prepareDeviceStateRefresh());
+            deviceInfo.requestDeviceStateRefresh();
         } catch (Throwable t) {
             config.getLogger().verbose(config.getAccountId(), "Failed to refresh device state", t);
         }

@@ -2,13 +2,15 @@ package com.clevertap.android.sdk
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.concurrent.Executor
 
 class MockDeviceInfo(
     context: Context?, config: CleverTapInstanceConfig?, cleverTapID: String?,
-    coreMetaData: CoreMetaData?
+    coreMetaData: CoreMetaData?,
+    deviceReadExecutor: Executor = readExecutor
 ) : DeviceInfo(
     context, config,
-    cleverTapID, coreMetaData, null
+    cleverTapID, coreMetaData, null, deviceReadExecutor
 ) {
 
     val ctId: String?

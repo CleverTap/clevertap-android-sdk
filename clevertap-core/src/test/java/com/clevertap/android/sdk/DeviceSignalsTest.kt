@@ -67,7 +67,7 @@ class DeviceSignalsTest : BaseTestCase() {
     @Config(sdk = [33])
     fun `battery level is left out when the device does not report it`() {
         // Nothing set on the shadow, so the capacity property is unsupported.
-        assertNull(DeviceState.read(appCtx, Configuration()).batt)
+        assertNull(readDeviceState(appCtx, Configuration()).batt)
     }
 
     @Test
@@ -81,7 +81,7 @@ class DeviceSignalsTest : BaseTestCase() {
         shadowOf(appCtx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
             .setRestrictBackgroundStatus(ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)
 
-        val state = DeviceState.read(appCtx, Configuration().apply { fontWeightAdjustment = 300 })
+        val state = readDeviceState(appCtx, Configuration().apply { fontWeightAdjustment = 300 })
 
         assertEquals(40, state.batt)
         assertEquals(true, state.chg)
@@ -102,7 +102,7 @@ class DeviceSignalsTest : BaseTestCase() {
     @Test
     @Config(sdk = [33])
     fun `withDisplay takes bold text from the activity configuration`() {
-        val state = DeviceState.read(appCtx, Configuration().apply { fontWeightAdjustment = 0 })
+        val state = readDeviceState(appCtx, Configuration().apply { fontWeightAdjustment = 0 })
 
         assertEquals(true, state.withDisplay(Configuration().apply { fontWeightAdjustment = 300 }).boldText)
     }

@@ -6,28 +6,18 @@ import android.content.res.Configuration
 import android.os.PowerManager
 import android.provider.Settings
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.RejectedExecutionException
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceStateTest : BaseTestCase() {
-
-    // The pending count is shared by all tests, so a read left over from one would skew the next.
-    @Before
-    @After
-    fun waitForReads() = awaitNoPendingReads()
 
     @Test
     fun `thermalLevel maps the seven android statuses onto the four ios states`() {
@@ -64,7 +54,7 @@ class DeviceStateTest : BaseTestCase() {
         Settings.Global.putFloat(appCtx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         shadowOf(appCtx.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
 
-        val state = DeviceState.read(appCtx, configWithNight(Configuration.UI_MODE_NIGHT_YES))
+        val state = readDeviceState(appCtx, configWithNight(Configuration.UI_MODE_NIGHT_YES))
 
         assertEquals(true, state.lowPower)
         assertEquals(2, state.thermal)
@@ -78,7 +68,7 @@ class DeviceStateTest : BaseTestCase() {
     fun `read reports allowed notifications and animations on by default`() {
         shadowOf(appCtx.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
 
-        val state = DeviceState.read(appCtx, Configuration())
+        val state = readDeviceState(appCtx, Configuration())
 
         assertEquals(false, state.lowPower)
         assertEquals(0, state.thermal)
@@ -89,136 +79,68 @@ class DeviceStateTest : BaseTestCase() {
     @Test
     @Config(sdk = [23])
     fun `read leaves out thermal and push status below the apis that provide them`() {
-        val state = DeviceState.read(appCtx, Configuration())
+        val state = readDeviceState(appCtx, Configuration())
 
         assertNull(state.thermal)
         assertNull(state.pushStatus)
     }
 
     @Test
-    fun `readOrNull returns the value of a read that finishes in time`() {
-        assertEquals(42, readOrNull("fast read") { 42 })
+    fun `a background read runs on its executor, so the caller never waits for it`() {
+        val queued = ArrayDeque<Runnable>()
+        var value: Int? = null
+        val read = BackgroundRead("slow read", { value = 7 }, { queued.add(it) })
+
+        read.request()
+        val beforeRun = value
+        queued.removeFirst().run()
+
+        assertNull(beforeRun)
+        assertEquals(7, value)
     }
 
     @Test
-    fun `readOrNull returns null when the read throws`() {
-        assertNull(readOrNull<Int>("failing read") { throw SecurityException("no permission") })
+    fun `requests during a run ask for one more run, they don't pile up behind a stuck read`() {
+        val queued = ArrayDeque<Runnable>()
+        var runs = 0
+        val read = BackgroundRead("stuck read", { runs++ }, { queued.add(it) })
+
+        repeat(5) { read.request() }
+        val queuedWhileStuck = queued.size
+        queued.removeFirst().run()
+        val queuedAfterFirstRun = queued.size
+        queued.removeFirst().run()
+
+        assertEquals(1, queuedWhileStuck)
+        assertEquals(1, queuedAfterFirstRun)
+        assertEquals(2, runs)
+        assertTrue(queued.isEmpty())
     }
 
     @Test
-    fun `readOrNull stops waiting and returns null when the read is too slow`() {
-        val release = CountDownLatch(1)
-        val start = System.nanoTime()
+    fun `a failing background read is caught and the next request still runs`() {
+        var runs = 0
+        val read = BackgroundRead("failing read", { runs++; throw SecurityException("no permission") }, { it.run() })
 
-        val result = readOrNull("stuck read", timeoutMs = 100) { release.await(); 1 }
+        read.request()
+        read.request()
 
-        val waitedMs = (System.nanoTime() - start) / 1_000_000
-        release.countDown()
-        assertNull(result)
-        assertTrue(waitedMs < 1_000, "waited $waitedMs ms")
+        assertEquals(2, runs)
     }
 
     @Test
-    fun `readOrNull queues reads beyond the pool size instead of dropping them`() {
-        val callers = 8
-        val start = CountDownLatch(1)
-        val results = arrayOfNulls<Int>(callers)
-        val threads = (0 until callers).map { i ->
-            Thread {
-                start.await()
-                results[i] = readOrNull("busy read $i") { Thread.sleep(20); i }
-            }.apply { start() }
+    fun `a background read the executor refuses can be asked for again`() {
+        var refuse = true
+        var runs = 0
+        val read = BackgroundRead("refused read", { runs++ }) {
+            if (refuse) throw RejectedExecutionException("pool is shut down") else it.run()
         }
 
-        start.countDown()
-        threads.forEach { it.join(5_000) }
+        read.request()
+        refuse = false
+        read.request()
 
-        assertEquals((0 until callers).toList(), results.toList())
-    }
-
-    @Test
-    fun `a slow read is dropped on the main thread but kept off it`() {
-        // Robolectric runs the test on the main looper. 800 ms is past the main thread timeout only.
-        val onMain = readOrNull("slow read") { Thread.sleep(800); 1 }
-        var offMain: Int? = null
-        Thread { offMain = readOrNull("slow read") { Thread.sleep(800); 2 } }.apply { start(); join(5_000) }
-
-        assertNull(onMain)
-        assertEquals(2, offMain)
-    }
-
-    @Test
-    fun `a read of an existing value runs inline on the main thread, so a full queue can't drop it`() {
-        val release = CountDownLatch(1)
-        val stuck = (0 until 64).map { startRead("stuck read $it", timeoutMs = 10_000) { release.await(); it } }
-        var readThread: Thread? = null
-
-        // Robolectric runs the test on the main looper.
-        val existing = existingReadOrNull("existing value") { readThread = Thread.currentThread(); 7 }
-        val added = readOrNull("new value") { 8 }
-
-        release.countDown()
-        stuck.forEach { it.get() }
-        assertEquals(7, existing)
-        assertEquals(Thread.currentThread(), readThread)
-        assertNull(added)
-        assertNull(existingReadOrNull<Int>("failing existing value") { throw SecurityException("no permission") })
-    }
-
-    @Test
-    fun `a timed out read does not leave its shared thread interrupted`() {
-        val release = AtomicBoolean(false)
-        val finished = CountDownLatch(1)
-        var interrupted = true
-
-        val started = CountDownLatch(1)
-
-        // Spins like a system call that never looks at the interrupt flag.
-        val read = startRead("stuck read", timeoutMs = 100) {
-            started.countDown()
-            while (!release.get()) Thread.yield()
-            interrupted = Thread.currentThread().isInterrupted
-            finished.countDown()
-            1
-        }
-        try {
-            // A read cancelled while still queued never runs, so wait for it to start before timing it out.
-            assertTrue(started.await(5, TimeUnit.SECONDS))
-            assertNull(read.get())
-        } finally {
-            release.set(true)
-        }
-        assertTrue(finished.await(5, TimeUnit.SECONDS))
-        assertFalse(interrupted)
-    }
-
-    @Test
-    fun `reads beyond the pending cap are skipped until the waiting ones run`() {
-        val release = CountDownLatch(1)
-        val stuck = (0 until 64).map { startRead("stuck read $it", timeoutMs = 10_000) { release.await(); it } }
-        var skippedReadRan = false
-
-        val skipped = readOrNull("extra read", timeoutMs = 10_000) { skippedReadRan = true; 1 }
-
-        release.countDown()
-        assertNull(skipped)
-        assertFalse(skippedReadRan)
-        assertEquals((0 until 64).toList(), stuck.map { it.get() })
-        assertEquals(7, readOrNull("read after the queue drained", timeoutMs = 5_000) { 7 })
-    }
-
-    @Test
-    fun `reads started together wait out one timeout, not one each`() {
-        val release = CountDownLatch(1)
-        val start = System.nanoTime()
-
-        val reads = (0 until 3).map { startRead("stuck read $it", timeoutMs = 300) { release.await(); it } }
-        val results = reads.map { it.get() }
-
-        val waitedMs = (System.nanoTime() - start) / 1_000_000
-        release.countDown()
-        assertEquals(listOf(null, null, null), results)
-        assertTrue(waitedMs < 700, "waited $waitedMs ms")
+        assertEquals(1, runs)
     }
 
     @Test
@@ -232,7 +154,8 @@ class DeviceStateTest : BaseTestCase() {
     }
 }
 
-internal fun awaitNoPendingReads() {
-    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-    while (pendingReads.get() > 0 && System.nanoTime() < deadline) Thread.sleep(5)
-}
+/** Every device state read applied on the calling thread, the way DeviceInfo applies them one by one. */
+internal fun readDeviceState(context: Context, configuration: Configuration): DeviceState =
+    listOf(DeviceState.readPower(context), DeviceState.readBattery(context), DeviceState.readReduceMotion(context))
+        .fold(DeviceState.displayOnly(configuration)) { state, change -> change(state) }
+        .withPushStatus(DeviceState.readPushStatus(context))

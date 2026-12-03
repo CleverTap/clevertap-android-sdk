@@ -14,133 +14,76 @@ import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.os.BatteryManager
 import android.os.Build
-import android.os.Looper
-import androidx.annotation.VisibleForTesting
 import android.os.PowerManager
 import android.provider.Settings
-import java.util.concurrent.Callable
-import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
-import java.util.concurrent.Future
-import java.util.concurrent.FutureTask
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.asExecutor
 
-// On the main thread, about 4x the slowest read seen on a stressed emulator (130 ms).
-private const val READ_TIMEOUT_MS = 500L
-
-// Off the main thread a read can wait longer. At a slow cold start reads queue behind each other, and
-// 500 ms dropped values like window size from App Launched.
-private const val WORKER_READ_TIMEOUT_MS = 3_000L
-
-private fun defaultTimeoutMs(): Long =
-    if (Looper.myLooper() == Looper.getMainLooper()) READ_TIMEOUT_MS else WORKER_READ_TIMEOUT_MS
-
 // ApplicationExitInfo.getAnrInfo was added in API 37, Android 17.
 private const val API_ANR_INFO = 37
 
 private const val MAX_PARALLEL_READS = 4
-private const val MAX_PENDING_READS = 64
 
 // A stuck system call can't be cancelled, only abandoned. A capped view of Dispatchers.IO, so stuck reads
-// hold at most MAX_PARALLEL_READS of its threads. Not CTExecutors' IO pool, since the SDK's own tasks wait
-// on these reads from that pool, and a stuck read would take a thread from it for good.
+// hold at most MAX_PARALLEL_READS of its threads and none of CTExecutors' own.
 @OptIn(ExperimentalCoroutinesApi::class)
-private val readExecutor: Executor = Dispatchers.IO.limitedParallelism(MAX_PARALLEL_READS).asExecutor()
+internal val readExecutor: Executor = Dispatchers.IO.limitedParallelism(MAX_PARALLEL_READS).asExecutor()
 
-// Reads started and not yet finished. Capped so reads queued behind stuck ones can't pile up.
-@VisibleForTesting
-internal val pendingReads = AtomicInteger()
+private const val IDLE = 0
+private const val RUNNING = 1
+private const val RUNNING_AND_REQUESTED = 2
 
 /**
- * A read running on readExecutor. Start the slow reads of one snapshot before getting any of them,
- * so they wait out one timeout together instead of one after another.
+ * A system service read that runs on [executor] and stores its own result, so no thread waits for it.
+ * One run at a time. A request during a run asks for one more run after it, so a later request always
+ * gets a fresh read and a stuck system call can't pile up reads behind it.
  */
-internal class DeviceRead<T> internal constructor(
+internal class BackgroundRead(
     private val name: String,
-    private val future: Future<T?>?,
-    private val timeoutMs: Long,
-    private val startNanos: Long
+    private val read: Runnable,
+    private val executor: Executor
 ) {
+    private val state = AtomicInteger(IDLE)
 
-    // True when the read timed out or was skipped, not when it failed, so the caller can try it again.
-    @Volatile
-    var unfinished = false
-        private set
-
-    /** Null if the read failed or ran past its timeout, counted from [startRead], so its af key is left out. */
-    fun get(): T? {
-        if (future == null) {
-            unfinished = true
-            return null
-        }
-        return try {
-            val waitedNanos = System.nanoTime() - startNanos
-            val leftNanos = (TimeUnit.MILLISECONDS.toNanos(timeoutMs) - waitedNanos).coerceAtLeast(0L)
-            future.get(leftNanos, TimeUnit.NANOSECONDS)
-        } catch (t: Throwable) {
-            // No interrupt. The thread is Dispatchers.IO's, and the flag would stay set for its next task.
-            future.cancel(false)
-            when (t) {
-                is TimeoutException -> {
-                    unfinished = true
-                    Logger.v("Reading $name for the app fields timed out after $timeoutMs ms, leaving it out")
+    /** Never blocks, so it is safe on the main thread. */
+    fun request() {
+        while (true) {
+            when (state.get()) {
+                IDLE -> if (state.compareAndSet(IDLE, RUNNING)) {
+                    start()
+                    return
                 }
-                is InterruptedException -> {
-                    Thread.currentThread().interrupt()
-                    Logger.v("Interrupted while reading $name for the app fields")
-                }
-                else -> Logger.v("Unable to read $name for the app fields", (t as? ExecutionException)?.cause ?: t)
+                RUNNING -> if (state.compareAndSet(RUNNING, RUNNING_AND_REQUESTED)) return
+                else -> return
             }
-            null
         }
     }
-}
 
-/**
- * Starts [read] on readExecutor. Use it only for system service calls, which go to another process and
- * can block. Group the calls to one service in one read, since a stuck service stalls all of them.
- */
-@JvmOverloads
-internal fun <T> startRead(name: String, timeoutMs: Long = defaultTimeoutMs(), read: () -> T?): DeviceRead<T> {
-    val startNanos = System.nanoTime()
-    if (pendingReads.incrementAndGet() > MAX_PENDING_READS) {
-        pendingReads.decrementAndGet()
-        Logger.v("Too many device reads waiting, skipped $name for the app fields")
-        return DeviceRead(name, null, timeoutMs, startNanos)
-    }
-    val future = FutureTask(Callable { read() })
-    // Counted down here, not in the callable, so a read cancelled while queued is counted down too.
-    readExecutor.execute {
+    private fun start() {
         try {
-            future.run()
-        } finally {
-            pendingReads.decrementAndGet()
+            executor.execute(::run)
+        } catch (t: Throwable) {
+            // The pool refused the read. Back to idle, so a later request can try again.
+            state.set(IDLE)
+            Logger.v("Unable to start reading $name for the app fields", t)
         }
     }
-    return DeviceRead(name, future, timeoutMs, startNanos)
+
+    private fun run() {
+        try {
+            read.run()
+        } catch (t: Throwable) {
+            Logger.v("Unable to read $name for the app fields", t)
+        }
+        if (!state.compareAndSet(RUNNING, IDLE)) {
+            state.set(RUNNING)
+            start()
+        }
+    }
 }
-
-// Null if the read fails or takes longer than its timeout, so its af key is left out.
-@JvmOverloads
-internal fun <T> readOrNull(name: String, timeoutMs: Long = defaultTimeoutMs(), read: () -> T?): T? =
-    startRead(name, timeoutMs, read).get()
-
-/**
- * For values af sent before these timeouts existed. On the main thread they run inline, as they always did,
- * so a busy device can't drop them from App Launched. Off it they get the timeout.
- */
-internal fun <T> startExistingRead(name: String, read: () -> T?): DeviceRead<T> {
-    if (Looper.myLooper() != Looper.getMainLooper()) return startRead(name, read = read)
-    val done = FutureTask(Callable { read() }).apply { run() }
-    return DeviceRead(name, done, READ_TIMEOUT_MS, System.nanoTime())
-}
-
-internal fun <T> existingReadOrNull(name: String, read: () -> T?): T? = startExistingRead(name, read).get()
 
 /** Runs [read] on the calling thread, so one failing value inside a grouped read doesn't drop the others. */
 internal fun <T> catchOrNull(name: String, read: () -> T?): T? =
@@ -179,32 +122,6 @@ internal data class DeviceState(
         // Same numbers as iOS UNAuthorizationStatus. Android has no not determined, provisional or ephemeral.
         const val PUSH_STATUS_DENIED = 1
         const val PUSH_STATUS_ALLOWED = 2
-
-        /**
-         * Reads every value. Makes system calls, so call it off the main thread.
-         * DeviceInfo replaces the display values with the resumed activity's, see [withDisplay].
-         */
-        @JvmStatic
-        fun read(context: Context, configuration: Configuration): DeviceState {
-            val power = startRead("power state") { readPower(context) }
-            val reduceMotion = startRead("animator duration scale") { readReduceMotion(context) }
-            val pushStatus = startRead("notification permission") { queryPushStatus(context) }
-            val battery = startRead("battery state") { readBattery(context) }
-
-            val powerValues = power.get()
-            val batteryValues = battery.get()
-            return DeviceState(
-                lowPower = powerValues?.lowPower,
-                thermal = powerValues?.thermal,
-                darkMode = darkMode(configuration),
-                textSize = textSize(configuration),
-                reduceMotion = reduceMotion.get(),
-                pushStatus = pushStatus.get(),
-                batt = batteryValues?.batt,
-                chg = batteryValues?.chg,
-                boldText = boldText(configuration)
-            )
-        }
 
         /** Only the display values. No system calls, so safe on the main thread. */
         @JvmStatic
@@ -285,12 +202,14 @@ internal data class DeviceState(
             else -> null
         }
 
-        private fun readPower(context: Context): PowerValues? {
-            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return null
-            return PowerValues(
-                lowPower = catchOrNull("low power mode") { powerManager.isPowerSaveMode },
-                thermal = catchOrNull("thermal status") { readThermal(powerManager) }
-            )
+        // The read functions below make system calls, so run them off the main thread. Each returns how to
+        // put its values on a state, so DeviceInfo can apply it to the latest state under its lock.
+        @JvmStatic
+        fun readPower(context: Context): (DeviceState) -> DeviceState {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            val lowPower = powerManager?.let { catchOrNull("low power mode") { it.isPowerSaveMode } }
+            val thermal = powerManager?.let { catchOrNull("thermal status") { readThermal(it) } }
+            return { it.copy(lowPower = lowPower, thermal = thermal) }
         }
 
         private fun readThermal(powerManager: PowerManager): Int? {
@@ -298,23 +217,30 @@ internal data class DeviceState(
             return thermalLevel(powerManager.currentThermalStatus)
         }
 
-        private fun readBattery(context: Context): BatteryValues = BatteryValues(
-            batt = catchOrNull("battery level") {
+        @JvmStatic
+        fun readBattery(context: Context): (DeviceState) -> DeviceState {
+            val batt = catchOrNull("battery level") {
                 val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
                 // Not getIntProperty, which returns 0 for an unsupported property when the app targets below API 28.
                 batteryManager?.getLongProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                     ?.takeIf { it in 0..100 }
                     ?.let { batteryBand(it.toInt()) }
-            },
-            chg = catchOrNull("charging state") { readCharging(context) }
-        )
+            }
+            val chg = catchOrNull("charging state") { readCharging(context) }
+            return { it.copy(batt = batt, chg = chg) }
+        }
 
         // A duration scale of 0 turns animations off.
-        private fun readReduceMotion(context: Context): Boolean =
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        @JvmStatic
+        fun readReduceMotion(context: Context): (DeviceState) -> DeviceState {
+            val reduceMotion =
+                Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+            return { it.copy(reduceMotion = reduceMotion) }
+        }
 
         // Framework call, since NotificationManagerCompat is only compileOnly in core.
-        private fun queryPushStatus(context: Context): Int? {
+        @JvmStatic
+        fun readPushStatus(context: Context): Int? {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
             val notificationManager = context.getSystemService(NotificationManager::class.java) ?: return null
             return pushStatus(notificationManager.areNotificationsEnabled())
@@ -331,12 +257,14 @@ internal data class DeviceState(
             return battery?.let { chargingFromStatus(it.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) }
         }
 
-        // Not part of the cached state. DeviceInfo reads it live with wifi, so the two can't disagree in one af.
-        // Needs ACCESS_NETWORK_STATE, which the SDK doesn't declare. Lint misses this check, hence the suppression.
+        // Metered and data saver are not part of DeviceState, since they are only sent when network info
+        // reporting is on. Metered needs ACCESS_NETWORK_STATE, which the SDK doesn't declare. Lint misses this
+        // check, hence the suppression.
         @JvmStatic
         @SuppressLint("MissingPermission")
         fun readMetered(context: Context): Boolean? {
-            if (!hasPermission(context, Manifest.permission.ACCESS_NETWORK_STATE)) return null
+            val granted = context.checkCallingOrSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE)
+            if (granted != PackageManager.PERMISSION_GRANTED) return null
             val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             return connectivityManager?.isActiveNetworkMetered
         }
@@ -347,14 +275,7 @@ internal data class DeviceState(
             val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             return connectivityManager?.let { dataSaverOn(it.restrictBackgroundStatus) }
         }
-
-        private fun hasPermission(context: Context, permission: String): Boolean =
-            context.checkCallingOrSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     }
-
-    private data class PowerValues(val lowPower: Boolean?, val thermal: Int?)
-
-    private data class BatteryValues(val batt: Int?, val chg: Boolean?)
 }
 
 /** Device facts that can't change while the app runs, read once per launch. Null when unreadable. */
@@ -363,9 +284,14 @@ internal data class DeviceSpecs(
     val cpu: Int?,
     val instSrc: String?,
     val lastExit: LastExit? = null,
-    // True when a read timed out, so DeviceInfo reads again instead of keeping this for the session.
-    val unfinished: Boolean = false
+    // True once that read has ended, with or without a value. Never goes back to false.
+    val activityRead: Boolean = false,
+    val installerRead: Boolean = false
 ) {
+
+    /** True once both reads have ended, so every launch field that can be read is here. */
+    val complete: Boolean
+        get() = activityRead && installerRead
 
     /** How this process last died, from ApplicationExitInfo. Its REASON_ and IMPORTANCE_ codes are sent as is. */
     data class LastExit(val reason: Int, val status: Int, val importance: Int, val anr: Anr? = null)
@@ -377,31 +303,29 @@ internal data class DeviceSpecs(
 
         private val RAM_TIERS_GB = intArrayOf(1, 2, 3, 4, 6, 8, 12, 16)
 
-        /** All unknown, used to avoid system calls on the main thread. */
-        @JvmField
-        val UNKNOWN = DeviceSpecs(ram = null, cpu = null, instSrc = null)
-
-        /** Makes system calls, so call it off the main thread. */
+        /** Before the reads below land. The core count is in process, so it is there from the start. */
         @JvmStatic
-        fun read(context: Context): DeviceSpecs {
-            // Total memory and the last exit both come from ActivityManager, so one read for the two.
-            val activity = startRead("activity manager") {
-                val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-                activityManager?.let {
-                    catchOrNull("total memory") { readRamTier(it) } to catchOrNull("last exit") { readLastExit(it) }
-                }
+        fun unread() = DeviceSpecs(ram = null, cpu = Runtime.getRuntime().availableProcessors(), instSrc = null)
+
+        // The two reads below make system calls, so run them off the main thread. Each returns how to put
+        // its values on the specs, so DeviceInfo can apply it under its lock.
+
+        /** Total memory and the last exit both come from ActivityManager, so one read for the two. */
+        @JvmStatic
+        fun readActivity(context: Context): (DeviceSpecs) -> DeviceSpecs {
+            val activityManager = catchOrNull("activity manager") {
+                context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
             }
-            val instSrc = startRead("install source") { readInstaller(context) }
-            val activityValues = activity.get()
-            val installer = instSrc.get()
-            return DeviceSpecs(
-                ram = activityValues?.first,
-                // In process, no system service call, so no need for a read thread.
-                cpu = Runtime.getRuntime().availableProcessors(),
-                instSrc = installer,
-                lastExit = activityValues?.second,
-                unfinished = activity.unfinished || instSrc.unfinished
-            )
+            val ram = activityManager?.let { catchOrNull("total memory") { readRamTier(it) } }
+            val lastExit = activityManager?.let { catchOrNull("last exit") { readLastExit(it) } }
+            return { it.copy(ram = ram, lastExit = lastExit, activityRead = true) }
+        }
+
+        /** Installing store's package name, null for installs like adb. */
+        @JvmStatic
+        fun readInstaller(context: Context): (DeviceSpecs) -> DeviceSpecs {
+            val instSrc = catchOrNull("install source") { installer(context) }
+            return { it.copy(instSrc = instSrc, installerRead = true) }
         }
 
         private fun readRamTier(activityManager: ActivityManager): Int? {
@@ -434,8 +358,7 @@ internal data class DeviceSpecs(
             return RAM_TIERS_GB.firstOrNull { it >= gb } ?: RAM_TIERS_GB.last()
         }
 
-        // Installing store's package name, null for installs like adb.
-        private fun readInstaller(context: Context): String? {
+        private fun installer(context: Context): String? {
             val packageManager = context.packageManager
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 packageManager.getInstallSourceInfo(context.packageName).installingPackageName

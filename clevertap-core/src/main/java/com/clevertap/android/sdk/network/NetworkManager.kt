@@ -328,6 +328,9 @@ internal class NetworkManager constructor(
         }
 
         val endpointId: EndpointId = fromEventGroup(eventGroup)
+        // Read before the header is built, so a specs read that lands during the request can't mark a header
+        // that went out without some launch fields as having delivered them.
+        val launchFieldsComplete = deviceInfo.isLaunchFieldsComplete
         val queueHeader: JSONObject? = getQueueHeader(caller)
         applyQueueHeaderListeners(queueHeader, endpointId)
 
@@ -342,7 +345,9 @@ internal class NetworkManager constructor(
                     requestBody,
                     endpointId
                 )
-                deviceInfo.onHeaderSent(queueHeader)
+                if (launchFieldsComplete) {
+                    deviceInfo.onLaunchFieldsSent(queueHeader?.optString("g"))
+                }
             }
             return networkCall(eventGroup, requestBody, headersDoneListener, isUserSwitchFlush)
         } catch (e: Exception) {

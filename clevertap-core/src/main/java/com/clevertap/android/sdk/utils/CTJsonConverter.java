@@ -121,19 +121,22 @@ public class CTJsonConverter {
             evtData.put("locale", deviceInfo.getLocale());
 
             // Same keys as iOS. putOpt leaves out values that can't be read.
-            // One snapshot, so a display update between two reads can't mix old and new values in one payload.
+            // Per resume values. One snapshot, so a display update between two reads can't mix old and new
+            // values in one payload.
             final DeviceState deviceState = deviceInfo.getDeviceState();
             evtData.putOpt("lowPower", deviceState.getLowPower());
             evtData.putOpt("thermal", deviceState.getThermal());
             evtData.putOpt("darkMode", deviceState.getDarkMode());
             evtData.putOpt("textSize", deviceState.getTextSize());
+            evtData.putOpt("boldText", deviceState.getBoldText());
             evtData.putOpt("reduceMotion", deviceState.getReduceMotion());
             evtData.putOpt("pushStatus", deviceState.getPushStatus());
             evtData.putOpt("batt", deviceState.getBatt());
             evtData.putOpt("chg", deviceState.getChg());
+
+            // Per launch values, the same keys as LAUNCH_AF_KEYS.
             evtData.putOpt("ram", deviceInfo.getRamTier());
             evtData.putOpt("cpu", deviceInfo.getCpuCores());
-            evtData.putOpt("boldText", deviceState.getBoldText());
             evtData.putOpt("instSrc", deviceInfo.getInstallSource());
             evtData.putOpt("exitRsn", deviceInfo.getLastExitReason());
             evtData.putOpt("exitStatus", deviceInfo.getLastExitStatus());

@@ -37,7 +37,7 @@ class DeviceSpecsTest : BaseTestCase() {
         shadowOf(appCtx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).setMemoryInfo(memoryInfo)
         shadowOf(appCtx.packageManager).setInstallSourceInfo(appCtx.packageName, null, "com.android.vending")
 
-        val specs = DeviceSpecs.read(appCtx)
+        val specs = readSpecs()
 
         assertEquals(12, specs.ram)
         assertEquals(Runtime.getRuntime().availableProcessors(), specs.cpu)
@@ -49,7 +49,7 @@ class DeviceSpecsTest : BaseTestCase() {
     fun `read leaves out the installer when there is none`() {
         shadowOf(appCtx.packageManager).setInstallSourceInfo(appCtx.packageName, null, null)
 
-        assertNull(DeviceSpecs.read(appCtx).instSrc)
+        assertNull(readSpecs().instSrc)
     }
 
     @Test
@@ -61,7 +61,7 @@ class DeviceSpecsTest : BaseTestCase() {
         activityManager.addApplicationExitInfo(exitInfo(thisProcess, ApplicationExitInfo.REASON_ANR, 6))
         activityManager.addApplicationExitInfo(exitInfo("$thisProcess:push", ApplicationExitInfo.REASON_LOW_MEMORY, 0))
 
-        val lastExit = DeviceSpecs.read(appCtx).lastExit
+        val lastExit = readSpecs().lastExit
 
         assertEquals(DeviceSpecs.LastExit(ApplicationExitInfo.REASON_ANR, 6, IMPORTANCE_FOREGROUND), lastExit)
         // Below API 37 there are no ANR details, even for an ANR exit.
@@ -71,13 +71,26 @@ class DeviceSpecsTest : BaseTestCase() {
     @Test
     @Config(sdk = [33])
     fun `read leaves out the last exit when there is no record`() {
-        assertNull(DeviceSpecs.read(appCtx).lastExit)
+        assertNull(readSpecs().lastExit)
     }
 
     @Test
     @Config(sdk = [29])
     fun `read leaves out the last exit below api 30`() {
-        assertNull(DeviceSpecs.read(appCtx).lastExit)
+        assertNull(readSpecs().lastExit)
+    }
+
+    private fun readSpecs(): DeviceSpecs =
+        DeviceSpecs.readInstaller(appCtx)(DeviceSpecs.readActivity(appCtx)(DeviceSpecs.unread()))
+
+    @Test
+    @Config(sdk = [33])
+    fun `specs are complete only once both reads have ended`() {
+        val afterOneRead = DeviceSpecs.readActivity(appCtx)(DeviceSpecs.unread())
+
+        assertEquals(false, DeviceSpecs.unread().complete)
+        assertEquals(false, afterOneRead.complete)
+        assertEquals(true, DeviceSpecs.readInstaller(appCtx)(afterOneRead).complete)
     }
 
     private fun exitInfo(processName: String, reason: Int, status: Int): ApplicationExitInfo =
