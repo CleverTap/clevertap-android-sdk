@@ -32,6 +32,9 @@
 * **Faster Event Delivery On Background:** The SDK now tries to send queued events as soon as the app moves to the background, instead of waiting for the next scheduled flush. If the device is offline, the events stay queued and are sent later.
 * **Module Versions Reported:** The versions of the Push Templates, Huawei Push and Geofence SDKs are now read from
   their manifest meta-data and reported to CleverTap.
+* **Keep Rules For Variables And In-App JavaScript:** The SDK now ships consumer ProGuard/R8 rules that keep the
+  names of `@Variable`-annotated fields and `@JavascriptInterface` methods (used by the In-App JavaScript bridge),
+  so release builds no longer need their own keep rules for them. See [Variables](Variables.md).
 
 #### Bug Fixes
 * **In-Apps And App Launched For Accounts Created In Code:** Fixes In-Apps not showing and `App Launched` not being sent for an account created in code after the first screen is open.
@@ -79,8 +82,8 @@ SDK-internal classes below and these calls that pass an explicit `null`:
     `getTokenPrefKey`/`getCtProviderClassName`/`getMessagingSDKClassName` (its constructor and `getType` stay),
     `CTDisplayUnitType.type`, `CTInboxMessageContent.setPosterUrl`, the `CTLocalInApp` `Builder1`–`Builder6`
     constructors and its `IS_LOCAL_INAPP`/`FALLBACK_TO_NOTIFICATION_SETTINGS` keys, `Var.update`/
-    `triggerFileIsReady`, `CustomTemplateContext.getArgumentValues`/`getLogger` and the
-    `ActivityLifecycleCallback` constructor.
+    `triggerFileIsReady`, `CustomTemplateContext.getArgumentValues`/`getLogger`, the
+    `ActivityLifecycleCallback` constructor and the `video.VideoLibraryIntegrated` enum.
   * The SDK callbacks of the deprecated controllers: `CTFeatureFlagsController.updateFeatureFlags`,
     `setGuidAndInit`, `resetWithGuid`, `getGuid`, `isInitialized`, and `CTProductConfigController.onFetchSuccess`,
     `onFetchFailed`, `setArpValue`, `resetSettings`, `setGuidAndInit`.
