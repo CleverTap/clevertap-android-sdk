@@ -1,22 +1,20 @@
 ## CleverTap Android SDK CHANGE LOG
 ### Version 9.0.0 (December 3, 2026)
 
-#### Kotlin-First SDK
-The SDK is now written in Kotlin and designed to be used from Kotlin first. Java apps keep working as before.
-* **Null-safe API:** Every method and callback says whether a value can be `null`, based on what the SDK really
-  returns. Kotlin now points out at compile time where a value can be missing (for example an App Inbox message
-  without media, or a file variable that is not downloaded yet), instead of your app crashing at runtime.
-* **Idiomatic Kotlin:** Use properties (`cleverTapAPI.inboxMessageCount`), lambdas for callbacks
-  (`cleverTapAPI.fetchInApps { isSuccess -> }`), and Kotlin types throughout.
-* **Stable by design:** Invalid input, such as a `null` or empty value, is still logged and ignored instead of
-  crashing your app. The upgrade guide lists the few calls that now reject an explicit `null`.
-* **Ready for R8:** The SDK ships the keep rules for `@Variable` fields and the In-App JavaScript bridge, so release
-  builds need no keep rules of their own for them.
-* **Upgrading:** Java apps, and apps and plugins built against 8.x, keep working with the documented API. Kotlin
-  code may need a few null-safety edits (`?.`, `?:`). The [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md) lists
-  every change, including SDK-internal classes that are no longer public and classes that are now final.
-
 #### New Features
+* **Kotlin-First SDK:** The SDK is now built Kotlin-first and stays fully compatible with Java.
+  * **Null-safe API:** Every method and callback says whether a value can be `null`, based on what the SDK really
+    returns. Kotlin points out at compile time where a value can be missing (for example an App Inbox message
+    without media, or a file variable that is not downloaded yet), instead of your app crashing at runtime.
+  * **Idiomatic Kotlin:** Properties (`cleverTapAPI.inboxMessageCount`) and lambdas for callbacks
+    (`cleverTapAPI.fetchInApps { isSuccess -> }`).
+  * **Stable by design:** Invalid input, such as a `null` or empty value, is still logged and ignored instead of
+    crashing your app. The upgrade guide lists the few calls that now reject an explicit `null`.
+  * **Ready for R8:** The SDK ships the keep rules for `@Variable` fields and the In-App JavaScript bridge, so
+    release builds need no keep rules of their own for them.
+  * **Upgrading:** Java and Kotlin apps, and apps and plugins built against 8.x, keep working with the documented
+    API. Kotlin code may need a few null-safety edits (`?.`, `?:`). The [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md)
+    lists every change, including SDK-internal classes that are no longer public and classes that are now final.
 * **Android 17 Support:** Adds support for Android 17, making the SDK compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
 
 #### Breaking Changes

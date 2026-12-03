@@ -1,7 +1,8 @@
 # Upgrading to CleverTap Android SDK 9.0.0
 
-CleverTap Android SDK 9.0.0 is written in Kotlin. Java apps, and apps and plugins built against 8.x, need no
-changes. This page lists everything that can affect your code, so you can check it once when you upgrade.
+CleverTap Android SDK 9.0.0 is built Kotlin-first and stays fully compatible with Java. Java and Kotlin apps, and
+apps and plugins built against 8.x, keep working with the documented API. This page lists everything that can
+affect your code, so you can check it once when you upgrade.
 
 ## Kotlin code changes
 These affect Kotlin code only. Java callers and implementers are unaffected.
