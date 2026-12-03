@@ -16,14 +16,19 @@ Search the diff for these. Each one can break after R8 renames, removes or inlin
 | In the diff | Risk | Where the rule goes |
 |---|---|---|
 | `Class.forName`, `getDeclaredMethod`, `getMethod`, `Field.set` | Class or member renamed or removed | `consumer-rules.pro` of that module |
-| A class used only if an optional library is present (ExoPlayer, Media3, Play Review, Firebase, Play Services) | Class stripped, the feature silently turns off | `-keep class ...` for the entry class. Core already does this for ExoPlayer, Media3, Play Review and Ads ID. |
+| A class used only if an optional library is present (Media3, Play Review, Firebase, Play Services) | Class stripped, the feature silently turns off | `-keep class ...` for the entry class. Core already does this for Media3 (`ExoPlayer`, `HlsMediaSource`, `PlayerView`), Play Review, Ads ID, `GooglePlayServicesUtil`, `FcmPushProvider`, `FirebaseMessagingService` and `CTNotificationIntentService`. |
 | `Parcelable` classes read by name | `CREATOR` renamed | Core already has `-keepnames class * implements android.os.Parcelable` |
 | `getIdentifier(name, "drawable", packageName)` | See section 3 | |
 | A library whose own rule keeps a class but not its constructor | App crashes at start | Add the constructor to the rule. Example already in core: `RoomDatabase` subclasses `void <init>()`. |
 | Reflection on a platform or AndroidX API (the `pt_progress` code reads `NotificationCompat.ProgressStyle` by reflection) | Falls back silently to a worse path | `clevertap-pushtemplates/consumer-rules.pro` already lists these classes and methods. Extend it when you reflect on more. |
 
-Put the rule in the module that owns the code: `clevertap-core`, `clevertap-pushtemplates`,
-`clevertap-geofence` or `clevertap-hms`. Add a comment that says why, and the ticket.
+Put the rule in `<module>/consumer-rules.pro` of the module that owns the code: `clevertap-core`,
+`clevertap-pushtemplates`, `clevertap-geofence` or `clevertap-hms`. Add a comment that says why, and the ticket.
+Do not use `proguard-rules.pro` in the module: it is for the module's own build and is not shipped. Core already has
+`-dontwarn com.clevertap.android.sdk.**` and `-keepattributes`.
+
+In the built AAR the file is `proguard.txt`. A quick check without building the sample:
+`unzip -p <module>/build/outputs/aar/<aar> proguard.txt`.
 
 ## 2. Test it for real
 
@@ -32,12 +37,14 @@ Reading a rule file proves nothing. Build the sample as a minified release:
 1. The sample needs `sample/google-services.json`. It is gitignored, so a fresh clone or worktree does not have it.
    Copy your own. Never commit it.
 2. The sample's `release` build type already has `minifyEnabled true`. Build it:
-   `./gradlew :sample:assembleLocalRelease`
+   `./gradlew :sample:assembleLocalRelease`. Use the `local` flavor: it builds the SDK from this repo. The `remote`
+   flavor pulls the published SDK and ignores your change.
 3. Open `sample/build/outputs/mapping/localRelease/`. It has `configuration.txt` (the merged rules, including each
    module's `consumer-rules.pro`: check your rule is there), `seeds.txt` (kept), `usage.txt` (removed) and `mapping.txt`
    (renamed). Search them for your class or member.
 4. Install `sample/build/outputs/apk/local/release/sample-local-release-unsigned.apk` (sign it or use a debug-signed
-   build to install) and run the changed feature on a device. A rule can be present and still wrong.
+   build to install; a `signed` build type exists, it needs the `com.clevertap.signing.*` properties in
+   `local.properties`) and run the changed feature on a device. A rule can be present and still wrong.
 5. For a resource problem, section 3.
 
 Do not commit any temporary change you make to the sample's `build.gradle` for this check.

@@ -15,7 +15,8 @@ Use the Android developer pages for that version. Read all of them, and keep the
 - **Behaviour changes for all apps.** They hit customers as soon as the OS ships, whatever their `targetSdk`.
 - **Behaviour changes for apps targeting the new version.** They hit customers only when they raise `targetSdk`.
 - **New features** the SDK could use, and **deprecated or removed APIs**. Compare the API diff of the old and the new
-  platform, and compile with `-Xlint:deprecation` before and after to see new deprecation warnings.
+  platform (the API diff report on the Android developer site for that level), and compile with
+  `-Xlint:deprecation` before and after to see new deprecation warnings.
 - **Permissions**, and changes to notifications, broadcasts, foreground services, background work, networking, and
   loading code or native libraries.
 - The same for the previous version if it was never analysed. Behaviour often starts one version earlier than the
@@ -50,6 +51,16 @@ Verdict per item:
 A new `compileSdk` can need a newer AGP, Gradle and Kotlin. Check this on a spike branch and record exact results,
 not what the docs say. In the Android 17 work, for example, AGP 8.9.3 could not find the platform, AGP 8.13.2
 built with a "tested up to" warning, and AGP 9.1.1 with Gradle 9.3.1 built clean. Re-measure for the new version.
+
+Where a platform bump touches this repo:
+
+- `android_compileSdk` in `gradle/libs.versions.toml`. The modules (`gradle-scripts/commons.gradle`) and `test_shared`
+  read it.
+- `sample/build.gradle` hardcodes `compileSdk` and `targetSdkVersion`. Raise them by hand.
+- Library modules set no `targetSdk`. Only `testOptions.targetSdk = 23` in `commons.gradle`, for Robolectric.
+- `instantapp/build.gradle.kts` also hardcodes `compileSdk` and `targetSdk`.
+- `gradle.properties` has AGP 9 opt-outs (`android.builtInKotlin=false`, `android.newDsl=false`). Check whether
+  the new AGP still honours them.
 Also check what the new AGP writes into the AAR (see `dependency-upgrade`, section 3), because that decides whether
 customers and the hybrid wrappers can still build.
 

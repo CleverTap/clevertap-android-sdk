@@ -1,16 +1,17 @@
 # Release Output Patterns — mined from history
 
-**Mined on:** 2026-07-28
-**Sources:** PR #1005, GitHub releases `corev8.3.0` → `corev8.0.0`, Confluence SDK Releases space
+**Mined on:** 2026-07-28, re-checked in December 2026 against `develop` (core 9.0.0), the tags and the GitHub releases up to `corev8.6.0`.
+Patterns that did not hold were fixed or removed. Version numbers and dates in examples are examples.
+**Sources:** PR #1005, GitHub releases `corev8.6.0` → `corev8.0.0`, Confluence SDK Releases space
 **Purpose:** the exact, literal formats the `/release` skill must produce. Copy these shapes;
 do not invent new wording.
 
-## Decisions locked (2026-07-28)
+## Decisions (2026-07-28, decision 2 revised December 2026)
 
 | # | Decision | Consequence |
 |---|---|---|
 | 1 | Slack message is **authored fresh**, not copied from history — format in §7 | We own the format; no legacy inconsistency to inherit |
-| 2 | "Previous tag" in a compare link means the **previous tag of the same module** | Core 8.4.0 compares against `corev8.3.0`, never against an intervening `ptv*` tag |
+| 2 | "Previous tag" in a compare link means the **latest earlier tag of any module**, combined tags included. Propose it, let the user confirm. | This is what the team did: `corev8.6.0` vs `corev8.5.0_ptv2.7.0`, `corev8.5.0_ptv2.7.0` vs `ptv2.6.0`, `corev8.4.1` vs `corev8.4.0_ptv2.5.0` |
 | 3 | The changelog date and the GitHub release date **must match** | Both come from one `release_date` field in the manifest. See §6 for the slippage edge case. |
 | 4 | The Confluence page is created **at the start** of the release | Its URL is needed for the Slack message at the end. The skill ticks off checklist rows as it goes. |
 | 5 | The Jira release ticket is **asked for**, never derived | It is an input to the manifest |
@@ -22,13 +23,13 @@ do not invent new wording.
 Everything below is rendered from this. Fill this once per release.
 
 ```yaml
-release_date: "2026-07-30"        # the day you actually publish to Maven Central
+release_date: "2026-11-10"        # the day you actually publish to Maven Central
 jira_release_ticket: "SDK-5955"   # the parent ticket holding all sub-tickets
 
 modules:                          # only the modules actually shipping
   core:
-    from: "8.3.0"
-    to:   "8.4.0"
+    from: "8.5.0"
+    to:   "8.6.0"
 
 changes:                          # grouped exactly as the changelog headings below
   new_features: []
@@ -49,8 +50,8 @@ github_issues_fixed: []           # links, or N/A
 
 | Value | Rule | Example |
 |---|---|---|
-| Module tag | `core` → `corev<version>`, `pushtemplates` → `ptv<version>`, `hms` → `hmsv<version>`, `geofence` → `gfv<version>` (unverified — no recent geofence-only release to confirm) | `corev8.4.0` |
-| Full tag | Module tags joined by `_`, **core first**, in the order core → hms → pt | `corev7.3.0_hmsv1.5.0_ptv1.4.0` |
+| Module tag | `core` → `corev<version>`, `pushtemplates` → `ptv<version>`, `hms` → `hmsv<version>`, `geofence` → `geofencev<version>` | `corev8.6.0` |
+| Full tag | Module tags joined by `_`, **core first**. The order of the rest is not fixed in history, so ask the user. | `corev7.3.0_hmsv1.5.0_ptv1.4.0`, `corev7.2.0_ptv1.3.0_hmsv1.4.0_geofencev1.4.0`, `corev6.1.0_ptv1.2.3_hmsv1.3.4_geofencev1.3.0` |
 | Sample app `versionCode` | `major * 1_000_000 + minor * 10_000 + patch * 100` | `8.2.0` → `8020000`; `8.1.0` → `8010000` |
 | GitHub release name | The release date as `Month D, YYYY` (no zero-padding on the day) | `June 4, 2026` |
 | Confluence page title | `[Android Release] Month D, YYYY`, or `[Android Hotfix] Month D, YYYY` for a hotfix | `[Android Release] June 4, 2026` |
@@ -60,21 +61,21 @@ github_issues_fixed: []           # links, or N/A
 ## 2. The version-bump edits — and what is generated instead
 
 Taken from the real diff of [PR #1005](https://github.com/CleverTap/clevertap-android-sdk/pull/1005)
-(`8.1.0` → `8.2.0`), cross-checked against the `copyTemplates` task in `build.gradle:53`.
+(`8.1.0` → `8.2.0`), cross-checked against the `copyTemplates` task in `build.gradle`.
 
 ### `copyTemplates` is a template renderer, not a copy
 
-This is the fact that determines everything else. From `build.gradle:53-98`, the task loads every
+This is the fact that determines everything else. From the `copyTemplates` task in `build.gradle`, the task loads every
 version from `gradle/libs.versions.toml` into a property map, then:
 
 ```groovy
-copy { from 'templates/README.md'; into "."      ; expand('ext': props) }   // → root README.md
+copy { from 'templates/README.md'; into "."      ; expand('ext': props.asImmutable()) }   // → root README.md
 copy { from 'templates'; exclude "README.md"
-       into "docs/"                              ; expand('ext': props) }   // → docs/*
+       into "docs/"                              ; expand('ext': props.asImmutable()) }   // → docs/*
 ```
 
 `expand()` performs Groovy token substitution. `templates/README.md` contains placeholders such as
-`${ext.clevertap_android_sdk}`, `${ext.firebase_messaging}` and `${ext.exoplayer}`.
+`${ext.clevertap_android_sdk}`, `${ext.firebase_messaging}` and `${ext.media3}`.
 
 **Two consequences:**
 
@@ -89,29 +90,31 @@ copy { from 'templates'; exclude "README.md"
 | # | File | Edit |
 |---|---|---|
 | 1 | `gradle/libs.versions.toml` | `clevertap_android_sdk = "8.2.0"` under `#SDK Versions` |
-| 2 | `sample/build.gradle` | `versionCode 8020000` and `versionName "8.2.0"` |
-| 3 | `sample/build.gradle` | `remoteImplementation("com.clevertap.android:clevertap-android-sdk:8.2.0")` |
-| 4 | `sample/build.gradle` | `stagingImplementation("com.clevertap.android:clevertap-android-sdk:8.2.0")` |
+| 2 | `sample/build.gradle` | core only: `versionCode 8020000` and `versionName "8.2.0"` |
+| 3 | `sample/build.gradle` | `remoteImplementation("com.clevertap.android:clevertap-android-sdk:8.2.0")`, and one line for each other shipping module (`clevertap-geofence-sdk`, `push-templates`, `clevertap-hms-sdk`) |
+| 4 | `sample/build.gradle` | `stagingImplementation(...)`, same lines as row 3 |
 | 5 | `templates/CTCORECHANGELOG.md` | prepend the version entry — see §3. One per shipping module. |
 | 6 | `CHANGELOG.md` (root) | prepend the dated entry — see §3. **Not** generated; there is no `templates/CHANGELOG.md`. |
 | 7 | `templates/EXAMPLES.md` | only when the release changes public API usage |
 
-So: four edits inside two version files, plus the changelogs. `sample/build.gradle` is the one to
-be careful with — it carries the version in four separate places.
+So: `sample/build.gradle` is the one to be careful with. On `develop` it has 8 remote and staging
+lines (4 modules x 2) plus core `versionCode` and `versionName`. A missed bump happens
+(`corev7.7.1` shipped with `versionName "7.7.0"`), so grep for the old version at the end.
 
 ### Generated — never hand-edit (change `templates/`, then run `copyTemplates`)
 
 | Generated file | Source |
 |---|---|
 | root `README.md` | `templates/README.md` |
-| `docs/*` (19 files) | the matching `templates/*` file |
+| `docs/*` (24 files on `develop`) | the matching `templates/*` file (`templates/` has 21 files, README included) |
 
 **Expect `git status` after `copyTemplates` to show files you never touched** — `docs/CTGEOFENCE.md`
 and `docs/CTPUSHTEMPLATES.md` changed in PR #1005 purely because embedded version strings were
 re-substituted. That is correct behaviour, not an accident.
 
-One oddity: `docs/InAppNotificationsJavascriptInterface.md` has no counterpart in `templates/`, so
-it is never regenerated. Leave it alone.
+Four docs have no counterpart in `templates/`, so they are never regenerated. Leave them alone:
+`docs/InAppFrequencyCapsAndServing.md`, `docs/InAppNotificationsJavascriptInterface.md`,
+`docs/NativeDisplayFrequencyCaps.md` and `docs/NativeDisplayServing.md`.
 
 In PR #1005 the `docs/CTCORECHANGELOG.md` diff happens to be byte-identical to the
 `templates/CTCORECHANGELOG.md` diff — but only because that particular changelog text contains no
@@ -119,12 +122,22 @@ placeholders. Do not generalise that to a plain copy.
 
 ### Branch and PR naming
 
-| Thing | Pattern | PR #1005 actual |
+Current practice (last releases) is one release branch and one PR straight into `develop`, then a
+`develop` → `master` PR:
+
+| Release | Branch | PR title |
 |---|---|---|
-| Release branch (cut from `develop`) | `task/release/<module>/<version>` | `task/release/core/8.2.0` |
-| Chores branch (cut from the release branch) | `chore/release/<version>` | `chore/release/8.2.0` |
-| PR title | `docs changes and version bump <JIRA-ID>` | `docs changes and version bump SDK-5709` |
-| PR body | *(empty in practice)* | empty |
+| core 9.0.0 (#1140) | `release/core_9.0.0` | `Release core 9.0.0` |
+| core 8.6.0 (#1125) | `release/core_8.5.1` | `Release core 8.6.0` |
+| core 8.4.0 + PT 2.5.0 (#1042) | `release/core8.4.0_pt2.5.0` | (release PR) |
+| core 8.4.1 (#1051) | `task/release/core/8.4.1` | (release PR) |
+| PT 2.6.0 (#1102) | `task/SDK-6161-release-pt-2.6.0` | (release PR) |
+| `develop` → `master` | `develop` | `Android Core 8.6.0` style, no fixed form |
+
+The two-branch flow of PR #1005 (May 2026) is the older style: `task/release/core/8.2.0` plus
+`chore/release/8.2.0`, title `docs changes and version bump SDK-5709`, empty body. No recent release
+used a chores branch. Ask the user which style to use. CI accepts `release/`, `chore/` and `task/`
+branches.
 
 ---
 
@@ -164,30 +177,51 @@ Style rules observed consistently:
 - Nesting goes three levels deep for caveats.
 - Every bullet ends with a full stop.
 
-### `CHANGELOG.md` (root) — a two-line dated entry, newest first
+### `CHANGELOG.md` (root) — one dated entry per release date, newest first
+
+One date, one bullet per shipping module (core first):
 
 ```markdown
 ## CHANGE LOG.
 
-### May 19, 2026
-* [CleverTap Android SDK v8.2.0](docs/CTCORECHANGELOG.md).
+### December 3, 2026
+* [CleverTap Android SDK v9.0.0](docs/CTCORECHANGELOG.md).
+* [CleverTap Push Templates SDK v2.8.0](docs/CTPUSHTEMPLATESCHANGELOG.md).
+* [CleverTap Geofence SDK v1.5.0](docs/CTGEOFENCECHANGELOG.md).
+* [CleverTap Huawei Push SDK v1.6.0](docs/CTHUAWEIPUSHCHANGELOG.md).
 
-### April 17, 2026
-* [CleverTap Android SDK v8.1.0](docs/CTCORECHANGELOG.md).
+### November 10, 2026
+* [CleverTap Android SDK v8.6.0](docs/CTCORECHANGELOG.md).
 ```
 
 Note the trailing full stop after the link, and the **relative** path.
 
----
+### HMS and geofence changelogs use a different shape
 
-## 4. GitHub release — fully deterministic, two lines
-
-Release **name** is the date. Body is exactly:
+`templates/CTHUAWEIPUSHCHANGELOG.md` and `templates/CTGEOFENCECHANGELOG.md`: a blank line after the
+`##` title, then a flat bullet list directly under the version heading, with no `####` sections:
 
 ```markdown
-* [CleverTap Android SDK v8.3.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md)
+## CleverTap Geofence SDK CHANGE LOG
 
-**Full Changelog**: https://github.com/CleverTap/clevertap-android-sdk/compare/corev8.2.0...corev8.3.0
+### Version 1.5.0 (December 3, 2026)
+* Adds support for Android 17, making it compliant with Android 17 requirements.
+* Updates Minimum Android SDK version to API 23 (Android 6.0)
+```
+
+`templates/CTPUSHTEMPLATESCHANGELOG.md` has no blank line after the title and uses `####` sections
+(for example `#### New Features`), like core. Copy the top of the existing file when you prepend.
+
+---
+
+## 4. GitHub release — fully deterministic
+
+Release **name** is the date. For a single module the body is exactly:
+
+```markdown
+* [CleverTap Android SDK v8.6.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md)
+
+**Full Changelog**: https://github.com/CleverTap/clevertap-android-sdk/compare/corev8.5.0_ptv2.7.0...corev8.6.0
 ```
 
 Per-module link targets:
@@ -196,58 +230,55 @@ Per-module link targets:
 |---|---|---|
 | Core | `CleverTap Android SDK v<version>` | `docs/CTCORECHANGELOG.md` |
 | Push Templates | `CleverTap Push Templates SDK v<version>` | `docs/CTPUSHTEMPLATESCHANGELOG.md` |
-| Huawei | `CleverTap Huawei Push SDK v<version>` (unverified) | `docs/CTHUAWEIPUSHCHANGELOG.md` |
-| Geofence | `CleverTap Geofence SDK v<version>` (unverified) | `docs/CTGEOFENCECHANGELOG.md` |
+| Huawei | `CleverTap Huawei Push SDK v<version>` | `docs/CTHUAWEIPUSHCHANGELOG.md` |
+| Geofence | `CleverTap Geofence SDK v<version>` | `docs/CTGEOFENCECHANGELOG.md` |
 
-### Multi-module release body — verified against `corev8.4.0_ptv2.5.0`
+### Multi-module release body — verified against `corev8.5.0_ptv2.7.0`
 
-This is the real body of the July 28, 2026 release (core 8.4.0 + push templates 2.5.0), so treat it
-as authoritative rather than inferred:
+Real body of the October 15, 2026 release (core 8.5.0 + push templates 2.7.0):
 
 ```markdown
-* [CleverTap Android SDK v8.4.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md)
-* [CleverTap Push Templates SDK v2.5.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTPUSHTEMPLATESCHANGELOG.md)
+* [CleverTap Android SDK v8.5.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md)
+* [CleverTap Push Templates SDK v2.7.0](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTPUSHTEMPLATESCHANGELOG.md)
 
-**Full Changelog**: https://github.com/CleverTap/clevertap-android-sdk/compare/corev8.3.0...corev8.4.0_ptv2.5.0
+**Full Changelog**: https://github.com/CleverTap/clevertap-android-sdk/compare/ptv2.6.0...corev8.5.0_ptv2.7.0
 ```
-
-Three rules it confirms:
 
 | Rule | Detail |
 |---|---|
 | One bullet per shipping module | Core first, then the others |
-| The compare range mixes tag forms | It runs from the **previous same-module tag** (`corev8.3.0`) to the **new combined tag** (`corev8.4.0_ptv2.5.0`). Not previous-combined to new-combined. |
-| No trailing full stop | The lone `ptv2.4.0` release had a stray `.` after its link; this one does not. Omit it. |
+| The compare range | `<previous tag>...<new tag>`, previous first. The new tag is the combined tag for a multi-module release. |
+| No trailing full stop | Old releases (`ptv2.4.0`, `corev7.2.0_...`) have a stray `.` after a link. Omit it. |
 
-Release name was `July 28, 2026` and the Confluence page
-`[Android Release] July 28, 2026` (id `6958383117`) lists **both** modules as separate rows in the
-SDK table, each linking the same combined tag.
+The Confluence page of such a release lists each module as its own row in the SDK table, each
+linking the same combined tag (see `[Android Release] July 28, 2026`, id `6958383117`, core 8.4.0 + PT 2.5.0).
 
-### Real inconsistencies found in the last 5 releases
+### Previous tag: what the team really did
 
-This body is 100% derivable from the manifest, yet **two of the last five are wrong**. This is
-the clearest single argument for automating it.
-
-| Tag | Actual compare link | Problem |
+| Tag | Compared against | Note |
 |---|---|---|
-| `corev8.3.0` | `compare/corev8.3.0...corev8.2.0` | **Range is reversed.** Should be `corev8.2.0...corev8.3.0`. Renders an empty or wrong diff. |
-| `corev8.2.0` | `compare/corev8.1.0...corev8.2.0` | Correct |
-| `corev8.1.0` | `compare/ptv2.4.0...corev8.1.0` | Compares against the *chronologically* previous tag (a Push Templates release) rather than the previous **core** tag `corev8.0.0`. See open question 2. |
-| `ptv2.4.0` | `compare/ptv2.3.0...ptv2.4.0` | Correct — but the bullet line has a stray trailing `.` that core releases don't have |
-| `corev8.0.0` | `compare/corev7.8.0...corev8.0.0` | Correct |
+| `corev8.6.0` | `corev8.5.0_ptv2.7.0` | latest tag of any module |
+| `corev8.5.0_ptv2.7.0` | `ptv2.6.0` | latest tag of any module |
+| `ptv2.6.0` | `corev8.4.0_ptv2.5.0` | latest tag of any module |
+| `corev8.4.1` | `corev8.4.0_ptv2.5.0` | latest tag of any module |
+| `corev8.4.0_ptv2.5.0` | `corev8.3.0` | |
+| `corev8.3.0` | `corev8.2.0` | the link in that release is **reversed** (`corev8.3.0...corev8.2.0`) |
+| `corev8.1.0` | `ptv2.4.0` | latest tag of any module |
+| `hmsv1.5.1` | `corev7.5.2` | the link uses two dots (`..`) |
 
-**Rule to implement:** `compare/<previous>...<current>`, previous first, where `<previous>` is
-the **most recent tag for the same module** — decision 2. For core 8.4.0 that is `corev8.3.0`,
-even if a `ptv*` tag was created more recently.
+**Rule to implement:** `compare/<previous>...<current>`, previous first, three dots. `<previous>` is
+the latest earlier tag of any module, combined tags included. Find candidates with
+`git tag --merged origin/master --sort=-creatordate | head -5`, then confirm with the user.
 
-Derive it, do not read it from the last release: `git tag --list 'corev*' --sort=-v:refname | head -1`.
+To find one module's version, search with a leading glob, because the version may sit inside a
+combined tag: `git tag --list '*ptv*'` (`ptv2.5.0` exists only as `corev8.4.0_ptv2.5.0`).
 
 ---
 
 ## 5. Confluence page
 
 - **Parent:** SDK Releases — page id `2139258925`
-- **Canonical template:** page id `4401070108`, `[<Platform> Release] Month DD, YYYY template`
+- **Canonical template:** page id `4401070108` (not re-read in December 2026), `[<Platform> Release] Month DD, YYYY template`
 - **Title:** `[Android Release] Month D, YYYY`
 - **The space is shared across platforms** — sibling pages exist for ReactNative, Flutter and
   Cordova, and the template literally uses `<Platform>` as a variable. This is the strongest
@@ -338,8 +369,8 @@ For core 8.2.0 there are two different dates in play:
 | `CHANGELOG.md` (root) entry | `### May 19, 2026` |
 | GitHub release name | `May 20, 2026` |
 
-The changelog date is when the chores PR was written; the release name is when it actually
-published.
+The changelog date is when the release PR was written; the release name is when it actually
+published (the release was published May 19, 20:43 UTC, which is May 20 in IST).
 
 **Decision 3: they must match.** Both render from a single `release_date` in the manifest.
 
@@ -350,7 +381,7 @@ the GitHub release, the skill must compare today's date against `release_date`:
 | Situation | Action |
 |---|---|
 | Today matches `release_date` | Proceed |
-| Publish slipped | Stop and ask. Either correct the date in `CHANGELOG.md`, `templates/CTCORECHANGELOG.md` and `docs/CTCORECHANGELOG.md` with a follow-up commit to master, or knowingly accept the mismatch. Never silently name the GitHub release a different date than the changelog. |
+| Publish slipped | Stop and ask. Either correct the date in `CHANGELOG.md` and `templates/CTCORECHANGELOG.md` (then run `copyTemplates` so `docs/` follows) with a follow-up PR (`develop`, then `master`), or knowingly accept the mismatch. Never silently name the GitHub release a different date than the changelog. |
 
 ---
 
@@ -388,10 +419,10 @@ So there are two variants. **Use the paste-safe one today.**
 Bare URLs, which Slack auto-links on paste, and `*bold*`, which the composer converts.
 
 ```
-🚀 *CleverTap Core Android SDK v8.4.0 is live!*
+🚀 *CleverTap Core Android SDK v8.6.0 is live!*
 
-📝 *Changelog* → https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-840-july-30-2026
-🏷️ *Release tag* → https://github.com/CleverTap/clevertap-android-sdk/releases/tag/corev8.4.0
+📝 *Changelog* → https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-860-november-10-2026
+🏷️ *Release tag* → https://github.com/CleverTap/clevertap-android-sdk/releases/tag/corev8.6.0
 📄 *Release page* → https://wizrocket.atlassian.net/wiki/spaces/EN/pages/1234567890
 
 🙌 Huge thanks to everyone involved in this release!
@@ -400,12 +431,12 @@ Bare URLs, which Slack auto-links on paste, and `*bold*`, which the composer con
 Multi-module — one combined tag, so one tag link, but a changelog line per module:
 
 ```
-🚀 *CleverTap Android SDKs are live!* — Core v8.4.0, Push Templates v2.5.0
+🚀 *CleverTap Android SDKs are live!* — Core v8.5.0, Push Templates v2.7.0
 
 📝 *Changelogs*
-    • Core → https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-840-july-30-2026
-    • Push Templates → https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTPUSHTEMPLATESCHANGELOG.md#version-250-july-30-2026
-🏷️ *Release tag* → https://github.com/CleverTap/clevertap-android-sdk/releases/tag/corev8.4.0_ptv2.5.0
+    • Core → https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-860-november-10-2026
+    • Push Templates → https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTPUSHTEMPLATESCHANGELOG.md#version-270-october-15-2026
+🏷️ *Release tag* → https://github.com/CleverTap/clevertap-android-sdk/releases/tag/corev8.5.0_ptv2.7.0
 📄 *Release page* → https://wizrocket.atlassian.net/wiki/spaces/EN/pages/1234567890
 
 🙌 Huge thanks to everyone involved in this release!
@@ -416,8 +447,8 @@ Multi-module — one combined tag, so one tag link, but a changelog line per mod
 Identical content, but labelled links become possible and the message reads much cleaner:
 
 ```
-📝 *Changelog* → <https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-840-july-30-2026|Version 8.4.0>
-🏷️ *Release tag* → <https://github.com/CleverTap/clevertap-android-sdk/releases/tag/corev8.4.0|corev8.4.0>
+📝 *Changelog* → <https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/CTCORECHANGELOG.md#version-860-november-10-2026|Version 8.6.0>
+🏷️ *Release tag* → <https://github.com/CleverTap/clevertap-android-sdk/releases/tag/corev8.6.0|corev8.6.0>
 ```
 
 ### The changelog link is a deep link to the version heading
@@ -427,10 +458,10 @@ anything that is not alphanumeric / space / hyphen, then replacing spaces with h
 
 | Changelog heading | Anchor |
 |---|---|
-| `### Version 8.4.0 (July 30, 2026)` | `#version-840-july-30-2026` |
-| `### Version 8.2.0 (May 19, 2026)` | `#version-820-may-19-2026` |
+| `### Version 8.6.0 (November 10, 2026)` | `#version-860-november-10-2026` |
+| `### Version 2.7.0 (October 15, 2026)` | `#version-270-october-15-2026` |
 
-Note the version's dots vanish (`8.4.0` → `840`) and the parentheses and comma disappear.
+Note the version's dots vanish (`8.6.0` → `860`) and the parentheses and comma disappear.
 
 ### Formatting notes
 
@@ -452,8 +483,15 @@ question in `RELEASE_AUTOMATION_APPROACHES.md`.
 
 ### Which publish task to use, and why
 
-The project uses the **`com.vanniktech.maven.publish` plugin, version 0.32.0**
-(`gradle-scripts/commons.gradle:3`), configured as:
+The project uses the **`com.vanniktech.maven.publish` plugin**. On `master` (8.x releases) it is
+**0.32.0** with `publishToMavenCentral("CENTRAL_PORTAL")`. On `develop` it is **0.36.0**
+(`gradle/libs.versions.toml`, `vanniktech_maven_pulish_plugin`) and `gradle-scripts/commons.gradle`
+calls `publishToMavenCentral()` with no argument. 9.0.0 is the first release on 0.36.0.
+Everything marked "proven" below was proven on 0.32.0 only. Before the first 9.0.0 publish run
+`./gradlew :clevertap-core:tasks --group publishing` and confirm the task names. A dry run on
+`develop` lists `publishMavenPublicationToMavenCentralRepository`, `publishAllPublicationsToMavenCentralRepository`,
+`publishToMavenCentral` and `publishAndReleaseToMavenCentral`, but nobody has run the upload on 0.36.0.
+The 0.32.0 setup was:
 
 ```groovy
 mavenPublishing {
@@ -497,13 +535,16 @@ documents only `publishToMavenCentral` and `publishAndReleaseToMavenCentral`, an
 the per-repository task. That raised a worry that the runbook's task might stage artifacts
 locally without uploading.
 
-**That worry is unfounded.** Every CleverTap Android release — including core 8.3.0 — has shipped
+**On 0.32.0 that worry was unfounded.** Every 8.x CleverTap Android release — including core 8.3.0 — shipped
 by clicking `publishMavenPublicationToMavenCentralRepository` in the IDE and then releasing the
 resulting deployment from the Central Portal website. If it did not upload, there would be no
 deployment on the website to release. The plugin evidently completes the bundle upload at build
 end via its build service, even when only the per-repository task is invoked.
 
-Shipped releases beat inference from documentation. **Do not change the publish command.**
+Shipped releases beat inference from documentation, so the command stays as is for 8.x. On 0.36.0
+this is not proven: after the upload check the Sonatype page. If no deployment appears, stop and ask
+the user whether to use `publishToMavenCentral` instead. It uploads without releasing, because the
+bare `publishToMavenCentral()` has no automatic release.
 
 Worth noting *why* the team uses this task: as the IDE Gradle panel screenshot shows, the
 `publishing` group lists `publishAllPublicationsToMavenCentralRepository`,
@@ -533,7 +574,9 @@ The command-line equivalent of what the team clicks in the IDE:
 ```
 
 Repeat the module-scoped tasks for every module being released — `:clevertap-pushtemplates`,
-`:clevertap-hms`, `:clevertap-geofence`.
+`:clevertap-hms`, `:clevertap-geofence`. Maven artifact ids: `clevertap-android-sdk`, `push-templates`,
+`clevertap-hms-sdk`, `clevertap-geofence-sdk`. The CI workflow `Release Sanity` runs after the master
+merge but does not publish (the publish action is commented out), so publishing stays manual.
 
 **Verification gate.** After the upload, the skill must confirm a deployment exists and reads
 *Validated* at <https://central.sonatype.com/publishing/deployments> before going any further. You
@@ -549,11 +592,13 @@ prompts for input and the skill can run it directly. Check these (key names only
 |---|---|
 | `signing.keyId`, `signing.password`, `signing.secretKeyRingFile` | `~/.gradle/gradle.properties` |
 | `mavenCentralUsername`, `mavenCentralPassword` | `~/.gradle/gradle.properties` |
-| `developerId`, `developerName`, `developerEmail` | `~/.gradle/gradle.properties` or `local.properties` |
 | The `.gpg` keyring file that `signing.secretKeyRingFile` points at | exists on disk |
 | GPG installed, secret key present, not expired or revoked | `gpg --list-secret-keys` |
 
-`local.properties` also carries `ossrhUsername` / `ossrhPassword`. Those are legacy OSSRH
+`developerId`, `developerName` and `developerEmail` are not prerequisites: they are hard-coded in
+`gradle-scripts/commons.gradle`.
+
+`local.properties` (gitignored) may also carry `ossrhUsername` / `ossrhPassword`. Those are legacy OSSRH
 credentials; the Central Portal path does not read them. Harmless, but not what authenticates
 the upload.
 

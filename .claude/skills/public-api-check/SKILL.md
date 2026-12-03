@@ -12,8 +12,14 @@ binary-compatibility plugin yet, so compare the compiled classes by hand.
 ## What is public
 
 - Every public or protected member of a class not marked `@RestrictTo` (Java and Kotlin).
+- Treat `@RestrictTo` as "unsupported", not "invisible". Wrappers import classes that are not `@RestrictTo`
+  (for example `CTProductConfigController`, `CTFeatureFlagsController`, `Logger`, `PushNotificationHandler`) and
+  some that are (`CTVariableUtils`). Sibling modules call `LIBRARY_GROUP` members. Run the wrapper grep from
+  `hybrid-sdk-impact` before you remove or rename anything.
 - Kotlin: `internal` is not public. But `internal` compiles to a public JVM member, so bytecode alone cannot
-  tell. Members get a name suffix such as `foo$clevertap_core_debug`. Treat a mangled name as internal.
+  tell. Members get a name suffix: the module name (with `_`) plus the variant, for example
+  `foo$clevertap_core_debug` in the debug classes this skill compares, `foo$clevertap_core_release` in a release
+  AAR. Treat a mangled name as internal.
   Whole `internal` classes do not get a suffix. For those, check the Kotlin source.
 - `CleverTapAPI.java` is the main entry point. Also the listener interfaces, callbacks, and the public
   classes of `clevertap-pushtemplates`, `clevertap-geofence` and `clevertap-hms`.
@@ -22,12 +28,16 @@ binary-compatibility plugin yet, so compare the compiled classes by hand.
 
 1. List the changed classes: `git diff --name-only <base>...HEAD -- '*.java' '*.kt'`.
 2. Compile base and head, the same way as in the `verify-no-behaviour-change` skill (a clean worktree for the base,
-   then copy the two class folders of the module to scratch folders).
+   then copy the two class folders of the module to scratch folders). That compiles the **debug** classes. For what
+   the wrappers consume, compare the two release AARs instead (`unzip` each, then use `classes.jar`). Build both
+   fresh: `<module>/build/outputs/aar/` can hold an old AAR from an earlier build.
 3. For each changed class, dump the members that callers can see, in both folders, and diff the text:
    ```
    javap -protected -cp <classes-folder> com.clevertap.android.sdk.SomeClass
    ```
    `-protected` prints public and protected members. Do not combine it with `-public`.
+   Ignore the noise from `Companion`, `access$...` and `$default` members (Kotlin, `@JvmOverloads`). A changed
+   default argument shows up as a changed `$default` signature.
 4. Annotations are not in that output. For a class or member that looks public, check the source for
    `@RestrictTo`. A new `@RestrictTo` on an existing public member is itself an API change for customers.
 5. Read every line of the diff and sort it:
@@ -55,5 +65,5 @@ check. If you found no difference, say "public API unchanged" and name the class
 
 A binary-compatibility validator in Gradle would run this check on every PR. The Kotlin
 `binary-compatibility-validator` plugin dumps the public API into a file under version control and fails the
-build when the dump changes. It has not been tried on this repo (mixed Java and Kotlin), so spike it before
+build when the dump changes. It is not set up in this repo (mixed Java and Kotlin), so spike it before
 relying on it.

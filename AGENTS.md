@@ -12,10 +12,16 @@ reaches every app that uses it. These rules are for AI coding agents and for peo
 | `clevertap-pushtemplates` | Push templates (rating, timer, carousel and others) |
 | `clevertap-geofence` | Geofence SDK |
 | `clevertap-hms` | Huawei push |
-| `sample` | Sample app. Flavor `local` uses the modules above, `remote` uses published artifacts, `staging` is a third variant |
+| `sample` | Sample app. Flavor `local` uses the modules above, `remote` uses published artifacts, `staging` uses published artifacts from the Sonatype staging repo (pre-release check) |
 | `instantapp`, `test_shared` | Instant app sample, shared test helpers (`BaseTestCase`) |
 
-minSdk 23, compileSdk 36. Java and Kotlin are mixed. `CleverTapAPI.java` is the public entry point.
+minSdk 23. compileSdk and the build tool versions (AGP, Gradle, Kotlin plugin) are in `gradle/libs.versions.toml`
+and `gradle/wrapper/gradle-wrapper.properties`, so read them there. Apps that use the SDK only need compileSdk 35
+(`aarMetadata.minCompileSdk` in `gradle-scripts/commons.gradle`). Java and Kotlin are mixed.
+`CleverTapAPI.java` is the public entry point.
+
+Module versions are the `clevertap_*_sdk` keys in `gradle/libs.versions.toml`. The sample `remote` and `staging`
+flavors hard-code the published versions in `sample/build.gradle`; the release owner bumps them.
 
 ## Commands
 
@@ -38,14 +44,18 @@ Reports are in `<module>/build/reports/`. The `build-test-verify` skill has the 
 1. Run the unit tests of every module you changed.
 2. Run lint, detekt and checkstyle for those modules. Detekt and checkstyle only report, they never
    fail the build, so open the report and check that the files you touched have no new warnings.
+   Checkstyle reads Java files in `src/main` only. Detekt runs with `allRules`, so expect old findings and
+   compare only the files you touched. Lint uses a baseline (`<module>/lint-baseline.xml`): new warnings only.
 3. Add a changelog entry for changes that SDK users can see: edit `templates/CT<MODULE>CHANGELOG.md`, then
    run `./gradlew copyTemplates` to regenerate `docs/` (never hand-edit `docs/`). The task also rewrites the
    root `README.md` and other `docs/` files, so check `git status` first and keep any edits you already
-   have there; afterwards revert only the unrelated hunks the task produced. The `develop` to `master` PR fails unless `CHANGELOG.md`, one file in
-   `docs/`, one file in `templates/` and the version in `gradle/libs.versions.toml` were all changed
-   when `src/` changed, so the release owner needs them.
-4. Do not commit real values in `sample/src/main/AndroidManifest.xml` (account id, token, region).
-   The file holds placeholders.
+   have there; afterwards revert only the unrelated hunks the task produced. The `develop` to `master` PR fails unless `CHANGELOG.md`, `gradle/libs.versions.toml`, at least one of
+   the four module changelogs in `docs/` and at least one in `templates/` changed whenever the `src/` folder of
+   `clevertap-core`, `-pushtemplates`, `-geofence` or `-hms` changed. This is one check for the whole PR, not per module.
+   `CTRENDERMAXCHANGELOG.md` and `CTXIAOMIPUSHCHANGELOG.md` exist but do not count. Do not write `${...}`
+   in `templates/`: `copyTemplates` treats it as a placeholder.
+4. Do not commit real values in `sample/src/main/AndroidManifest.xml` (account id, token, region, handshake domain).
+   The file holds placeholders. The sample can also read real values from `local.properties`; keep them there.
 5. Do not commit `local.properties`, signing files or tokens.
 
 ## Branches, commits and PRs
@@ -53,12 +63,17 @@ Reports are in `<module>/build/reports/`. The `build-test-verify` skill has the 
 - Branch from `develop`: `task/SDK-1234/short-name` or `bug/SDK-1234/short-name`. The other accepted
   prefixes (`feat/`, `fix/`, `chore/`, `docs/`, `refactor/`, `test/`, `ci/` and more) are listed in
   `.github/workflows/on_pr_from_task_to_develop.yml`.
-- **CI runs only for PRs into `develop` or `master`, and for `develop` only when the branch name starts
-  with an accepted prefix.** Other PRs get no lint, detekt, checkstyle, tests or build. For those, run the
+- **CI runs only for PRs into `develop` or `master`. For `develop` the branch name must start with an
+  accepted prefix (`SDK-` is one). For `master` the head branch must be `develop`.** Other PRs get no lint, detekt, checkstyle, tests or build. For those, run the
   "Manually validate any branch" workflow.
-- Commit messages and PR titles use Conventional Commits with the Jira key as scope:
-  `fix(SDK-1234): short description`. See the `conventional-commits` skill.
-- One logical change per PR. Task PRs are usually squash-merged, so the PR title becomes the commit message.
+- Recommended format for commit messages and PR titles: `type(SDK-1234): short description`, for example
+  `fix(SDK-1234): short description`. History also has `task(SDK-1234):`, `SDK-1234:` and plain text. No CI
+  enforces it. See the `conventional-commits` skill.
+- One logical change per PR. PRs are often squash-merged, so the PR title becomes the commit message.
+- Release prep (version bump, changelogs, root `CHANGELOG.md`) usually lands on a `release/<module>_<version>`
+  branch merged into `develop`. The release files check runs only later, on `develop` to `master`, so do those files first.
+- No PR template or CODEOWNERS exists. A bot reviews PRs, and a PR comment containing `run test automation`
+  starts UI automation, so do not put that phrase in a draft comment.
 
 ## Ask the user first
 
@@ -98,9 +113,13 @@ Project skills are in `.claude/skills/`. Use the one that matches the task.
 
 ## SDK rules
 
-- Public API: `CleverTapAPI.java` and every class that is not marked `@RestrictTo` (Java) or `internal`
-  (Kotlin) is used by customers. Do not change signatures, behaviour or defaults without discussion.
-  Internal classes use `@RestrictTo(Scope.LIBRARY)` or `internal`.
+- Public API: `CleverTapAPI.java` and the public classes, listeners and config documented in `docs/` are used by
+  customers. Do not change signatures, behaviour or defaults without discussion. `@RestrictTo(LIBRARY)` or
+  `internal` means SDK-only. `@RestrictTo(LIBRARY_GROUP)` means our other modules (pushtemplates, geofence, hms)
+  use it, so a change can break them. Hybrid SDKs also import some unannotated classes. If unsure, treat it as public and ask.
+- Language level: code is built with Kotlin `languageVersion` and `apiVersion` 2.0, a Java 8 target, and
+  `kotlin-stdlib` 2.0.10 for core (`gradle-scripts/commons.gradle`). Do not use newer Kotlin APIs or Java 9+ APIs.
+  They compile locally but break customer apps.
 - Threading: never do database, file or network work on the main thread. Background work goes through
   `CTExecutors` (`clevertap-core/src/main/java/com/clevertap/android/sdk/task/CTExecutors.java`;
   `postAsyncSafelyTask(tag)` runs tasks of one feature one after another). Database code is annotated
@@ -128,3 +147,4 @@ as a PR comment with a 65% target.
   your change broke it.
 - `sample` needs your own CleverTap account values in its manifest to run against a real account.
   Never commit them.
+- A branch based on an old `develop` has older compileSdk, AGP and Gradle versions. Merge `develop` before building.

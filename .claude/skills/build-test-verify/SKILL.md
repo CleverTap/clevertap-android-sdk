@@ -24,13 +24,15 @@ Replace `:clevertap-core` with your module.
 | Release AAR | `./gradlew :clevertap-core:assembleRelease` | `outputs/aar/` |
 | Sample app | `./gradlew :sample:installLocalDebug` | installs on a device |
 
-The sample reads account values from `sample/src/main/AndroidManifest.xml`. Never commit real values.
+The sample reads account values from `sample/src/main/AndroidManifest.xml` (account id, token, region, handshake domain). Never commit real values.
 
 ## Reading the results
 
 - A failing test is a failure. Fix it.
 - Lint, detekt and checkstyle never fail the build. Open the report and check the findings for the
   files you changed. Do not clear old warnings in files you did not touch.
+- Checkstyle reads Java files in `src/main` only. Detekt runs with `allRules`, so old findings are normal:
+  compare only your files. Lint uses `<module>/lint-baseline.xml`, so look for new warnings only.
 - Lint sometimes crashes with an internal error. Run it once more before treating it as a real failure.
 - Coverage has a 65% target (overall and for changed files). It is shown in the PR comment.
 

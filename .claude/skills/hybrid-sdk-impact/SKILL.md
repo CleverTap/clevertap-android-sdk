@@ -1,13 +1,14 @@
 ---
 name: hybrid-sdk-impact
-description: Find out how a change in the CleverTap Android SDK affects the Flutter, React Native, Cordova and .NET wrappers, and which combinations to test. Use when a PR changes public API, a listener interface, a class name, the manifest, minSdk, compileSdk, Kotlin or AGP versions, or before a release.
+description: Find out how a change in the CleverTap Android SDK affects the Flutter, React Native, Cordova, .NET and Expo wrappers, and which combinations to test. Use when a PR changes public API, a listener interface, a class name, the manifest, minSdk, compileSdk, Kotlin or AGP versions, or before a release.
 ---
 
 # Impact on the hybrid wrappers
 
 The wrappers embed the Android SDK. A change that is safe for an Android app can break a wrapper at compile time,
 at run time, or when its native dependency is bumped. The wrappers live in their own repos
-(`clevertap-flutter`, `clevertap-react-native`, `clevertap-cordova`, `clevertap-xamarin`). Ask the user for the local
+(`clevertap-flutter`, `clevertap-react-native`, `clevertap-cordova`, `clevertap-xamarin`, and the Expo plugin
+`clevertap-expo-plugin`). Ask the user for the local
 clone paths if you cannot find them. Read the current code there. Do not rely on versions or class lists from memory.
 
 ## Where to look in each wrapper repo
@@ -19,10 +20,11 @@ All paths are inside that wrapper's repo.
 | Flutter | `android/build.gradle`, the `clevertap-android-sdk` line | `android/src/main/java/com/clevertap/clevertap_plugin/` | `example/` |
 | React Native | `android/build.gradle`, the same line (also quoted in `docs/install.md`) | `android/src/main/java/com/clevertap/react/` | `Example/` |
 | Cordova | `plugin.xml`, `<framework src="com.clevertap.android:clevertap-android-sdk:...">` (also in `README.md`) | `src/android/` | `Samples/Cordova/ExampleProject` |
-| .NET | A vendored `.aar` in the binding project's `Jars` folder (not a dependency line) | None. It is a generated binding. | The `sample/` folder |
+| .NET | A vendored `.aar` in the `Jars` folder of each of its two bindings, `XamarinBinding` and `DotNetBinding` (not a dependency line). The pins differ per binding. | None. They are generated bindings, each with its own `Transforms/Metadata.xml`. | `clevertap-component/sample/android/XamarinDemo` |
+| Expo | `android/build.gradle` of the plugin. It wraps the React Native module (`implementation(project(':clevertap-react-native'))`) and pins push templates `compileOnly`. | `android/src/main/java/` (lifecycle listeners, small), `src/` (config plugin, writes manifest and gradle setup). It adds no SDK methods. | `CTExample/` |
 
-The three bridges are separate code and can be on different SDK versions. Check the pin before saying what a wrapper
-is running.
+The bridges are separate code and can be on different SDK versions. Check the pin before saying what a wrapper is
+running. An Expo app gets its core SDK version from the React Native module.
 
 ## Find what a wrapper uses
 
@@ -34,7 +36,11 @@ The bridges call most of `CleverTapAPI`, so a signature change in a method is li
 places, which break more easily than plain public API:
 
 - **Internal or semi-internal classes.** The bridges use a few classes that are not plain customer API. Search for the
-  imports of `com.clevertap.android.sdk` in the bridge code, and compare them with what the PR changes.
+  imports of `com.clevertap.android.sdk` in the bridge code, and compare them with what the PR changes. Start with
+  these, which wrappers import today: `CTVariableUtils`, `CTProductConfigController`, `CTFeatureFlagsController`,
+  `Logger`, `PushNotificationHandler`, `PushConstants`, `PushType`, `EventDetail`, `UTMDetail`, `CTInAppNotification`,
+  `CustomTemplateContext.TemplateContext` and `.FunctionContext`, `ActivityLifecycleCallback`, `Application`, and the
+  Kotlin top-level function `isNotNullAndBlank`.
 - **Listener interfaces.** The bridges implement the SDK listeners (sync, in-app, inbox, display unit, product
   config, feature flags, push, push permission) and register them on the instance. Adding an abstract method to one
   breaks them at compile time. Use a Java or Kotlin default method, or a new interface.
@@ -44,8 +50,11 @@ places, which break more easily than plain public API:
 - **Manifest class names (Cordova).** `plugin.xml` and its install script write SDK class names into the app manifest
   (the FCM service, the notification intent service, the push receiver, the SDK `Application`). Renaming or moving
   any of them breaks the plugin.
-- **Binding metadata (.NET).** `Transforms/Metadata.xml` names SDK classes and members by hand (renames, visibility,
-  type remaps). A rename, removal or signature change of those breaks the binding build when it is regenerated.
+- **Binding metadata (.NET).** `Transforms/Metadata.xml` (one per binding) names SDK classes and members by hand
+  (renames, visibility, type remaps), and makes some internal classes public. A rename, removal or signature change
+  of those breaks the binding build when it is regenerated.
+- **Pinned dependencies (Cordova).** `plugin.xml` pins the SDK's dependencies too (glide, appcompat, core, fragment,
+  recyclerview, viewpager, material, installreferrer, media3). A core dependency bump needs the same change there.
 
 ## Steps
 
@@ -71,16 +80,17 @@ template. Also build a **release** variant with R8 (`proguard-and-shrinking-chec
 ## Try a local SDK build in a wrapper
 
 Publish it to Maven Local (`./gradlew :clevertap-core:publishMavenPublicationToMavenLocal`), then in the wrapper's
-**example app only** add `mavenLocal()` and the local version. Do not commit that change. Run the example app with
+**example app only** add `mavenLocal()` and the local version. For Cordova the SDK is a `<framework src>` line in
+`plugin.xml`, so edit the version there. Do not commit that change. Run the example app with
 the wrapper's own commands (Flutter: `flutter build apk --debug` in `example/`; React Native: `yarn android` in
 `Example/`; Cordova: `cordova build android --debug` after adding the platform and the plugin; .NET: open the
 sample solution in Visual Studio or Rider).
 
 ## What the wrapper team does after a release
 
-Flutter, React Native and Cordova have a manual `native-release-sync` workflow that calls the shared
+Flutter, React Native, Cordova and Expo have a manual `native-release-sync` workflow that calls the shared
 `clevertap-wrapper-tooling` repo. It diffs the native API (ignoring `@RestrictTo` members), bumps the pin and opens a PR.
-That diff **does not show internal API changes**, so check the internal classes above by hand. The .NET wrapper is
+For Expo the sync follows the React Native release. That diff **does not show internal API changes**, so check the internal classes above by hand. The .NET wrapper is
 not covered by that workflow, and no update process is documented for it.
 
 ## Report

@@ -14,6 +14,9 @@ Unit tests do not show layouts. Measure on a device instead of guessing from XML
 adb shell am start -n com.clevertap.demo/.HomeScreenActivity
 ```
 
+Use the `local` flavor when testing a change: it builds the repo modules. The `remote` and `staging` flavors
+use published SDK versions, so they do not contain your change.
+
 The sample needs account values in `sample/src/main/AndroidManifest.xml`. Never commit them.
 
 ## Useful checks

@@ -9,7 +9,9 @@ description: Reproduce a reported crash or bug in the CleverTap Android SDK and 
 
 - Take the first frame that is in SDK code. Name the file and line.
 - Note the Android version, device type and SDK version if the report has them.
-- Check that the line exists in the SDK version the reporter used. The code may have changed since.
+- Check that the line exists in the SDK version the reporter used. The code may have changed since. Releases
+  are tagged (`git tag`, for example `corev8.6.0`), so read it with `git show corev8.6.0:<path>`.
+- Customer traces are often obfuscated. Retrace them with R8 `retrace` and the app's mapping file first.
 
 ## 2. Reproduce
 
@@ -38,5 +40,8 @@ Write it so someone who has not seen the log can act on it:
 - **Cause**: what the repro showed.
 - **Fix**: the proposed change and its size.
 - **Testing**: the test or device steps that prove the fix, and that the test fails without it.
+
+The Jira project is `SDK`; keys look like `SDK-1234`. Use the key in the branch and the commit
+(`fix(SDK-1234): text`).
 
 Do not paste tokens, account ids or user data from the report.

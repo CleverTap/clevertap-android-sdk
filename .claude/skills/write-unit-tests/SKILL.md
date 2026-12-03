@@ -9,12 +9,17 @@ Tests live in `<module>/src/test`. Most of them are Kotlin. Run them with the `b
 
 ## Pick the base
 
-- Needs an Android `Context`, `Application` or resources: extend `BaseTestCase` (in `test_shared`). It sets
-  up Robolectric (default SDK 28, override with `@Config(sdk = [...])`), a test `Application`, a relaxed
-  mock `CleverTapAPI` and a `CleverTapInstanceConfig`. Call `super.setUp()` if you override `setUp`.
-- Pure logic with no Android classes: a plain JUnit class is faster, and about half of the core tests
+- Needs an Android `Context`, `Application` or resources, in `clevertap-core` or `clevertap-hms`: extend
+  `BaseTestCase` (in `test_shared`, both modules depend on it). It sets up Robolectric (SDK 28, override with
+  `@Config(sdk = [...])`), a test `Application`, a relaxed mock `CleverTapAPI` and a `CleverTapInstanceConfig`.
+  Call `super.setUp()` if you override `setUp`.
+- `clevertap-pushtemplates`: no `test_shared`. Use `@RunWith(RobolectricTestRunner::class)` and
+  `@Config(sdk = [...])` (for example `Build.VERSION_CODES.S` for API 31 styling).
+- `clevertap-geofence`: extend its own `com.clevertap.android.geofence.BaseTestCase` (Robolectric SDK 28).
+- Pure logic with no Android classes: a plain JUnit class is faster, and about 40% of the core test files
   are written that way. Prefer it.
-- Needs a real device or real SQLite behaviour: use `src/androidTest` (instrumentation).
+- Needs a real device or real SQLite behaviour: use `src/androidTest` (instrumentation). Only `clevertap-core`
+  has one (files in `clevertap-core/src/androidTest/kotlin`).
 
 ## Naming
 
@@ -22,7 +27,13 @@ Tests live in `<module>/src/test`. Most of them are Kotlin. Run them with the `b
 - Method: both styles exist in `clevertap-core`. Backtick sentences are the most common
   (``fun `when config is null should throw`()``), and the style documented in `BaseTestCase` is
   `test_<method>_<condition>_<expectedBehavior>`. Follow the style of the file you are editing; use
-  backtick sentences in a new file.
+  backtick sentences in a new file. `clevertap-geofence` tests use neither style consistently.
+
+## Libraries
+
+JUnit 4 (4.13.2), MockK (1.14.2), Robolectric (4.9), kotlinx-coroutines-test (1.7.3, core), Hamcrest (3.0),
+kotlin-test, JSONassert, work-testing, and Awaitility (4.1.0, geofence only); versions are in
+`gradle/libs.versions.toml`. Do not add Mockito, Truth, Turbine, AssertJ or JUnit 5.
 
 ## Rules
 

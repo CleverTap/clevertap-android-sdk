@@ -17,14 +17,16 @@ dependency). Pure refactors, tests and CI changes need none.
 | Geofence | `templates/CTGEOFENCECHANGELOG.md` |
 | HMS | `templates/CTHUAWEIPUSHCHANGELOG.md` |
 
+`CTRENDERMAXCHANGELOG.md` and `CTXIAOMIPUSHCHANGELOG.md` also exist, but CI does not check them.
+
 `docs/CT*CHANGELOG.md` is generated from `templates/` by the `copyTemplates` task. Edit only `templates/`,
 then run `./gradlew copyTemplates` and commit the regenerated `docs/` file too. Never hand-edit `docs/`.
 Check `git status` afterwards: other `docs/` files may change if their version strings were out of date.
-The changelog templates have no `${...}` tokens today, so `docs/` ends up identical to `templates/`.
+Do not write `${...}` in a template (for example a Kotlin string template in an example): `copyTemplates` expands it as a placeholder and can fail. Today the changelog templates have none, so `docs/` ends up identical to `templates/`.
 
 ## Format
 
-The newest version is at the top, under the `## CleverTap Android SDK CHANGE LOG` heading:
+Core format (the newest version is at the top, under the `## CleverTap Android SDK CHANGE LOG` heading):
 
 ```
 ### Version 8.6.0 (November 10, 2026)
@@ -37,7 +39,12 @@ The newest version is at the top, under the `## CleverTap Android SDK CHANGE LOG
 * **Short Title:** What was wrong, who was affected, and what happens now.
 ```
 
-- Use `#### Improvements` for features and behaviour changes, `#### Bug Fixes` for fixes.
+- Headings: `#### New Features`, `#### Improvements`, `#### Bug Fixes`, `#### Breaking Changes`. Use Breaking
+  Changes for removed API or behaviour, and say what apps must do first. Announce a removal in an earlier
+  version before you remove it. `#### Notes` is optional.
+- Push Templates: heading `## CleverTap Push Templates SDK CHANGE LOG`, sections `#### New Features`,
+  `#### Enhancements`, `#### Bug Fixes`.
+- Geofence and HMS: flat `* ` bullets under the `### Version x.y.z (date)` header, no `####` sections, no bold title.
 - Write for an app developer, not for the SDK team. Name the exception or symptom for a crash fix.
 - Say if apps must change something, and which apps are not affected.
 - If the version header for the release already exists, add to it. Do not start a new one.
@@ -46,12 +53,14 @@ The newest version is at the top, under the `## CleverTap Android SDK CHANGE LOG
 
 The release PR (`develop` to `master`) also needs:
 
-- `CHANGELOG.md` at the root: a new `### <Month D, YYYY>` block with a link line such as
-  `* [CleverTap Android SDK v8.6.0](docs/CTCORECHANGELOG.md).`
+- `CHANGELOG.md` at the root: a new `### <Month D, YYYY>` block with one link line for every module released
+  that day, such as `* [CleverTap Android SDK v8.6.0](docs/CTCORECHANGELOG.md).`
 - The module version in `gradle/libs.versions.toml`. The root `build.gradle` task `copyTemplates` reads
   versions from there, so do not edit the generated version files by hand.
 
-The workflow `mandatory_filechanges` needs both a `docs/` and a `templates/` changelog file to change, which
-`copyTemplates` gives you. It blocks a release PR that changes a module's `src/` without these files. If a module has only internal
-changes (tests, refactors), add one honest line such as `Internal refactoring, no change for apps` so the
-check passes. Do not invent a user-visible change.
+The workflow `mandatory_filechanges` is one check for the whole PR. If the `src/` folder of any of the four
+modules changed, then root `CHANGELOG.md`, `gradle/libs.versions.toml`, at least one of the four module changelogs
+in `docs/` and at least one in `templates/` must change (`copyTemplates` gives you the `docs/` copy). It is enough
+that any one module changelog changed. Other `docs/` files do not count. If the changes are only internal
+(tests, refactors), add one honest line such as `Internal refactoring, no change for apps` so the check
+passes. Do not invent a user-visible change.

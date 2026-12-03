@@ -22,6 +22,8 @@ no UI changes. Reading the diff is not enough, so compare the compiled output.
    `build/intermediates/javac/localDebug/compileLocalDebugJavaWithJavac/classes`.
    Copy these folders, relative to `<changed-module>/`: `build/tmp/kotlin-classes/debug` and
    `build/intermediates/javac/debug/compileDebugJavaWithJavac/classes` to a scratch folder.
+   These paths hold while `android.builtInKotlin=false` in `gradle.properties`. If that is changed (AGP migration),
+   find where the Kotlin classes go before comparing.
 2. In your own working tree (with your changes, committed or not), build the same module the same way, with
    `clean` first so deleted or renamed classes from an earlier build do not stay behind, and copy the same
    folders to a second scratch folder. Remove the worktree when done: `git worktree remove ../base-check`.
@@ -30,7 +32,8 @@ no UI changes. Reading the diff is not enough, so compare the compiled output.
    pool numbers (`#12`) and the `Compiled from` lines first, because those move when imports change.
 5. `-c` does not show annotations. Also run `javap -v -p` on each differing class and compare the
    `RuntimeVisibleAnnotations` and `RuntimeInvisibleAnnotations` blocks and any `AnnotationDefault` entries (for example
-   `javap -v -p X.class | grep -A3 'Runtime.*Annotations'`). A runtime annotation that changed is a real change.
+   `javap -v -p X.class | grep -A3 'Runtime.*Annotations'`). A runtime annotation that changed is a real change. Every Kotlin class carries
+   `kotlin.Metadata`; if it differs, visibility, `inline` or a signature changed, so look closer.
 6. Whatever still differs is a real change. Explain each one or revert it.
 
 ## What counts as safe

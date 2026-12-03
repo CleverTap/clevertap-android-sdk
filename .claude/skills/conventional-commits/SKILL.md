@@ -1,15 +1,19 @@
 ---
 name: conventional-commits
-description: Write commit messages and PR titles in the Conventional Commits format used by this repo. Use when committing, changing a commit message, or writing a PR title or squash-merge message.
+description: Write commit messages and PR titles in the recommended `type(SDK-1234): text` format. Use when committing, changing a commit message, or writing a PR title or squash-merge message.
 ---
 
 # Conventional Commits
+
+Recent history mixes `feat`/`fix`/`chore(SDK-1234):`, `task(SDK-1234):`, `SDK-1234:` and plain text, and no CI
+enforces a format. New commits should use the format below. `task(SDK-1234):` is also seen and is accepted.
+Squash merge is common, so the PR title becomes the commit message (GitHub adds ` (#1234)`).
 
 Format: `type(scope): description`
 
 - `type`: one of the types below.
 - `scope`: the Jira key, for example `SDK-1234`. Leave it out only when there is no ticket.
-- `description`: imperative, lower case, no full stop, about 72 characters or fewer.
+- `description`: imperative, no full stop, short (aim for 72 characters or fewer; history has longer ones and capital first letters).
 
 ## Types
 
@@ -27,13 +31,13 @@ Format: `type(scope): description`
 | `chore` | Cleanup and anything that fits nowhere else |
 | `revert` | Reverting an earlier commit |
 
-The branch prefixes `task/` and `bug/` are not commit types. For a `task/` branch use `feat`, `refactor`
-or `chore`, and for a `bug/` branch use `fix`.
+`task` is also used as a type in history. Otherwise, for a `task/` branch use `feat`, `refactor` or `chore`,
+and for a `bug/` branch use `fix`.
 
 ## Rules
 
 1. One logical change per commit.
-2. The PR title uses the same format. Task PRs are squash-merged, so the title becomes the commit message.
+2. The PR title uses the same format. If the PR is squash-merged, the title becomes the commit message.
 3. Breaking change: put `!` after the type or scope, for example `feat(SDK-1234)!: remove deprecated init`,
    and say what breaks in the PR description.
 4. Revert: `revert(SDK-1234): short description`.

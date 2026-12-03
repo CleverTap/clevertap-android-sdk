@@ -1,6 +1,6 @@
 # Bearded Robot (BR) app — keeping it in sync with SDK releases
 
-**Verified on:** 2026-07-29, against the local CT-Apps checkout and Maven Central.
+**Verified on:** 2026-07-29, against the local CT-Apps checkout and Maven Central. Everything dated below is a snapshot from then. CT-Apps was not re-checked in December 2026, so re-verify it before relying on it.
 
 The BR app is the internal showcase/QA app. After every SDK release it must (a) demonstrate the new
 public APIs and (b) depend on the just-published versions. This file records how, and the traps.
@@ -18,7 +18,7 @@ public APIs and (b) depend on the just-published versions. This file records how
 | BR app's own version | `CT-Apps/BeardedRobot/gradle.properties` — `com.clevertap.version.*` |
 | Secrets (signing, Firebase, etc.) | `CT-Apps/BeardedRobot/local.properties` |
 | Knowledge base | `CT-Apps/BeardedRobot/android-br-knowledge-base/` — see `build-and-flavors.md`, `clevertap-integration.md` |
-| Existing BR skills | `CT-Apps/BeardedRobot/.claude/skills/` — 8 of them |
+| Existing BR skills | `CT-Apps/BeardedRobot/.claude/skills/` — 8 of them on 2026-07-29 |
 
 ### Reuse the existing BR skills — do not reimplement
 
@@ -108,7 +108,7 @@ A substituted build shows `project :clevertap-core` instead.
 | `force_version_android` | optional; use this specific version instead of Maven latest |
 | `force_version_ios` | optional; same for iOS |
 
-### ⚠️ This workflow is currently broken (as of 2026-07-30)
+### ⚠️ This workflow was broken on 2026-07-30 (status now unknown)
 
 Do not assume it works. Check its recent runs before relying on it.
 
@@ -272,11 +272,12 @@ Every row lists **all four module versions**, not only the ones that changed. Re
 
 ### Drive upload — automated via `scripts/upload_br_apks.py`
 
-Built and **verified working on 2026-07-30** (real 10 MB APK uploaded end to end).
+Built and reported working on 2026-07-30 (real 10 MB APK uploaded end to end). Not re-run since, and the script was changed afterwards (see its docstring).
 
 ```bash
 export BR_DRIVE_FOLDER_ID=<drive folder id>   # ask the release owner, or pass --folder <id> instead
-~/.venvs/br-drive/bin/python .claude/skills/release/scripts/upload_br_apks.py <apk> [<apk> ...]
+export BR_DRIVE_PYTHON=<python of a venv with the two Google packages below>   # or use python3 if installed globally
+"${BR_DRIVE_PYTHON:-python3}" .claude/skills/release/scripts/upload_br_apks.py <apk> [<apk> ...]
 ```
 
 Prints the `https://drive.google.com/file/d/<id>/view` links the builds-page table needs.
@@ -284,24 +285,29 @@ Prints the `https://drive.google.com/file/d/<id>/view` links the builds-page tab
 | Piece | Location | Notes |
 |---|---|---|
 | Script | `.claude/skills/release/scripts/upload_br_apks.py` | Safe to commit |
-| Virtualenv | `~/.venvs/br-drive` | `google-api-python-client`, `google-auth-oauthlib` |
-| OAuth client | `~/.config/br-drive-upload/client_secret.json` | **Never commit.** Type must be *Desktop app* (`installed` key), not Web. Lives in GCP project `bearded-robot-b21a8`. |
-| Cached token | `~/.config/br-drive-upload/token.json` | Auto-created, `chmod 600`, holds the refresh token. Delete it to force re-consent. |
+| Virtualenv | any venv, give its python in `BR_DRIVE_PYTHON` | `google-api-python-client`, `google-auth-oauthlib` |
+| Config folder | `BR_DRIVE_CONFIG_DIR` (default `~/.config/br-drive-upload`) | holds the two files below |
+| OAuth client | `<config folder>/client_secret.json` | **Never commit.** Type must be *Desktop app* (`installed` key), not Web. Lives in GCP project `bearded-robot-b21a8`. |
+| Cached token | `<config folder>/token.json` | Auto-created, `chmod 600`, holds the refresh token. Delete it to force re-consent (the script says so when the login expired). |
 
 Both credential files live **outside the repo** by design, so they cannot be committed by accident.
 
 Verified behaviours:
 
-- **Scope `drive.file` is sufficient** — it can write into the shared folder even though the script
-  did not create it. No need for full `.../auth/drive`.
+- **Scope `drive.file`** was reported sufficient to write into the shared folder, but this was not
+  re-tested. Normally `drive.file` cannot write into a folder the app did not create and fails with
+  `File not found: <folderId>`. If that happens, change `SCOPES` in the script to
+  `https://www.googleapis.com/auth/drive`, delete the cached token and run again.
 - **Silent after first run** — the cached refresh token means no browser.
 - **The upload streams from disk** (`MediaFileUpload(resumable=True)`), so file size is irrelevant.
 
 Flags: `--replace` (update a same-named file rather than duplicating — plain uploads do *not*
 deduplicate), `--anyone` (grant "anyone with the link"), `--folder` (override the destination).
+Only `.apk` and `.aab` files are accepted. Links print right after each upload.
 
 Failure modes the script handles with a clear message: `accessNotConfigured` (Drive API not enabled
-on the project) and `storageQuotaExceeded` (only hit by service accounts — see below).
+on the project), `storageQuotaExceeded` (only hit by service accounts — see below), an expired or
+revoked login, and `--anyone` failing after the upload (the file is then uploaded but private).
 
 ### Why a script and not the Drive MCP
 

@@ -11,7 +11,7 @@ Work through the steps in order. If a step fails, stop and tell the user. Do not
 
 - Name: `task/SDK-1234/short-name` or `bug/SDK-1234/short-name`. The other accepted prefixes are in
   `.github/workflows/on_pr_from_task_to_develop.yml`.
-- A branch whose name does not start with an accepted prefix gets no CI. Rename it before opening the PR.
+- A branch whose name does not start with an accepted prefix (`SDK-` counts) gets no CI. Rename it before opening the PR.
   (The release PR is the exception: its head branch is `develop`, which is the only head the release checks accept.)
 - The base branch is `develop`. The only other normal base is `master`, for the release PR (`develop` to `master`,
   see the `release` skill); it has its own checks. A PR into any other branch (for example a release branch) gets no CI.
@@ -24,6 +24,9 @@ Follow the `conventional-commits` skill for every commit and for the PR title.
 
 If the change is visible to SDK users, use the `changelog` skill (edit `templates/`, then run `copyTemplates` to regenerate `docs/`). The release PR (`develop` to `master`) also needs `CHANGELOG.md` and the
 version in `gradle/libs.versions.toml`; the release owner updates those unless the user asks you to.
+Release prep usually happens on a `release/<module>_<version>` branch merged into `develop`. The release files
+check runs only on the later `develop` to `master` PR, so finish those files first. No PR template exists;
+use the headings in step 6.
 
 ## 4. Checks
 
