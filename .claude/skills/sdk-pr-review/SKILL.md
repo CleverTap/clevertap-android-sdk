@@ -137,9 +137,9 @@ verdict matches Step 2 (the script's verdict is only a suggestion).
 Tell the user (in their language, short): the file paths (review-points table first), counts per label, the single highest-value fix, what was not verified or not measured.
 Offer (do not do): PR comment text for them to post, or starting fixes.
 
-## Severity and format
+## Severity and forma
 Labels `MAJOR`, `MEDIUM`, `MINOR` as in `references/severity.md`. Finding block format: `references/finding-format.md`. Layout: `references/report-template.md`.
 
-## Keeping the suite current
+## Keeping the suite curren
 A review that teaches something new (bug class, false positive, threshold) goes into the matching phase skill's `references/` with its PR or ticket as evidence.
-`references/known-open-risks.md` is dated; re-verify in code before use. 
+`references/known-open-risks.md` is dated; re-verify in code before use.

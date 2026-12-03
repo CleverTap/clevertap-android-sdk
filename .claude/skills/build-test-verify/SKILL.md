@@ -32,7 +32,7 @@ The sample reads account values from `sample/src/main/AndroidManifest.xml` (acco
 - Lint, detekt and checkstyle never fail the build. Open the report and check the findings for the
   files you changed. Do not clear old warnings in files you did not touch.
 - Checkstyle reads Java files in `src/main` only. Detekt runs with `allRules`, so old findings are normal:
-  compare only your files. Lint uses `<module>/lint-baseline.xml`, so look for new warnings only.
+  compare only your files. Lint names a `lint-baseline.xml` but none is committed, so it reports everything: check only the files you touched.
 - Lint sometimes crashes with an internal error. Run it once more before treating it as a real failure.
 - Coverage has a 65% target (overall and for changed files). It is shown in the PR comment.
 
