@@ -100,6 +100,14 @@ internal constructor(
     public fun isInitialized(): Boolean = initialized
 
     /**
+     * Kotlin property syntax, equivalent to [isInitialized], so Kotlin code written for 8.x as
+     * `featureFlag()?.isInitialized` still compiles (SDK-6447). Same shape as
+     * `CTProductConfigController.isInitialized`.
+     */
+    public val isInitialized: Boolean
+        @JvmSynthetic @JvmName("ktIsInitialized") inline get() = isInitialized()
+
+    /**
      * This method is internal to the CleverTap SDK. Developers should not use this method
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.

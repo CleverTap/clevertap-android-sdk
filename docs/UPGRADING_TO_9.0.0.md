@@ -42,7 +42,7 @@ These affect Kotlin code only. Java callers and implementers are unaffected.
 (`cleverTapAPI.inboxMessageCount`), qualified statics (`CleverTapAPI.getDefaultInstance(context)`,
 `CleverTapAPI.LogLevel.DEBUG`, `HmsConstants.HPS`, `PushConstants.FCM`), `import ...PTConstants.PT_ID` and
 `import ...HmsConstants.HPS`, and callback overrides written either way (except
-`DevicePushTokenRefreshListener`, below):
+`DevicePushTokenRefreshListener` and the overrides listed under "Overrides of these parameters", below):
 ```kotlin
 override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>?) { }  // compiles
 override fun onDisplayUnitsLoaded(units: ArrayList<CleverTapDisplayUnit>) { }   // also compiles
@@ -59,9 +59,10 @@ override fun devicePushTokenDidRefresh(token: String, type: PushType) { }    // 
 cleverTapAPI.setDevicePushTokenRefreshListener { token, type -> }            // compiles
 ```
 
-**Display unit metadata is typed `HashMap<String, Any>`.** `CleverTapDisplayUnit.getMetaDataForContent` and
-`CleverTapDisplayUnitContent.getMetaData` never contain `null` values. An inferred type compiles unchanged; a
-variable declared as `HashMap<String, Any?>` must change:
+**Display unit metadata values are typed `Any`.** `CleverTapDisplayUnit.getMetaDataForContent` returns
+`HashMap<String, Any>` and `CleverTapDisplayUnitContent.getMetaData` returns `HashMap<String, Any>?`; neither map
+contains `null` values. An inferred type compiles unchanged; a variable declared as `HashMap<String, Any?>` must
+change:
 ```kotlin
 val meta = unit.getMetaDataForContent(0)                         // compiles
 val meta: HashMap<String, Any?> = unit.getMetaDataForContent(0)  // 9.0: declare HashMap<String, Any>
@@ -71,10 +72,10 @@ val meta: HashMap<String, Any?> = unit.getMetaDataForContent(0)  // 9.0: declare
 ```kotlin
 // 8.x
 val id: String = cleverTapAPI.cleverTapID
-val title: String = inboxMessage.title
+val title: String = inboxMessage.inboxMessageContents[0].title
 // 9.0
 val id = cleverTapAPI.cleverTapID ?: ""
-val title = inboxMessage.title.orEmpty()
+val title = inboxMessage.inboxMessageContents.firstOrNull()?.title.orEmpty()
 
 // 8.x
 val config = CleverTapInstanceConfig.createInstance(context, "ACCOUNT_ID", "ACCOUNT_TOKEN")
@@ -83,12 +84,14 @@ config.setDebugLevel(CleverTapAPI.LogLevel.DEBUG)
 val config = CleverTapInstanceConfig.createInstance(context, "ACCOUNT_ID", "ACCOUNT_TOKEN") ?: return
 config.setDebugLevel(CleverTapAPI.LogLevel.DEBUG)
 ```
-This applies to `cleverTapID`, `CleverTapInstanceConfig.createInstance`, `getDefaultInstance(context, accountId)` and `instanceWithConfig`,
-`getProperty` and `getProfile`, `getInboxMessageForId` and the inbox and display unit model getters
+This applies, for example, to `cleverTapID`, `CleverTapInstanceConfig.createInstance`,
+`getDefaultInstance(context, accountId)` and `instanceWithConfig`, `getProperty` and `getProfile`,
+`getDevicePushToken`, `getInboxMessageForId` and the inbox and display unit model getters
 (`CTInboxMessage.title`, `CTInboxMessageContent.message`, `CleverTapDisplayUnit.contents`, ...),
 `defineVariable`, `defineFileVariable` and `getVariable`, `productConfig()` and `featureFlag()`,
-`Var.stringValue()`, `numberValue()` and `kind()`, and the `UTMDetail` getters. For a file variable,
-`value()` is `null` until the file is downloaded, so read it as `String?`.
+`CTFeatureFlagsController.get`, `CTProductConfigController.getBoolean`/`getDouble`/`getLong`,
+`Var.stringValue()`, `numberValue()` and `kind()`, and the `UTMDetail` getters. The compiler reports each
+place. For a file variable, `value()` is `null` until the file is downloaded, so read it as `String?`.
 
 **Overrides of these parameters must be declared `T?`**, because the SDK does pass `null`:
 ```kotlin
@@ -97,8 +100,8 @@ override fun onLocationUpdates(location: Location) { }
 // 9.0
 override fun onLocationUpdates(location: Location?) { }
 ```
-The others are the `actionExtras` of `InAppNotificationListener.onDismissed`, the `applicationContext`
-and `pushType` of `NotificationHandler.onMessageReceived`, and `processPushAmp` (see Behaviour Changes).
+The others are the `applicationContext` and `pushType` of `NotificationHandler.onMessageReceived`, and
+`processPushAmp` (see Behaviour changes).
 
 **Static imports** of `CleverTapAPI`, `CleverTapInstanceConfig`, `Logger` and other companion members need
 `.Companion` (`import com.clevertap.android.sdk.CleverTapAPI.Companion.getDefaultInstance`); qualified calls
@@ -118,17 +121,14 @@ SDK-internal classes below and these calls that pass an explicit `null`:
   members also changed shape: an app built against 8.x that reads
   `CTProductConfigConstants.DEFAULT_VALUE_FOR_BOOLEAN` now fails with `NoSuchFieldError`, and
   `BaseCallbackManager._notifyInboxMessagesDidUpdate()` (public abstract in 8.6.0) was removed, so code
-  compiled against 8.x that calls it fails with `NoSuchMethodError`. The full list is in
-  section F of [KotlinMigrationPublicSurface.md](KotlinMigrationPublicSurface.md).
+  compiled against 8.x that calls it fails with `NoSuchMethodError`. Anything that is not in the public API
+  ([clevertap-core.api](../clevertap-core/api/clevertap-core.api)) is SDK-internal.
 * Undocumented SDK internals are no longer public API. Kotlin and Java apps that used them get compile
   errors, or `NoSuchMethodError` when code built against 8.x runs (constants still link, as they are inlined):
-  * `CleverTapAPI`: `isDevelopmentMode`, `NOTIFICATION_TAG`, the Kotlin
-    properties `geofenceCallback` and `isInboxFetchDisabledForSession`, and `messageDidClick`/`messageDidShow`
+  * `CleverTapAPI`: `isDevelopmentMode`, `NOTIFICATION_TAG`, and `messageDidClick`/`messageDidShow`
     (`CleverTapAPI` no longer implements `CTInboxActivity.InboxActivityListener`).
   * `CleverTapInstanceConfig`: `isBeta`, `isDefaultInstance`, `isCreatedPostAppLaunch`, `KEY_ENCRYPTION_LEVEL`,
-    the protected statics `createDefaultInstance` and `createInstance(String)`, and the Kotlin properties
-    `isBackgroundSync` and `isDisableAppLaunchedEvent` (call `setBackgroundSync(...)` and
-    `setDisableAppLaunchedEvent(...)`).
+    and the protected statics `createDefaultInstance` and `createInstance(String)`.
   * `CTInAppNotification`: the caps, TTL and layout getters (`maxPerSession`, `totalDailyCount`,
     `totalLifetimeCount`, `isExcludeFromCaps`, `timeToLive`, `isLocalInApp`, `fallBackToNotificationSettings`,
     `isRequestForPushPermission`, `swipeToDismiss`, `isPortrait`, `isLandscape`, `landscapeImageUrl`),
@@ -149,21 +149,28 @@ SDK-internal classes below and these calls that pass an explicit `null`:
   `setLocationForGeofences`, `CleverTapDisplayUnit.toDisplayUnit`,
   `PushNotificationHandler.isForPushTemplates`/`onActionButtonClick`, `VariableCallback.setVariable`,
   `CTFirebaseMessagingReceiver.onNotificationRendered`, `HttpBitmapLoader.HttpBitmapOperation` and
-  `DownloadedBitmap.Status`. `CleverTapAPI.setLibrary`, `isAppForeground`, `setAppForeground`, `pushError` and
+  `DownloadedBitmap.Status`. The same applies to `CleverTapAPI.getGeofenceCallback`/`setGeofenceCallback` and
+  `isInboxFetchDisabledForSession`, and `CleverTapInstanceConfig.isBackgroundSync`: Java still compiles and
+  runs them (lint `RestrictedApi`), but Kotlin can no longer use them as properties (`geofenceCallback`,
+  `isBackgroundSync`); call the functions. `CleverTapAPI.setLibrary`, `isAppForeground`, `setAppForeground`, `pushError` and
   `ActivityLifecycleCallback.registered` stay public API: integration partners outside CleverTap (Segment,
   Rudder, Leanplum) call them.
 * These classes are now final, and so are their methods: `CleverTapAPI`, `CleverTapInstanceConfig`,
   `CTInboxMessage`, `CTInboxMessageContent`, `CTInboxStyleConfig`, `CleverTapDisplayUnit`,
   `CleverTapDisplayUnitContent`, `Var`, `PushType`, `PushNotificationHandler`, `UTMDetail`, `EventDetail`,
-  `CTWebInterface` and the deprecated `CTFeatureFlagsController`, `CTProductConfigController` and
-  `ProductConfigSettings` (the protected `Parcel` constructors of `CTInboxStyleConfig` and
-  `CTInboxMessageContent` are now private). Nothing changes at runtime; tests that mock them need Mockito 5+
-  or the `mockito-inline` mock maker.
+  `CTWebInterface`, the deprecated `CTFeatureFlagsController`, `CTProductConfigController` and
+  `ProductConfigSettings`, and the Geofence SDK's `CTGeofenceAPI` and `CTGeofenceSettings` (the protected
+  `Parcel` constructors of `CTInboxStyleConfig` and `CTInboxMessageContent` are now private). Nothing changes
+  at runtime; tests that mock them need Mockito 5+ or the `mockito-inline` mock maker. The
+  [Push Templates](CTPUSHTEMPLATESCHANGELOG.md), [Geofence](CTGEOFENCECHANGELOG.md) and
+  [Huawei Push](CTHUAWEIPUSHCHANGELOG.md) changelogs list their module changes.
 * `CleverTapAPI.parseVariables((Object[]) null)` and `parseVariablesForClasses((Class[]) null)` now throw a
   `NullPointerException` (it was logged and ignored before). Passing classes or instances, including null
   elements, is unaffected.
 * `CleverTapAPI.getUserEventLog(null)` and `getUserEventLogCount(null)` now throw `IllegalStateException`
   instead of `NullPointerException`.
+* From Java, `CleverTapInstanceConfig.setIdentityKeys((String[]) null)`, `new PushType(...)` with a `null`
+  `type` or `prefKey`, and `Var.addFileReadyHandler(null)` now throw a `NullPointerException`.
 * Kotlin subclasses of `CTFcmMessageHandler` or `CTHmsMessageHandler` that override
   `processPushAmp(context, message)` must declare `message` nullable (`RemoteMessage?`); a null message is
   ignored (FCM) or logged (HMS), as in earlier versions. Java subclasses are unaffected.

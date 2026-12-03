@@ -188,7 +188,7 @@ internal object CoreSurfaceAnalyticsKotlin {
     fun featureFlags(cleverTap: CleverTapAPI) {
         cleverTap.setCTFeatureFlagsListener(CTFeatureFlagsListener { Log.d(TAG, "feature flags updated") })
         val featureFlags = cleverTap.featureFlag() ?: return
-        if (!featureFlags.isInitialized()) Log.d(TAG, "feature flags not initialized yet")
+        if (!featureFlags.isInitialized) Log.d(TAG, "feature flags not initialized yet")
         featureFlags.fetchFeatureFlags()
         val darkMode = featureFlags.get("dark_mode", false) ?: false
         Log.d(TAG, "dark mode $darkMode")

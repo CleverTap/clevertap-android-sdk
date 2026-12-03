@@ -3,9 +3,9 @@
 
 #### New Features
 * **Kotlin-First SDK:** The SDK is now built Kotlin-first and stays fully compatible with Java.
-  * **Null-safe API:** Every method and callback says whether a value can be `null`, based on what the SDK really
-    returns. Kotlin points out at compile time where a value can be missing (for example an App Inbox message
-    without media, or a file variable that is not downloaded yet), instead of your app crashing at runtime.
+  * **Null-safe API:** Methods say whether they can return `null`, based on what the SDK really returns. Kotlin
+    points out at compile time where a value can be missing (for example an App Inbox message without media, or
+    a file variable that is not downloaded yet), instead of your app crashing at runtime.
   * **Idiomatic Kotlin:** Properties (`cleverTapAPI.inboxMessageCount`) and lambdas for callbacks
     (`cleverTapAPI.fetchInApps { isSuccess -> }`).
   * **Stable by design:** Invalid input, such as a `null` or empty value, is still logged and ignored instead of
@@ -18,6 +18,9 @@
 * **Android 17 Support:** Adds support for Android 17, making the SDK compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
 
 #### Breaking Changes
+* **Public API Changes:** Undocumented SDK internals are no longer public, some classes are now final, and Kotlin
+  code sees nullable types where a value can be missing. Java and Kotlin apps that use only the documented API
+  keep working. See the [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md).
 * **ExoPlayer Support Removed:** Removes ExoPlayer (`com.google.android.exoplayer2`) support, as announced in 8.1.0.
   Apps must use Media3 (`androidx.media3`). Without Media3, video and audio In-Apps are not shown, and App Inbox
   messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when
