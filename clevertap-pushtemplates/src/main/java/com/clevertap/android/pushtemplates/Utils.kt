@@ -49,6 +49,8 @@ internal object Utils {
     /** Length of the "pt_st" key prefix; the small-text index digit follows it. */
     private const val SMALL_TEXT_KEY_PREFIX_LENGTH = 5
 
+    private val IMAGE_KEY_PATTERN = Pattern.compile("^pt_img\\d+$")
+
     /** Throws a [NullPointerException] for a null [context], for the callers to handle. */
     @JvmStatic
     fun getAppIcon(context: Context?): Bitmap {
@@ -101,9 +103,8 @@ internal object Utils {
         return imageList
     }
 
-    /** `pt_img<digit>...` keys hold image URLs; the matching `...<ALT_TEXT_SUFFIX>` keys hold their alt text. */
-    private fun isImageUrlKey(key: String): Boolean =
-        key.startsWith("pt_img") && key.length > 6 && key[6].isDigit() && !key.endsWith(ALT_TEXT_SUFFIX)
+    /** Only exact `pt_img<digits>` keys hold image URLs; `_name`, `_alt` and `_alt_text` variants are not images. */
+    private fun isImageUrlKey(key: String): Boolean = IMAGE_KEY_PATTERN.matcher(key).matches()
 
     @Suppress("unused")
     fun getCTAListFromExtras(extras: Bundle): ArrayList<String> {

@@ -954,6 +954,38 @@ class UtilsTest {
         assertEquals(customAltText, result[0].altText)
     }
 
+    @Test
+    fun `getImageDataListFromExtras should ignore pt_imgN_name and pt_imgN_alt keys`() {
+        // Given
+        val keys = setOf(
+            "pt_img1", "pt_img1_name", "pt_img1_alt",
+            "pt_img2", "pt_img2_name", "pt_img2_alt",
+            "pt_img3", "pt_img3_name", "pt_img3_alt"
+        )
+        val defaultAltText = "Default Image "
+        every { mockBundle.keySet() } returns keys
+        every { mockBundle.getString("pt_img1") } returns "https://example.com/img1.png"
+        every { mockBundle.getString("pt_img2") } returns "https://example.com/img2.jpeg"
+        every { mockBundle.getString("pt_img3") } returns "https://example.com/img3.jpg"
+        every { mockBundle.getString("pt_img1_name") } returns "img1.png"
+        every { mockBundle.getString("pt_img2_name") } returns "images3.jpeg"
+        every { mockBundle.getString("pt_img3_name") } returns ""
+        every { mockBundle.getString("pt_img1_alt") } returns ""
+        every { mockBundle.getString("pt_img2_alt") } returns ""
+        every { mockBundle.getString("pt_img3_alt") } returns ""
+        every { mockBundle.getString(match { it.endsWith(PTConstants.ALT_TEXT_SUFFIX) }, any()) } answers { secondArg() }
+
+        // When
+        val result = Utils.getImageDataListFromExtras(mockBundle, defaultAltText)
+
+        // Then
+        assertEquals(3, result.size)
+        assertEquals(
+            setOf("https://example.com/img1.png", "https://example.com/img2.jpeg", "https://example.com/img3.jpg"),
+            result.map { it.url }.toSet()
+        )
+    }
+
     // Tests for getManifestStringValueForKey method
 
     @Test
