@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.util.DisplayMetrics
 import android.util.TypedValue
@@ -21,7 +24,11 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.DataSource
+import com.bumptech.glide.load.engine.GlideException
+import com.bumptech.glide.request.RequestListener
 import com.bumptech.glide.request.RequestOptions
+import com.bumptech.glide.request.target.Target
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.R
@@ -54,6 +61,14 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     protected open val defaultImage: ImageView?
         get() = null
 
+    /** The media area of the row (poster, placeholder and player); rows that can show no media have none. */
+    protected open val mediaLayout: RelativeLayout?
+        get() = null
+
+    /** The media area of the row (poster, placeholder and player), or null when the row has none. */
+    open val mediaView: View?
+        get() = mediaLayout
+
     private var firstContentItem: CTInboxMessageContent? = null
 
     private var message: CTInboxMessage? = null
@@ -63,6 +78,11 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     private var parentWeakReference = WeakReference<CTInboxListViewFragment>(null)
 
     private var requiresMediaPlayer = false
+
+    /** Declared in the row layouts; null in a layout of the app that has none. */
+    private var playButton: ImageView? = null
+
+    private val hideProgress = Runnable { progressBarFrameLayout?.visibility = View.GONE }
 
     protected val readDot: ImageView? = itemView.findViewById(R.id.read_circle)
 
@@ -112,7 +132,11 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         frameLayout.addView(videoSurfaceView)
         frameLayout.setBackgroundColor(Color.parseColor(message.bgColor))
 
-        progressBarFrameLayout?.visibility = View.VISIBLE
+        progressBarFrameLayout?.let { progressBar ->
+            progressBar.removeCallbacks(hideProgress) // a hide queued by playerRemoved() must not win
+            swallowTaps(progressBar) // a tap while the video loads must not open the row's action
+            progressBar.visibility = View.VISIBLE
+        }
         if (firstContentItem.mediaIsVideo()) {
             addMuteIcon(
                 frameLayout = frameLayout,
@@ -123,6 +147,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
             )
         }
 
+        hidePlayButton()
         // A streamable content has a media url.
         playMedia.invoke(
             checkNotNull(firstContentItem.media),
@@ -288,13 +313,16 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         parentWeakReference = WeakReference(parent)
         message = inboxMessage
         firstContentItem = inboxMessage.inboxMessageContents[0].also { requiresMediaPlayer = it.mediaIsStreamable() }
+        // The list knows which row plays; the row only shows what it is told
+        setPlayButtonVisible(!parent.isVideoPlayingIn(this) && !parent.isVideoStartPending())
     }
 
     /**
-     * Shows the video thumbnail for a message without a poster, fitted inside the media area. Set directly rather than
-     * through Glide, which rasterises the vector at its 32x18dp intrinsic size and lets the scale type blow that bitmap
-     * up into a blurry circle; set as a drawable, the vector redraws sharp at the view's size. The clear() cancels any
-     * request still pending from this recycled view's previous message.
+     * Shows the placeholder for a video message without a poster: a grey media area for the play button to sit on, with
+     * the video drawable of the app or the SDK on it, fitted inside the media area. Set directly rather than through
+     * Glide, which rasterises the vector at its 32x18dp intrinsic size and lets the scale type blow that bitmap up into
+     * a blurry circle; set as a drawable, the vector redraws sharp at the view's size. The clear() cancels any request
+     * still pending from this recycled view's previous message.
      */
     fun showVideoPlaceholder(imageView: ImageView) {
         Glide.with(imageView.context).clear(imageView)
@@ -306,27 +334,76 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
             } else {
                 null
             }
-        // Muted grey rather than solid black, matching the iOS inbox placeholder.
-        icon?.mutate()?.alpha = VIDEO_PLACEHOLDER_ALPHA
         imageView.setImageDrawable(icon)
+        // The row binds the background again, so this grey stays with the placeholder only
+        imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR)
+    }
+
+    /**
+     * Loads the poster of a video message. Until the poster is there, and if it cannot be loaded, the media area shows
+     * the same grey as the placeholder of a video without a poster, with the video drawable of the app or the SDK on
+     * it. Once the poster is there the area gets back its own background.
+     */
+    fun loadVideoPoster(imageView: ImageView, posterUrl: String?) {
+        val areaColor = backgroundColorOf(imageView)
+        imageView.setBackgroundColor(VIDEO_PLACEHOLDER_COLOR)
+        val placeholder = Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL)
+        try {
+            Glide.with(imageView.context)
+                .load(posterUrl)
+                .apply(RequestOptions().placeholder(placeholder).error(placeholder))
+                .listener(posterListener(imageView = imageView, areaColor = areaColor))
+                .into(imageView)
+        } catch (error: NoSuchMethodError) {
+            Logger.d(GLIDE_VERSION_MESSAGE)
+            imageView.setBackgroundColor(areaColor)
+            Glide.with(imageView.context).load(posterUrl).into(imageView)
+        }
+    }
+
+    /** Gives the media area its own background back when the poster is there; the error image stays on the grey. */
+    fun posterListener(imageView: ImageView, areaColor: Int): RequestListener<Drawable> =
+        object : RequestListener<Drawable> {
+            override fun onLoadFailed(
+                e: GlideException?,
+                model: Any?,
+                target: Target<Drawable>?,
+                isFirstResource: Boolean,
+            ): Boolean = false
+
+            override fun onResourceReady(
+                resource: Drawable?,
+                model: Any?,
+                target: Target<Drawable>?,
+                dataSource: DataSource?,
+                isFirstResource: Boolean,
+            ): Boolean {
+                imageView.setBackgroundColor(areaColor)
+                return false
+            }
+        }
+
+    /**
+     * Makes [progressBar] take the taps while the video loads, so they do not reach the row. It does this with a touch
+     * listener and not with setClickable(), so that TalkBack does not stop on it as a clickable without a label.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun swallowTaps(progressBar: FrameLayout) {
+        progressBar.setOnTouchListener { _, _ -> true }
+        ViewCompat.setImportantForAccessibility(progressBar, ViewCompat.IMPORTANT_FOR_ACCESSIBILITY_NO)
     }
 
     /**
      * Loads [model] into [target], showing the [thumbnail] placeholder while loading and on error. Glide older than
-     * 4.9.0 has no [RequestOptions]; it then loads without them, after logging a notice ([logNoticeFirst] logs that
-     * notice up front instead, on every load).
+     * 4.9.0 has no [RequestOptions]; it then loads without them, after logging a notice.
      */
     protected fun loadWithPlaceholder(
         target: ImageView,
         model: String?,
         thumbnail: String,
         asGif: Boolean = false,
-        logNoticeFirst: Boolean = false,
     ) {
         try {
-            if (logNoticeFirst) {
-                Logger.d(GLIDE_VERSION_MESSAGE)
-            }
             val options =
                 RequestOptions()
                     .placeholder(Utils.getThumbnailImage(context, thumbnail))
@@ -337,9 +414,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 Glide.with(target.context).load(model).apply(options).into(target)
             }
         } catch (error: NoSuchMethodError) {
-            if (!logNoticeFirst) {
-                Logger.d(GLIDE_VERSION_MESSAGE)
-            }
+            Logger.d(GLIDE_VERSION_MESSAGE)
             if (asGif) {
                 Glide.with(target.context).asGif().load(model).into(target)
             } else {
@@ -441,24 +516,15 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
     /**
      * Shows the first content's media in the view for the message's orientation ("l": [mediaImage], "p": [squareImage],
      * anything else: [defaultImage]) and gives [progressBar] the matching size.
-     *
-     * [squarePosterLogsGlideNotice] and [transparentSquarePlaceholder] keep two differences the icon row has always had
-     * over the simple row: it logs the Glide version notice before every square poster load, and clears the background
-     * behind a square video placeholder.
      */
     // One branch per orientation (landscape, portrait, square) kept side by side; ktfmt (SDK-6430) makes it 60+ lines.
     @Suppress("LongMethod", "NestedBlockDepth")
-    protected fun bindMedia(
-        inboxMessage: CTInboxMessage,
-        content: CTInboxMessageContent,
-        mediaLayout: RelativeLayout,
-        mediaImage: ImageView,
-        squareImage: ImageView,
-        defaultImage: ImageView,
-        progressBar: FrameLayout,
-        squarePosterLogsGlideNotice: Boolean = false,
-        transparentSquarePlaceholder: Boolean = false,
-    ) {
+    protected fun bindMedia(inboxMessage: CTInboxMessage, content: CTInboxMessageContent, progressBar: FrameLayout) {
+        // Only the rows that declare a media area and its three media views bind media.
+        val mediaLayout = checkNotNull(mediaLayout) { NO_MEDIA_AREA_MESSAGE }
+        val mediaImage = checkNotNull(mediaImage) { NO_MEDIA_AREA_MESSAGE }
+        val squareImage = checkNotNull(squareImage) { NO_MEDIA_AREA_MESSAGE }
+        val defaultImage = checkNotNull(defaultImage) { NO_MEDIA_AREA_MESSAGE }
         resetMediaView(mediaImage, inboxMessage.bgColor)
         resetMediaView(squareImage, inboxMessage.bgColor)
         resetMediaView(defaultImage, inboxMessage.bgColor)
@@ -469,7 +535,6 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 "l" ->
                     showMedia(
                         content = content,
-                        mediaLayout = mediaLayout,
                         target = mediaImage,
                         imageScale = ImageView.ScaleType.CENTER_CROP,
                         posterScale = ImageView.ScaleType.CENTER_CROP,
@@ -479,7 +544,6 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 "p" ->
                     showMedia(
                         content = content,
-                        mediaLayout = mediaLayout,
                         target = squareImage,
                         imageScale = ImageView.ScaleType.CENTER_CROP,
                         posterScale =
@@ -489,15 +553,12 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                                 ImageView.ScaleType.FIT_CENTER
                             },
                         audioScale = ImageView.ScaleType.FIT_CENTER,
-                        posterLogsGlideNotice = squarePosterLogsGlideNotice,
-                        transparentPlaceholder = transparentSquarePlaceholder,
                     )
 
                 else ->
                     if (!content.media.isNullOrEmpty()) {
                         showMedia(
                             content = content,
-                            mediaLayout = mediaLayout,
                             target = defaultImage,
                             imageScale = ImageView.ScaleType.FIT_CENTER,
                             posterScale = ImageView.ScaleType.FIT_CENTER,
@@ -529,14 +590,12 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
 
     private fun showMedia(
         content: CTInboxMessageContent,
-        mediaLayout: RelativeLayout,
         target: ImageView,
         imageScale: ImageView.ScaleType,
         posterScale: ImageView.ScaleType,
         audioScale: ImageView.ScaleType,
-        posterLogsGlideNotice: Boolean = false,
-        transparentPlaceholder: Boolean = false,
     ) {
+        val mediaLayout = checkNotNull(mediaLayout) { NO_MEDIA_AREA_MESSAGE }
         describeMedia(target, content)
         when {
             content.mediaIsImage() -> {
@@ -565,17 +624,9 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 if (checkNotNull(content.posterUrl).isNotEmpty()) {
                     target.visibility = View.VISIBLE
                     target.scaleType = posterScale
-                    loadWithPlaceholder(
-                        target = target,
-                        model = content.posterUrl,
-                        thumbnail = Constants.VIDEO_THUMBNAIL,
-                        logNoticeFirst = posterLogsGlideNotice,
-                    )
+                    loadVideoPoster(target, content.posterUrl)
                 } else {
                     target.visibility = View.VISIBLE
-                    if (transparentPlaceholder) {
-                        target.setBackgroundColor(IMAGE_BACKGROUND_COLOR)
-                    }
                     showVideoPlaceholder(target)
                 }
             }
@@ -612,10 +663,55 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         tertiaryButton.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
     }
 
+    /**
+     * The list tells the row whether to show the play button: it is shown for a video row that does not have the
+     * player, so the user can start it, and hidden when the list gives the player to the row.
+     */
+    open fun setPlayButtonVisible(visible: Boolean) {
+        val showsVideo =
+            mediaLayout != null &&
+                requiresMediaPlayer &&
+                firstContentItem?.mediaIsVideo() == true &&
+                message?.messageId != null &&
+                hasVideoPlayer()
+        if (visible && showsVideo) {
+            playButton?.visibility = View.VISIBLE
+        } else {
+            hidePlayButton()
+        }
+    }
+
+    /** Takes the play button that the row layout declares and makes it start the row. */
+    protected fun bindPlayButton(button: ImageView?) {
+        playButton = button
+        button?.setOnClickListener { parent?.onPlayButtonClicked(this) }
+    }
+
+    /** Without Media3 the list has no player, so a play button could not do anything. */
+    private fun hasVideoPlayer(): Boolean = parent?.haveVideoPlayerSupport == true
+
+    private fun hidePlayButton() {
+        playButton?.visibility = View.GONE
+    }
+
+    /** True while the middle of the media area, where the play button sits, is on screen. */
+    open fun isMediaVisible(): Boolean {
+        val mediaLayout = mediaLayout?.takeIf { it.height != 0 } ?: return false
+        val visible = Rect()
+        if (!mediaLayout.getLocalVisibleRect(visible)) {
+            return false
+        }
+        val middle = mediaLayout.height / 2
+        return middle in visible.top..visible.bottom
+    }
+
     open fun needsMediaPlayer(): Boolean = requiresMediaPlayer
 
     open fun playerBuffering() {
-        progressBarFrameLayout?.visibility = View.VISIBLE
+        progressBarFrameLayout?.let { progressBar ->
+            progressBar.removeCallbacks(hideProgress)
+            progressBar.visibility = View.VISIBLE
+        }
     }
 
     open fun playerReady() {
@@ -627,13 +723,14 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
 
     open fun playerRemoved() {
         // .post here is imp
-        progressBarFrameLayout?.let { progressBar -> progressBar.post { progressBar.visibility = View.GONE } }
+        progressBarFrameLayout?.post(hideProgress)
         muteIcon?.let { muteIcon -> muteIcon.post { muteIcon.visibility = View.GONE } }
         frameLayout?.let { frameLayout ->
             frameLayout.removeAllViews()
             // playerReady() left it VISIBLE; nothing else hides it until the next bind.
             frameLayout.visibility = View.GONE
         }
+        setPlayButtonVisible(parent?.isVideoStartPending() != true)
     }
 
     fun getImageContentDescription(context: Context, inboxMessage: CTInboxMessage, position: Int): String {
@@ -733,8 +830,8 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
         /** Delay before a shown row is marked read. */
         private const val MARK_READ_DELAY_MS = 2000L
 
-        /** 40% opacity turns the black ct_video_1 circle into the light grey iOS uses. */
-        private const val VIDEO_PLACEHOLDER_ALPHA = 102
+        /** Grey of the media area behind a video placeholder, and behind a poster until it loads. */
+        private const val VIDEO_PLACEHOLDER_COLOR = 0xFFDDDDDD.toInt()
 
         /** Background of the audio thumbnail. */
         const val IMAGE_BACKGROUND_COLOR = Color.TRANSPARENT
@@ -749,6 +846,8 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
                 Constants.APP_INBOX_CTA3_INDEX,
             )
 
+        private const val NO_MEDIA_AREA_MESSAGE = "Inbox row binds media without a media area in its layout"
+
         const val GLIDE_MISSING_MESSAGE =
             "CleverTap SDK requires Glide dependency. Please refer CleverTap Documentation for more info"
 
@@ -757,3 +856,7 @@ internal open class CTInboxBaseMessageViewHolder(itemView: View) : RecyclerView.
             checkNotNull(orientation) { "Inbox message $messageId has no orientation" }
     }
 }
+
+/** The color that the row gave to the background of [view]; transparent when it gave none. */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal fun backgroundColorOf(view: View): Int = (view.background as? ColorDrawable)?.color ?: Color.TRANSPARENT

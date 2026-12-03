@@ -112,7 +112,12 @@ internal open class InAppResponse(
 
             val (hasStaleInApps, staleInApps) = res.staleInApps
             if (hasStaleInApps) {
-                clearStaleInAppCache(checkNotNull(staleInApps), impressionStore, triggerManager)
+                clearStaleInAppCache(
+                    inappStaleList = checkNotNull(staleInApps),
+                    impressionStore = impressionStore,
+                    triggerManager = triggerManager,
+                    inAppStore = inAppStore,
+                )
             }
 
             val mode = res.inAppMode
@@ -192,6 +197,7 @@ internal open class InAppResponse(
     // CS in-apps (inapp_notifs_cs). Guard: storeClientSideInApps is a full replace of a persisted
     // store. A content-fetch response carries only a partial (or empty) set, so applying it here
     // would wipe the client-side campaigns delivered by /a1. Only /a1 is authoritative for CS in-apps.
+    // If /a1 has the key, store the list even when empty. If the key is missing, keep what is stored.
     private fun handleClientSideInApps(res: InAppResponseAdapter, inAppStore: InAppStore, source: CTResponseSource) {
         if (source == CTResponseSource.CONTENT_FETCH) {
             logger.verbose(
@@ -200,13 +206,12 @@ internal open class InAppResponse(
             )
             return
         }
+        if (!res.hasClientSideInAppsKey) {
+            return
+        }
         val partitionedClientSideInApps = res.partitionedClientSideInApps
-        if (partitionedClientSideInApps.hasImmediateInApps()) {
-            inAppStore.storeClientSideInApps(partitionedClientSideInApps.immediateInApps)
-        }
-        if (partitionedClientSideInApps.hasDelayedInApps()) {
-            inAppStore.storeClientSideDelayedInApps(partitionedClientSideInApps.delayedInApps)
-        }
+        inAppStore.storeClientSideInApps(partitionedClientSideInApps.immediateInApps)
+        inAppStore.storeClientSideDelayedInApps(partitionedClientSideInApps.delayedInApps)
     }
 
     // SS in-apps metadata (inapp_notifs_ss -> IN-ACTION + NORMAL campaigns WITH advance display rules).
@@ -241,13 +246,20 @@ internal open class InAppResponse(
         inappStaleList: JSONArray,
         impressionStore: ImpressionStore,
         triggerManager: TriggerManager,
+        inAppStore: InAppStore,
     ) {
         // Stale in-app ids used to remove in-app counts and triggers
+        val staleIds = HashSet<String>()
         for (i in 0 until inappStaleList.length()) {
             val inappStaleId = inappStaleList.optString(i)
             impressionStore.clear(inappStaleId)
             triggerManager.removeTriggers(inappStaleId)
+            if (inappStaleId.isNotEmpty()) {
+                staleIds += inappStaleId
+            }
         }
+        // Remove the stored copy too, or it would pass its limits again once the counts are gone.
+        inAppStore.removeClientSideInAppsByIds(staleIds)
     }
 
     private fun displayInApp(inappNotifsList: List<JSONObject>) {

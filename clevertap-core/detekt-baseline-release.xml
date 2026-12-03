@@ -262,14 +262,11 @@
     <ID>MagicNumber:ValidationConfig.kt$ValidationConfig.Companion$50</ID>
     <ID>MaxLineLength:CTInboxController.kt$CTInboxController$"Dropping inbox message containing video/audio as app does not support video. For more information checkout CleverTap documentation."</ID>
     <ID>MaxLineLength:CTInboxController.kt$CTInboxController$"Removing inbox message containing video/audio as app does not support video. For more information checkout CleverTap documentation."</ID>
-    <ID>MaxLineLength:ExoplayerHandle.kt$ExoplayerHandle$"ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3) and use Media3Handle instead."</ID>
-    <ID>MaxLineLength:ExoplayerPlayerListener.kt$ExoplayerPlayerListener$"ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3) and use Media3PlayerListener instead."</ID>
     <ID>MaxLineLength:LoginController.kt$LoginController$"CLEVERTAP_USE_CUSTOM_ID has not been specified in the AndroidManifest.xml Please call CleverTapAPI.defaultInstance() without a custom CleverTap ID"</ID>
     <ID>MaxLineLength:ManifestValidator.kt$ManifestValidator$"Activity Lifecycle Callback not registered. Either set the android:name in your AndroidManifest.xml application tag to com.clevertap.android.sdk.Application, \n or, "</ID>
     <ID>MaxLineLength:ValidationResultFactory.kt$ValidationError.USE_CUSTOM_ID_FALLBACK$"CLEVERTAP_USE_CUSTOM_ID has been specified in the AndroidManifest.xml/Instance Configuration. CleverTap SDK will create a fallback device ID"</ID>
-    <ID>MaxLineLength:VideoLibChecker.kt$VideoLibChecker$"ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Please migrate to Media3 (androidx.media3)."</ID>
-    <ID>MaxLineLength:VideoLibChecker.kt$VideoLibChecker$"Please add ExoPlayer/Media3 dependencies to render InApp or Inbox messages playing video. For more information checkout CleverTap documentation."</ID>
-    <ID>MaxLineLength:VideoLibChecker.kt$VideoLibraryIntegrated.EXOPLAYER$"ExoPlayer (com.google.android.exoplayer2) support in CleverTap is deprecated and will be removed in v9.0.0. Migrate to Media3 (androidx.media3)."</ID>
+    <ID>MaxLineLength:VideoLibChecker.kt$VideoLibChecker$"ExoPlayer (com.google.android.exoplayer2) is no longer supported by CleverTap. Please add Media3 (androidx.media3) dependencies to render InApp or Inbox messages playing video or audio."</ID>
+    <ID>MaxLineLength:VideoLibChecker.kt$VideoLibChecker$"Please add Media3 dependencies to render InApp or Inbox messages playing video. For more information checkout CleverTap documentation."</ID>
     <ID>NestedBlockDepth:AESGCMCrypt.kt$AESGCMCrypt$fun performCryptOperation( mode: Int, data: ByteArray, iv: ByteArray? = null, secretKey: SecretKey? = ctKeyGenerator.generateOrGetKey(), ): AESGCMCryptResult?</ID>
     <ID>NestedBlockDepth:ARPResponse.kt$ARPResponse$override fun processResponse(jsonBody: JSONObject?, stringBody: String?, context: Context)</ID>
     <ID>NestedBlockDepth:AnalyticsManager.kt$AnalyticsManager$@WorkerThread private fun pushChargedEventInternal(chargeDetails: Map&lt;String, Any&gt;?, items: List&lt;Map&lt;String, Any&gt;&gt;?)</ID>
@@ -415,8 +412,6 @@
     <ID>UnsafeCallOnNullableType:EventQueueManager.kt$EventQueueManager$eventName!!</ID>
     <ID>UnsafeCallOnNullableType:EventQueueManager.kt$EventQueueManager$inAppController!!</ID>
     <ID>UnsafeCallOnNullableType:EventQueueManager.kt$EventQueueManager$pushNotificationViewedRunnable!!</ID>
-    <ID>UnsafeCallOnNullableType:ExoplayerHandle.kt$ExoplayerHandle$playerView!!</ID>
-    <ID>UnsafeCallOnNullableType:ExoplayerHandle.kt$ExoplayerHandle$videoSurfaceView!!</ID>
     <ID>UnsafeCallOnNullableType:FileMemoryV2.kt$FileMemoryV2$fileDiskMemory!!</ID>
     <ID>UnsafeCallOnNullableType:FileMemoryV2.kt$FileMemoryV2$fileInMemory!!</ID>
     <ID>UnsafeCallOnNullableType:FileResourceProvider.kt$FileResourceProvider$dataToSaveBlock(downloadedData)!!</ID>

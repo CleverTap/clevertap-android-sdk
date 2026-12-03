@@ -48,12 +48,13 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
 
     private val progressFrame: FrameLayout = itemView.findViewById(R.id.icon_progress_frame_layout)
 
-    private val mediaLayout: RelativeLayout = itemView.findViewById(R.id.media_layout)
+    override val mediaLayout: RelativeLayout = itemView.findViewById(R.id.media_layout)
 
     init {
         itemView.tag = this
         frameLayout = videoFrame
         progressBarFrameLayout = progressFrame
+        bindPlayButton(itemView.findViewById(R.id.ct_inbox_play_button))
 
         ViewCompat.setScreenReaderFocusable(title, true)
         ViewCompat.setScreenReaderFocusable(messageText, true)
@@ -85,13 +86,7 @@ internal class CTIconMessageViewHolder(itemView: View) : CTInboxBaseMessageViewH
         bindMedia(
             inboxMessage = inboxMessage,
             content = content,
-            mediaLayout = mediaLayout,
-            mediaImage = mediaImage,
-            squareImage = squareImage,
-            defaultImage = defaultImage,
             progressBar = progressFrame,
-            squarePosterLogsGlideNotice = true,
-            transparentSquarePlaceholder = true,
         )
 
         // New thread to remove the Read dot, mark message as read and raise Notification Viewed

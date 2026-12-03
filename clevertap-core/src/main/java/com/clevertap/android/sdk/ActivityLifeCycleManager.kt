@@ -32,6 +32,8 @@ internal open class ActivityLifeCycleManager(
     private val inboxV2Bridge: InboxV2Bridge,
 ) {
 
+    private val resumeTasksLock = Any()
+
     // Lifecycle
     fun activityPaused() {
         CoreMetaData.setAppForeground(false)
@@ -63,6 +65,21 @@ internal open class ActivityLifeCycleManager(
 
     // Lifecycle
     fun activityResumed() {
+        runResumeTasks()
+    }
+
+    /**
+     * The work this instance does when the app is in the foreground. It runs from [activityResumed], and also when an
+     * instance is created after the screen has already resumed. It can also run on the thread that creates the
+     * instance.
+     */
+    fun runResumeTasks() {
+        // Two threads can get here at once: the main thread from onActivityResumed, and the thread that creates
+        // the instance. Without the lock both could pass the App Launched check before either sets it.
+        synchronized(resumeTasksLock) { runResumeTasksLocked() }
+    }
+
+    private fun runResumeTasksLocked() {
         config.logger.verbose(config.accountId, "App in foreground")
         sessionManager.checkTimeoutSession()
 

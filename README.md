@@ -84,12 +84,12 @@ Add your FCM generated `google-services.json` file to your project and add the f
 ```groovy
 apply plugin: 'com.google.gms.google-services'
 ```
-Interstitial InApp Notification templates support Audio and Video with the help of ExoPlayer. To enable Audio/Video in your Interstitial InApp Notifications, add the following dependencies in your `build.gradle` file :
-**Note:** Clevertap supports `AndroidX Media3` from `v7.0.0+` to replace the deprecated `ExoPlayer` libraries. While Clevertap continues to support `ExoPlayer`, migration is recommended. For migration, refer to [this](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3)
+Interstitial InApp Notification templates support Audio and Video with the help of `AndroidX Media3`. To enable Audio/Video in your Interstitial InApp Notifications, add the following dependencies in your `build.gradle` file :
+**Note:** ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`. If your app still uses ExoPlayer, migrate to `AndroidX Media3`. For migration, refer to [this](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3)
 ```groovy
-    implementation "com.google.android.exoplayer:exoplayer:2.19.1"
-    implementation "com.google.android.exoplayer:exoplayer-hls:2.19.1"
-    implementation "com.google.android.exoplayer:exoplayer-ui:2.19.1"
+    implementation "androidx.media3:media3-exoplayer:1.4.0"
+    implementation "androidx.media3:media3-exoplayer-hls:1.4.0"
+    implementation "androidx.media3:media3-ui:1.4.0"
 ```  
 
 PIP (Picture-in-Picture) In-App Notifications with video media require `AndroidX Media3`. Add the following dependencies in your `build.gradle` file:

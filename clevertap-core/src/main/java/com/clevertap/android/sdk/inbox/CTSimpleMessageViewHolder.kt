@@ -41,7 +41,7 @@ internal class CTSimpleMessageViewHolder(itemView: View) : CTInboxBaseMessageVie
 
     private val bodyLayout: LinearLayout = itemView.findViewById(R.id.body_linear_layout)
 
-    private val mediaLayout: RelativeLayout = itemView.findViewById(R.id.media_layout)
+    override val mediaLayout: RelativeLayout = itemView.findViewById(R.id.media_layout)
 
     private val videoFrame: FrameLayout = itemView.findViewById(R.id.simple_message_frame_layout)
 
@@ -51,6 +51,7 @@ internal class CTSimpleMessageViewHolder(itemView: View) : CTInboxBaseMessageVie
         itemView.tag = this
         frameLayout = videoFrame
         progressBarFrameLayout = progressFrame
+        bindPlayButton(itemView.findViewById(R.id.ct_inbox_play_button))
     }
 
     override fun configureWithMessage(
@@ -75,10 +76,6 @@ internal class CTSimpleMessageViewHolder(itemView: View) : CTInboxBaseMessageVie
         bindMedia(
             inboxMessage = inboxMessage,
             content = content,
-            mediaLayout = mediaLayout,
-            mediaImage = mediaImage,
-            squareImage = squareImage,
-            defaultImage = defaultImage,
             progressBar = progressFrame,
         )
 

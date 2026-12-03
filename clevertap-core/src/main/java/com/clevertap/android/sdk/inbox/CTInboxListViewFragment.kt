@@ -256,6 +256,18 @@ internal open class CTInboxListViewFragment : Fragment() {
         mediaRecyclerView?.playVideo()
     }
 
+    /** True while the list's player is in this row, showing the message the row shows now. */
+    internal fun isVideoPlayingIn(holder: CTInboxBaseMessageViewHolder): Boolean =
+        mediaRecyclerView?.isPlaying(holder) == true
+
+    /** True until the list has found the row to play first, so that no row shows a play button before that. */
+    internal fun isVideoStartPending(): Boolean = mediaRecyclerView?.isStartPending == true
+
+    /** The user pressed the play button of a video row. */
+    internal fun onPlayButtonClicked(holder: CTInboxBaseMessageViewHolder) {
+        mediaRecyclerView?.playRow(holder)
+    }
+
     /**
      * Releases this tab's player when another tab is chosen. A dialog or split-screen pause does not; onStop() does.
      */
@@ -353,7 +365,7 @@ internal open class CTInboxListViewFragment : Fragment() {
         activeRecyclerView?.visibility = View.VISIBLE
         inboxMessageAdapter.notifyDataSetChanged()
         mediaRecyclerView?.let { mediaRecyclerView ->
-            // Post so findBestVisibleMediaHolder() sees the re-laid-out children.
+            // Post so playVideo() sees the re-laid-out children.
             mediaRecyclerView.post(mediaRecyclerView::playVideo)
         }
     }

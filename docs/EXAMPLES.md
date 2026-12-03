@@ -208,20 +208,20 @@ implementation "androidx.viewpager:viewpager:1.0.0"//MANDATORY for App Inbox
 implementation "com.google.android.material:material:1.12.0"//MANDATORY for App Inbox
 implementation "com.github.bumptech.glide:glide:4.12.0"//MANDATORY for App Inbox
 
-//Optional ExoPlayer Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
-implementation "com.google.android.exoplayer:exoplayer:2.19.1"
-implementation "com.google.android.exoplayer:exoplayer-hls:2.19.1"
-implementation "com.google.android.exoplayer:exoplayer-ui:2.19.1"
+//Optional Media3 Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
+implementation "androidx.media3:media3-exoplayer:1.4.0"
+implementation "androidx.media3:media3-exoplayer-hls:1.4.0"
+implementation "androidx.media3:media3-ui:1.4.0"
 ```
 
 #### Migrating from `Exoplayer` to `AndroidX Media3`
-Clevertap supports `AndroidX Media3` from `v7.0.0+` to replace the deprecated `ExoPlayer` libraries. For migration change the following dependencies.
+Clevertap supports `AndroidX Media3` from `v7.0.0+`. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`: without Media3, Audio/Video In-Apps are not shown and App Inbox messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when Media3 is added later; messages that arrive inside event responses may not come back. Add Media3 before updating to `v9.0.0`. For migration change the following dependencies.
 
-|         Old Dependency | New Dependency      |
-|-----------------------:|:--------------------|
-|     `com.google.android.exoplayer:exoplayer:2.19.1` | `androidx.media3:media3-exoplayer:1.4.0`     |
-| `com.google.android.exoplayer:exoplayer-hls:2.19.1` | `androidx.media3:media3-exoplayer-hls:1.4.0` |
-|  `com.google.android.exoplayer:exoplayer-ui:2.19.1` | `androidx.media3:media3-ui:1.4.0`  |
+|                                         Old Dependency | New Dependency      |
+|-------------------------------------------------------:|:--------------------|
+|     `com.google.android.exoplayer:exoplayer:2.19.1`    | `androidx.media3:media3-exoplayer:1.4.0`     |
+| `com.google.android.exoplayer:exoplayer-hls:2.19.1`    | `androidx.media3:media3-exoplayer-hls:1.4.0` |
+|  `com.google.android.exoplayer:exoplayer-ui:2.19.1`    | `androidx.media3:media3-ui:1.4.0`  |
 
 #### Initializing the Inbox
 
@@ -514,7 +514,7 @@ To support in-app notifications, register the following activity in your Android
         android:value="YourSplashActivity1, YourSplashActivity2" />
    ```
 
-**Note:** Apps that target Android 17 (API 37) can no longer keep a portrait lock on large screens (600dp and up), so they run in landscape when a tablet is held that way. In-App notifications created for portrait only are not shown in landscape, except native and HTML header and footer In-Apps. Those header and footer In-Apps do not apply this check and can appear in landscape. If your app runs only in portrait, select both Portrait and Landscape when creating the In-App campaign.
+**Note:** Apps that target Android 17 (API 37) can no longer keep a portrait lock on large screens (600dp and up), so they run in landscape when a tablet is held that way. In-App notifications created for portrait only are not shown in landscape, except native and HTML header and footer In-Apps and Picture-in-Picture (PIP) In-Apps. Those In-Apps do not apply this check and can appear in landscape. If your app runs only in portrait, select both Portrait and Landscape when creating the In-App campaign.
 
 #### Dismissing a Picture-in-Picture (PIP) In-App Notification
 

@@ -3276,6 +3276,9 @@ internal constructor(
                     // Java dereferenced a null context when creating an instance too.
                     CleverTapAPI(context!!, config, cleverTapID)
                 }
+            if (created) {
+                runMissedResumeTasks(instance)
+            }
             if (
                 !created &&
                     instance.config.enableCustomCleverTapId &&
@@ -3286,6 +3289,22 @@ internal constructor(
             }
             Logger.v("${config.accountId}:async_deviceID", "CleverTapAPI instance = $instance")
             return instance
+        }
+
+        /**
+         * Runs the resume tasks for a new [instance] when the screen resumed before it existed, as when an app without
+         * a default account creates its account in code. Then App Launched is sent and pending in-apps can show.
+         * (SDK-6397)
+         */
+        private fun runMissedResumeTasks(instance: CleverTapAPI) {
+            if (CoreMetaData.getCurrentActivity() == null || !CoreMetaData.isAppForeground()) {
+                return
+            }
+            try {
+                instance.coreState.activityLifeCycleManager.runResumeTasks()
+            } catch (t: Throwable) {
+                Logger.v("Throwable - ${t.localizedMessage}")
+            }
         }
 
         /**
@@ -3315,6 +3334,9 @@ internal constructor(
          */
         @JvmStatic
         public fun onActivityPaused() {
+            // Works even when no instance exists yet, so a later instance is not replayed for a background app.
+            // (SDK-6397)
+            CoreMetaData.setAppForeground(false)
             for (instance in CleverTapInstanceStore.all()) {
                 try {
                     instance.coreState.activityLifeCycleManager.activityPaused()
@@ -3353,11 +3375,8 @@ internal constructor(
 
             CoreMetaData.setAppForeground(true)
 
-            if (CleverTapInstanceStore.isEmpty()) {
-                Logger.v("Instances is null in onActivityResumed!")
-                return
-            }
-
+            // Remember the current screen even when no instance exists yet (no default account in the manifest).
+            // An instance created later in code needs it to show in-apps. (SDK-6397)
             val currentActivityName = CoreMetaData.getCurrentActivityName()
             CoreMetaData.setCurrentActivity(activity)
             if (currentActivityName == null || currentActivityName != activity!!.localClassName) {
@@ -3366,6 +3385,11 @@ internal constructor(
 
             if (CoreMetaData.getInitialAppEnteredForegroundTime() <= 0) {
                 CoreMetaData.setInitialAppEnteredForegroundTime(clevertapClock.currentTimeSecondsInt())
+            }
+
+            if (CleverTapInstanceStore.isEmpty()) {
+                Logger.v("Instances is null in onActivityResumed!")
+                return
             }
 
             for (instance in CleverTapInstanceStore.all()) {

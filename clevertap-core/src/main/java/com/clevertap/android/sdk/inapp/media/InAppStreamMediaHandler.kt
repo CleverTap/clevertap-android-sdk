@@ -16,9 +16,6 @@ import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.applyInsetsWithMarginAdjustment
 import com.clevertap.android.sdk.inapp.CTInAppNotificationMedia
 import com.clevertap.android.sdk.video.InAppVideoPlayerHandle
-import com.clevertap.android.sdk.video.VideoLibChecker
-import com.clevertap.android.sdk.video.VideoLibraryIntegrated
-import com.clevertap.android.sdk.video.inapps.ExoplayerHandle
 import com.clevertap.android.sdk.video.inapps.Media3Handle
 
 /**
@@ -52,13 +49,7 @@ internal class InAppStreamMediaHandler(
 
     init {
         // Reclaim a live player that survived rotation, falling back to a fresh handle.
-        handle =
-            InAppVideoPlayerCache.consume()
-                ?: if (VideoLibChecker.mediaLibType == VideoLibraryIntegrated.MEDIA3) {
-                    Media3Handle()
-                } else {
-                    ExoplayerHandle()
-                }
+        handle = InAppVideoPlayerCache.consume() ?: Media3Handle()
     }
 
     override fun setup(

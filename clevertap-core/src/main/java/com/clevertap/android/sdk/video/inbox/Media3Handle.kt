@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
@@ -49,6 +50,7 @@ internal class Media3Handle : InboxVideoPlayerHandle {
 
         player =
             ExoPlayer.Builder(context)
+                .setLoadControl(createLoadControl())
                 .setTrackSelector(trackSelector)
                 .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
                 .build()
@@ -168,5 +170,26 @@ internal class Media3Handle : InboxVideoPlayerHandle {
                 ep.volume = playerVolume()
             }
         }
+    }
+
+    /**
+     * Starts after 1 s of data (2 s after a stall) and buffers 50 s: the defaults of Media3 1.6.0 and newer, faster
+     * than older Media3.
+     */
+    private fun createLoadControl() =
+        DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                MIN_BUFFER_MS,
+                MAX_BUFFER_MS,
+                BUFFER_FOR_PLAYBACK_MS,
+                BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+            )
+            .build()
+
+    private companion object {
+        const val MIN_BUFFER_MS = 50_000
+        const val MAX_BUFFER_MS = 50_000
+        const val BUFFER_FOR_PLAYBACK_MS = 1_000
+        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 2_000
     }
 }
