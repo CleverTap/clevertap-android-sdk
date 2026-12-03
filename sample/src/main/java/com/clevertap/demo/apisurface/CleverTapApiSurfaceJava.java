@@ -87,6 +87,11 @@ public final class CleverTapApiSurfaceJava {
         CleverTapAPI configured = CleverTapAPI.instanceWithConfig(context, config);
         CleverTapAPI configuredWithId = CleverTapAPI.instanceWithConfig(context, config, "custom-user-42");
         CleverTapAPI global = CleverTapAPI.getGlobalInstance(context, config.getAccountId());
+        // A copy of the registered instances, keyed by account ID.
+        HashMap<String, CleverTapAPI> instances = CleverTapAPI.getInstances();
+        Log.d(TAG, "Instances: " + instances.keySet());
+        // Kept for 8.x compatibility; apps should not need it.
+        CleverTapAPI.setInstances(instances);
         if (defaultInstance != null) {
             Log.d(TAG, "Default account: " + defaultInstance.getAccountId());
         }

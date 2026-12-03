@@ -30,7 +30,6 @@ import com.clevertap.android.sdk.validation.ValidationResultFactory
 import java.lang.reflect.Method
 import java.util.Locale
 import java.util.UUID
-import kotlin.math.roundToLong
 import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -211,8 +210,6 @@ internal constructor(
             val country = Locale.getDefault().country.ifEmpty { "XX" }
             return "${language}_$country"
         }
-
-        private fun toTwoPlaces(n: Double): Double = (n * 100).roundToLong() / 100.0
     }
 
     /**
@@ -778,3 +775,9 @@ internal constructor(
         }
     }
 }
+
+/**
+ * Rounds to two decimal places with Java's `Math.round`, as the 8.x Java code did: NaN (width and density 0) becomes 0.
+ * `roundToLong()` would throw on NaN and break every device-info read (SDK-6447).
+ */
+@RestrictTo(Scope.LIBRARY_GROUP) internal fun toTwoPlaces(n: Double): Double = Math.round(n * 100) / 100.0

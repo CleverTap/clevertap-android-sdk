@@ -67,6 +67,11 @@ object CleverTapApiSurfaceKotlin {
         CleverTapAPI.instanceWithConfig(context = context, config = config)
         CleverTapAPI.instanceWithConfig(context = context, config = config, cleverTapID = "custom-user-42")
         CleverTapAPI.getGlobalInstance(context, config.accountId)?.let { Log.d(TAG, "Global: ${it.accountId}") }
+        // A copy of the registered instances, keyed by account ID.
+        val instances = CleverTapAPI.getInstances()
+        Log.d(TAG, "Instances: ${instances.keys}")
+        // Kept for 8.x compatibility; apps should not need it.
+        CleverTapAPI.setInstances(instances)
 
         CleverTapAPI.changeCredentials(accountID = "TEST-ACC-ID", token = "TEST-TOKEN")
         CleverTapAPI.changeCredentials(accountID = "TEST-ACC-ID", token = "TEST-TOKEN", region = "eu1")
@@ -416,7 +421,7 @@ object CleverTapApiSurfaceKotlin {
                 markReadInboxMessage(first.messageId)
                 getInboxMessageForId(first.messageId)?.let { deleteInboxMessage(it) }
             }
-            val ids = allInboxMessages.map { it.messageId }
+            val ids = allInboxMessages.mapTo(ArrayList()) { it.messageId }
             markReadInboxMessagesForIDs(ids)
             deleteInboxMessage("msg-123")
             deleteInboxMessagesForIDs(ids)

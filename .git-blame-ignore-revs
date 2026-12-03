@@ -6,9 +6,7 @@
 # If these commits are rewritten on merge (squash or rebase), replace the hashes with the merged ones.
 
 # SDK-6385: detekt formatting burn-down (newline at EOF; braces, line length, wildcard imports)
-e7864cbfb5c7f5db1711f5cef7bb352f9a25496c
-ae3a8ed5262af6c44b948589cfe1a90810a37c44
-b547f7201e53064872f007e488142cf9b4f6b8e6
+f7604ad6252e5bda43aa1bf2d499d4cf07202505
 
-# SDK-6430: ktfmt (kotlinlang style, 120 columns) over all Kotlin sources
-a8743eea9388b43273ce3211bbb35aed9678cd80
+# Not listed: the SDK-6430 ktfmt commit (cb346660c, #1166). Besides the ktfmt reformat it adds the pre-commit hook,
+# the CI check and review fixes, so skipping it would hide real logic changes from blame.

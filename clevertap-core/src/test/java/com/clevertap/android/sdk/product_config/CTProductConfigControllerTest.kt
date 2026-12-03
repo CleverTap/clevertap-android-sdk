@@ -363,4 +363,37 @@ class CTProductConfigControllerTest : BaseTestCase() {
             verify { controller.setDefaultsWithXmlParser(eq(resId), any()) }
         }
     }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun setDefaults_hashMapBridge_isHidden_andDelegatesToMapMethod() {
+        // 8.x binary-compatibility bridge (SDK-6445): apps compiled against 8.x call setDefaults(HashMap).
+        val bridge = CTProductConfigController::class.java.getMethod("setDefaults", HashMap::class.java)
+        assertTrue(bridge.isSynthetic, "setDefaults(HashMap) must stay hidden from Java and Kotlin source")
+        mockkStatic(CTExecutorFactory::class) {
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(cleverTapInstanceConfig)
+
+            bridge.invoke(mProductConfigController, hashMapOf<String, Any?>("bridge_default" to true))
+
+            // The bridge delegates to setDefaults(Map), which stores the value as a string.
+            assertEquals("true", mProductConfigController.defaultConfigs["bridge_default"])
+        }
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun setDefaults_acceptsMapAndHashMap_withTheSameResult() {
+        // Source compatibility (SDK-6445): apps pass a Map or a HashMap; both are stored the same way.
+        mockkStatic(CTExecutorFactory::class) {
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(cleverTapInstanceConfig)
+
+            mProductConfigController.setDefaults(mapOf<String, Any?>("from_map" to 1))
+            mProductConfigController.setDefaults(hashMapOf<String, Any?>("from_hash_map" to 1))
+
+            assertEquals("1", mProductConfigController.defaultConfigs["from_map"])
+            assertEquals("1", mProductConfigController.defaultConfigs["from_hash_map"])
+        }
+    }
 }

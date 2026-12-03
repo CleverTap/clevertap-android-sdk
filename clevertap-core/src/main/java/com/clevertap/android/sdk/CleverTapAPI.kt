@@ -307,10 +307,24 @@ internal constructor(
      * value cast to a string and the new value(s) added
      *
      * @param key String
-     * @param values [ArrayList] with String values
+     * @param values the String values; the list is copied, so later changes to it have no effect
      */
+    public fun addMultiValuesForKey(key: String?, values: List<String?>?) {
+        val copy =
+            copyArgument("addMultiValuesForKey") { values?.toList() }
+                .getOrElse {
+                    return
+                }
+        coreState.analyticsManager.addMultiValuesForKey(key, copy)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [addMultiValuesForKey] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun addMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST") coreState.analyticsManager.addMultiValuesForKey(key, values as ArrayList<String?>?)
+        addMultiValuesForKey(key, values as List<String?>?)
     }
 
     /**
@@ -334,11 +348,27 @@ internal constructor(
     /**
      * Deletes multiple [CTInboxMessage] objects for given list of messageIDs
      *
-     * @param messageIDs [ArrayList] with String values - list of messageIDs of [CTInboxMessage] public object of inbox
-     *   message
+     * @param messageIDs the messageIDs of the [CTInboxMessage]s to delete; the list is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun deleteInboxMessagesForIDs(messageIDs: List<String?>?) {
+        val copy =
+            copyArgument("deleteInboxMessagesForIDs") { messageIDs?.toList() }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.deleteInboxMessagesForIDs(copy as List<String>?)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [deleteInboxMessagesForIDs] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun deleteInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.deleteInboxMessagesForIDs(messageIDs as ArrayList<String>?)
+        deleteInboxMessagesForIDs(messageIDs as List<String?>?)
     }
 
     /** Disables the Profile/Events Read and Synchronization API Personalization is enabled by default */
@@ -1272,12 +1302,27 @@ internal constructor(
     /**
      * Marks multiple [CTInboxMessage] objects as read for given list of messageIDs
      *
-     * @param messageIDs [ArrayList] with String values - list of messageIDs of [CTInboxMessage] public object of inbox
-     *   message
+     * @param messageIDs the messageIDs of the [CTInboxMessage]s to mark as read; the list is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun markReadInboxMessagesForIDs(messageIDs: List<String?>?) {
+        val copy =
+            copyArgument("markReadInboxMessagesForIDs") { messageIDs?.toList() }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.markReadInboxMessagesForIDs(copy as List<String>?)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [markReadInboxMessagesForIDs] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun markReadInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST")
-        inboxControllerOrLog()?.markReadInboxMessagesForIDs(messageIDs as ArrayList<String>?)
+        markReadInboxMessagesForIDs(messageIDs as List<String?>?)
     }
 
     /**
@@ -1433,20 +1478,55 @@ internal constructor(
     /**
      * Push Charged event, which describes a purchase made.
      *
-     * @param chargeDetails A [HashMap], with keys as strings, and values as [String], [Integer], [Long], [Boolean],
-     *   [Float], [Double], [java.util.Date], or [Character]
-     * @param items An [ArrayList] which contains up to 15 [HashMap] objects, where each HashMap object describes a
-     *   particular item purchased
+     * @param chargeDetails A [Map], with keys as strings, and values as [String], [Integer], [Long], [Boolean],
+     *   [Float], [Double], [java.util.Date], or [Character]; it is copied
+     * @param items A [List] of up to 15 [Map] objects, where each map describes a particular item purchased; the list
+     *   is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun pushChargedEvent(chargeDetails: Map<String, Any?>?, items: List<Map<String, Any?>>?) {
+        // Deep copy: the details and every item map are read later on a worker thread. An item that is not a map (a
+        // null
+        // item, or a raw-typed Java list holding something else) is passed on unchanged, so the worker handles it as in
+        // 8.x instead of a cast failing here on the app's thread.
+        val detailsCopy =
+            copyArgument("pushChargedEvent") { chargeDetails?.toMap() }
+                .getOrElse {
+                    return
+                }
+        val rawItems: List<Any?>? = items
+        val itemsCopy =
+            copyArgument("pushChargedEvent") {
+                    rawItems?.map { item ->
+                        if (item is Map<*, *>) {
+                            item.toMap()
+                        } else {
+                            item
+                        }
+                    }
+                }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST")
+        coreState.analyticsManager.pushChargedEvent(
+            detailsCopy as Map<String, Any>?,
+            itemsCopy as List<Map<String, Any>>?,
+        )
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `HashMap, ArrayList`
+     * signature. Hidden from Java and Kotlin source; use [pushChargedEvent] with a `Map and a List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun pushChargedEvent(
         chargeDetails: HashMap<String, out Any?>?,
         items: ArrayList<out HashMap<String, out Any?>>?,
     ) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushChargedEvent(
-            chargeDetails as HashMap<String, Any>?,
-            items as ArrayList<HashMap<String, Any>>?,
-        )
+        pushChargedEvent(chargeDetails as Map<String, Any?>?, items as List<Map<String, Any?>>?)
     }
 
     /**
@@ -1502,17 +1582,31 @@ internal constructor(
      *
      * @param unitID the unitID of the Display Unit ([CleverTapDisplayUnit.getUnitID])
      * @param additionalProperties per-click context including `wzrk_element_id` and other `wzrk_*` fields from BE
-     *   action metadata
+     *   action metadata; the map is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun pushDisplayUnitElementClickedEventForID(unitID: String?, additionalProperties: Map<String, Any?>?) {
+        val copy =
+            copyArgument("pushDisplayUnitElementClickedEventForID") { additionalProperties?.toMap() }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST")
+        coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(unitID, copy as Map<String, Any>?)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `HashMap` signature. Hidden
+     * from Java and Kotlin source; use [pushDisplayUnitElementClickedEventForID] with a `Map` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun pushDisplayUnitElementClickedEventForID(
         unitID: String?,
         additionalProperties: HashMap<String, out Any?>?,
     ) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(
-            unitID,
-            additionalProperties as HashMap<String, Any>?,
-        )
+        pushDisplayUnitElementClickedEventForID(unitID, additionalProperties as Map<String, Any?>?)
     }
 
     /**
@@ -1520,17 +1614,32 @@ internal constructor(
      * unit `wzrk_*` fields, with cached values taking precedence.
      *
      * @param unitID the Display Unit ID
-     * @param additionalProperties per-element context, typically from [CleverTapDisplayUnit.getMetaDataForContent]
+     * @param additionalProperties per-element context, typically from [CleverTapDisplayUnit.getMetaDataForContent]; the
+     *   map is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun pushDisplayUnitElementViewedEventForID(unitID: String?, additionalProperties: Map<String, Any?>?) {
+        val copy =
+            copyArgument("pushDisplayUnitElementViewedEventForID") { additionalProperties?.toMap() }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST")
+        coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(unitID, copy as Map<String, Any>?)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `HashMap` signature. Hidden
+     * from Java and Kotlin source; use [pushDisplayUnitElementViewedEventForID] with a `Map` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun pushDisplayUnitElementViewedEventForID(
         unitID: String?,
         additionalProperties: HashMap<String, out Any?>?,
     ) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(
-            unitID,
-            additionalProperties as HashMap<String, Any>?,
-        )
+        pushDisplayUnitElementViewedEventForID(unitID, additionalProperties as Map<String, Any?>?)
     }
 
     /**
@@ -1560,7 +1669,8 @@ internal constructor(
      * @param eventName The name of the event
      */
     public fun pushEvent(eventName: String?) {
-        if (eventName.isNullOrBlank()) {
+        // Java trim() semantics (every char up to U+0020), as in 8.x; isBlank() uses Unicode whitespace (SDK-6447).
+        if (eventName == null || eventName.trim { it <= ' ' }.isEmpty()) {
             return
         }
         pushEvent(eventName, null)
@@ -1741,11 +1851,24 @@ internal constructor(
      * If the multi-value property is empty after the remove operation, the key will be removed.
      *
      * @param key String
-     * @param values [ArrayList] with String values
+     * @param values the String values; the list is copied, so later changes to it have no effect
      */
+    public fun removeMultiValuesForKey(key: String?, values: List<String?>?) {
+        val copy =
+            copyArgument("removeMultiValuesForKey") { values?.toList() }
+                .getOrElse {
+                    return
+                }
+        coreState.analyticsManager.removeMultiValuesForKey(key, copy)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [removeMultiValuesForKey] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun removeMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.removeMultiValuesForKey(key, values as ArrayList<String?>?)
+        removeMultiValuesForKey(key, values as List<String?>?)
     }
 
     /**
@@ -1892,10 +2015,24 @@ internal constructor(
      * 512 characters.
      *
      * @param key String
-     * @param values [ArrayList] with String values
+     * @param values the String values; the list is copied, so later changes to it have no effect
      */
+    public fun setMultiValuesForKey(key: String?, values: List<String?>?) {
+        val copy =
+            copyArgument("setMultiValuesForKey") { values?.toList() }
+                .getOrElse {
+                    return
+                }
+        coreState.analyticsManager.setMultiValuesForKey(key, copy)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [setMultiValuesForKey] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun setMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST") coreState.analyticsManager.setMultiValuesForKey(key, values as ArrayList<String?>?)
+        setMultiValuesForKey(key, values as List<String?>?)
     }
 
     /**
@@ -2099,6 +2236,17 @@ internal constructor(
 
     private val configLogger: Logger
         get() = config.logger
+
+    /**
+     * Copies a collection the app passed in, on the app's thread. If the copy fails, for example because another thread
+     * changes the collection during the call, it is logged and the call is ignored, as such an error on the SDK's
+     * worker thread was before; the SDK never throws into the app for it (SDK-6445). A `null` argument is passed on
+     * unchanged.
+     */
+    private inline fun <T> copyArgument(method: String, copy: () -> T): Result<T> =
+        runCatching(copy).onFailure {
+            configLogger.verbose(accountId, "$method: could not copy the argument, the call is ignored", it)
+        }
 
     private val isErrorDeviceId: Boolean
         get() = coreState.deviceInfo.isErrorDeviceId
@@ -3159,22 +3307,21 @@ internal constructor(
         }
 
         /**
-         * Returns a copy of all CleverTap instances created so far, keyed by account ID.
+         * Returns a copy of all CleverTap instances created so far, keyed by account ID. Public API, as in 8.x
+         * (SDK-6447).
          *
-         * @return the instances; changing the map does not affect the SDK
+         * @return the instances, an empty map before the first one; changing the map does not affect the SDK
          */
-        @RestrictTo(Scope.LIBRARY_GROUP)
-        @JvmStatic
-        internal fun getInstances(): HashMap<String, CleverTapAPI> = CleverTapInstanceStore.snapshot()
+        @JvmStatic public fun getInstances(): HashMap<String, CleverTapAPI> = CleverTapInstanceStore.snapshot()
 
         /**
-         * Replaces the SDK's registry of instances.
+         * Replaces the SDK's registry of instances. Kept public for compatibility with 8.x (SDK-6447); apps should not
+         * need it.
          *
          * @param instances the instances keyed by account ID, or `null` to clear the registry
          */
-        @RestrictTo(Scope.LIBRARY_GROUP)
         @JvmStatic
-        internal fun setInstances(instances: HashMap<String, CleverTapAPI>?) {
+        public fun setInstances(instances: HashMap<String, CleverTapAPI>?) {
             CleverTapInstanceStore.replaceAll(instances)
         }
 

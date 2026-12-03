@@ -346,14 +346,23 @@ internal constructor(
     }
 
     /**
-     * Sets default configs using the given HashMap.
+     * Sets default configs using the given map.
      *
-     * @param map - HashMap of the default configs
+     * @param map - the default configs; the map is copied
      *
      * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
-    public fun setDefaults(map: HashMap<String, Any>?) {
+    public fun setDefaults(map: Map<String, Any?>?) {
+        // Copied on the app's thread; if that fails (another thread changing the map), log and ignore the call
+        // instead of throwing into the app (SDK-6445).
+        val defaults = runCatching {
+            map?.toMap()
+        }
+            .getOrElse {
+                config.logger.verbose(logTag, "Product Config: setDefaults could not copy the map, ignored", it)
+                return
+            }
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
         task
             .addOnSuccessListener { initAsync() }
@@ -363,7 +372,7 @@ internal constructor(
                     override fun call(): Void? {
                         // Locks on this Callable instance, exactly like the Java original's synchronized (this).
                         synchronized(this) {
-                            map?.forEach { (key, value) ->
+                            defaults?.forEach { (key, value) ->
                                 try {
                                     if (!key.isNullOrEmpty() && ProductConfigUtil.isSupportedDataType(value)) {
                                         defaultConfigs[key] = value.toString()
@@ -378,6 +387,15 @@ internal constructor(
                     }
                 },
             )
+    }
+
+    /**
+     * Binary-compatibility bridge for apps compiled against 8.x, which call the `HashMap` signature. Hidden from Java
+     * and Kotlin source; use [setDefaults] with a `Map` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
+    public fun setDefaults(map: HashMap<String, Any>?) {
+        @Suppress("DEPRECATION") setDefaults(map as Map<String, Any?>?)
     }
 
     /**

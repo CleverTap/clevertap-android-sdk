@@ -91,10 +91,21 @@ internal constructor(
     // ********                        Internal API                      *****//
     // -----------------------------------------------------------------------//
 
-    /** Whether Feature Flags have been initialized. */
-    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-    internal val isInitialized: Boolean
-        get() = initialized
+    /**
+     * Whether Feature Flags have been initialized. Public API on purpose, as in 8.x and like
+     * `CTProductConfigController.isInitialized()`: the CleverTap Cordova plugin calls it (SDK-6447).
+     *
+     * @return `true` once Feature Flags are initialized
+     */
+    public fun isInitialized(): Boolean = initialized
+
+    /**
+     * Kotlin property syntax, equivalent to [isInitialized], so Kotlin code written for 8.x as
+     * `featureFlag()?.isInitialized` still compiles (SDK-6447). Same shape as
+     * `CTProductConfigController.isInitialized`.
+     */
+    public val isInitialized: Boolean
+        @JvmSynthetic @JvmName("ktIsInitialized") inline get() = isInitialized()
 
     /**
      * This method is internal to the CleverTap SDK. Developers should not use this method

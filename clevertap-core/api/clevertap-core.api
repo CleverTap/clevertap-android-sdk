@@ -127,7 +127,8 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public static final field Companion Lcom/clevertap/android/sdk/CleverTapAPI$Companion;
 	public synthetic fun <init> (Landroid/content/Context;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun addMultiValueForKey (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun addMultiValuesForKey (Ljava/lang/String;Ljava/util/ArrayList;)V
+	public final synthetic fun addMultiValuesForKey (Ljava/lang/String;Ljava/util/ArrayList;)V
+	public final fun addMultiValuesForKey (Ljava/lang/String;Ljava/util/List;)V
 	public final fun addOneTimeVariablesChangedCallback (Lcom/clevertap/android/sdk/variables/callbacks/VariablesChangedCallback;)V
 	public final fun addVariablesChangedCallback (Lcom/clevertap/android/sdk/variables/callbacks/VariablesChangedCallback;)V
 	public static final fun changeCredentials (Ljava/lang/String;Ljava/lang/String;)V
@@ -148,7 +149,8 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun defineVariable (Ljava/lang/String;Ljava/lang/Object;)Lcom/clevertap/android/sdk/variables/Var;
 	public final fun deleteInboxMessage (Lcom/clevertap/android/sdk/inbox/CTInboxMessage;)V
 	public final fun deleteInboxMessage (Ljava/lang/String;)V
-	public final fun deleteInboxMessagesForIDs (Ljava/util/ArrayList;)V
+	public final synthetic fun deleteInboxMessagesForIDs (Ljava/util/ArrayList;)V
+	public final fun deleteInboxMessagesForIDs (Ljava/util/List;)V
 	public static final fun deleteNotificationChannel (Landroid/content/Context;Ljava/lang/String;)V
 	public static final fun deleteNotificationChannelGroup (Landroid/content/Context;Ljava/lang/String;)V
 	public final fun disablePersonalization ()V
@@ -191,6 +193,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun getInboxMessageCount ()I
 	public final fun getInboxMessageForId (Ljava/lang/String;)Lcom/clevertap/android/sdk/inbox/CTInboxMessage;
 	public final fun getInboxMessageUnreadCount ()I
+	public static final fun getInstances ()Ljava/util/HashMap;
 	public final fun getLastTime (Ljava/lang/String;)I
 	public static final fun getLiveUpdateNotificationFactory ()Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;
 	public final fun getLocale ()Ljava/lang/String;
@@ -261,7 +264,8 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final synthetic fun ktSetSyncListener (Lcom/clevertap/android/sdk/SyncListener;)V
 	public final fun markReadInboxMessage (Lcom/clevertap/android/sdk/inbox/CTInboxMessage;)V
 	public final fun markReadInboxMessage (Ljava/lang/String;)V
-	public final fun markReadInboxMessagesForIDs (Ljava/util/ArrayList;)V
+	public final synthetic fun markReadInboxMessagesForIDs (Ljava/util/ArrayList;)V
+	public final fun markReadInboxMessagesForIDs (Ljava/util/List;)V
 	public static final fun onActivityPaused ()V
 	public static final fun onActivityResumed (Landroid/app/Activity;)V
 	public static final fun onActivityResumed (Landroid/app/Activity;Ljava/lang/String;)V
@@ -275,11 +279,14 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun productConfig ()Lcom/clevertap/android/sdk/product_config/CTProductConfigController;
 	public final fun promptForPushPermission (Z)V
 	public final fun promptPushPrimer (Lorg/json/JSONObject;)V
-	public final fun pushChargedEvent (Ljava/util/HashMap;Ljava/util/ArrayList;)V
+	public final synthetic fun pushChargedEvent (Ljava/util/HashMap;Ljava/util/ArrayList;)V
+	public final fun pushChargedEvent (Ljava/util/Map;Ljava/util/List;)V
 	public final fun pushDeepLink (Landroid/net/Uri;)V
 	public final fun pushDisplayUnitClickedEventForID (Ljava/lang/String;)V
-	public final fun pushDisplayUnitElementClickedEventForID (Ljava/lang/String;Ljava/util/HashMap;)V
-	public final fun pushDisplayUnitElementViewedEventForID (Ljava/lang/String;Ljava/util/HashMap;)V
+	public final synthetic fun pushDisplayUnitElementClickedEventForID (Ljava/lang/String;Ljava/util/HashMap;)V
+	public final fun pushDisplayUnitElementClickedEventForID (Ljava/lang/String;Ljava/util/Map;)V
+	public final synthetic fun pushDisplayUnitElementViewedEventForID (Ljava/lang/String;Ljava/util/HashMap;)V
+	public final fun pushDisplayUnitElementViewedEventForID (Ljava/lang/String;Ljava/util/Map;)V
 	public final fun pushDisplayUnitViewedEventForID (Ljava/lang/String;)V
 	public final fun pushError (Ljava/lang/String;I)V
 	public final fun pushEvent (Ljava/lang/String;)V
@@ -301,7 +308,8 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun removeAllVariablesChangedCallbacks ()V
 	public final fun removeCleverTapIDListener (Lcom/clevertap/android/sdk/interfaces/OnInitCleverTapIDListener;)V
 	public final fun removeMultiValueForKey (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun removeMultiValuesForKey (Ljava/lang/String;Ljava/util/ArrayList;)V
+	public final synthetic fun removeMultiValuesForKey (Ljava/lang/String;Ljava/util/ArrayList;)V
+	public final fun removeMultiValuesForKey (Ljava/lang/String;Ljava/util/List;)V
 	public final fun removeOneTimeVariablesChangedCallback (Lcom/clevertap/android/sdk/variables/callbacks/VariablesChangedCallback;)V
 	public final fun removeValueForKey (Ljava/lang/String;)V
 	public final fun removeVariablesChangedCallback (Lcom/clevertap/android/sdk/variables/callbacks/VariablesChangedCallback;)V
@@ -322,11 +330,13 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun setInAppNotificationButtonListener (Lcom/clevertap/android/sdk/InAppNotificationButtonListener;)V
 	public final fun setInAppNotificationListener (Lcom/clevertap/android/sdk/InAppNotificationListener;)V
 	public final fun setInboxMessageButtonListener (Lcom/clevertap/android/sdk/InboxMessageButtonListener;)V
+	public static final fun setInstances (Ljava/util/HashMap;)V
 	public final fun setLibrary (Ljava/lang/String;)V
 	public static final fun setLiveUpdateNotificationFactory (Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;)V
 	public final fun setLocale (Ljava/lang/String;)V
 	public final fun setLocation (Landroid/location/Location;)V
-	public final fun setMultiValuesForKey (Ljava/lang/String;Ljava/util/ArrayList;)V
+	public final synthetic fun setMultiValuesForKey (Ljava/lang/String;Ljava/util/ArrayList;)V
+	public final fun setMultiValuesForKey (Ljava/lang/String;Ljava/util/List;)V
 	public static final fun setNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V
 	public final fun setOffline (Z)V
 	public final fun setOptOut (Z)V
@@ -361,6 +371,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI$Companion {
 	public final fun getDefaultInstance (Landroid/content/Context;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public final fun getDefaultInstance (Landroid/content/Context;Ljava/lang/String;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public final fun getGlobalInstance (Landroid/content/Context;Ljava/lang/String;)Lcom/clevertap/android/sdk/CleverTapAPI;
+	public final fun getInstances ()Ljava/util/HashMap;
 	public final fun getLiveUpdateNotificationFactory ()Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;
 	public final fun getNotificationBitmapWithTimeout (Landroid/content/Context;Landroid/os/Bundle;Ljava/lang/String;ZJ)Landroid/graphics/Bitmap;
 	public final fun getNotificationBitmapWithTimeoutAndSize (Landroid/content/Context;Landroid/os/Bundle;Ljava/lang/String;ZJI)Landroid/graphics/Bitmap;
@@ -380,6 +391,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI$Companion {
 	public final fun setAppForeground (Z)V
 	public final fun setDebugLevel (I)V
 	public final fun setDebugLevel (Lcom/clevertap/android/sdk/CleverTapAPI$LogLevel;)V
+	public final fun setInstances (Ljava/util/HashMap;)V
 	public final fun setLiveUpdateNotificationFactory (Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;)V
 	public final fun setNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V
 	public final fun setSignedCallNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V
@@ -694,6 +706,8 @@ public final class com/clevertap/android/sdk/events/EventDetail {
 public final class com/clevertap/android/sdk/featureFlags/CTFeatureFlagsController {
 	public final fun fetchFeatureFlags ()V
 	public final fun get (Ljava/lang/String;Z)Ljava/lang/Boolean;
+	public final fun isInitialized ()Z
+	public final synthetic fun ktIsInitialized ()Z
 }
 
 public final class com/clevertap/android/sdk/inapp/CTInAppNotification : android/os/Parcelable {
@@ -1093,7 +1107,8 @@ public final class com/clevertap/android/sdk/product_config/CTProductConfigContr
 	public final synthetic fun ktIsInitialized ()Z
 	public final fun reset ()V
 	public final fun setDefaults (I)V
-	public final fun setDefaults (Ljava/util/HashMap;)V
+	public final synthetic fun setDefaults (Ljava/util/HashMap;)V
+	public final fun setDefaults (Ljava/util/Map;)V
 	public final fun setMinimumFetchIntervalInSeconds (J)V
 }
 

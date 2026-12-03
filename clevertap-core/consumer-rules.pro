@@ -6,6 +6,8 @@
 -keep class androidx.media3.exoplayer.hls.HlsMediaSource{*;}
 -keep class androidx.media3.ui.PlayerView{*;}
 -keep class com.google.android.gms.ads.identifier.AdvertisingIdClient{*;}
+# DeviceInfo reads isLimitAdTrackingEnabled() and getId() on AdvertisingIdClient.Info by name (SDK-6447).
+-keep class com.google.android.gms.ads.identifier.AdvertisingIdClient$Info{*;}
 -keep class com.google.android.gms.common.GooglePlayServicesUtil{*;}
 -keep class com.google.android.play.core.review.ReviewManagerFactory{*;}
 -keepnames class * implements android.os.Parcelable {
@@ -29,4 +31,4 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
--keepattributes JavascriptInterface
+# The annotation itself is kept by *Annotation* above.
