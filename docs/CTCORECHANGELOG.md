@@ -2,79 +2,25 @@
 ### Version 9.0.0 (December 3, 2026)
 
 #### New Features
-* **Kotlin-First SDK:** The SDK is now built Kotlin-first and stays fully compatible with Java.
-  * **Null-safe API:** Methods say whether they can return `null`, based on what the SDK really returns. Kotlin
-    points out at compile time where a value can be missing (for example an App Inbox message without media, or
-    a file variable that is not downloaded yet), instead of your app crashing at runtime.
-  * **Idiomatic Kotlin:** Properties (`cleverTapAPI.inboxMessageCount`) and lambdas for callbacks
-    (`cleverTapAPI.fetchInApps { isSuccess -> }`).
-  * **List and Map parameters:** Methods that took an `ArrayList` or `HashMap`, such as `addMultiValuesForKey` and
-    `pushChargedEvent`, now take a `List` or `Map`, so `listOf(...)` and `mapOf(...)` work. Code that passes an
-    `ArrayList` or `HashMap` compiles unchanged, and apps built against 8.x keep working.
-  * **Stable by design:** Invalid input, such as a `null` or empty value, is still logged and ignored instead of
-    crashing your app. The upgrade guide lists the few calls that now reject an explicit `null`.
-  * **Ready for R8:** The SDK ships the keep rules for `@Variable` fields and the In-App JavaScript bridge, so
-    release builds need no keep rules of their own for them.
-  * **Upgrading:** Java and Kotlin apps, and apps and plugins built against 8.x, keep working with the documented
-    API. Kotlin code may need a few null-safety edits (`?.`, `?:`). The [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md)
-    lists every change, including SDK-internal classes that are no longer public and classes that are now final.
-* **Android 17 Support:** Adds support for Android 17, making the SDK compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
+* **Kotlin-First SDK:** The SDK is now built Kotlin-first and stays fully compatible with Java. Kotlin apps get a null-safe API, properties and lambdas, and methods that took an `ArrayList` or `HashMap` now take a `List` or `Map`. The SDK also ships R8 keep rules for `@Variable` fields and the In-App JavaScript bridge. See the [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md).
+
+#### Android 17 Highlights
+* **Android 17 Support:** The SDK supports Android 17 (API 37). Details [here](https://developer.android.com/about/versions/17/summary).
+* **No new requirements for your app:** compileSdk 35+, Android Gradle Plugin 8.1.1+, minSdk 23 and Kotlin 1.9+, the same as 8.6.0. The SDK itself is now built with AGP 9.1.1, Gradle 9.3.1 and compileSdk 37.
+* **If your app targets Android 17:**
+  * **Portrait-only In-Apps on tablets:** Android 17 ignores the portrait lock on large screens (600dp and up), so the app can run in landscape. Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
+* **`@Variable` fields:** Do not declare them `final`. The SDK cannot update `final` fields on any Android version, and apps that target Android 17 cannot change `static final` fields at all. See [Variables](Variables.md).
 
 #### Breaking Changes
-* **Public API Changes:** Undocumented SDK internals are no longer public, some classes are now final, and Kotlin
-  code sees nullable types where a value can be missing. Java and Kotlin apps that use only the documented API
-  keep working. See the [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md).
-* **ExoPlayer Support Removed:** Removes ExoPlayer (`com.google.android.exoplayer2`) support, as announced in 8.1.0.
-  Apps must use Media3 (`androidx.media3`). Without Media3, video and audio In-Apps are not shown, and App Inbox
-  messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when
-  Media3 is added later; messages that arrive inside event responses may not come back. The SDK logs a message.
-  **Add Media3 before updating to 9.0.0.** The enum value `VideoLibraryIntegrated.EXOPLAYER` is removed. See
-  [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
-
-#### Improvements
-* **Build Tools:** The SDK is now built with Android Gradle Plugin 9.1.1, Gradle 9.3.1 and compileSdk 37.
-  App requirements do not change: compileSdk 35 or higher, Android Gradle Plugin 8.1.1 or higher,
-  minSdk 23 and Kotlin 1.9 or higher, the same as 8.6.0.
-* **App Inbox Videos:** A video now continues from where it was left when you scroll away and back, rotate the
-  screen or return to the inbox. A video that was unmuted keeps its sound, and a new video starts muted from the
-  beginning. The inbox now uses one video player for all rows instead of creating a new one for each row.
-  A video keeps playing while a dialog is shown over the inbox, and the players of tabs that are not visible are released.
-* **App Inbox Video Play Button:** A video row that is not playing now shows a play button. Pressing it plays that
-  video and stops the one that was playing. If the video is cut off, the list scrolls just enough to show it first.
-  The video you pressed keeps playing after a rotation or a tab change. Before, a video that did not autoplay, such
-  as the second of two videos that both fit on the screen, could not be played.
-* **App Inbox Video Placeholder:** A video row now shows a plain grey area instead of the video camera icon, until
-  its poster loads or if the poster cannot load. A video without a poster shows it always.
-* **App Inbox Video Start (Media3):** With Media3 older than 1.6.0, a video now starts after 1 second of data instead
-  of 2.5 seconds, and after a stall at 2 seconds instead of 5. Media3 1.6.0 and newer already use these values.
-  The buffer stays at 50 seconds.
-* **Faster Event Delivery On Background:** The SDK now tries to send queued events as soon as the app moves to the background, instead of waiting for the next scheduled flush. If the device is offline, the events stay queued and are sent later.
-* **Module Versions Reported:** The versions of the Push Templates, Huawei Push and Geofence SDKs are now read from
-  their manifest meta-data and reported to CleverTap.
+* **Public API Changes:** Undocumented SDK internals are no longer public, some classes are now final, and Kotlin code sees nullable types where a value can be missing. Java and Kotlin apps that use only the documented API keep working. See the [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md).
+* **ExoPlayer Removed:** ExoPlayer (`com.google.android.exoplayer2`) is no longer supported, as announced in 8.1.0. **Add AndroidX Media3 before updating to 9.0.0.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. `VideoLibraryIntegrated.EXOPLAYER` is removed. See [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
 
 #### Bug Fixes
-* **In-Apps And App Launched For Accounts Created In Code:** Fixes In-Apps not showing and `App Launched` not being sent for an account created in code after the first screen is open.
-* **Duplicate SDK Instances:** Fixes two SDK instances being created for the same account when it is first used from
-  different threads at the same time, for example from a push receiver and the app. The Device ID is now resolved
-  before the other first-launch work for the account starts.
-* **Memory Leak On Instance Creation:** Fixes an Activity or Fragment being kept in memory by the SDK when the
-  instance was first created from that Activity or Fragment.
-* **Push Primer On Foldables:** Fixes the app closing when the push primer is shown after a fold.
-* **Half-Interstitial In-App:** Fixes the In-App being cut off in portrait on unfolded foldables.
-* **App Inbox Video Container:** Fixes an old video container showing next to another message in App Inbox after a video row was scrolled off screen.
-* **Client-Side In-Apps Not Cleared:** Fixes an issue where client-side In-Apps were not removed when the server sent an empty list.
+* **Client-Side In-Apps Not Cleared:** Fixes client-side In-Apps not being removed when the server sends an empty list.
+* **Duplicate SDK Instances:** Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
 
 #### Notes
-* **`@Variable` Fields:** Do not declare `@Variable` fields as `final`. Apps that target Android 17 cannot
-  change `static final` fields, so their values are not updated. See [Variables](Variables.md).
-* **Portrait-Only In-Apps On Tablets:** Apps that target Android 17 can no longer keep a portrait lock on
-  large screens (600dp and up), so they run in landscape when the tablet is held that way. In-Apps created
-  for portrait only are not shown in landscape, except header, footer and Picture-in-Picture (PIP) In-Apps, which
-  can still appear in landscape. If your app runs only in portrait, select both Portrait and
-  Landscape when creating the In-App campaign.
-* **`CleverTapAPI.getInstances()`:** Now returns a copy of the registered instances and never returns `null`
-  (an empty map before the first instance). Changes made to the returned map, such as `clear()`, `remove()` or
-  `put()`, no longer change the SDK's own list of instances.
+* **Event Delivery:** Queued events are now also sent when the app moves to the background.
 
 ### Version 8.6.0 (November 10, 2026)
 
