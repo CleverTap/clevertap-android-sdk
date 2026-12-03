@@ -32,6 +32,13 @@
 * **Faster Event Delivery On Background:** The SDK now tries to send queued events as soon as the app moves to the background, instead of waiting for the next scheduled flush. If the device is offline, the events stay queued and are sent later.
 * **Module Versions Reported:** The versions of the Push Templates, Huawei Push and Geofence SDKs are now read from
   their manifest meta-data and reported to CleverTap.
+* **List And Map Parameters:** `addMultiValuesForKey`, `setMultiValuesForKey`, `removeMultiValuesForKey`,
+  `deleteInboxMessagesForIDs`, `markReadInboxMessagesForIDs`, `pushChargedEvent`,
+  `pushDisplayUnitElementClickedEventForID`, `pushDisplayUnitElementViewedEventForID` and
+  `CTProductConfigController.setDefaults` now take a `List` or `Map` instead of an `ArrayList` or `HashMap`, so
+  `listOf(...)`, `mapOf(...)` and `List.of(...)` work. Existing code that passes an `ArrayList` or `HashMap` compiles
+  unchanged, and apps built against 8.x keep working. The SDK copies the collection, so changing it after the call
+  has no effect.
 * **Keep Rules For Variables And In-App JavaScript:** The SDK now ships consumer ProGuard/R8 rules that keep the
   names of `@Variable`-annotated fields and `@JavascriptInterface` methods (used by the In-App JavaScript bridge),
   so release builds no longer need their own keep rules for them. See [Variables](Variables.md).

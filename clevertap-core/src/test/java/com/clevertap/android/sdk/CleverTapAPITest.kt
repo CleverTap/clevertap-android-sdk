@@ -754,6 +754,44 @@ class CleverTapAPITest : BaseTestCase() {
     }
 
     @Test
+    fun test_pushChargedEvent_copiesDetailsAndItems_andKeepsNullItems() {
+        // A Java caller can put a null item in the list; changes the caller makes after the call must not reach the
+        // SDK, which reads the event on a worker thread (SDK-6445).
+        val details = mutableMapOf<String, Any?>("Amount" to 10)
+        val item = mutableMapOf<String, Any?>("Product" to "Pen")
+        @Suppress("UNCHECKED_CAST")
+        val items = mutableListOf<Map<String, Any?>?>(item, null) as MutableList<Map<String, Any?>>
+        val detailsSlot = slot<Map<String, Any>>()
+        val itemsSlot = slot<List<Map<String, Any>>>()
+
+        initializeCleverTapAPI()
+        cleverTapAPI.pushChargedEvent(details, items)
+        details["Amount"] = 20
+        item["Product"] = "Pencil"
+        items.clear()
+
+        verify { coreState.analyticsManager.pushChargedEvent(capture(detailsSlot), capture(itemsSlot)) }
+        assertEquals(mapOf<String, Any>("Amount" to 10), detailsSlot.captured)
+        assertEquals(2, itemsSlot.captured.size)
+        assertEquals(mapOf<String, Any>("Product" to "Pen"), itemsSlot.captured[0])
+        assertNull((itemsSlot.captured as List<Map<String, Any>?>)[1])
+    }
+
+    @Test
+    fun test_multiValuesForKey_acceptListOf_andCopyTheList() {
+        // List parameters (SDK-6445): an immutable listOf() works, and later changes to a mutable list don't leak in.
+        val values = mutableListOf<String?>("Java")
+        initializeCleverTapAPI()
+
+        cleverTapAPI.setMultiValuesForKey("Skills", listOf("Kotlin"))
+        cleverTapAPI.addMultiValuesForKey("Skills", values)
+        values.add("Go")
+
+        verify { coreState.analyticsManager.setMultiValuesForKey("Skills", listOf("Kotlin")) }
+        verify { coreState.analyticsManager.addMultiValuesForKey("Skills", listOf("Java")) }
+    }
+
+    @Test
     fun test_pushError() {
         // Arrange
         val errorMessage = "Network connection failed"

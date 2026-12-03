@@ -307,10 +307,19 @@ internal constructor(
      * value cast to a string and the new value(s) added
      *
      * @param key String
-     * @param values [ArrayList] with String values
+     * @param values the String values; the list is copied, so later changes to it have no effect
      */
+    public fun addMultiValuesForKey(key: String?, values: List<String?>?) {
+        coreState.analyticsManager.addMultiValuesForKey(key, values?.toList())
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [addMultiValuesForKey] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun addMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST") coreState.analyticsManager.addMultiValuesForKey(key, values as ArrayList<String?>?)
+        addMultiValuesForKey(key, values as List<String?>?)
     }
 
     /**
@@ -334,11 +343,23 @@ internal constructor(
     /**
      * Deletes multiple [CTInboxMessage] objects for given list of messageIDs
      *
-     * @param messageIDs [ArrayList] with String values - list of messageIDs of [CTInboxMessage] public object of inbox
-     *   message
+     * @param messageIDs the messageIDs of the [CTInboxMessage]s to delete; the list is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun deleteInboxMessagesForIDs(messageIDs: List<String?>?) {
+        @Suppress("UNCHECKED_CAST")
+        inboxControllerOrLog()?.deleteInboxMessagesForIDs(messageIDs?.toList() as List<String>?)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [deleteInboxMessagesForIDs] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun deleteInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.deleteInboxMessagesForIDs(messageIDs as ArrayList<String>?)
+        deleteInboxMessagesForIDs(messageIDs as List<String?>?)
     }
 
     /** Disables the Profile/Events Read and Synchronization API Personalization is enabled by default */
@@ -1272,12 +1293,23 @@ internal constructor(
     /**
      * Marks multiple [CTInboxMessage] objects as read for given list of messageIDs
      *
-     * @param messageIDs [ArrayList] with String values - list of messageIDs of [CTInboxMessage] public object of inbox
-     *   message
+     * @param messageIDs the messageIDs of the [CTInboxMessage]s to mark as read; the list is copied
      */
-    public fun markReadInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun markReadInboxMessagesForIDs(messageIDs: List<String?>?) {
         @Suppress("UNCHECKED_CAST")
-        inboxControllerOrLog()?.markReadInboxMessagesForIDs(messageIDs as ArrayList<String>?)
+        inboxControllerOrLog()?.markReadInboxMessagesForIDs(messageIDs?.toList() as List<String>?)
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [markReadInboxMessagesForIDs] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
+    public fun markReadInboxMessagesForIDs(messageIDs: ArrayList<out String?>?) {
+        markReadInboxMessagesForIDs(messageIDs as List<String?>?)
     }
 
     /**
@@ -1433,20 +1465,35 @@ internal constructor(
     /**
      * Push Charged event, which describes a purchase made.
      *
-     * @param chargeDetails A [HashMap], with keys as strings, and values as [String], [Integer], [Long], [Boolean],
-     *   [Float], [Double], [java.util.Date], or [Character]
-     * @param items An [ArrayList] which contains up to 15 [HashMap] objects, where each HashMap object describes a
-     *   particular item purchased
+     * @param chargeDetails A [Map], with keys as strings, and values as [String], [Integer], [Long], [Boolean],
+     *   [Float], [Double], [java.util.Date], or [Character]; it is copied
+     * @param items A [List] of up to 15 [Map] objects, where each map describes a particular item purchased; the list
+     *   is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun pushChargedEvent(chargeDetails: Map<String, Any?>?, items: List<Map<String, Any?>>?) {
+        // Deep copy: the details and every item map are read later on a worker thread. Java callers can put null items
+        // in the list; they stay null, as in 8.x.
+        @Suppress("UNCHECKED_CAST") val itemsCopy = (items as List<Map<String, Any?>?>?)?.map { item -> item?.toMap() }
+        @Suppress("UNCHECKED_CAST")
+        coreState.analyticsManager.pushChargedEvent(
+            chargeDetails?.toMap() as Map<String, Any>?,
+            itemsCopy as List<Map<String, Any>>?,
+        )
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `HashMap, ArrayList`
+     * signature. Hidden from Java and Kotlin source; use [pushChargedEvent] with a `Map and a List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun pushChargedEvent(
         chargeDetails: HashMap<String, out Any?>?,
         items: ArrayList<out HashMap<String, out Any?>>?,
     ) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushChargedEvent(
-            chargeDetails as HashMap<String, Any>?,
-            items as ArrayList<HashMap<String, Any>>?,
-        )
+        pushChargedEvent(chargeDetails as Map<String, Any?>?, items as List<Map<String, Any?>>?)
     }
 
     /**
@@ -1502,17 +1549,29 @@ internal constructor(
      *
      * @param unitID the unitID of the Display Unit ([CleverTapDisplayUnit.getUnitID])
      * @param additionalProperties per-click context including `wzrk_element_id` and other `wzrk_*` fields from BE
-     *   action metadata
+     *   action metadata; the map is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun pushDisplayUnitElementClickedEventForID(unitID: String?, additionalProperties: Map<String, Any?>?) {
+        @Suppress("UNCHECKED_CAST")
+        coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(
+            unitID,
+            additionalProperties?.toMap() as Map<String, Any>?,
+        )
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `HashMap` signature. Hidden
+     * from Java and Kotlin source; use [pushDisplayUnitElementClickedEventForID] with a `Map` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun pushDisplayUnitElementClickedEventForID(
         unitID: String?,
         additionalProperties: HashMap<String, out Any?>?,
     ) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(
-            unitID,
-            additionalProperties as HashMap<String, Any>?,
-        )
+        pushDisplayUnitElementClickedEventForID(unitID, additionalProperties as Map<String, Any?>?)
     }
 
     /**
@@ -1520,17 +1579,30 @@ internal constructor(
      * unit `wzrk_*` fields, with cached values taking precedence.
      *
      * @param unitID the Display Unit ID
-     * @param additionalProperties per-element context, typically from [CleverTapDisplayUnit.getMetaDataForContent]
+     * @param additionalProperties per-element context, typically from [CleverTapDisplayUnit.getMetaDataForContent]; the
+     *   map is copied
      */
+    // Nullable on purpose: 8.x accepted null here and Java/wrapper callers pass it; non-null would add a crash
+    // (SDK-6445).
+    @Suppress("CanBeNonNullable")
+    public fun pushDisplayUnitElementViewedEventForID(unitID: String?, additionalProperties: Map<String, Any?>?) {
+        @Suppress("UNCHECKED_CAST")
+        coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(
+            unitID,
+            additionalProperties?.toMap() as Map<String, Any>?,
+        )
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `HashMap` signature. Hidden
+     * from Java and Kotlin source; use [pushDisplayUnitElementViewedEventForID] with a `Map` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun pushDisplayUnitElementViewedEventForID(
         unitID: String?,
         additionalProperties: HashMap<String, out Any?>?,
     ) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(
-            unitID,
-            additionalProperties as HashMap<String, Any>?,
-        )
+        pushDisplayUnitElementViewedEventForID(unitID, additionalProperties as Map<String, Any?>?)
     }
 
     /**
@@ -1741,11 +1813,19 @@ internal constructor(
      * If the multi-value property is empty after the remove operation, the key will be removed.
      *
      * @param key String
-     * @param values [ArrayList] with String values
+     * @param values the String values; the list is copied, so later changes to it have no effect
      */
+    public fun removeMultiValuesForKey(key: String?, values: List<String?>?) {
+        coreState.analyticsManager.removeMultiValuesForKey(key, values?.toList())
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [removeMultiValuesForKey] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun removeMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.removeMultiValuesForKey(key, values as ArrayList<String?>?)
+        removeMultiValuesForKey(key, values as List<String?>?)
     }
 
     /**
@@ -1892,10 +1972,19 @@ internal constructor(
      * 512 characters.
      *
      * @param key String
-     * @param values [ArrayList] with String values
+     * @param values the String values; the list is copied, so later changes to it have no effect
      */
+    public fun setMultiValuesForKey(key: String?, values: List<String?>?) {
+        coreState.analyticsManager.setMultiValuesForKey(key, values?.toList())
+    }
+
+    /**
+     * Binary-compatibility bridge for apps and SDKs compiled against 8.x, which call the `ArrayList` signature. Hidden
+     * from Java and Kotlin source; use [setMultiValuesForKey] with a `List` (SDK-6445).
+     */
+    @Deprecated("Binary compatibility with 8.x only", level = DeprecationLevel.HIDDEN)
     public fun setMultiValuesForKey(key: String?, values: ArrayList<out String?>?) {
-        @Suppress("UNCHECKED_CAST") coreState.analyticsManager.setMultiValuesForKey(key, values as ArrayList<String?>?)
+        setMultiValuesForKey(key, values as List<String?>?)
     }
 
     /**
