@@ -122,7 +122,7 @@ SDK-internal classes below and these calls that pass an explicit `null`:
   section F of [KotlinMigrationPublicSurface.md](KotlinMigrationPublicSurface.md).
 * Undocumented SDK internals are no longer public API. Kotlin and Java apps that used them get compile
   errors, or `NoSuchMethodError` when code built against 8.x runs (constants still link, as they are inlined):
-  * `CleverTapAPI`: `getInstances`, `setInstances`, `isDevelopmentMode`, `NOTIFICATION_TAG`, the Kotlin
+  * `CleverTapAPI`: `isDevelopmentMode`, `NOTIFICATION_TAG`, the Kotlin
     properties `geofenceCallback` and `isInboxFetchDisabledForSession`, and `messageDidClick`/`messageDidShow`
     (`CleverTapAPI` no longer implements `CTInboxActivity.InboxActivityListener`).
   * `CleverTapInstanceConfig`: `isBeta`, `isDefaultInstance`, `isCreatedPostAppLaunch`, `KEY_ENCRYPTION_LEVEL`,

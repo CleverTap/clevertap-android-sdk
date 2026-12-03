@@ -66,6 +66,9 @@
   for portrait only are not shown in landscape, except header, footer and Picture-in-Picture (PIP) In-Apps, which
   can still appear in landscape. If your app runs only in portrait, select both Portrait and
   Landscape when creating the In-App campaign.
+* **`CleverTapAPI.getInstances()`:** Now returns a copy of the registered instances and never returns `null`
+  (an empty map before the first instance). Changes made to the returned map, such as `clear()`, `remove()` or
+  `put()`, no longer change the SDK's own list of instances.
 
 ### Version 8.6.0 (November 10, 2026)
 

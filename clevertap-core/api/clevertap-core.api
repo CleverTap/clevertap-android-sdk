@@ -191,6 +191,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun getInboxMessageCount ()I
 	public final fun getInboxMessageForId (Ljava/lang/String;)Lcom/clevertap/android/sdk/inbox/CTInboxMessage;
 	public final fun getInboxMessageUnreadCount ()I
+	public static final fun getInstances ()Ljava/util/HashMap;
 	public final fun getLastTime (Ljava/lang/String;)I
 	public static final fun getLiveUpdateNotificationFactory ()Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;
 	public final fun getLocale ()Ljava/lang/String;
@@ -322,6 +323,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun setInAppNotificationButtonListener (Lcom/clevertap/android/sdk/InAppNotificationButtonListener;)V
 	public final fun setInAppNotificationListener (Lcom/clevertap/android/sdk/InAppNotificationListener;)V
 	public final fun setInboxMessageButtonListener (Lcom/clevertap/android/sdk/InboxMessageButtonListener;)V
+	public static final fun setInstances (Ljava/util/HashMap;)V
 	public final fun setLibrary (Ljava/lang/String;)V
 	public static final fun setLiveUpdateNotificationFactory (Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;)V
 	public final fun setLocale (Ljava/lang/String;)V
@@ -361,6 +363,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI$Companion {
 	public final fun getDefaultInstance (Landroid/content/Context;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public final fun getDefaultInstance (Landroid/content/Context;Ljava/lang/String;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public final fun getGlobalInstance (Landroid/content/Context;Ljava/lang/String;)Lcom/clevertap/android/sdk/CleverTapAPI;
+	public final fun getInstances ()Ljava/util/HashMap;
 	public final fun getLiveUpdateNotificationFactory ()Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;
 	public final fun getNotificationBitmapWithTimeout (Landroid/content/Context;Landroid/os/Bundle;Ljava/lang/String;ZJ)Landroid/graphics/Bitmap;
 	public final fun getNotificationBitmapWithTimeoutAndSize (Landroid/content/Context;Landroid/os/Bundle;Ljava/lang/String;ZJI)Landroid/graphics/Bitmap;
@@ -380,6 +383,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI$Companion {
 	public final fun setAppForeground (Z)V
 	public final fun setDebugLevel (I)V
 	public final fun setDebugLevel (Lcom/clevertap/android/sdk/CleverTapAPI$LogLevel;)V
+	public final fun setInstances (Ljava/util/HashMap;)V
 	public final fun setLiveUpdateNotificationFactory (Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;)V
 	public final fun setNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V
 	public final fun setSignedCallNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V
