@@ -71,7 +71,7 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
                     cleverTapInstanceConfig,
                 )
             val controller = spyk(mCTFeatureFlagsController)
-            assertTrue(controller.isInitialized)
+            assertTrue(controller.isInitialized())
         }
     }
 
@@ -93,7 +93,7 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
                     analyticsManager,
                     fileUtils,
                 )
-            assertTrue(controller.isInitialized)
+            assertTrue(controller.isInitialized())
         }
     }
 
@@ -115,7 +115,7 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
                     analyticsManager,
                     fileUtils,
                 )
-            assertFalse(controller.isInitialized)
+            assertFalse(controller.isInitialized())
         }
     }
 

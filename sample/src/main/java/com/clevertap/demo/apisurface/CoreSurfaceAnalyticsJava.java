@@ -197,6 +197,9 @@ final class CoreSurfaceAnalyticsJava {
         if (featureFlags == null) {
             return;
         }
+        if (!featureFlags.isInitialized()) {
+            Log.d(TAG, "feature flags not initialized yet");
+        }
         featureFlags.fetchFeatureFlags();
         Boolean darkMode = featureFlags.get("dark_mode", false);
         Log.d(TAG, "dark mode " + (darkMode != null && darkMode));

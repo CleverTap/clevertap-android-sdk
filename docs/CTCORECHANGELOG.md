@@ -85,7 +85,7 @@ SDK-internal classes below and these calls that pass an explicit `null`:
     `triggerFileIsReady`, `CustomTemplateContext.getArgumentValues`/`getLogger`, the
     `ActivityLifecycleCallback` constructor and the `video.VideoLibraryIntegrated` enum.
   * The SDK callbacks of the deprecated controllers: `CTFeatureFlagsController.updateFeatureFlags`,
-    `setGuidAndInit`, `resetWithGuid`, `getGuid`, `isInitialized`, and `CTProductConfigController.onFetchSuccess`,
+    `setGuidAndInit`, `resetWithGuid`, `getGuid`, and `CTProductConfigController.onFetchSuccess`,
     `onFetchFailed`, `setArpValue`, `resetSettings`, `setGuidAndInit`.
 
   Members that CleverTap's own SDKs and wrappers call stay JVM-public but are marked `@RestrictTo` (lint

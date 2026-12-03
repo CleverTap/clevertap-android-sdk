@@ -17,8 +17,8 @@ internal open class ConfigurableIdentityRepo(
     /** The loaded identity set. checkout the loadIdentitySet() for implementation */
     override val identitySet: IdentitySet = loadIdentitySet()
 
-    override fun hasIdentity(key: String): Boolean {
-        val hasIdentity = identitySet.contains(key)
+    override fun hasIdentity(key: String?): Boolean {
+        val hasIdentity = key != null && identitySet.contains(key)
         config.log(LOG_TAG_ON_USER_LOGIN, "${TAG}isIdentity [Key: $key , Value: $hasIdentity]")
         return hasIdentity
     }

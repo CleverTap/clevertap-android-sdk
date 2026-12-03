@@ -694,6 +694,7 @@ public final class com/clevertap/android/sdk/events/EventDetail {
 public final class com/clevertap/android/sdk/featureFlags/CTFeatureFlagsController {
 	public final fun fetchFeatureFlags ()V
 	public final fun get (Ljava/lang/String;Z)Ljava/lang/Boolean;
+	public final fun isInitialized ()Z
 }
 
 public final class com/clevertap/android/sdk/inapp/CTInAppNotification : android/os/Parcelable {

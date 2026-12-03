@@ -1560,7 +1560,8 @@ internal constructor(
      * @param eventName The name of the event
      */
     public fun pushEvent(eventName: String?) {
-        if (eventName.isNullOrBlank()) {
+        // Java trim() semantics (every char up to U+0020), as in 8.x; isBlank() uses Unicode whitespace (SDK-6447).
+        if (eventName == null || eventName.trim { it <= ' ' }.isEmpty()) {
             return
         }
         pushEvent(eventName, null)
