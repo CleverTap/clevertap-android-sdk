@@ -354,7 +354,15 @@ internal constructor(
      */
     @Deprecated("This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.")
     public fun setDefaults(map: Map<String, Any?>?) {
-        val defaults = map?.toMap()
+        // Copied on the app's thread; if that fails (another thread changing the map), log and ignore the call
+        // instead of throwing into the app (SDK-6445).
+        val defaults = runCatching {
+            map?.toMap()
+        }
+            .getOrElse {
+                config.logger.verbose(logTag, "Product Config: setDefaults could not copy the map, ignored", it)
+                return
+            }
         val task = CTExecutorFactory.executors(config).ioTask<Void?>()
         task
             .addOnSuccessListener { initAsync() }

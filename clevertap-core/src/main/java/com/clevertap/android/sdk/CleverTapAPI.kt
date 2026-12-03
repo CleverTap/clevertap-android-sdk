@@ -310,7 +310,12 @@ internal constructor(
      * @param values the String values; the list is copied, so later changes to it have no effect
      */
     public fun addMultiValuesForKey(key: String?, values: List<String?>?) {
-        coreState.analyticsManager.addMultiValuesForKey(key, values?.toList())
+        val copy =
+            copyArgument("addMultiValuesForKey") { values?.toList() }
+                .getOrElse {
+                    return
+                }
+        coreState.analyticsManager.addMultiValuesForKey(key, copy)
     }
 
     /**
@@ -349,8 +354,12 @@ internal constructor(
     // (SDK-6445).
     @Suppress("CanBeNonNullable")
     public fun deleteInboxMessagesForIDs(messageIDs: List<String?>?) {
-        @Suppress("UNCHECKED_CAST")
-        inboxControllerOrLog()?.deleteInboxMessagesForIDs(messageIDs?.toList() as List<String>?)
+        val copy =
+            copyArgument("deleteInboxMessagesForIDs") { messageIDs?.toList() }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.deleteInboxMessagesForIDs(copy as List<String>?)
     }
 
     /**
@@ -1299,8 +1308,12 @@ internal constructor(
     // (SDK-6445).
     @Suppress("CanBeNonNullable")
     public fun markReadInboxMessagesForIDs(messageIDs: List<String?>?) {
-        @Suppress("UNCHECKED_CAST")
-        inboxControllerOrLog()?.markReadInboxMessagesForIDs(messageIDs?.toList() as List<String>?)
+        val copy =
+            copyArgument("markReadInboxMessagesForIDs") { messageIDs?.toList() }
+                .getOrElse {
+                    return
+                }
+        @Suppress("UNCHECKED_CAST") inboxControllerOrLog()?.markReadInboxMessagesForIDs(copy as List<String>?)
     }
 
     /**
@@ -1474,12 +1487,32 @@ internal constructor(
     // (SDK-6445).
     @Suppress("CanBeNonNullable")
     public fun pushChargedEvent(chargeDetails: Map<String, Any?>?, items: List<Map<String, Any?>>?) {
-        // Deep copy: the details and every item map are read later on a worker thread. Java callers can put null items
-        // in the list; they stay null, as in 8.x.
-        @Suppress("UNCHECKED_CAST") val itemsCopy = (items as List<Map<String, Any?>?>?)?.map { item -> item?.toMap() }
+        // Deep copy: the details and every item map are read later on a worker thread. An item that is not a map (a
+        // null
+        // item, or a raw-typed Java list holding something else) is passed on unchanged, so the worker handles it as in
+        // 8.x instead of a cast failing here on the app's thread.
+        val detailsCopy =
+            copyArgument("pushChargedEvent") { chargeDetails?.toMap() }
+                .getOrElse {
+                    return
+                }
+        val rawItems: List<Any?>? = items
+        val itemsCopy =
+            copyArgument("pushChargedEvent") {
+                    rawItems?.map { item ->
+                        if (item is Map<*, *>) {
+                            item.toMap()
+                        } else {
+                            item
+                        }
+                    }
+                }
+                .getOrElse {
+                    return
+                }
         @Suppress("UNCHECKED_CAST")
         coreState.analyticsManager.pushChargedEvent(
-            chargeDetails?.toMap() as Map<String, Any>?,
+            detailsCopy as Map<String, Any>?,
             itemsCopy as List<Map<String, Any>>?,
         )
     }
@@ -1555,11 +1588,13 @@ internal constructor(
     // (SDK-6445).
     @Suppress("CanBeNonNullable")
     public fun pushDisplayUnitElementClickedEventForID(unitID: String?, additionalProperties: Map<String, Any?>?) {
+        val copy =
+            copyArgument("pushDisplayUnitElementClickedEventForID") { additionalProperties?.toMap() }
+                .getOrElse {
+                    return
+                }
         @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(
-            unitID,
-            additionalProperties?.toMap() as Map<String, Any>?,
-        )
+        coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(unitID, copy as Map<String, Any>?)
     }
 
     /**
@@ -1586,11 +1621,13 @@ internal constructor(
     // (SDK-6445).
     @Suppress("CanBeNonNullable")
     public fun pushDisplayUnitElementViewedEventForID(unitID: String?, additionalProperties: Map<String, Any?>?) {
+        val copy =
+            copyArgument("pushDisplayUnitElementViewedEventForID") { additionalProperties?.toMap() }
+                .getOrElse {
+                    return
+                }
         @Suppress("UNCHECKED_CAST")
-        coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(
-            unitID,
-            additionalProperties?.toMap() as Map<String, Any>?,
-        )
+        coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(unitID, copy as Map<String, Any>?)
     }
 
     /**
@@ -1816,7 +1853,12 @@ internal constructor(
      * @param values the String values; the list is copied, so later changes to it have no effect
      */
     public fun removeMultiValuesForKey(key: String?, values: List<String?>?) {
-        coreState.analyticsManager.removeMultiValuesForKey(key, values?.toList())
+        val copy =
+            copyArgument("removeMultiValuesForKey") { values?.toList() }
+                .getOrElse {
+                    return
+                }
+        coreState.analyticsManager.removeMultiValuesForKey(key, copy)
     }
 
     /**
@@ -1975,7 +2017,12 @@ internal constructor(
      * @param values the String values; the list is copied, so later changes to it have no effect
      */
     public fun setMultiValuesForKey(key: String?, values: List<String?>?) {
-        coreState.analyticsManager.setMultiValuesForKey(key, values?.toList())
+        val copy =
+            copyArgument("setMultiValuesForKey") { values?.toList() }
+                .getOrElse {
+                    return
+                }
+        coreState.analyticsManager.setMultiValuesForKey(key, copy)
     }
 
     /**
@@ -2188,6 +2235,17 @@ internal constructor(
 
     private val configLogger: Logger
         get() = config.logger
+
+    /**
+     * Copies a collection the app passed in, on the app's thread. If the copy fails, for example because another thread
+     * changes the collection during the call, it is logged and the call is ignored, as such an error on the SDK's
+     * worker thread was before; the SDK never throws into the app for it (SDK-6445). A `null` argument is passed on
+     * unchanged.
+     */
+    private inline fun <T> copyArgument(method: String, copy: () -> T): Result<T> =
+        runCatching(copy).onFailure {
+            configLogger.verbose(accountId, "$method: could not copy the argument, the call is ignored", it)
+        }
 
     private val isErrorDeviceId: Boolean
         get() = coreState.deviceInfo.isErrorDeviceId

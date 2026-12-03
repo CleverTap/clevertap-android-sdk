@@ -778,6 +778,40 @@ class CleverTapAPITest : BaseTestCase() {
     }
 
     @Test
+    fun test_pushChargedEvent_nonMapItemFromRawJavaList_doesNotThrow() {
+        // A raw-typed Java list can hold a non-map item. It must reach the SDK's worker unchanged, as in 8.x, instead
+        // of
+        // a cast failing on the app's thread (SDK-6445 review F1).
+        @Suppress("UNCHECKED_CAST")
+        val items = mutableListOf<Any?>("not a map", mapOf("Product" to "Pen")) as List<Map<String, Any?>>
+        val itemsSlot = slot<List<Map<String, Any>>>()
+        initializeCleverTapAPI()
+
+        cleverTapAPI.pushChargedEvent(mapOf("Amount" to 10), items)
+
+        verify { coreState.analyticsManager.pushChargedEvent(any(), capture(itemsSlot)) }
+        assertEquals(listOf<Any?>("not a map", mapOf("Product" to "Pen")), itemsSlot.captured as List<Any?>)
+    }
+
+    @Test
+    fun test_collectionArgument_thatFailsToCopy_isIgnored_notThrown() {
+        // Another app thread changing the list during the call: the copy fails on the app's thread. The call is logged
+        // and ignored instead of throwing into the app (SDK-6445 review N1).
+        val failing =
+            object : AbstractList<String?>() {
+                override val size: Int = 1
+
+                override fun get(index: Int): String? = throw ConcurrentModificationException()
+            }
+        initializeCleverTapAPI()
+
+        cleverTapAPI.addMultiValuesForKey("Skills", failing)
+        cleverTapAPI.deleteInboxMessagesForIDs(failing)
+
+        verify(exactly = 0) { coreState.analyticsManager.addMultiValuesForKey(any(), any()) }
+    }
+
+    @Test
     fun test_multiValuesForKey_acceptListOf_andCopyTheList() {
         // List parameters (SDK-6445): an immutable listOf() works, and later changes to a mutable list don't leak in.
         val values = mutableListOf<String?>("Java")
