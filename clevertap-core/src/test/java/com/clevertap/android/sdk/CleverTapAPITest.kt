@@ -1384,4 +1384,159 @@ class CleverTapAPITest : BaseTestCase() {
         verify(exactly = 0) { coreState.analyticsManager.pushInboxMessageStateEvent(any(), any(), any()) }
         verify(exactly = 0) { inboxController.markReadInboxMessage(any<CTInboxMessage>()) }
     }
+
+    // List/Map and ArrayList/HashMap arguments (SDK-6445), source compatibility: apps pass either form, both compile
+    // against the List/Map parameters and reach the SDK with the same data.
+
+    @Test
+    fun multiValues_acceptListAndArrayList_withTheSameResult() {
+        initializeCleverTapAPI()
+
+        cleverTapAPI.addMultiValuesForKey("Skills", listOf("Java", "Kotlin"))
+        cleverTapAPI.addMultiValuesForKey("Skills", arrayListOf("Java", "Kotlin"))
+        cleverTapAPI.setMultiValuesForKey("Skills", listOf("Go"))
+        cleverTapAPI.setMultiValuesForKey("Skills", arrayListOf("Go"))
+        cleverTapAPI.removeMultiValuesForKey("Skills", listOf("Go"))
+        cleverTapAPI.removeMultiValuesForKey("Skills", arrayListOf("Go"))
+
+        verify(exactly = 2) { coreState.analyticsManager.addMultiValuesForKey("Skills", listOf("Java", "Kotlin")) }
+        verify(exactly = 2) { coreState.analyticsManager.setMultiValuesForKey("Skills", listOf("Go")) }
+        verify(exactly = 2) { coreState.analyticsManager.removeMultiValuesForKey("Skills", listOf("Go")) }
+    }
+
+    @Test
+    fun inboxIds_acceptListAndArrayList_withTheSameResult() {
+        initializeCleverTapAPI()
+        val inboxController = mockk<CTInboxController>(relaxed = true)
+        every { coreState.controllerManager.ctInboxController } returns inboxController
+
+        cleverTapAPI.deleteInboxMessagesForIDs(listOf("m1", "m2"))
+        cleverTapAPI.deleteInboxMessagesForIDs(arrayListOf("m1", "m2"))
+        cleverTapAPI.markReadInboxMessagesForIDs(listOf("m3"))
+        cleverTapAPI.markReadInboxMessagesForIDs(arrayListOf("m3"))
+
+        verify(exactly = 2) { inboxController.deleteInboxMessagesForIDs(listOf("m1", "m2")) }
+        verify(exactly = 2) { inboxController.markReadInboxMessagesForIDs(listOf("m3")) }
+    }
+
+    @Test
+    fun pushChargedEvent_acceptsMapAndHashMap_withTheSameResult() {
+        initializeCleverTapAPI()
+        val details = mapOf("Amount" to 10)
+        val items = listOf(mapOf("Product" to "Pen"))
+
+        cleverTapAPI.pushChargedEvent(details, items)
+        cleverTapAPI.pushChargedEvent(
+            hashMapOf<String, Any?>("Amount" to 10),
+            arrayListOf(hashMapOf<String, Any?>("Product" to "Pen")),
+        )
+
+        verify(exactly = 2) { coreState.analyticsManager.pushChargedEvent(details, items) }
+    }
+
+    @Test
+    fun displayUnitElementEvents_acceptMapAndHashMap_withTheSameResult() {
+        initializeCleverTapAPI()
+        val properties = mapOf("wzrk_element_id" to "cta")
+
+        cleverTapAPI.pushDisplayUnitElementClickedEventForID("unit-1", properties)
+        cleverTapAPI.pushDisplayUnitElementClickedEventForID(
+            "unit-1",
+            hashMapOf<String, Any?>("wzrk_element_id" to "cta"),
+        )
+        cleverTapAPI.pushDisplayUnitElementViewedEventForID("unit-1", properties)
+        cleverTapAPI.pushDisplayUnitElementViewedEventForID(
+            "unit-1",
+            hashMapOf<String, Any?>("wzrk_element_id" to "cta"),
+        )
+
+        verify(exactly = 2) { coreState.analyticsManager.pushDisplayUnitElementClickedEventForID("unit-1", properties) }
+        verify(exactly = 2) { coreState.analyticsManager.pushDisplayUnitElementViewedEventForID("unit-1", properties) }
+    }
+
+    // 8.x binary-compatibility bridges (SDK-6445): apps and wrappers compiled against 8.x call the ArrayList/HashMap
+    // signatures. The bridges are hidden from Java and Kotlin source, so these tests call them the way a compiled
+    // 8.x app reaches them: by name and exact parameter types.
+
+    private fun callBridge(name: String, types: List<Class<*>>, vararg args: Any?) {
+        val bridge = CleverTapAPI::class.java.getMethod(name, *types.toTypedArray())
+        assertTrue(bridge.isSynthetic, "$name$types must stay hidden from Java and Kotlin source")
+        bridge.invoke(cleverTapAPI, *args)
+    }
+
+    @Test
+    fun bridges_multiValues_withArrayList_delegateToListMethods() {
+        initializeCleverTapAPI()
+        val values = arrayListOf<String?>("Java", null)
+        val types = listOf(String::class.java, ArrayList::class.java)
+
+        callBridge("addMultiValuesForKey", types, "Skills", values)
+        callBridge("setMultiValuesForKey", types, "Skills", values)
+        callBridge("removeMultiValuesForKey", types, "Skills", values)
+
+        verify { coreState.analyticsManager.addMultiValuesForKey("Skills", listOf("Java", null)) }
+        verify { coreState.analyticsManager.setMultiValuesForKey("Skills", listOf("Java", null)) }
+        verify { coreState.analyticsManager.removeMultiValuesForKey("Skills", listOf("Java", null)) }
+    }
+
+    @Test
+    fun bridges_inboxIds_withArrayList_delegateToListMethods() {
+        initializeCleverTapAPI()
+        val inboxController = mockk<CTInboxController>(relaxed = true)
+        every { coreState.controllerManager.ctInboxController } returns inboxController
+        val ids = arrayListOf("m1", "m2")
+
+        callBridge("deleteInboxMessagesForIDs", listOf(ArrayList::class.java), ids)
+        callBridge("markReadInboxMessagesForIDs", listOf(ArrayList::class.java), ids)
+
+        verify { inboxController.deleteInboxMessagesForIDs(listOf("m1", "m2")) }
+        verify { inboxController.markReadInboxMessagesForIDs(listOf("m1", "m2")) }
+    }
+
+    @Test
+    fun bridges_pushChargedEvent_withHashMapAndArrayList_delegates() {
+        initializeCleverTapAPI()
+        val details = hashMapOf<String, Any?>("Amount" to 10)
+        val items = arrayListOf(hashMapOf<String, Any?>("Product" to "Pen"))
+
+        callBridge("pushChargedEvent", listOf(HashMap::class.java, ArrayList::class.java), details, items)
+
+        verify { coreState.analyticsManager.pushChargedEvent(mapOf("Amount" to 10), listOf(mapOf("Product" to "Pen"))) }
+    }
+
+    @Test
+    fun bridges_displayUnitElementEvents_withHashMap_delegate() {
+        initializeCleverTapAPI()
+        val properties = hashMapOf<String, Any?>("wzrk_element_id" to "cta")
+        val types = listOf(String::class.java, HashMap::class.java)
+
+        callBridge("pushDisplayUnitElementClickedEventForID", types, "unit-1", properties)
+        callBridge("pushDisplayUnitElementViewedEventForID", types, "unit-1", properties)
+
+        verify {
+            coreState.analyticsManager.pushDisplayUnitElementClickedEventForID(
+                "unit-1",
+                mapOf("wzrk_element_id" to "cta"),
+            )
+        }
+        verify {
+            coreState.analyticsManager.pushDisplayUnitElementViewedEventForID(
+                "unit-1",
+                mapOf("wzrk_element_id" to "cta"),
+            )
+        }
+    }
+
+    @Test
+    fun bridges_withNullArguments_passNullOn_asAn8xJavaCallerWould() {
+        initializeCleverTapAPI()
+
+        callBridge("addMultiValuesForKey", listOf(String::class.java, ArrayList::class.java), "Skills", null)
+        callBridge("pushChargedEvent", listOf(HashMap::class.java, ArrayList::class.java), null, null)
+        callBridge("pushDisplayUnitElementViewedEventForID", listOf(String::class.java, HashMap::class.java), "u", null)
+
+        verify { coreState.analyticsManager.addMultiValuesForKey("Skills", null) }
+        verify { coreState.analyticsManager.pushChargedEvent(null, null) }
+        verify { coreState.analyticsManager.pushDisplayUnitElementViewedEventForID("u", null) }
+    }
 }
