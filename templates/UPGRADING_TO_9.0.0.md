@@ -4,6 +4,37 @@ CleverTap Android SDK 9.0.0 is built Kotlin-first and stays fully compatible wit
 apps and plugins built against 8.x, keep working with the documented API. This page lists everything that can
 affect your code, so you can check it once when you upgrade.
 
+## Requirements
+| | CleverTap Android SDK 9.0.0 |
+|---|---|
+| Minimum Android version | `minSdk` 23 (Android 6.0). Push Templates, Geofence and Huawei Push need the same. |
+| `compileSdk` | 35 or higher |
+| Android Gradle Plugin | 8.1.1 or higher |
+| Kotlin (Kotlin apps only) | 1.9 or higher |
+| Java | No change: the SDK is Java 8 bytecode. |
+| Video and audio | Media3 (`androidx.media3`) for video and audio In-Apps and App Inbox messages. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. |
+
+These module versions ship with 9.0.0: Push Templates 2.8.0, Geofence 1.5.0 and Huawei Push 1.6.0.
+
+## Android 17
+9.0.0 supports Android 17 ([what changes in Android 17](https://developer.android.com/about/versions/17/summary)).
+When your app targets Android 17:
+* **`@Variable` fields:** Do not declare them `final`. Apps that target Android 17 cannot change `static final`
+  fields, so the SDK cannot update their values. See [Variables](Variables.md).
+* **Portrait-only In-Apps on tablets:** Apps can no longer keep a portrait lock on large screens (600dp and up), so
+  they run in landscape when the tablet is held that way. In-Apps created for portrait only are not shown in
+  landscape, except header, footer and Picture-in-Picture (PIP) In-Apps. If your app runs only in portrait, select
+  both Portrait and Landscape when creating the In-App campaign.
+
+## Before you upgrade
+1. **Add Media3** if you show video or audio In-Apps or App Inbox messages. Without it, those In-Apps are not shown
+   and those App Inbox messages are deleted from the device. See
+   [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
+2. **Update the CleverTap modules together** to the versions above.
+3. **Kotlin apps:** build once and fix the null-safety errors the compiler reports, using the examples below.
+4. **Tests that mock CleverTap classes:** some classes are now final, so use Mockito 5+ or the `mockito-inline`
+   mock maker (see Behaviour changes).
+
 ## Kotlin code changes
 These affect Kotlin code only. Java callers and implementers are unaffected.
 
