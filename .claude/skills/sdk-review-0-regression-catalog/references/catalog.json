@@ -2412,6 +2412,413 @@
     "^\\+.*loadDataWithBaseURL\\([^)]*null\\s*\\)"
    ],
    "refs": "SDK-4409"
+  },
+  {
+   "id": "RC-17",
+   "cat": "race",
+   "title": "CTExecutors.postAsyncSafelyTask unsynchronized check-then-put",
+   "status": "KNOWN, not fixed (develop: HashMap get/put; ported as getOrPut in PR #1152)",
+   "symptom": "Two racing first calls for one feature tag can build two single-thread executors, which breaks the one-queue ordering; a racing put on a HashMap can corrupt it.",
+   "cause": "Same shape as RC-01 (CleverTapInstanceStore.getOrCreate, fixed) but this sibling was never fixed. `postAsyncSafelyTasks` is a plain HashMap; `get(tag)`, then `new PostAsyncSafelyExecutor()`, then `put`, with no lock. Kotlin `getOrPut` on a HashMap is the same race.",
+   "sig": "A plain HashMap/getOrPut/computeIfAbsent-less check-then-put of executors or per-tag state in CTExecutors or a similar registry.",
+   "fix": "ConcurrentHashMap + computeIfAbsent(tag) { PostAsyncSafelyExecutor() }.",
+   "test": "8 threads behind a CountDownLatch call postAsyncSafelyTask(\"x\") and report their executor; assert exactly one distinct executor; repeat 200 times.",
+   "paths": [
+    "CTExecutors"
+   ],
+   "patterns": [
+    "^\\+.*postAsyncSafelyTasks"
+   ],
+   "refs": "CAND-1 of the web-research pass; code read on develop and on PR #1152 branch"
+  },
+  {
+   "id": "RC-18",
+   "cat": "race",
+   "title": "Task listener lists are half-synchronized",
+   "status": "KNOWN, not fixed (develop: ArrayList; PR #1152 keeps plain lists)",
+   "symptom": "ConcurrentModificationException or a lost listener if a listener is added or removed while the task runs or completes.",
+   "cause": "`successExecutables` / `failureExecutables` are plain ArrayLists. Only some entry points lock (on develop only `addOnFailureListener(Executor, ...)` is synchronized); the other add/remove methods and the loops in onSuccess/onFailure take no lock. Usually the task is built and executed on one thread, so likely PRE-EXISTING and MINOR.",
+   "sig": "New add/remove-listener entry points on Task, or a caller that adds a listener after execute() from another thread.",
+   "fix": "One lock (or CopyOnWriteArrayList) for all list access; volatile task state.",
+   "test": "One thread loops addOnSuccessListener/removeOnSuccessListener for 1 s while the task completes 1000 times; no exception, each listener called once.",
+   "paths": [
+    "Task"
+   ],
+   "patterns": [],
+   "refs": "CAND-2 of the web-research pass; code read on develop and on PR #1152 branch"
+  },
+  {
+   "id": "RC-19",
+   "cat": "race",
+   "title": "Thread-id 'run inline' shortcut uses plain (and sometimes static) fields",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open); not fixed",
+   "symptom": "A wrong 'same thread' answer runs a task inline on the caller thread (possibly main) instead of the serial queue. The static copy in LocalDataStore is shared by all accounts. Needs a trace to prove; likely MINOR.",
+   "cause": "`EXECUTOR_THREAD_ID` is a plain `long`/`var Long` (no volatile) written on the executor thread and read on any thread: PostAsyncSafelyExecutor (instance), LocalDataStore (static, process-global in a per-account class), CTGeofenceTaskManager. Thread ids can also be reused after a thread dies. Related: in PostAsyncSafelyExecutor.submit(Callable) the inline path returns null for the Future, so a caller already on the executor thread gets a logged failure from Task.submitAndGetResult.",
+   "sig": "`Thread.currentThread().id == <field>` compare, a new `executorThreadId` field, or a `static`/`companion` var holding a thread id.",
+   "fix": "Compare a volatile Thread reference or use a ThreadLocal, never an id; make it non-static.",
+   "test": "Two LocalDataStore instances on two executors; run a task on each; assert the second is not run inline on the first thread.",
+   "paths": [
+    "PostAsyncSafelyExecutor",
+    "LocalDataStore",
+    "CTGeofenceTaskManager"
+   ],
+   "patterns": [
+    "^\\+.*(EXECUTOR_THREAD_ID|executorThreadId)"
+   ],
+   "refs": "CAND-3; docs/KotlinMigrationPublicSurface.md 'Possible latent bugs found during conversion' (PR #1152)"
+  },
+  {
+   "id": "RC-20",
+   "cat": "race",
+   "title": "Coroutine scope ownership: unpruned job queue, replaceable scope, runBlocking on the serial queue",
+   "status": "KNOWN, not fixed (develop and PR #1152 branch)",
+   "symptom": "The job queue of FileCleanupStrategyCoroutine grows for the life of the instance (MINOR to MEDIUM). A stale read of ContentFetchManager.scope can launch into a cancelled scope and drop a fetch. cancelAllResponseJobs() blocks the serial queue until the joined children end.",
+   "cause": "FileCleanupStrategyCoroutine builds `CoroutineScope(dispatchers.io()).launch {}` per call (no SupervisorJob, no handler) and adds each Job to a ConcurrentLinkedQueue that is never pruned; stop() only cancels. ContentFetchManager has a public `var parentJob` and a private non-volatile `var scope` replaced by resetScope(); cancelAllResponseJobs() does `runBlocking { parentJob.children.forEach { it.join() } }`, reached from LoginController.asyncProfileSwitchUser on the serial queue.",
+   "sig": "A new `CoroutineScope(...)` per call, a `var` scope/job, a growing Job collection, or `runBlocking`/`join` reachable from postAsyncSafelyTask.",
+   "fix": "One stored scope with SupervisorJob and a name; prune finished jobs (invokeOnCompletion { jobs.remove(job) }); @Volatile or AtomicReference for a replaceable scope; never join on the serial queue.",
+   "test": "Call clearFileAssets 1000 times with a fake provider; assert the job queue is empty afterwards. Latch test: handleContentFetch from 8 threads while another calls cancelAllResponseJobs(); no work launched into the old scope.",
+   "paths": [
+    "FileCleanupStrategyCoroutine",
+    "ContentFetchManager"
+   ],
+   "patterns": [
+    "^\\+.*runBlocking",
+    "^\\+.*CoroutineScope\\("
+   ],
+   "refs": "CAND-4; code read on develop and on PR #1152 branch"
+  },
+  {
+   "id": "KM-01",
+   "cat": "crash",
+   "title": "Java-to-Kotlin: roundToLong() throws on NaN where Math.round returned 0",
+   "status": "FIX OPEN in PR #1175 (open, not merged); bug is on origin/feat/kotlin-migration (PR #1152, open)",
+   "symptom": "Every device-info read throws when screen width and density are 0 (NaN after the division); Java returned 0 and the SDK kept running.",
+   "cause": "DeviceInfo.toTwoPlaces became `(n * 100).roundToLong() / 100.0`. Kotlin `roundToLong()` throws IllegalArgumentException on NaN; Java `Math.round(NaN)` is 0.",
+   "sig": "A port that replaces Math.round/Math.floor/(int) casts with roundToInt/roundToLong/toInt()/toLong() on a Double or Float that can be NaN or infinite.",
+   "fix": "Keep Java `Math.round(...)` (as #1175 does, in a top-level internal function so it can be tested), or guard `isNaN()` first.",
+   "test": "toTwoPlaces(Double.NaN) == 0.0 (DeviceInfoTwoPlacesTest in PR #1175).",
+   "paths": [
+    "DeviceInfo"
+   ],
+   "patterns": [
+    "^\\+.*(roundToLong|roundToInt)\\("
+   ],
+   "refs": "PR #1175 (M2); PR #1152"
+  },
+  {
+   "id": "KM-02",
+   "cat": "crash",
+   "title": "Java-to-Kotlin: non-null parameter turns a null key into an NPE that drops a whole login",
+   "status": "FIX OPEN in PR #1175 (open); bug is on origin/feat/kotlin-migration (PR #1152, open)",
+   "symptom": "onUserLogin with a Java profile map holding a null key: the whole login is dropped (NPE is caught and logged); Java skipped only that key.",
+   "cause": "IdentityRepo.hasIdentity(key: String) became non-null. A Java caller can still pass null; Kotlin inserts a null check that throws before the body runs.",
+   "sig": "A port of a Java method taking a value from a Map/JSON/Bundle/Intent (all can hold null) to a non-null Kotlin parameter, or `!!` on such a value.",
+   "fix": "Take `String?` and return the Java answer for null (`key != null && identitySet.contains(key)`, as in #1175).",
+   "test": "hasIdentity(null) returns false for every IdentityRepo implementation; onUserLogin with a null key still logs the user in.",
+   "paths": [
+    "IdentityRepo",
+    "LoginController"
+   ],
+   "patterns": [],
+   "refs": "PR #1175 (m1); PR #1152"
+  },
+  {
+   "id": "KM-03",
+   "cat": "analytics",
+   "title": "Java-to-Kotlin: trim() vs isBlank()/isNullOrBlank() differ on which characters count as empty",
+   "status": "FIX OPEN in PR #1175 (open); bug is on origin/feat/kotlin-migration (PR #1152, open)",
+   "symptom": "pushEvent(name) with a name made of characters that Java trim() keeps or removes behaves differently from 8.x (an event is sent or dropped that was not before).",
+   "cause": "Java String.trim() strips chars <= U+0020; Kotlin isBlank() uses Unicode whitespace (also removes U+2003 etc., keeps some control chars). `isNullOrBlank()` is not a drop-in for `trim().isEmpty()`.",
+   "sig": "`isBlank()`/`isNullOrBlank()`/`trim()` (Kotlin trim() is also Unicode-aware) replacing a Java `.trim().isEmpty()` or `.trim().length() == 0` on user input or server keys.",
+   "fix": "Use `trim { it <= ' ' }` where Java semantics must be kept (as #1175 does for pushEvent).",
+   "test": "Names made of U+0020, U+0009, U+2003 and U+0001 behave exactly as on 8.x.",
+   "paths": [
+    "CleverTapAPI"
+   ],
+   "patterns": [
+    "^\\+.*(isNullOrBlank|isBlank)\\("
+   ],
+   "refs": "PR #1175 (m3); PR #1152"
+  },
+  {
+   "id": "KM-04",
+   "cat": "crash",
+   "title": "Java-to-Kotlin: implicit platform-type NPE became an explicit !! / IllegalStateException",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open)",
+   "symptom": "A host app with no launcher intent makes pushtemplates PendingIntentFactory throw; CTInboxActivity.onDestroy throws if onCreate bailed out early. Java threw an NPE at the same places, so users see the same crash, now with a different type and message.",
+   "cause": "Java dereferenced a nullable framework return (getLaunchIntentForPackage, a field set late in onCreate) and an NPE appeared on use. The port writes `!!` or `checkNotNull(...)`, which is the same crash made visible. Latent bug, not new.",
+   "sig": "New `!!`, `checkNotNull`, `requireNotNull` or `lateinit` on a framework or Java return value in SDK code that runs on a host thread (the SDK must never crash the host app).",
+   "fix": "Handle null (return, log, skip) where a host-app condition can cause it; keep `!!` only for true invariants. Any behaviour change is a visible change (see RL-05).",
+   "test": "No launch intent in the package: the renderer logs and skips instead of throwing.",
+   "paths": [
+    "PendingIntentFactory",
+    "CTInboxActivity"
+   ],
+   "patterns": [
+    "^\\+.*[A-Za-z)\\]]!!\\."
+   ],
+   "refs": "docs/KotlinMigrationPublicSurface.md 'Possible latent bugs found during conversion' (PR #1152)"
+  },
+  {
+   "id": "KM-05",
+   "cat": "compat",
+   "title": "Kotlin `internal` member gets a mangled JVM name; wrappers that call it break",
+   "status": "FIX OPEN in PR #1175 (open); bug is on origin/feat/kotlin-migration (PR #1152, open)",
+   "symptom": "The Cordova plugin calls CTFeatureFlagsController.isInitialized() and fails at link/run time (NoSuchMethodError) against 9.0.0.",
+   "cause": "isInitialized() became an `internal val`; the JVM name is `isInitialized$clevertap_core_release`. Internal members are not callable under their old name by Java, and wrappers are not Kotlin modules. The product-config twin was still public.",
+   "sig": "A Java public/protected/package-visible method changed to Kotlin `internal` or `private`, or a `public` member moved into an `internal` class, even with @RestrictTo.",
+   "fix": "Keep it `public` with the exact 8.x name (as #1175 does), or add `@JvmName`; run apiCheck and consumerLinkCheck when they exist.",
+   "test": "consumerLinkCheck (config/api-interop/consumer_link_check.py) over the shipped wrapper artifacts; a sample file calling the method from Java.",
+   "paths": [
+    "CTFeatureFlagsController"
+   ],
+   "patterns": [
+    "^[-+].*internal (val|fun) is[A-Z]"
+   ],
+   "refs": "PR #1175 (M1); PR #1152"
+  },
+  {
+   "id": "KM-06",
+   "cat": "compat",
+   "title": "Consumer R8 rule missing for a class read by name (AdvertisingIdClient$Info)",
+   "status": "FIX OPEN in PR #1175 (open); the gap is also in today's develop consumer-rules.pro and in 8.x",
+   "symptom": "In minified apps that opted in to the ad id, the GAID is never sent: R8 renames isLimitAdTrackingEnabled() and getId() on the Info class.",
+   "cause": "DeviceInfo reads `isLimitAdTrackingEnabled()` and `getId()` on `AdvertisingIdClient.Info` by name via reflection. consumer-rules.pro kept only `AdvertisingIdClient`, not the nested `$Info`.",
+   "sig": "New Class.forName/getMethod/getDeclaredField on a third-party class, or a consumer-rules.pro change, with no matching `-keep class ...$Inner{*;}` line.",
+   "fix": "-keep class com.google.android.gms.ads.identifier.AdvertisingIdClient$Info{*;} in clevertap-core/consumer-rules.pro (as #1175).",
+   "test": "A minified release sample build on a device with Play services and ad id opted in sends the ad id.",
+   "paths": [
+    "DeviceInfo",
+    "consumer-rules"
+   ],
+   "patterns": [
+    "^\\+.*Class\\.forName\\(",
+    "^\\+.*getMethod\\("
+   ],
+   "refs": "PR #1175 (P1)"
+  },
+  {
+   "id": "KM-07",
+   "cat": "compat",
+   "title": "Invalid ProGuard attribute name in consumer rules",
+   "status": "FIX OPEN in PR #1175 (open); present only on origin/feat/kotlin-migration (PR #1152), not on develop today",
+   "symptom": "`-keepattributes JavascriptInterface` is not a real attribute, so it keeps nothing and gives a false sense of safety; the real keep comes from `*Annotation*` already in the list.",
+   "cause": "Attribute names for -keepattributes are a fixed list (Signature, *Annotation*, InnerClasses, EnclosingMethod ...). A made-up name is ignored silently.",
+   "sig": "A new `-keepattributes <name>` line whose name is not in the R8 attribute list, or a keep rule that duplicates an existing broader one.",
+   "fix": "Delete the line (as #1175 does); keep the annotation through `*Annotation*` and `-keepclassmembers` for @JavascriptInterface methods.",
+   "test": "Review: check each name against the R8 documentation; a release build of the sample with an in-app JS bridge works.",
+   "paths": [
+    "consumer-rules"
+   ],
+   "patterns": [
+    "^\\+.*-keepattributes"
+   ],
+   "refs": "PR #1175 (m6); PR #1152"
+  },
+  {
+   "id": "KM-08",
+   "cat": "compat",
+   "title": "Public signature changed without a hidden synthetic bridge: apps compiled against 8.x break",
+   "status": "HANDLED in PR #1174 for 9 methods (open, not merged); a general rule for any later signature change",
+   "symptom": "NoSuchMethodError in apps and wrappers (Segment, Rudder, Leanplum, Flutter, RN) compiled against 8.x when a parameter type changes (ArrayList to List, HashMap to Map).",
+   "cause": "The JVM descriptor includes the parameter types. Changing ArrayList to List is source compatible but a different method at link time. #1174 keeps the old method as `@Deprecated(level = HIDDEN)` so the compiler marks it ACC_SYNTHETIC with the exact 8.x descriptor and delegates to the new one, with an argument copy.",
+   "sig": "A changed parameter or return type, nullability on a platform name, or a removed overload on a public or @RestrictTo(LIBRARY_GROUP) method that wrappers call, with no `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge and no `.api` line marked synthetic.",
+   "fix": "Add the hidden bridge with the old descriptor; apiDump to see the synthetic line; run consumerLinkCheck. On develop today, with no .api file, diff the public signatures manually (phase 15 script).",
+   "test": "A test calling the old signature through reflection (getMethod with the 8.x parameter types) finds it and it delegates.",
+   "paths": [
+    "CleverTapAPI",
+    "CTProductConfigController"
+   ],
+   "patterns": [],
+   "refs": "PR #1174 (SDK-6445)"
+  },
+  {
+   "id": "KM-09",
+   "cat": "compat",
+   "title": "Kotlin default arguments without @JvmOverloads: Java and hybrid callers lose the short overloads",
+   "status": "DOCUMENTED (2 findings kept in config/api-interop/baseline.txt on PR #1152, open)",
+   "symptom": "Java callers (and wrappers) must pass every argument; a Java 8.x call that used a shorter overload no longer links.",
+   "cause": "Kotlin generates one JVM method plus a synthetic `$default` method; Java sees only the full signature unless @JvmOverloads is present. PR #1152 added @JvmOverloads where the 8.x API had overloads, and baselines 2 DEFAULT_ARGS findings (CTInboxImageData.copy, UserEventLog.copy).",
+   "sig": "A public Kotlin function, constructor or `data class` copy() with default values that replaces two or more Java overloads, with no @JvmOverloads.",
+   "fix": "Add @JvmOverloads; for data-class copy() decide and write it down in the baseline.",
+   "test": "apiInteropCheck (gradle-scripts/api-interop.gradle) reports DEFAULT_ARGS; a Java sample calls the short form.",
+   "paths": [],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md; config/api-interop/baseline.txt (PR #1152)"
+  },
+  {
+   "id": "KM-10",
+   "cat": "compat",
+   "title": "Kotlin companion object members without @JvmStatic: Java static calls stop linking",
+   "status": "HANDLED in PR #1152 (open) for the former Java statics; a hazard for every new companion",
+   "symptom": "Java and wrappers calling `Foo.getInstance(...)` or `Foo.CONST` get a compile or link error because the member now lives on `Foo.Companion`.",
+   "cause": "Java `static` becomes `companion object` in Kotlin; without @JvmStatic / @JvmField / const val there is no static method on the class.",
+   "sig": "A Java `public static` member (method or field) ported into a companion object with none of @JvmStatic, @JvmField, const val.",
+   "fix": "Add @JvmStatic (methods), @JvmField or const val (fields) so the old descriptor exists; apiCheck shows `public static`.",
+   "test": "apiCheck/.api diff shows `public static` for each former static; Java sample calls it.",
+   "paths": [],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md (statics restored, PR #1152)"
+  },
+  {
+   "id": "KM-11",
+   "cat": "race",
+   "title": "synchronized(this) inside an anonymous Callable locks the Callable, protecting nothing",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open); not fixed",
+   "symptom": "The feature-flag and product-config init/fetch bodies are not mutually exclusive as the code reads; two runs can interleave on the controller state.",
+   "cause": "Inside `object : Callable<Boolean> { override fun call() { synchronized(this) {...} } }` `this` is the Callable, a new object per call. The Java original had the same flaw. Seen in CTFeatureFlagsController and CTProductConfigController (several sites).",
+   "sig": "`synchronized(this)`, `@Synchronized` or `Mutex` inside an anonymous object, lambda or inner class that is created per call.",
+   "fix": "Lock the outer object (`this@CTFeatureFlagsController`) or a dedicated lock field; or run it on the serial queue.",
+   "test": "Two init calls started together on two threads: the second waits (or is skipped) while the first runs.",
+   "paths": [
+    "CTFeatureFlagsController",
+    "CTProductConfigController"
+   ],
+   "patterns": [
+    "^\\+.*synchronized\\(this\\)"
+   ],
+   "refs": "docs/KotlinMigrationPublicSurface.md 'Possible latent bugs' (PR #1152); RC-07"
+  },
+  {
+   "id": "KM-12",
+   "cat": "race",
+   "title": "Racy repeated reads of a mutable id (deviceID read three times)",
+   "status": "FIXED on PR #1152 head for ControllerManager._initializeInbox (open, not merged); the pattern stays a hunt",
+   "symptom": "The inbox controller can be built from a guid that changed between reads, or from a null on the second read.",
+   "cause": "Java re-read `deviceInfo.getDeviceID()` three times while building the controller. The ported code reads once into a local. The doc section still lists it, so check other readers.",
+   "sig": "Two or more reads of `deviceInfo.deviceID` / a volatile or lazily set id in one method.",
+   "fix": "Read once into a local, null-check it, use the local.",
+   "test": "A fake DeviceInfo whose second read returns another id; assert the controller uses the first.",
+   "paths": [
+    "ControllerManager",
+    "DeviceInfo"
+   ],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152); code read on the branch"
+  },
+  {
+   "id": "KM-13",
+   "cat": "race",
+   "title": "Live mutable list handed out of a lock",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open)",
+   "symptom": "Callers iterate ValidationResultStack.pendingValidationResults while pushValidationResult/pop mutate it: ConcurrentModificationException or a missed result.",
+   "cause": "`var pendingValidationResults = ArrayList<...>()` is a public property: it hands out the live list that the class only mutates under `pendingValidationResultsLock`.",
+   "sig": "A getter or public/internal `var` returning an ArrayList/HashMap field that other methods change under a lock.",
+   "fix": "Return a copy made inside the lock, or keep the field private.",
+   "test": "One thread pushes 1000 results while another reads the list; no exception.",
+   "paths": [
+    "ValidationResultStack"
+   ],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152); RC-02"
+  },
+  {
+   "id": "KM-14",
+   "cat": "crash",
+   "title": "Parcel and getter code that throws on content without an optional field",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open)",
+   "symptom": "CTInboxMessageContent.writeToParcel throws NullPointerException for content without an 'action' object; CTInboxMessage.getCarouselImagesData() throws when a carousel item has no media or alt text. Both can crash the host when the inbox is saved or rendered.",
+   "cause": "Java unboxed a null Boolean/String there; the port keeps the exception on purpose (explicit `throw NullPointerException`).",
+   "sig": "Boolean/Integer `?:` throw, `!!` or non-null constructor arguments fed from server JSON inside writeToParcel, createFromParcel, getters of model classes.",
+   "fix": "Write a default (false/empty) for a missing field and test the round trip (F-ROUNDTRIP); a behaviour change needs a note.",
+   "test": "Parcel round trip of content with no action object and of a carousel item with no alt text.",
+   "paths": [
+    "CTInboxMessageContent",
+    "CTInboxMessage"
+   ],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152); CR-02, PS-06"
+  },
+  {
+   "id": "KM-15",
+   "cat": "crash",
+   "title": "Unguarded Color.parseColor, dots[0] and fields used in onDestroy that onCreate may not have set",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open)",
+   "symptom": "An invalid colour string in the inbox style config throws IllegalArgumentException; a carousel with no dots throws IndexOutOfBounds; closing CTInboxActivity after an early bail-out in onCreate throws.",
+   "cause": "Style colours are passed to Color.parseColor with no try/catch in CTInboxActivity (8 call sites) and in view holders; carousel holders index dots[0] with no empty check; onDestroy uses checkNotNull on fields that onCreate may not have set. Compare CR-01, where the in-app colours were already guarded.",
+   "sig": "New Color.parseColor(string from payload or config), a list index without a size check, or a lifecycle callback that assumes onCreate completed.",
+   "fix": "Wrap parseColor with a fallback (the helper used for in-app colours), check emptiness, null-check lateinit fields in onDestroy.",
+   "test": "Style config with colour \"red\" or \"\"; a carousel message with an empty list; start CTInboxActivity with no config and finish it.",
+   "paths": [
+    "CTInboxActivity",
+    "CTCarouselImageViewHolder",
+    "CTCarouselMessageViewHolder"
+   ],
+   "patterns": [
+    "^\\+.*Color\\.parseColor\\("
+   ],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152); CR-01, LC-03"
+  },
+  {
+   "id": "KM-16",
+   "cat": "crash",
+   "title": "hashCode() identity-based while equals() compares values (and NPEs on a null id)",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open)",
+   "symptom": "CTGeofenceSettings objects that are equal land in different HashSet/HashMap buckets; equals() on an object without an id throws.",
+   "cause": "equals() compares all values and uses `idValue!!`; hashCode() returns super.hashCode() (identity). Breaks the equals/hashCode contract.",
+   "sig": "An overridden equals() with no hashCode() of the same fields (or `super.hashCode()`), or `!!` inside equals/hashCode/toString.",
+   "fix": "hashCode over the same fields as equals (`Objects.hash(...)`), null-safe compare for the id.",
+   "test": "Two equal settings objects have equal hashCode; equals with a null id returns false.",
+   "paths": [
+    "CTGeofenceSettings"
+   ],
+   "patterns": [
+    "^\\+.*override fun hashCode"
+   ],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152)"
+  },
+  {
+   "id": "KM-17",
+   "cat": "analytics",
+   "title": "Expiry in milliseconds on one path and seconds on the others",
+   "status": "DOCUMENTED as-is (KDoc, SDK-6388); PR #1152 (open)",
+   "symptom": "A message built by the app with CTInboxMessage(JSONObject) and no wzrk_ttl gets expiry now+24h in milliseconds, while every SDK-built message uses epoch seconds; the message looks never-expiring. Related to JO-12.",
+   "cause": "CTMessageDAO.toJSON always writes wzrk_ttl (fallback receive time + 24h in seconds); the public constructor's fallback uses milliseconds.",
+   "sig": "Any new time/expiry/ttl field with a fallback or default computed with currentTimeMillis() where neighbours use seconds.",
+   "fix": "Name the unit in every field; one conversion helper; test both entry paths.",
+   "test": "Build a CTInboxMessage from JSON without wzrk_ttl and assert expiry equals the seconds value.",
+   "paths": [
+    "CTInboxMessage",
+    "CTMessageDAO"
+   ],
+   "patterns": [
+    "^\\+.*(wzrk_ttl|expires).*currentTimeMillis"
+   ],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152); JO-12"
+  },
+  {
+   "id": "KM-18",
+   "cat": "crash",
+   "title": "Public API fields and callbacks that are never set or never called",
+   "status": "DOCUMENTED as-is (KDoc, SDK-6388); PR #1152 (open)",
+   "symptom": "Integrators read CTInboxMessage.getTitle/getBody/getImageUrl/getActionUrl or CTInAppNotification.actionExtras/landscapeImageUrl and always get null for messages the SDK builds (they are only restored from a Parcel); SyncListener.profileDataUpdated is never called.",
+   "cause": "The JSON parser fills other fields; these were only written by the Parcel constructor. A documented public callback has no call site.",
+   "sig": "A new public getter or listener method with no writer or no call site in the SDK, or a removed writer during a port.",
+   "fix": "Fill the field or document it as always null; add a call site or deprecate the callback.",
+   "test": "A message built by the SDK from JSON returns a non-null value for each documented getter.",
+   "paths": [
+    "CTInboxMessage",
+    "CTInAppNotification",
+    "SyncListener"
+   ],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152)"
+  },
+  {
+   "id": "KM-19",
+   "cat": "analytics",
+   "title": "Log line prints a field instead of the parameter (copy of a Java slip)",
+   "status": "DOCUMENTED, behaviour preserved in PR #1152 (open)",
+   "symptom": "asyncProfileSwitchUser logs the old `cachedGUID` field where it means the `cacheGuid` parameter, so the debug log misleads support.",
+   "cause": "A Java slip ported literally; the Kotlin comment says so.",
+   "sig": "A field and a parameter with nearly the same name (`cachedGUID` / `cacheGuid`) used in one function.",
+   "fix": "Log the parameter; rename one of the two.",
+   "test": "None needed (log text only); review the names.",
+   "paths": [
+    "LoginController"
+   ],
+   "patterns": [],
+   "refs": "docs/KotlinMigrationPublicSurface.md (PR #1152)"
   }
  ],
  "families": [
@@ -2424,7 +2831,8 @@
     "RC-05",
     "RC-14",
     "RC-15",
-    "RC-08"
+    "RC-08",
+    "RC-17"
    ],
    "hunt": "grep for `== null` followed by assignment, `getOrPut`, lazy default getters next to setters, `static .* instance`, `companion .* instance`; every per-account manager/cache (ControllerManager, stores, controllers). Ask: who else can call this first, from which thread?"
   },
@@ -2440,7 +2848,12 @@
     "RC-13",
     "RC-06",
     "RC-07",
-    "JO-10"
+    "JO-10",
+    "RC-17",
+    "RC-18",
+    "RC-19",
+    "KM-11",
+    "KM-13"
    ],
    "hunt": "grep `ArrayList<|HashMap<|mutableListOf|mutableMapOf|HashSet<` in main sources; for each field list writers and readers by thread (serial queue / IO / coroutine / main). Listener lists, caches, handler maps, provider lists, pending queues."
   },
@@ -2461,7 +2874,8 @@
    "members": [
     "RC-16",
     "AN-09",
-    "RC-11"
+    "RC-11",
+    "RC-20"
    ],
    "hunt": "read every `postAsyncSafely`/`postAsyncSafelyTask` lambda: any network, GAID, `future.get`, sleep, large parse, lock wait?"
   },
@@ -2621,7 +3035,9 @@
     "CP-03",
     "CP-04",
     "CP-05",
-    "CR-04"
+    "CR-04",
+    "KM-06",
+    "KM-07"
    ],
    "hunt": "grep `Class.forName|getIdentifier|valueOf\\(|javaClass.name|Parcelable|_Impl`; confirm keep rules exist in consumer-rules.pro on the SHIPPING branch; test with minify+shrinkResources."
   },
@@ -2675,7 +3091,9 @@
     "CR-03",
     "CR-04",
     "CR-05",
-    "LC-03"
+    "LC-03",
+    "KM-02",
+    "KM-15"
    ],
    "hunt": "every parser of payload fields: missing, null, wrong type, empty, huge; every API usable before its sub-module is initialised."
   },
@@ -2796,6 +3214,63 @@
     "LC-05"
    ],
    "hunt": "grep startActivity|requestPermissions|addView|show( in code reachable from public APIs; hop to main explicitly and audit sibling calls"
+  },
+  {
+   "id": "F-PORT-SEMANTICS",
+   "name": "Java-to-Kotlin port changes a runtime behaviour (math, null, string, exceptions)",
+   "why": "Kotlin looks the same but differs from Java in small rules: roundToLong throws on NaN, isBlank is not trim(), a non-null parameter throws on a Java null, platform types turn into !!. Found in the #1152 re-review (PR #1175 fixes the first three).",
+   "members": [
+    "KM-01",
+    "KM-02",
+    "KM-03",
+    "KM-04",
+    "KM-14",
+    "KM-19"
+   ],
+   "hunt": "In every ported function, read the Java original on 8.x (git show of the 8.x tag) beside the Kotlin: list each numeric conversion, trim/blank/isEmpty call, parameter that Java callers can pass null to, and `!!`/checkNotNull. Check the SDK-wide Phase 1 family reference (sdk-pr-review/references/kotlin-migration.md)."
+  },
+  {
+   "id": "F-KOTLIN-BINARY-SURFACE",
+   "name": "Public JVM surface changes in a Kotlin port (names, descriptors, overloads, statics)",
+   "why": "Apps and wrappers (Cordova, Flutter, RN, Segment, Rudder, Leanplum) link by JVM name and descriptor: internal name mangling, changed parameter types, missing @JvmOverloads or @JvmStatic break them at run time even when source still compiles.",
+   "members": [
+    "KM-05",
+    "KM-08",
+    "KM-09",
+    "KM-10",
+    "CP-09",
+    "CP-10"
+   ],
+   "hunt": "Diff the public API (clevertap-core/api/*.api once it exists, else javap or phase 15 public_api_diff.sh): every removed or changed line needs a hidden synthetic bridge or a reason. Check wrapper calls in consumers.txt (consumerLinkCheck)."
+  },
+  {
+   "id": "F-COROUTINE-SCOPE-OWNER",
+   "name": "Coroutine scope, job and blocking-join ownership",
+   "why": "Scopes created per call, unpruned job queues, replaceable non-volatile scopes and runBlocking on the serial queue leak, drop work or stall every event.",
+   "members": [
+    "RC-20",
+    "RC-03",
+    "RC-16"
+   ],
+   "hunt": "grep CoroutineScope(|runBlocking|parentJob|Job> in the touched code: who owns the scope, who cancels it, can the queue grow, can a join run on postAsyncSafelyTask."
+  },
+  {
+   "id": "F-PORT-LATENT-BUGS",
+   "name": "Latent bugs copied from Java into Kotlin and kept on purpose",
+   "why": "The port preserves behaviour, so old Java flaws came along; the migration doc lists them. They are not regressions of the PR, but a PR that touches the same code should not make them worse and may fix them.",
+   "members": [
+    "KM-11",
+    "KM-12",
+    "KM-13",
+    "KM-14",
+    "KM-15",
+    "KM-16",
+    "KM-17",
+    "KM-18",
+    "KM-19",
+    "RC-19"
+   ],
+   "hunt": "When the diff touches a class named in the entry, label the bug PRE-EXISTING (documented in docs/KotlinMigrationPublicSurface.md), say whether the diff fixes it or worsens it, and look for the same shape next to it."
   }
  ]
 }

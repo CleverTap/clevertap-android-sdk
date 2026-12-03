@@ -7,7 +7,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 - Changelog date style, heading names or section order that match the last 5 entries (`### Version X.Y.Z (Month D, YYYY)`, headings such as `New Features`, `Improvements`, `Bug Fixes`, `Breaking Changes`, `API Changes`, `Behavior Changes`, `Notes`). Keep a Changelog wants ISO dates and `Unreleased`/`Yanked`; the repo does not use them. Consistency beats the outside standard (2026-12-02).
 - "Deprecation has no `ReplaceWith`" for a Java file: Java uses Javadoc `@deprecated` plus `{@link}`. Today 93 of 101 `@Deprecated` in `src/main` are Java (2026-12-02).
 - Kotlin `@Deprecated("Deprecated in Java")` on an `override` (for example `Media3PlayerListener.kt`): it only mirrors a Media3 deprecation; it is not an SDK API deprecation.
-- "Missing API dump / `apiCheck`": the repo has none (PRE-EXISTING). Ask for the "binary compatible yes/no" line and signature list instead; do not write "apiCheck passed".
+- "Missing API dump / `apiCheck`": `develop` today has none (PRE-EXISTING); after PR #1152 (not merged) it does, and a missing `.api` update is a real finding. Ask for the "binary compatible yes/no" line and signature list instead; do not write "apiCheck passed" in that state.
 - "ExoPlayer removal is breaking with no notice": announced as deprecated in 8.1.0 and removed in 9.0.0, and the changelog says so.
 - "Maven publishing lacks sources/javadoc/checksums": the vanniktech plugin creates them. Check only that `publishToMavenCentral()`, `signAllPublications()` and the POM fields are still there.
 - `maven_release` mini-flow is commented out: known state. Report only if the PR changes it.

@@ -20,11 +20,16 @@ Part of the `sdk-pr-review` suite. Works alone: `/sdk-review-22-code-formatting 
 5. Download tools only from Maven Central, only into the scratch folder, and check the SHA-256 against the `.sha256` file next to the jar.
 
 ## The honest picture (what this repo enforces)
-There is **no formatter and no `.editorconfig`** in the repo. Nothing fails CI on formatting. So the SDK's style is a habit (IntelliJ defaults, 4 spaces, 120 columns), not a rule. Report what the habit and the configured limits say; do not invent a stricter style (for example do not demand `ktfmt`, 2-space or 100 columns).
-- `detekt` 1.23.4: `allRules = true`, `ignoreFailures = true`, no baseline, **no `detekt-formatting` plugin**. Format-related rules that really report: `MaxLineLength` (120), `NewLineAtEndOfFile`, `BracesOnIfStatements`, `BracesOnWhenStatements`, `CascadingCallWrapping`, `MultilineRawStringIndentation`, `WildcardImport`. It cannot fail the build.
+Two states. Detect which one the PR is judged in (`gradle-scripts/ktfmt.gradle` exists, or `./gradlew tasks --all` lists `ktfmtCheck`) and write it at the top of the report. Never delete the `develop` facts: they stay true until PR #1152 is merged.
+
+**State A - `develop` today.** There is **no formatter and no `.editorconfig`** in the repo. Nothing fails CI on formatting. So the SDK's style is a habit (IntelliJ defaults, 4 spaces, 120 columns), not a rule. Report what the habit and the configured limits say; do not invent a stricter style (for example do not demand `ktfmt`, 2-space or 100 columns).
+
+**State B - after PR #1152 (Kotlin migration, not merged yet), or a PR based on `feat/kotlin-migration`.** `ktfmt` is the one Kotlin formatter (`gradle-scripts/ktfmt.gradle`: `kotlinLangStyle()`, `maxWidth = 120`, 4-space indent). `./gradlew ktfmtCheck` runs in CI and fails on an unformatted `.kt` file; `./gradlew ktfmtFormat` fixes it. An opt-in pre-commit hook (`.githooks/pre-commit`, installed with `./gradlew installGitHooks`) formats staged files. Still no `.editorconfig`. For a Kotlin file the rule is "`ktfmtCheck` is green", not habit: a hand-formatted line that ktfmt would change is a real CI failure, so report it (MINOR, it is auto-fixable; say "run `ktfmtFormat`"). Do not report a layout that ktfmt itself produces, even if it looks odd (it never splits string literals). Details: `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
+- State A: `detekt` 1.23.4: `allRules = true`, `ignoreFailures = true`, no baseline, **no `detekt-formatting` plugin**. Format-related rules that really report: `MaxLineLength` (120), `NewLineAtEndOfFile`, `BracesOnIfStatements`, `BracesOnWhenStatements`, `CascadingCallWrapping`, `MultilineRawStringIndentation`, `WildcardImport`. It cannot fail the build.
 - `checkstyle` 7.8.1 (task `Checkstyle`, Java under `src/main/java` only): `ignoreFailures true`, so it also cannot fail the build. Format-related: `AvoidStarImport`, `UnusedImports`, `WhitespaceAfter` (comma, semicolon), `OneStatementPerLine`.
-- Absent: `ktfmtCheck`, `spotlessCheck`, `ktlintCheck`, any `.editorconfig`, `.gitattributes`, tracked `.idea/codeStyles`.
-- Because tools cannot fail, "formatting breaks CI" is almost never true here. Say so when you downgrade.
+- State A, absent: `ktfmtCheck`, `spotlessCheck`, `ktlintCheck`, any `.editorconfig`, `.gitattributes`, tracked `.idea/codeStyles`.
+- State A: because tools cannot fail, "formatting breaks CI" is almost never true. Say so when you downgrade.
+- State B: `detektRelease` fails on any finding that is not in `<module>/detekt-baseline-release.xml` (`ignoreFailures = false`, `allRules = false`); its `MaxLineLength` is 150, ktfmt's width is 120, so ktfmt is the stricter one. A line over 150 that ktfmt left alone is a long string literal. `checkstyle` still covers Java only.
 
 ## Inputs
 `<PR number | branch | base..head>`, optional `--run-dir <dir>`. Needs `git`, `python3`, JDK 17+ (only for tools). For a PR number get `headRefOid` and `baseRefName` with `gh pr view` and check out `headRefOid` in a clean clone.
@@ -46,7 +51,8 @@ In a clean clone at head and another at base (or the same clone, one commit at a
 ```
 Both are quick (about 10 s warm). Reports: `<module>/build/reports/detekt/detekt.md` (`### style, MaxLineLength (524)` headings carry the per-rule count; each bullet is `path:line:col`) and `<module>/build/reports/checkstyle/checkstyle-<module>.html`.
 Method: per-rule count at base vs head. Then keep only findings whose `path:line` is an ADDED line (use the scan's line numbers or `git diff -U0`). Report the rule id and the count, never the total ("2054 findings" proves nothing).
-Do not trust a green exit code (both tools are set to ignore failures). `lint` has no formatting rules worth reporting. Do not run `ktfmtCheck`/`spotlessCheck` - they do not exist.
+State A: do not trust a green exit code (both tools are set to ignore failures). `lint` has no formatting rules worth reporting. Do not run `ktfmtCheck`/`spotlessCheck` - they do not exist on `develop` today.
+State B: also run `./gradlew :clevertap-<m>:ktfmtCheck :clevertap-<m>:detektRelease` (a red exit code is real here) and list the files `ktfmtCheck` names that the PR touches.
 `checkstyle` `FinalParameters`/`FinalLocalVariable` (5082 violations on base in `core`) and `JavadocMethod` (646) are not formatting findings here: ignore them (naming/doc phases own the rest).
 
 ### Step 3 - Read the diff for what no tool checks
@@ -62,7 +68,7 @@ Also check that the formatting change did not hide logic: `git diff -w` must sho
 bash <repo>/.claude/skills/sdk-review-22-code-formatting/scripts/suggest_format_patch.sh <base> <head> <run-dir>/phase-22-suggested-format.patch --tools-dir <tools-dir>
 ```
 Needs the two jars (Maven Central, verified): `com.facebook:ktfmt:0.64` (`ktfmt-0.64-with-dependencies.jar`, sha256 `5b3d5286...01f2`) and `com.google.googlejavaformat:google-java-format:1.28.0` (`-all-deps.jar`, sha256 `32342e7c...c735`). Practical on macOS with JDK 21 (3 s for a 3-commit range). It formats a **temp copy**, keeps only hunks that overlap added lines, and writes a patch. Kotlin: `ktfmt --kotlinlang-style` with `max_line_length = 120`, `indent_size = 4` through a temp `.editorconfig`. Java: `--aosp` (4 spaces, but 100 columns, which cannot be changed) with `--lines` so only added ranges are touched.
-**It is a suggestion in a style the repo does not use.** About 17% of existing Kotlin lines would change under ktfmt (13 files sampled), mostly KDoc re-wrapping and argument layout; Java `--aosp` re-wraps comments at 100 columns. Offer only hunks that fix a real finding. Label the patch "suggestion, style: ktfmt kotlinlang 120 / gjf aosp". Never apply it. If `java` or a jar is missing, say "suggestion patch not produced" in Not verified.
+State B: skip this step; `./gradlew ktfmtFormat` is the real fix, so suggest that instead of a patch. State A: **it is a suggestion in a style the repo does not use.** About 17% of existing Kotlin lines would change under ktfmt (13 files sampled), mostly KDoc re-wrapping and argument layout; Java `--aosp` re-wraps comments at 100 columns. Offer only hunks that fix a real finding. Label the patch "suggestion, style: ktfmt kotlinlang 120 / gjf aosp". Never apply it. If `java` or a jar is missing, say "suggestion patch not produced" in Not verified.
 
 ### Step 6 - Verify, then write
 Verification protocol:
@@ -77,7 +83,8 @@ Verification protocol:
 - **MINOR** always, by default: tabs, trailing whitespace, line length over 120, wildcard imports in main code, import order, blank-line and spacing issues, missing EOF newline, XML/gradle/markdown layout, noise inside a logic PR.
 - **MEDIUM** only when formatting breaks the build or hides logic: a misleading indent where a second statement looks like part of a braceless `if`/`else`/`for`/`while` (Java `if (x) a(); b();` on lines indented as one block), a mixed whitespace reformat that makes a logic change unreviewable, a markdown/changelog table that breaks rendering of a release note, a `\r\n` or tab that makes a script or properties file fail to parse. Name the exact failure.
 - Never MAJOR. Never flag legacy lines. Never flag a style the repo does not use (2-space, 100 columns, `final` parameters, one-class-per-file) as a violation.
-- Tools that report in CI are `ignoreFailures`, so "checkstyle/detekt fails the build" is wrong in this repo.
+- State A: tools that report in CI are `ignoreFailures`, so "checkstyle/detekt fails the build" is wrong. State B: `ktfmtCheck` and `detektRelease` do fail the build; a Kotlin file that fails `ktfmtCheck` blocks merge (still MINOR for the reader, but say it is a CI failure).
+- A PR that mass-reformats files with ktfmt is expected on the migration line; pure-format commits can be listed in `.git-blame-ignore-revs`.
 
 ## Output: findings file
 Write `phase-22-code-formatting.md` into the run folder (default `~/Desktop/pr-<N>/`). Finding format is `references/finding-format.md`; ids `P22-<k>`. Right after the `Ref:` line put a `## Summary table`
@@ -110,4 +117,4 @@ Group repeated hits of one kind in one finding (list the lines), for example "7 
 After writing, print a 5-line chat summary (counts per label, top finding, what was not run). Reply in the user's language, short.
 
 ## Not verified rules
-Always list: tools or modules not run, the suggestion patch if not produced, XML/Gradle files not scanned, and that the repo has no formatter so "style" means habit. Never write "formatting clean" - write "no new hits from `format_scan.sh` and no new per-rule count in `detekt` for these modules".
+Always list: tools or modules not run, the suggestion patch if not produced, XML/Gradle files not scanned, and (State A) that `develop` has no formatter so "style" means habit, or (State B) whether `ktfmtCheck` was run. Never write "formatting clean" - write "no new hits from `format_scan.sh` and no new per-rule count in `detekt` for these modules".

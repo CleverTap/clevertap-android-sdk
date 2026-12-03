@@ -14,6 +14,13 @@ Phase 5 owns binary/source compatibility of signatures and R8. Phase 9 owns the 
 This phase owns: is the new public API well named, well documented and easy to use, and do the docs and samples tell the truth.
 If a point belongs to Phase 5 or 9, write one line and point there; do not duplicate the finding.
 
+## Two states: develop today and after PR #1152
+PR #1152 (Kotlin migration, not merged yet) changes how the public surface is found. Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`).
+- **On `develop` today:** no API dump. Find the public surface by reading the diff (step 2). `@RestrictTo` counts below are a `develop` snapshot.
+- **After #1152 (or a PR based on it):** `<module>/api/<module>.api` is the public surface. Read its diff first: every added line is new API to review for name, docs and Java friendliness, every removed line is a break (Phase 9 owns the verdict). `explicitApi()` makes the modifier and return type explicit, but it does not write KDoc: still check new public members. `@RestrictTo` members are not in the dump but stay callable (lint-only), so a new one is still a design decision.
+- **Parameter types:** a public method that takes `ArrayList`/`HashMap` should take `List`/`Map`; the old signature stays as `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge with the old descriptor (PR #1174, not merged yet). Check the dump keeps both lines, and that the new type is documented (is the argument copied or kept?).
+- Docs and `docs/UPGRADING_TO_9.0.0.md` (source `templates/UPGRADING_TO_9.0.0.md`, PR #1175, not merged yet) must list public API changes; see `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
+
 ## Inputs
 `<PR number | branch | base..head>` and optional `--run-dir <dir>`. For a PR number: `gh pr view <N> --json title,body,headRefName,baseRefName,headRefOid,files`
 and `gh pr view <N> --comments`, then `git fetch origin <headRefName>` and read the diff with `git diff <base>...<head>`.
@@ -23,7 +30,7 @@ Read-only: never post to the PR, never edit tracked files, never leave local pat
 
 ## Method
 1. **Run the scan first.** `bash .claude/skills/sdk-review-20-docs-api-design/scripts/docs_scan.sh <base> <head>` from the repo root lists: new public declarations with no doc comment, new `@Deprecated` with no replacement, `Object` / `Map<String, Object>` additions, doc code blocks that call methods which do not exist, TODO in docs, and the docs/templates flow. Hits are hypotheses. Open each one.
-2. **Find the public surface of the diff.** A declaration is public API only if a developer outside the SDK can call it: `public`/`protected` Java, Kotlin without `internal`/`private`, not `@RestrictTo`, not in a package-private class. `@RestrictTo` (about 100 uses) and `internal` are not public API (see false positives). Hybrid wrappers (RN, Flutter, Cordova, Unity) also call these methods; treat them as real users.
+2. **Find the public surface of the diff.** A declaration is public API only if a developer outside the SDK can call it: `public`/`protected` Java, Kotlin without `internal`/`private`, not `@RestrictTo`, not in a package-private class (after #1152: listed in `<module>/api/<module>.api`). `@RestrictTo` (about 100 uses) and `internal` are not public API (see false positives). Hybrid wrappers (RN, Flutter, Cordova, Unity) also call these methods; treat them as real users.
 3. **Docs on each new public member (A).** Needs: one-sentence summary, `@param` for non-obvious params (units: ms, seconds, dp, bytes), `@return` meaning including when it is null or empty, thread note ("any thread", "main thread", "returns on main thread", "do not call on main thread"), error behaviour (silent, logged, callback error, throws), `@since` for a new member in a minor release, `{@link}` to the related method. Annotation `@WorkerThread`/`@MainThread`/`@AnyThread` counts as a thread note (350 uses today).
 4. **Design of each new public name or signature (B).** Ask: can this name or default be changed later without breaking developers? If not, it needs the most care (MEDIUM/MAJOR). Compare with the existing pattern for the same job (`checklist.md` section B lists today's patterns). A new pattern is allowed only with a reason.
 5. **Deprecations.** Java: `@Deprecated` plus Javadoc `@deprecated Use {@link X#y} instead`. Kotlin: `@Deprecated("...", ReplaceWith("..."))`. Minor or major release only, and a changelog line. Do not demand `ReplaceWith` in Java files.
@@ -77,4 +84,4 @@ Write `phase-20-docs-api-design.md` into the run folder (default `~/Desktop/pr-<
 No findings still gets a file: "No findings", plus Scope checked and Not verified. After writing, print a 5-line summary in chat (counts per label, top finding, what was not verified). Reply in the user's language, short.
 
 ## Questions, not findings
-Naming taste, adopting an API dump tool, adding `@since` everywhere, a Kotlin-first redesign: phrase as a QUESTION to the author with MINOR at most.
+Naming taste, adopting an API dump tool (on `develop` today; #1152 adds one), adding `@since` everywhere, a Kotlin-first redesign: phrase as a QUESTION to the author with MINOR at most.

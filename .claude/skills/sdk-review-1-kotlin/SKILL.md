@@ -25,9 +25,10 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 3. **Idiom and safety pass** over every changed Kotlin hunk using checklist sections N (null safety), C (coroutines), L (collections and state),
    R (resources), T (time/format/locale), X (style).
 4. **Interop and binary-compat pass** over every changed *public* or `@RestrictTo` signature, checklist section J. Detect tasks first (`./gradlew tasks --all`).
-   This repo has no binary-compatibility-validator, so `apiCheck`, `apiInteropCheck` and `consumerLinkCheck` do not exist here. Fallback: a manual public-signature diff
-   (see skill `sdk-review-15-hybrid-wrappers` `scripts/public_api_diff.sh`, plus `javap -p` on the compiled class). Say "no API snapshot in this branch" under Not verified.
-   Style gate: `./gradlew :clevertap-core:detekt` (detekt has `ignoreFailures`, so read its report, not its exit code; the repo has no ktfmt or ktlint). If the tree is dirty, skip running and say so under Not verified.
+   On develop today there is no binary-compatibility-validator, so `apiCheck`, `apiInteropCheck` and `consumerLinkCheck` do not exist there; fallback: a manual public-signature diff
+   (skill `sdk-review-15-hybrid-wrappers` `scripts/public_api_diff.sh`, plus `javap -p` on the compiled class) and "no API snapshot in this branch" under Not verified.
+   Once the Kotlin migration (PR #1152, open when this was written) is merged they exist: read `../sdk-pr-review/references/kotlin-migration.md`, run `apiCheck apiInteropCheck` and read the `.api` diff first (removed line = break, `synthetic` = hidden bridge). Check `internal` members for name mangling and `@RestrictTo`, hidden `@Deprecated(level = HIDDEN)` bridges for changed parameter types, and Java stdlib semantics lost in a port (`Math.round`, `trim()`, null).
+   Style gate on develop today: `./gradlew :clevertap-core:detekt` (`ignoreFailures`, so read its report; no ktfmt or ktlint). After the merge: `detektRelease` (fails on new findings, baselines must not grow) and `ktfmtCheck`. If the tree is dirty, skip running and say so under Not verified.
    Then read checklist section "Added from web best practices" (W1-x) for the extra lines on return types, `data class`, scope ownership and `CancellationException`.
 
 For each candidate also ask: *what does the Java caller (RN/Flutter/Cordova/Unity wrappers, integrators) see?*

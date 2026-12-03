@@ -93,6 +93,7 @@ Core is now 57% Kotlin by lines and moving (190 -> 346 Kotlin files in 100 commi
 - H3 A port that turns a Java `static` into a Kotlin `object` property: state stays process-wide; fine for a port, a finding only if the PR claims to fix per-account state.
 - H4 New code in Java in a package already ported: MINOR ("new files should be Kotlin"). New code in a Java file that is an obvious next port target is fine.
 - H5 Port left Java idioms (getters, `Companion` constants without `const`): not a finding (see false-positives).
+- H6 After PR #1152 (not merged yet): new Java files are not expected; a new `internal` without `@RestrictTo(LIBRARY_GROUP)` fails `apiInteropCheck`; a member used by another module must be `public` + `@RestrictTo`. See `sdk-pr-review/references/kotlin-migration.md`.
 
 ## I. Deprecation and compat debt
 - I1 `@Deprecated` without `ReplaceWith`, a removal version, or a changelog line: MINOR.

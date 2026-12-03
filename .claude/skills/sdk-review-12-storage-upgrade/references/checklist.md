@@ -185,3 +185,6 @@ Each item: what to check, how, severity, source, SDK evidence. Evidence was read
 ### SQLite helper basics
 - Open `getWritableDatabase` off the main thread and keep one connection per file (see section 5). Bump the version on every schema change. The Android docs themselves recommend Room over raw SQLite: do not ask a review to migrate to Room.
 - Source: https://developer.android.com/training/data-storage/sqlite .
+
+### Units and parcels that outlive the process (catalog KM-14, KM-17)
+- Expiry and ttl values are persisted as seconds (`wzrk_ttl`); a new fallback or conversion in milliseconds is a stored-data bug (see JO-12). Parcel write code that throws for a missing optional field (`CTInboxMessageContent.writeToParcel`) also breaks process-death restore: test the round trip with the field absent.

@@ -49,6 +49,30 @@ echo "- detekt config: $(files config 2>/dev/null | grep -c detekt)  file(s); ig
 echo "- lint-baseline.xml committed: $(files . | grep -c 'lint-baseline.xml')"
 echo "- .editorconfig: $(files . | grep -c '^\.editorconfig$')"
 echo
+echo "## Kotlin migration state (PR #1152 and follow-ups; see references/kotlin-migration.md)"
+M_API=0; for m in clevertap-core clevertap-geofence clevertap-hms clevertap-pushtemplates; do
+  if [ -n "$(files "$m/api" | grep -E '\.api$')" ]; then M_API=$((M_API+1)); fi
+done
+M_INTEROP=$(files config/api-interop | wc -l | tr -d ' ')
+M_DETEKT_BL=$(files . | grep -c 'detekt-baseline.*\.xml$')
+M_DETEKT_CFG=$(files config/detekt | wc -l | tr -d ' ')
+M_KTFMT=$([ -n "$(files gradle-scripts/ktfmt.gradle)" ] && echo yes || echo no)
+M_HOOKS=$(files .githooks | wc -l | tr -d ' ')
+M_EXPL=$(git grep -lE 'explicitApi\(' "$REF" -- '*.gradle' '*.kts' 2>/dev/null | wc -l | tr -d ' ')
+echo "- modules with <module>/api/*.api: $M_API of 4"
+echo "- config/api-interop files: $M_INTEROP (apiInteropCheck baseline, consumerLinkCheck script and consumers.txt)"
+echo "- detekt baselines (detekt-baseline*.xml): $M_DETEKT_BL; config/detekt files: $M_DETEKT_CFG"
+echo "- gradle-scripts/ktfmt.gradle: $M_KTFMT; .githooks files: $M_HOOKS"
+echo "- explicitApi() in build files: $M_EXPL file(s)"
+for m in clevertap-core clevertap-geofence clevertap-hms clevertap-pushtemplates; do
+  echo "- $m src/main: Kotlin $(filecnt '\.kt$' $m/src/main), Java $(filecnt '\.java$' $m/src/main)"
+done
+if [ "$M_API" -gt 0 ] && [ "$M_EXPL" -gt 0 ]; then
+  echo "- Kotlin migration merged: yes"
+else
+  echo "- Kotlin migration merged: no (on this ref the gates above are absent: write ABSENT, never 'passed')"
+fi
+echo
 echo "## Code size (clevertap-core/src/main)"
 KT=$(filecnt '\.kt$' clevertap-core/src/main); JV=$(filecnt '\.java$' clevertap-core/src/main)
 echo "- Kotlin files: $KT, Java files: $JV"

@@ -30,6 +30,12 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 6. **Commit and PR title.** `type(SDK-1234): sentence`, usually one line (recommended in `AGENTS.md`; no CI enforces it; `conventions.md` section 15). Check by hand; the scan does not judge commits.
 7. Apply the verification protocol below. For each finding give the measured SDK share from `conventions.md` as evidence ("12 of 702 Java fields use `m`").
 
+## Two states: develop today and after PR #1152
+PR #1152 (Kotlin migration, not merged yet) changes the rules below. Detect the state first: does `clevertap-core/api/clevertap-core.api` exist, or does `explicitApi` appear in `gradle-scripts/commons.gradle`? Say which state you judged against.
+- **On `develop` today:** Kotlin is the choice for new files, no `explicitApi`, `public` is the Kotlin default, no `ktfmt`, no API dump.
+- **After #1152 (or on a branch based on it):** `explicitApi()` is on (every public declaration needs an explicit visibility and return type); `internal` is also `@RestrictTo(LIBRARY_GROUP)` (`apiInteropCheck` fails otherwise); tests use `kotlin.test` (Hamcrest only for `samePropertyValuesAs`); `ktfmt` formats Kotlin (Phase 22). Do not add new Java files: the branch keeps a small set of Java files (public listener interfaces, receivers, `CTWorkManagerAccessor.java`).
+- A PR based on the migration branch is judged against the branch conventions. Read `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
+
 ## Severity for this phase
 - MINOR: almost everything here: file/class name mismatch, prefix or suffix, constant case, `Log.*`, wildcard import, missing KDoc, test name style, resource prefix, `Java` file where Kotlin is expected, commit/PR title style.
 - MEDIUM: ONLY a public API name or interop shape that is hard to change after release (wrong spelling or prefix on a public name, missing `@JvmStatic`/`@file:JvmName`/`@JvmOverloads` that makes Java or hybrid callers break or look wrong, an `isX` accessor that gives the wrong Java name, an internal class that becomes public API because `internal`/`@RestrictTo` is missing), or a JVM name clash.
@@ -37,7 +43,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 - Unsure between two labels: take the lower one and say what evidence would raise it. A violation whose neighbours do the same is PRE-EXISTING or dropped.
 
 ## Do not report
-- Anything in `references/false-positives.md`: legacy code, matching the neighbour, ports/renames, wire-format names, tooling that does not exist (ktlint, ktfmt, `.editorconfig`), line length and other layout (Phase 22 owns it), `public` by Kotlin default, generated or copied code, `sample/`.
+- Anything in `references/false-positives.md`: legacy code, matching the neighbour, ports/renames, wire-format names, tooling that does not exist on `develop` today (ktlint, `.editorconfig`; `ktfmt` exists only after #1152, see Phase 22), line length and other layout (Phase 22 owns it), `public` by Kotlin default, generated or copied code, `sample/`.
 - Taste that no SDK convention backs (for example "I prefer `Repository` over `Repo`"; both exist).
 - Anything another phase owns: threading (2, 3), size and dependencies (8), changelog and release (9), PII in logs (18). Mention and point to that phase.
 

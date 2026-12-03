@@ -7,7 +7,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 - Missing `lint-baseline.xml`: referenced in `commons.gradle`, absent in every module, hidden by `missingBaselineIsEmptyBaseline=true`. PRE-EXISTING MINOR. Report only a baseline the PR adds or edits.
 - Noisy detekt rules from `allRules = true` (style, naming, magic numbers, line length). A rise is MINOR. Existing findings (for example `NewLineAtEndOfFile` in `clevertap-hms` tests) are PRE-EXISTING.
 - Style or format complaints: there is no `ktlint`, `ktfmt` or `spotless`. Do not write "not formatted" and do not run an external formatter.
-- `apiCheck`/`apiDump`/`ktfmtCheck` shown as `ABSENT`: correct. Never write "apiCheck passed".
+- `apiCheck`/`apiDump`/`apiInteropCheck`/`consumerLinkCheck`/`ktfmtCheck` shown as `ABSENT` on develop today: correct. Never write "apiCheck passed" unless it ran. After the Kotlin migration merges they are present: `ABSENT` then is a finding.
 - `kotlinOptions {}`, `libraryVariants.all`, `buildDir`, `android.builtInKotlin=false`, `android.newDsl=false`: already in `gradle-scripts/commons.gradle`, the module `build.gradle` files, `jacoco_root.gradle`, `detekt.gradle`, `checkstyle.gradle` and `gradle.properties`; `TODO(SDK-6331)` marks only `commons.gradle` and `gradle.properties`. PRE-EXISTING. Only NEW uses are findings.
 - `-noverify` and `-Xmx4g` test JVM flags: existing, build-owner decision.
 - `ContentDescription` lint hits on decorative images: the fix is `importantForAccessibility="no"`, a Phase 13 call.

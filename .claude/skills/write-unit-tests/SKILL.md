@@ -34,6 +34,9 @@ Tests live in `<module>/src/test`. Most of them are Kotlin. Run them with the `b
 JUnit 4 (4.13.2), MockK (1.14.2), Robolectric (4.9), kotlinx-coroutines-test (1.7.3, core), Hamcrest (3.0),
 kotlin-test, JSONassert, work-testing, and Awaitility (4.1.0, geofence only); versions are in
 `gradle/libs.versions.toml`. Do not add Mockito, Truth, Turbine, AssertJ or JUnit 5.
+For assertions in new tests use `kotlin.test` (`assertEquals`, `assertNull`, `assertFailsWith`). Use Hamcrest only for
+`samePropertyValuesAs` (the only matcher the unit tests need from it). Tests stay Kotlin. Same on `develop` today and
+after the Kotlin migration (PR #1152, not merged yet); there, ktfmt formats test files too (`ktfmtCheck`).
 
 ## Rules
 

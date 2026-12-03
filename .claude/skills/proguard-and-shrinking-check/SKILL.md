@@ -30,6 +30,17 @@ Do not use `proguard-rules.pro` in the module: it is for the module's own build 
 In the built AAR the file is `proguard.txt`. A quick check without building the sample:
 `unzip -p <module>/build/outputs/aar/<aar> proguard.txt`.
 
+Reflection by name needs the nested class too. `DeviceInfo` reads the ad id by reflection from
+`AdvertisingIdClient` and then calls `isLimitAdTrackingEnabled()` and `getId()` on the returned
+`AdvertisingIdClient$Info`. `consumer-rules.pro` on `develop` today keeps only `AdvertisingIdClient`, so R8 can rename `Info`
+and a minified app then never sends the ad id. PR #1175 (not merged yet) adds `-keep class
+com.google.android.gms.ads.identifier.AdvertisingIdClient$Info{*;}`. A keep rule for the outer class does not cover its nested classes.
+
+Kotlin migration (PR #1152, not merged yet): `explicitApi()` and `internal` do not change what R8 sees, but a class that
+is read by reflection or by name still needs a keep rule after it is ported. The migration branch adds consumer rules that keep `@Variable`
+fields and `@JavascriptInterface` methods (not on `develop` today). `-keepattributes JavascriptInterface` is not a real attribute,
+so do not add it (`*Annotation*` is already kept). See `sdk-pr-review/references/kotlin-migration.md`.
+
 ## 2. Test it for real
 
 Reading a rule file proves nothing. Build the sample as a minified release:

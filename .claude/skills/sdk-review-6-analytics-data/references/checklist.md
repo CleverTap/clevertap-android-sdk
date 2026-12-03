@@ -94,3 +94,8 @@ Rule of thumb: these are generic industry rules. Apply them to NEW code in the P
 ### Offline queue caps (cross-link)
 - Events dropped by `CtDatabase.belowMemThreshold` return `DB_OUT_OF_MEMORY_ERROR` silently. Callers must not report them as sent or count them. 5-day expiry and the queue size rules are in phase 11 section 3 and phase 12 section 4.
 - Source: Segment queue facts (vendor, link above).
+
+### Port hazards that change what is sent (catalog KM-02, KM-03, KM-17)
+- A non-null Kotlin parameter fed from a Java map or server JSON turns one null key into an exception that can drop the whole login or event (`IdentityRepo.hasIdentity(null)`, fix open in PR #1175). Check every ported method that receives map keys or values. MEDIUM to MAJOR by what is dropped.
+- `isBlank()`/`isNullOrBlank()` is not Java `trim()` (Unicode whitespace vs chars up to U+0020), so an event name can be sent or dropped differently from 8.x (`pushEvent`, fix open in PR #1175).
+- A fallback expiry or ttl in milliseconds next to seconds elsewhere (`CTInboxMessage(JSONObject)` without `wzrk_ttl`): name the unit and test both entry paths.

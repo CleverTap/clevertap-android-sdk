@@ -16,10 +16,12 @@ PR number or `base..head`, head SHA, run folder `~/Desktop/pr-<N>/`, `recon.md` 
 
 ## Method
 1. **Classify the PR**: fix / feature / cleanup / release / tooling / docs. Write it in the first lines of your output.
+   Also write the **base state**: a PR into `develop` is judged against `develop` today (no `apiCheck`, no `ktfmt`, detekt without baselines). A PR based on `feat/kotlin-migration`, or a PR after #1152 (Kotlin migration, not merged yet) is merged, is judged against the migration line (`apiCheck`, `apiInteropCheck`, `consumerLinkCheck`, `detektRelease` with baselines, `ktfmtCheck`, `explicitApi()`, `kotlin.test`). Detect it: `clevertap-core/api/clevertap-core.api` exists, or `./gradlew tasks --all` lists `apiCheck`. Read `.claude/skills/sdk-pr-review/references/kotlin-migration.md` for the second state. A stacked PR may have no CI at all (`AGENTS.md`): say so.
 2. **Intent vs diff.** Read the PR title and body, then the file list. Flag: behaviour changes the body does not mention
    (example: a release PR body that lists only version and changelog work while the diff touches dozens of `clevertap-core` files), unrelated files, drive-by refactors,
    formatting-only noise mixed with logic, generated files edited by hand (`docs/` and root `README.md` are generated from `templates/`).
 3. **Run `scripts/general_scan.sh <base> <head>`** for mechanical hits, then open every hit and judge it. A hit is not a finding.
+   On the migration line also check the basics: a public signature change without the updated `<module>/api/*.api`; a detekt or `config/api-interop` baseline that grew; new Java files; a behaviour change inside a port PR (Java semantics: `Math.round` of NaN is 0, `trim()` strips chars up to U+0020, platform-type nulls).
 4. **Read the diff once end to end** with the checklist in `references/checklist.md` (correctness basics, error handling,
    logging, resources, naming, API surface, tests, docs, hygiene).
 5. **Recommend phases** (see table below) and write the list at the end under `## Recommended phases`.
@@ -48,6 +50,7 @@ PR number or `base..head`, head SHA, run folder `~/Desktop/pr-<N>/`, `recon.md` 
 | new or changed public API, docs, samples, deprecations | 20 |
 | new packages/imports, big classes, static state, new wiring | 21 |
 | any Kotlin/Java/XML change (format of added lines) | 22 |
+| base is `feat/kotlin-migration`, or the diff touches `api/*.api`, `config/api-interop/`, `config/detekt/` baselines, `ktfmt.gradle`, `consumer-rules.pro` | 1, 5, 9, 15, 20, 22 |
 | manifest exported/permissions, PendingIntent, WebView, crypto, identifiers, consent, secrets, new dependency | 18 |
 
 ## Severity

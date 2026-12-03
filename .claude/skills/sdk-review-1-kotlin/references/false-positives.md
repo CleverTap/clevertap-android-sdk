@@ -8,7 +8,7 @@ Check these before reporting. Source: past reviews, where each was refuted or na
 - RN: number `2` becomes `2.0` (it does not, `numberToString` writes `2`); undefined props crash on new arch (JSI maps to null).
 - "`getCoreState()` became final / `Var(CTVariables)` removed": the old list said this is documented in `docs/KotlinMigrationPublicSurface.md`. That file is absent in the 9.0.0 checkout. Look for it on the branch; if absent, compare the changelog and the old tag.
 - Build warnings (`sonarqube` deprecation, `kotlinOptions {}` on KGP 2.2) that do not appear with `--warning-mode all`.
-- "`apiCheck` failed / passed": those Gradle tasks do not exist in this repo. Never quote them.
+- "`apiCheck` failed / passed": on develop today those Gradle tasks do not exist. Never quote them unless the task is listed (`live_facts.sh`: `Kotlin migration merged: yes`) and you ran it.
 
 ## Looks wrong, is fine here (phase 1)
 - `@JvmOverloads` on an `internal` class is not a public API question. 7 of the 11 uses in `clevertap-core/src/main` are on `internal` classes (`FileCleanupStrategyCoroutine`, `ImpressionManager`, `EventSuppressor`, `PushPermissionHandler`, `FilePreloaderCoroutine`, `FilePreloaderExecutors`, `FileCleanupStrategyExecutors`).
@@ -18,7 +18,7 @@ Check these before reporting. Source: past reviews, where each was refuted or na
 - `catch (e: Exception)` around a blocking-only body (for example `InboxFetchCall`, where `sendInboxFetch` is a plain non-suspend call): no suspension point, so cancellation is not swallowed today. Report at most MINOR "currently harmless".
 - `catch (t: Throwable)` inside a coroutine after `catch (c: CancellationException) { throw c }` (`AppLaunchInAppArbitrator`, `ContentFetchManager`) is correct.
 - `lazy { }` default mode is synchronized; only `lazy(LazyThreadSafetyMode.NONE)` on shared state is a bug.
-- Style the formatter already enforces (there is none: no ktfmt, ktlint or spotless here). detekt has `ignoreFailures`, so a clean exit proves nothing, but its report is the source.
+- Style the formatter already enforces (on develop today there is none; after the Kotlin migration merges, ktfmt does: do not report what `ktfmtCheck` accepts). detekt has `ignoreFailures`, so a clean exit proves nothing, but its report is the source.
 
 ## Narrowed (report only the narrowed form)
 - `Task` listener parameters without `@Nullable`: MINOR annotation truth; changing an annotation is a source-compat change, so do not call it a free fix.

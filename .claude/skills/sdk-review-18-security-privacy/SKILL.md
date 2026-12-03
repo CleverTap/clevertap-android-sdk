@@ -30,6 +30,13 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 5. **For every new or changed manifest line** read the merged result from a sample host if you can (`./gradlew :sample:processDebugManifest`), because the host merges it.
 6. **Refute** with `references/false-positives.md`, then write the finding.
 
+## Kotlin migration: consumer R8 rules and visibility (PR #1152, not merged yet)
+These checks are true on `develop` today and after #1152; the examples come from the migration line.
+- **Consumer R8 rules** (`<module>/consumer-rules.pro`): a class read by name needs its own keep rule, and a rule for an outer class does not cover its nested class. `DeviceInfo` calls `isLimitAdTrackingEnabled()` and `getId()` on `AdvertisingIdClient$Info` by reflection, but `develop` today keeps only `AdvertisingIdClient`, so R8 can rename `Info` and a minified app never sends the ad id (and the opt-out flag is not read). PR #1175 (not merged) adds the `$Info` rule. Also check that a keep rule is real: `-keepattributes JavascriptInterface` is not an attribute (the annotation is already kept by `*Annotation*`).
+- **`@RestrictTo(LIBRARY_GROUP)` is not a security control.** It is a lint hint (`RestrictedApi`); the member is still public in bytecode and any app or wrapper can call it. Kotlin `internal` is also public in bytecode (name-mangled). Do not accept either as the guard for a sensitive action; validate inside the method.
+- After #1152 every `internal` is also `@RestrictTo(LIBRARY_GROUP)` (`apiInteropCheck` fails otherwise). A new public or `@RestrictTo` entry point that starts an activity, reads a file or returns identity data is a Phase 18 finding like any exported component.
+- Details: `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
+
 ## Severity for this phase
 - MAJOR: another app or a hostile payload can launch a non-exported host component, read SDK files or hijack a PendingIntent; new exported component with no permission and no validation; mutable or implicit PendingIntent; new write path using legacy `AESCrypt`; a null crypto key that stores or sends plain text; secret or key in the repo; cleartext or disabled TLS checks; data collected or sent after opt-out or before consent; WebView exposes file access or a new JS interface to untrusted content.
 - MEDIUM: new identifier, permission or payload field with no gate or changelog line; PII or identifiers in logs; FileProvider path wider than one folder; weak hash or random for a non-secret purpose; backup copies identity state; missing scheme allow-list on a payload deep link; new dependency with a CVE or an unclear licence.

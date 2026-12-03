@@ -15,7 +15,7 @@ If `--phases` is not given, ALWAYS show the phase menu (Step 0b) and let the use
 | # | Skill | Looks for | Needs |
 |---|---|---|---|
 | 17 | `sdk-review-17-general-baseline` | basics on every PR: intent vs diff, leftovers, error handling, logging/PII, hygiene; recommends phases | code only |
-| 0 | `sdk-review-0-regression-catalog` | every known bug/race (126 entries, 29 families): reintroduced, or a related sibling | code only |
+| 0 | `sdk-review-0-regression-catalog` | every known bug/race (149 entries, 33 families): reintroduced, or a related sibling | code only |
 | 1 | `sdk-review-1-kotlin` | Kotlin/Java quality, port equivalence, coroutines, null safety, interop | code only |
 | 2 | `sdk-review-2-concurrency` | races, shared state, locks, executors | code only |
 | 3 | `sdk-review-3-mainthread-perf` | main-thread work, ANR, startup, hot paths (by reading) | code only |
@@ -58,6 +58,7 @@ If the folder already exists, never overwrite a finished plain-English file; ask
    files grouped by module and area, existing reviewer/bot comments (so phases mark "already raised"), and a "PR touches" line
    (threads? UI? storage? network? gradle? manifest? public API?).
 3. Count the live numbers once: `bash scripts/live_facts.sh <base-sha> > ~/Desktop/pr-<N>/facts.md` (in this skill). It counts files, API surface, tests, versions and which tools exist, now, on the base. Phases use it instead of the dated numbers written in the skills.
+   Its `## Kotlin migration state` section ends with `Kotlin migration merged: yes/no`. If yes, or if the PR touches `*/api/*.api`, `config/api-interop`, `config/detekt`, detekt baselines, ktfmt, `.githooks` or `explicitApi`, read `references/kotlin-migration.md` (gates, visibility rules, name mangling) and tell the phase agents to read it. If no, the new gates are ABSENT: never write that `apiCheck`, `apiInteropCheck`, `consumerLinkCheck` or `ktfmtCheck` passed.
 4. Run `sdk-review-17-general-baseline`'s `scripts/general_scan.sh <base> <head>` for a quick look; its phase-recommendation table decides the "recommended" set.
    Optional: `scripts/risky_diff_scan.sh <base> <head>` (in this skill) lists added lines that match risky patterns (threads, main-thread, locks, `!!`, PendingIntent, dependencies) and checks the changelog/templates pair. Its hits are leads, not findings.
 
@@ -140,6 +141,10 @@ Offer (do not do): PR comment text for them to post, or starting fixes.
 
 ## Severity and forma
 Labels `MAJOR`, `MEDIUM`, `MINOR` as in `references/severity.md`. Finding block format: `references/finding-format.md`. Layout: `references/report-template.md`.
+
+## References
+- `references/kotlin-migration.md`: Kotlin migration (PR #1152, #1174, #1175; open when written): gates and commands, visibility and compatibility rules, review checklist after the merge. Read per Step 0.
+- `references/severity.md`, `finding-format.md`, `report-template.md`, `false-positives.md`, `known-open-risks.md`: see their use above.
 
 ## Keeping the suite curren
 A review that teaches something new (bug class, false positive, threshold) goes into the matching phase skill's `references/` with its PR or ticket as evidence.

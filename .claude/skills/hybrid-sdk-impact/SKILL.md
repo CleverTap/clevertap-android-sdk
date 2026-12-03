@@ -56,6 +56,17 @@ places, which break more easily than plain public API:
 - **Pinned dependencies (Cordova).** `plugin.xml` pins the SDK's dependencies too (glide, appcompat, core, fragment,
   recyclerview, viewpager, material, installreferrer, media3). A core dependency bump needs the same change there.
 
+## After PR #1152 (Kotlin migration, not merged yet)
+
+On `develop` today nothing checks wrappers automatically. Once #1152 is merged (or on a branch based on it):
+- `./gradlew consumerLinkCheck` links shipped artifacts (Signed Call, push-templates, hms, geofence, Leanplum; list in
+  `config/api-interop/consumers.txt`) against the new classes. Wrapper plugins are not in that list, so keep the wrapper grep above.
+- `./gradlew apiInteropCheck` and `apiCheck` cover the public API shape. A Kotlin `internal` member gets a mangled JVM name
+  (`isInitialized$clevertap_core_release`), so a wrapper that calls it by plain name fails at run time: PR #1175 (not merged)
+  makes `CTFeatureFlagsController.isInitialized()` public again for the Cordova plugin.
+- Classes used only by wrappers stay public with `@RestrictTo(LIBRARY_GROUP_PREFIX)`; `docs/KotlinMigrationPublicSurface.md` lists them.
+- Details: `sdk-pr-review/references/kotlin-migration.md`.
+
 ## Steps
 
 1. List what the PR changes: public API (`public-api-check` skill), listener interfaces, class names and packages,

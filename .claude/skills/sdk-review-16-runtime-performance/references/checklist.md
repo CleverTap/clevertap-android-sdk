@@ -113,3 +113,6 @@ Context only. The regression thresholds in `SKILL.md` stay the SDK budget.
 
 ### Optional: Macrobenchmark
 - [ ] A `macrobenchmark` module in the sample with `StartupTimingMetric` and `FrameTimingMetric`, `CompilationMode.None()` vs `Partial()`, 10 iterations, JSON out for CI. Idea only; the shell script stays the default. [https://developer.android.com/topic/performance/baselineprofiles/measure-baselineprofile] [search]
+
+### Job queue growth (catalog RC-20)
+- [ ] After 1000 calls of `FileCleanupStrategyCoroutine.clearFileAssets` (fake provider) the internal job queue should be empty; on the current code it grows by one per call. A heap dump or a unit test shows it. MINOR to MEDIUM, PRE-EXISTING unless the diff adds a new per-call `CoroutineScope`.
