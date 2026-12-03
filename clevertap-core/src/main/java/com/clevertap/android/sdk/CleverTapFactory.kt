@@ -3,7 +3,6 @@ package com.clevertap.android.sdk
 import android.content.Context
 import androidx.annotation.RestrictTo
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.clevertap.android.sdk.CTPreferenceCache.Companion.getInstance
 import com.clevertap.android.sdk.StoreProvider.Companion.getInstance
 import com.clevertap.android.sdk.cryption.CTKeyGenerator
 import com.clevertap.android.sdk.cryption.CryptFactory
@@ -267,7 +266,8 @@ internal object CleverTapFactory {
 
         val eventMediator = EventMediator(config, coreMetaData, networkRepo)
 
-        getInstance(context, config)
+        // warm up sp load
+        CTPreferenceCache.getInstance(context, config)
 
         // callbackManager is created earlier (above) so the device-id resolution job can notify the
         // ID / profile listeners as soon as the id resolves.
