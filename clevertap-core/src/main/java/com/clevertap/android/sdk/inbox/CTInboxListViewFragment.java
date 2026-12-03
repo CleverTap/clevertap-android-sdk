@@ -249,10 +249,25 @@ public class CTInboxListViewFragment extends Fragment {
         }
     }
 
-    @Override
-    public void onPause() {
-        super.onPause();
-        // A tab that is not the current one must not keep a player and its decoder
+    /** True while the list's player is in this row, showing the message the row shows now. */
+    boolean isVideoPlayingIn(CTInboxBaseMessageViewHolder holder) {
+        return mediaRecyclerView != null && mediaRecyclerView.isPlaying(holder);
+    }
+
+    /** True until the list has found the row to play first, so that no row shows a play button before that. */
+    boolean isVideoStartPending() {
+        return mediaRecyclerView != null && mediaRecyclerView.isStartPending();
+    }
+
+    /** The user pressed the play button of a video row. */
+    void onPlayButtonClicked(CTInboxBaseMessageViewHolder holder) {
+        if (mediaRecyclerView != null) {
+            mediaRecyclerView.playRow(holder);
+        }
+    }
+
+    /** Releases this tab's player when another tab is chosen. A dialog or split-screen pause does not; onStop() does. */
+    void onPageHidden() {
         if (mediaRecyclerView != null) {
             mediaRecyclerView.releasePlayer();
         }
@@ -369,7 +384,7 @@ public class CTInboxListViewFragment extends Fragment {
         }
         inboxMessageAdapter.notifyDataSetChanged();
         if (mediaRecyclerView != null) {
-            // Post so findBestVisibleMediaHolder() sees the re-laid-out children.
+            // Post so playVideo() sees the re-laid-out children.
             mediaRecyclerView.post(mediaRecyclerView::playVideo);
         }
     }

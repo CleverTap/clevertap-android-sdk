@@ -24,7 +24,9 @@ import com.clevertap.android.sdk.network.ContentFetchItem;
 import com.clevertap.android.sdk.task.CTExecutorFactory;
 import com.clevertap.android.sdk.task.Task;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import kotlin.Pair;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -129,7 +131,7 @@ public class InAppResponse extends CleverTapResponseDecorator {
 
             Pair<Boolean, JSONArray> inappStaleList = res.getStaleInApps();
             if (inappStaleList.getFirst()) {
-                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager);
+                clearStaleInAppCache(inappStaleList.getSecond(), impressionStore, triggerManager, inAppStore);
             }
 
             String mode = res.getInAppMode();
@@ -208,19 +210,19 @@ public class InAppResponse extends CleverTapResponseDecorator {
     // CS in-apps (inapp_notifs_cs). Guard: storeClientSideInApps is a full replace of a persisted
     // store. A content-fetch response carries only a partial (or empty) set, so applying it here
     // would wipe the client-side campaigns delivered by /a1. Only /a1 is authoritative for CS in-apps.
+    // If /a1 has the key, store the list even when empty. If the key is missing, keep what is stored.
     private void handleClientSideInApps(InAppResponseAdapter res, InAppStore inAppStore, CTResponseSource source) {
         if (source == CTResponseSource.CONTENT_FETCH) {
             logger.verbose(config.getAccountId(),
                     "Ignoring inapp_notifs_cs from a content fetch response to protect the client-side store");
             return;
         }
+        if (!res.getHasClientSideInAppsKey()) {
+            return;
+        }
         DurationPartitionedInApps.ImmediateAndDelayed partitionedClientSideInApps = res.getPartitionedClientSideInApps();
-        if (partitionedClientSideInApps.hasImmediateInApps()) {
-            inAppStore.storeClientSideInApps(partitionedClientSideInApps.getImmediateInApps());
-        }
-        if (partitionedClientSideInApps.hasDelayedInApps()) {
-            inAppStore.storeClientSideDelayedInApps(partitionedClientSideInApps.getDelayedInApps());
-        }
+        inAppStore.storeClientSideInApps(partitionedClientSideInApps.getImmediateInApps());
+        inAppStore.storeClientSideDelayedInApps(partitionedClientSideInApps.getDelayedInApps());
     }
 
     // SS in-apps metadata (inapp_notifs_ss -> IN-ACTION + NORMAL campaigns WITH advance display rules).
@@ -253,13 +255,19 @@ public class InAppResponse extends CleverTapResponseDecorator {
     }
 
     private void clearStaleInAppCache(JSONArray inappStaleList, ImpressionStore impressionStore,
-            final TriggerManager triggerManager) {
+            final TriggerManager triggerManager, final InAppStore inAppStore) {
         //Stale in-app ids used to remove in-app counts and triggers
+        final Set<String> staleIds = new HashSet<>();
         for (int i = 0; i < inappStaleList.length(); i++) {
             String inappStaleId = inappStaleList.optString(i);
             impressionStore.clear(inappStaleId);
             triggerManager.removeTriggers(inappStaleId);
+            if (!inappStaleId.isEmpty()) {
+                staleIds.add(inappStaleId);
+            }
         }
+        // Remove the stored copy too, or it would pass its limits again once the counts are gone.
+        inAppStore.removeClientSideInAppsByIds(staleIds);
     }
 
     private void displayInApp(List<JSONObject> inappNotifsList) {

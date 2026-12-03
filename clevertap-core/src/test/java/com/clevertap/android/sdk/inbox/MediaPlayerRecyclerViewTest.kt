@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.clevertap.android.sdk.customviews.InboxVideoStates
 import com.clevertap.android.sdk.customviews.MediaPlayerRecyclerView
+import com.clevertap.android.sdk.customviews.scrollNeededToShow
 import com.clevertap.android.sdk.video.InboxVideoPlayerHandle
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
@@ -20,6 +21,7 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -46,6 +48,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         var addResult = true
         var bindCount = 0
         var isVideoRow = true
+        var mediaVisibleOverride: Boolean? = null
         var messageIdValue: String? = null
         var mediaUrlValue: String? = null
         var muteClick: Function0<Float>? = null
@@ -65,6 +68,33 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         override fun needsMediaPlayer() = isVideoRow
 
         override fun shouldAutoPlay() = true
+
+        /** The whole row stands for the media area. */
+        override fun getMediaView(): View = itemView
+
+        /** The middle of the row stands for the middle of its media. */
+        override fun isMediaVisible(): Boolean {
+            mediaVisibleOverride?.let { return it }
+            val visible = android.graphics.Rect()
+            if (!itemView.getLocalVisibleRect(visible)) {
+                return false
+            }
+            val middle = itemView.height / 2
+            return visible.top <= middle && middle <= visible.bottom
+        }
+
+        /** What the list last told the row about its play button; null while it has told nothing. */
+        var playButtonShown: Boolean? = null
+        var onPlayerRemoved: (() -> Unit)? = null
+
+        override fun setPlayButtonVisible(visible: Boolean) {
+            playButtonShown = visible
+        }
+
+        override fun playerRemoved() {
+            onPlayerRemoved?.invoke()
+            super.playerRemoved()
+        }
 
         override fun addMediaPlayer(
             currentVolume: Float,
@@ -89,7 +119,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     /** Every row is a video row unless [videoPositions] names the ones that are. */
     private class VideoRowsAdapter(
         private val context: Context,
-        private val rows: Int,
+        var rows: Int,
         private val videoPositions: Set<Int>?
     ) : RecyclerView.Adapter<VideoRowHolder>() {
 
@@ -131,9 +161,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     /** Lays the list out with [rows] video rows; three of them fit on screen. */
-    private fun showList(rows: Int, videoPositions: Set<Int>? = null) {
+    private fun showList(rows: Int, videoPositions: Set<Int>? = null, screenStates: InboxVideoStates = InboxVideoStates()) {
         adapter = VideoRowsAdapter(appCtx, rows, videoPositions)
-        states = InboxVideoStates()
+        states = screenStates
         list = MediaPlayerRecyclerView(appCtx, handle, states).apply {
             layoutManager = LinearLayoutManager(appCtx)
             adapter = this@MediaPlayerRecyclerViewTest.adapter
@@ -143,6 +173,17 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
             )
             layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
         }
+    }
+
+    /** Puts the list on a window, as in the app: a view that is not attached does not run its postDelayed(). */
+    private fun attachToWindow() {
+        Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+            .setContentView(list, ViewGroup.LayoutParams(LIST_WIDTH, LIST_HEIGHT))
+        list.measure(
+            MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+        )
+        list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
     }
 
     /** What the list would give to a new screen: the places of all videos, including the one playing now. */
@@ -155,7 +196,20 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
     private fun rowsShowingVideo() = adapter.holders.count { it.showsVideo }
 
+    /** What RecyclerView does when a scroll comes to rest. */
+    private fun listStopsScrolling() = listChangesScrollState(RecyclerView.SCROLL_STATE_IDLE)
+
+    private fun listChangesScrollState(state: Int) {
+        val listeners = RecyclerView::class.java.getDeclaredField("mScrollListeners")
+            .apply { isAccessible = true }.get(list) as List<*>
+        listeners.filterIsInstance<RecyclerView.OnScrollListener>()
+            .forEach { it.onScrollStateChanged(list, state) }
+    }
+
     private fun scrollPastTwoRows() = list.scrollBy(0, SCROLL_PAST_TWO_ROWS)
+
+    /** Leaves 350 px of the second row: less than a video needs, but its middle is still on screen. */
+    private fun scrollBy850() = list.scrollBy(0, 850)
 
     private fun scrollBackPastTwoRows() = list.scrollBy(0, -SCROLL_PAST_TWO_ROWS)
 
@@ -551,6 +605,88 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
+    fun `a new list has not found a row to play yet and tells no row about its play button`() {
+        showList(rows = 6)
+
+        assertTrue(list.isStartPending)
+        for (position in 0..2) {
+            assertEquals(null, rowAt(position).playButtonShown)
+        }
+    }
+
+    @Test
+    fun `when the list finds the row to play the other rows on screen are told to show their play button`() {
+        showList(rows = 6)
+
+        list.playVideo()
+
+        assertFalse(list.isStartPending)
+        assertFalse("the playing row shows no play button", rowAt(0).playButtonShown == true)
+        assertEquals(true, rowAt(1).playButtonShown)
+        assertEquals(true, rowAt(2).playButtonShown)
+    }
+
+    @Test
+    fun `a list with no video row to play keeps waiting and tells no row about its play button`() {
+        showList(rows = 3, videoPositions = emptySet())
+
+        list.playVideo()
+
+        assertTrue(list.isStartPending)
+        assertEquals(null, rowAt(1).playButtonShown)
+    }
+
+    @Test
+    fun `a list that is released before any row could play has not found one`() {
+        showList(rows = 6)
+        list.releasePlayer()
+
+        list.playVideo()
+
+        assertFalse("a released list still finds the row; only the player is not created", list.isStartPending)
+    }
+
+    @Test
+    fun `the rows are told only once when the list finds the first row to play`() {
+        showList(rows = 6)
+        list.playVideo()
+        rowAt(2).playButtonShown = null
+
+        list.playRow(rowAt(1)) // moves the player to another row
+
+        assertEquals("the row that was not involved is not told again", null, rowAt(2).playButtonShown)
+    }
+
+    @Test
+    fun `a list that is prepared for a rebind waits again until it finds a row to play`() {
+        showList(rows = 6)
+        list.playVideo()
+        assertFalse(list.isStartPending)
+
+        list.prepareForListRebind()
+
+        assertTrue(list.isStartPending)
+        rowAt(2).playButtonShown = null
+
+        list.playVideo()
+
+        assertFalse(list.isStartPending)
+        assertEquals(true, rowAt(2).playButtonShown)
+    }
+
+    @Test
+    fun `the list waits before the playing row is told that its player is gone`() {
+        showList(rows = 6)
+        list.playVideo()
+        var waitingWhenPlayerLeft: Boolean? = null
+        rowAt(0).onPlayerRemoved = { waitingWhenPlayerLeft = list.isStartPending }
+
+        list.prepareForListRebind()
+
+        assertEquals("the row must see that the list waits, so it shows no play button", true, waitingWhenPlayerLeft)
+    }
+
+    @Test
     fun `preparing for a list rebind with no video playing does nothing`() {
         showList(rows = 1)
 
@@ -713,13 +849,13 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `a tab released on pause resumes where it was left when it restarts`() {
+    fun `a tab released when another tab comes to rest resumes where it was left when it restarts`() {
         showList(rows = 6, videoPositions = setOf(0))
         every { handle.currentPositionMs() } returns 9_000L
         every { handle.playerVolume() } returns 1f
         list.playVideo()
 
-        list.releasePlayer() // what the tab does when it is paused
+        list.releasePlayer() // what the tab does when another tab comes to rest
         list.onRestartPlayer() // what the tab does when it is resumed
 
         verify(exactly = 1) { handle.release() }
@@ -728,13 +864,13 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `a tab released on pause shows no video until it is resumed`() {
+    fun `a tab released when another tab comes to rest shows no video until it is resumed`() {
         showList(rows = 1)
         val row = rowAt(0)
         list.playVideo()
         list.releasePlayer()
 
-        list.playVideo() // a late play while the tab is paused
+        list.playVideo() // a late play while the tab is hidden
 
         assertEquals(0, row.container.childCount)
         verify(exactly = 1) { handle.initExoplayer(any(), any(), any()) }
@@ -762,7 +898,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         every { handle.currentPositionMs() } returns 7_000L
         every { handle.playerVolume() } returns 1f
         first.playVideo()
-        first.releasePlayer() // the first tab is paused when the user goes to the second
+        first.releasePlayer() // the first tab is hidden when the user goes to the second
 
         second.onRestartPlayer()
 
@@ -873,11 +1009,618 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         assertEquals(1, row.attachCount)
     }
 
+    @Test
+    fun `a row whose play button was pressed plays instead of the most visible row`() {
+        showList(rows = 6)
+        val first = rowAt(0)
+        val chosen = rowAt(1)
+
+        list.playRow(chosen)
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(0, first.attachCount)
+        assertEquals(1, rowsShowingVideo())
+        verify(exactly = 1) { handle.initExoplayer(any(), any(), any()) }
+    }
+
+    @Test
+    fun `the chosen row keeps playing when the list settles`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        list.playVideo()
+        list.playVideo()
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(0, rowAt(0).attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `choosing the row that is playing changes nothing`() {
+        showList(rows = 6)
+        val first = rowAt(0)
+        list.playVideo()
+
+        list.playRow(first)
+
+        assertEquals(1, first.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the video that was playing is stopped and the player is kept when another row is chosen`() {
+        showList(rows = 6)
+        val first = rowAt(0)
+        val chosen = rowAt(1)
+        list.playVideo()
+
+        list.playRow(chosen)
+
+        assertEquals(0, first.container.childCount)
+        assertEquals(View.GONE, first.container.visibility)
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+        verify(exactly = 1) { handle.stop() }
+        verify(exactly = 0) { handle.release() }
+    }
+
+    @Test
+    fun `a video that was left starts again from its place when its row is chosen`() {
+        showList(rows = 6)
+        every { handle.currentPositionMs() } returns 7_000L
+        every { handle.playerVolume() } returns 1f
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+        list.playRow(rowAt(2)) // the first video is stopped and its place is saved
+
+        list.playRow(chosen)
+
+        verify { handle.startPlaying(any(), "url1", any(), any(), 7_000L) }
+    }
+
+    @Test
+    fun `the choice is dropped when the list stops scrolling with the row away`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        scrollPastTwoRows()
+        listStopsScrolling() // the most visible row takes over
+        assertEquals(0, chosen.container.childCount)
+        assertEquals(1, rowsShowingVideo())
+
+        scrollBackPastTwoRows()
+        listStopsScrolling() // the chosen row is back, but the choice is gone: the top row is the best row again
+        assertEquals(1, rowAt(0).attachCount)
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the choice is dropped when the middle of the row has left the screen`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_GONE)
+        assertSame("the chosen row should still be on screen", chosen, rowAt(1))
+        listStopsScrolling()
+
+        assertEquals(0, chosen.container.childCount)
+        assertEquals(1, rowAt(2).attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the choice stays when the middle of the row is still on screen`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_STAYS)
+        listStopsScrolling()
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a chosen row that shows less than a video needs still plays after the scroll or the timeout`() {
+        showList(rows = 6)
+        attachToWindow()
+        val chosen = rowAt(1)
+        list.scrollBy(0, SCROLL_LEAVING_LITTLE_OF_SECOND_ROW) // 350 px of the row are left, a video needs 400
+        assertSame(chosen, rowAt(1))
+        list.scrollBy = { } // the list does not scroll
+
+        list.playRow(chosen)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a chosen row whose middle is off screen plays but is dropped when the list stops scrolling`() {
+        showList(rows = 6)
+        attachToWindow()
+        val chosen = rowAt(1)
+        list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_GONE)
+        list.scrollBy = { } // the list does not scroll
+
+        list.playRow(chosen)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+        assertEquals("the user pressed it, so it plays", 1, chosen.attachCount)
+
+        listStopsScrolling()
+        assertEquals(0, chosen.container.childCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the choice is kept when the row is not visible yet as the tab returns`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+        list.releasePlayer() // another tab came to rest
+
+        // The tab returns while its page is still moving into place: its media is not on screen yet.
+        chosen.mediaVisibleOverride = false
+        list.onRestartPlayer()
+        assertEquals("the chosen row is not shown yet", 0, chosen.container.childCount)
+
+        chosen.mediaVisibleOverride = null // the page has settled
+        list.playVideo()
+
+        assertEquals("the chosen video plays again", View.VISIBLE, chosen.container.visibility)
+        assertEquals(1, chosen.container.childCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `no chosen video is kept when the user has chosen none`() {
+        showList(rows = 6)
+        list.playVideo()
+
+        assertEquals(null, states.picked)
+    }
+
+    @Test
+    fun `a chosen video is kept in the states with its message and media`() {
+        showList(rows = 6)
+        list.playRow(rowAt(1))
+
+        assertEquals("message1", states.picked!!.messageId)
+        assertEquals("url1", states.picked!!.mediaUrl)
+    }
+
+    @Test
+    fun `a new list plays the video that the old list had chosen`() {
+        showList(rows = 6)
+        list.playRow(rowAt(1))
+        val saved = states.save()
+
+        list.releasePlayer() // the old screen is gone and takes the player view with it
+        (surface.parent as? ViewGroup)?.removeView(surface)
+        // the screen was rotated: the states come back, and a new list with new rows is built
+        showList(rows = 6, screenStates = InboxVideoStates().apply { restore(saved) })
+        list.playVideo()
+
+        assertEquals(1, rowAt(1).attachCount)
+        assertEquals(0, rowAt(0).attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the list tells which row has the player`() {
+        showList(rows = 6)
+        list.playVideo()
+
+        assertTrue(list.isPlaying(rowAt(0)))
+        assertFalse(list.isPlaying(rowAt(1)))
+    }
+
+    @Test
+    fun `no row has the player before a video starts and after it stops`() {
+        showList(rows = 6)
+        assertFalse(list.isPlaying(rowAt(0)))
+
+        list.playVideo()
+        list.prepareForListRebind()
+
+        assertFalse(list.isPlaying(rowAt(0)))
+    }
+
+    @Test
+    fun `another row that shows the same message does not have the player`() {
+        showList(rows = 6)
+        list.playVideo()
+        val other = rowAt(1)
+        other.messageIdValue = "message0"
+
+        assertFalse(list.isPlaying(other))
+    }
+
+    @Test
+    fun `the row that has the player is not reported as playing once it shows another message`() {
+        showList(rows = 6)
+        list.playVideo()
+        val first = rowAt(0)
+        first.messageIdValue = "another"
+
+        assertFalse(list.isPlaying(first))
+    }
+
+    @Test
+    fun `a choice made in one tab is played by the list of another tab`() {
+        showList(rows = 6)
+        list.playRow(rowAt(1))
+        list.releasePlayer() // the first tab is hidden and gives its player view away
+        (surface.parent as? ViewGroup)?.removeView(surface)
+        val otherTab = tab(states)
+
+        otherTab.playVideo()
+
+        assertEquals(1, (otherTab.findViewHolderForAdapterPosition(1) as VideoRowHolder).attachCount)
+        assertEquals(0, (otherTab.findViewHolderForAdapterPosition(0) as VideoRowHolder).attachCount)
+    }
+
+    @Test
+    fun `a restored choice for a message that is not in the list changes nothing`() {
+        showList(rows = 6)
+        states.picked = InboxVideoStates.PickedVideo("gone", null)
+
+        list.playVideo()
+
+        assertEquals(1, rowAt(0).attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a choice for a message that this list never showed is kept when the list stops scrolling`() {
+        showList(rows = 6)
+        states.picked = InboxVideoStates.PickedVideo("message9", "url9") // chosen in another tab
+
+        scrollPastTwoRows()
+        listStopsScrolling()
+
+        assertEquals("message9", states.picked?.messageId)
+    }
+
+    @Test
+    fun `the chosen row keeps playing while less than a video needs shows of it`() {
+        showList(rows = 6)
+        list.playRow(rowAt(1)) // the row is fully on screen, so it starts at once
+        scrollBy850()
+
+        list.playVideo()
+
+        assertTrue("the middle of the chosen row is still on screen", rowAt(1).isMediaVisible)
+        verify(atLeast = 1) { handle.setPlayWhenReady(true) }
+        verify(exactly = 0) { handle.setPlayWhenReady(false) }
+    }
+
+    @Test
+    fun `a row that is animating out of the list does not get the player`() {
+        showList(rows = 4, videoPositions = setOf(0)) // the leaving row is the only video row
+        val leaving = rowAt(0)
+        adapter.rows -= 1
+        adapter.notifyItemRemoved(0)
+        list.measure(
+            MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+        )
+        list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
+        assertEquals("the removed row is still on screen but has no position", RecyclerView.NO_POSITION, leaving.bindingAdapterPosition)
+        assertTrue(leaving.itemView.parent === list)
+
+        list.playVideo()
+
+        assertEquals(0, leaving.attachCount)
+        assertEquals(0, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a restored choice is dropped when the list stops scrolling with its row away`() {
+        showList(rows = 6)
+        states.picked = InboxVideoStates.PickedVideo("message1", "url1")
+        list.playVideo() // the list shows the chosen row
+
+        scrollPastTwoRows()
+        listStopsScrolling()
+
+        assertEquals(null, states.picked)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a row cut off at the top is scrolled into view first and its video starts when the scroll stops`() {
+        showList(rows = 6)
+        scrollPastTwoRows() // the third row spans -100 to 500
+        val chosen = rowAt(2)
+        val distances = mutableListOf<Int>()
+        list.scrollBy = { distances += it }
+
+        list.playRow(chosen)
+
+        // Only the 100 px that are cut off at the top are scrolled
+        assertEquals(listOf(-100), distances)
+        assertEquals("the video must wait for the scroll", 0, chosen.attachCount)
+
+        list.scrollBy(0, -100) // what the scroll does
+        listStopsScrolling()
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(View.VISIBLE, chosen.container.visibility)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a row that is in view plays at once and the list does not scroll`() {
+        showList(rows = 6)
+        val distances = mutableListOf<Int>()
+        list.scrollBy = { distances += it }
+
+        list.playRow(rowAt(1))
+
+        assertTrue("the list must not scroll", distances.isEmpty())
+        assertEquals(1, rowAt(1).attachCount)
+    }
+
+    @Test
+    fun `a chosen video starts after a short time when the list does not scroll`() {
+        showList(rows = 6)
+        attachToWindow()
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { } // the scroll never happens
+        list.playRow(chosen)
+        assertEquals(0, chosen.attachCount)
+
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the chosen video does not start twice when the scroll stops before the timeout`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { }
+        list.playRow(chosen)
+        list.scrollBy(0, -760)
+        listStopsScrolling()
+        assertEquals(1, chosen.attachCount)
+
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(1, chosen.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the waiting start of the chosen row does not run when the user takes over the scroll`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { }
+        list.playRow(chosen)
+
+        listChangesScrollState(RecyclerView.SCROLL_STATE_DRAGGING)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(0, chosen.attachCount)
+    }
+
+    @Test
+    fun `choosing another row while the list scrolls starts only the last one`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val first = rowAt(2)
+        val second = rowAt(3)
+        list.scrollBy = { }
+
+        list.playRow(first)
+        list.playRow(second)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(0, first.attachCount)
+        assertEquals(1, second.attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `a release while the list scrolls cancels the start of the chosen video`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        val chosen = rowAt(2)
+        list.scrollBy = { }
+        list.playRow(chosen)
+
+        list.releasePlayer()
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
+
+        assertEquals(0, chosen.attachCount)
+        assertEquals(0, rowsShowingVideo())
+    }
+
+    @Test
+    fun `the scroll needed to show a video is zero when it is all in view`() {
+        assertEquals(0, scrollNeededToShow(mediaTop = 0, mediaBottom = 600, areaTop = 0, areaBottom = 1920))
+        assertEquals(0, scrollNeededToShow(mediaTop = 300, mediaBottom = 900, areaTop = 0, areaBottom = 1000))
+        assertEquals(0, scrollNeededToShow(mediaTop = 100, mediaBottom = 900, areaTop = 100, areaBottom = 900))
+    }
+
+    @Test
+    fun `the scroll needed to show a video that is cut off at the top moves the content down`() {
+        // Only the 100 px that are cut off are scrolled
+        assertEquals(-100, scrollNeededToShow(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 1000))
+    }
+
+    @Test
+    fun `the scroll needed to show a video that is cut off at the bottom moves the content up`() {
+        assertEquals(300, scrollNeededToShow(mediaTop = 700, mediaBottom = 1300, areaTop = 0, areaBottom = 1000))
+    }
+
+    @Test
+    fun `the scroll needed to show a video leaves out the padding of the list`() {
+        // The area is 100 to 900: the media starts at -50, so 150 px are scrolled
+        assertEquals(-150, scrollNeededToShow(mediaTop = -50, mediaBottom = 550, areaTop = 100, areaBottom = 900))
+    }
+
+    @Test
+    fun `a video that is taller than the list is scrolled to show its top`() {
+        assertEquals(-50, scrollNeededToShow(mediaTop = -50, mediaBottom = 1100, areaTop = 0, areaBottom = 1000))
+        assertEquals(400, scrollNeededToShow(mediaTop = 400, mediaBottom = 1500, areaTop = 0, areaBottom = 1000))
+    }
+
+    @Test
+    fun `no scroll is needed for media or a list without a size`() {
+        assertEquals(0, scrollNeededToShow(mediaTop = 0, mediaBottom = 0, areaTop = 0, areaBottom = 1000))
+        assertEquals(0, scrollNeededToShow(mediaTop = -100, mediaBottom = 500, areaTop = 0, areaBottom = 0))
+    }
+
+    @Test
+    fun `the choice is dropped when the row now shows another message`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        chosen.messageIdValue = "another message"
+        list.playVideo()
+
+        assertEquals(1, rowAt(0).attachCount)
+        assertEquals(0, chosen.container.childCount)
+    }
+
+    @Test
+    fun `the choice is dropped when the row now shows other media`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        chosen.mediaUrlValue = "another url"
+        list.playVideo()
+
+        assertEquals(1, rowAt(0).attachCount)
+        assertEquals(0, chosen.container.childCount)
+    }
+
+    @Test
+    fun `a row that is not a video row cannot be chosen`() {
+        showList(rows = 3, videoPositions = setOf(1))
+
+        list.playRow(rowAt(0))
+
+        assertEquals(0, rowAt(0).attachCount)
+        assertEquals(0, rowsShowingVideo())
+        verify(exactly = 0) { handle.initExoplayer(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a row without a message id cannot be chosen`() {
+        showList(rows = 3)
+        val row = rowAt(1)
+        row.messageIdValue = null
+
+        list.playRow(row)
+
+        assertEquals(0, row.attachCount)
+        verify(exactly = 0) { handle.initExoplayer(any(), any(), any()) }
+    }
+
+    @Test
+    fun `an older waiting start does not start the newer choice early`() {
+        showList(rows = 6)
+        scrollPastTwoRows()
+        list.scrollBy = { }
+        list.playRow(rowAt(2))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+        val newer = rowAt(5) // cut off at the bottom, so it waits too
+
+        list.playRow(newer) // its own wait starts now and ends 1 s later
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
+
+        assertEquals("the first wait ended, but it belongs to the old choice", 0, newer.attachCount)
+    }
+
+    @Test
+    fun `a released list ignores a choice and creates no player`() {
+        showList(rows = 6)
+        list.playVideo()
+        list.releasePlayer()
+
+        list.playRow(rowAt(1))
+
+        assertEquals(0, rowAt(1).attachCount)
+        assertEquals(0, rowsShowingVideo())
+        verify(exactly = 1) { handle.initExoplayer(any(), any(), any()) }
+    }
+
+    @Test
+    fun `the choice survives a release and the restart that follows`() {
+        showList(rows = 6)
+        val chosen = rowAt(1)
+        list.playRow(chosen)
+
+        list.releasePlayer()
+        list.playVideo() // a late play while released must neither start a player nor drop the choice
+        assertEquals(0, rowsShowingVideo())
+        list.onRestartPlayer()
+
+        assertEquals(2, chosen.attachCount)
+        assertEquals(0, rowAt(0).attachCount)
+        assertEquals(1, rowsShowingVideo())
+    }
+
+    @Test
+    fun `pressing play on three rows quickly leaves one video`() {
+        showList(rows = 6)
+        val second = rowAt(1)
+        val third = rowAt(2)
+
+        list.playRow(second)
+        list.playRow(third)
+        list.playRow(second)
+
+        assertEquals(2, second.attachCount)
+        assertEquals(1, third.attachCount)
+        assertEquals(1, rowsShowingVideo())
+        assertEquals(View.VISIBLE, second.container.visibility)
+        verify(exactly = 0) { handle.release() } // the one player is reused, never released and rebuilt
+    }
+
+    @Test
+    fun `a row that fails to take the player after it was chosen is not treated as playing`() {
+        showList(rows = 3)
+        val row = rowAt(1)
+        row.addResult = false
+
+        list.playRow(row)
+
+        assertEquals(1, row.attempts)
+        assertEquals(0, row.attachCount)
+        assertEquals(0, rowsShowingVideo())
+    }
+
     private companion object {
 
         const val LIST_WIDTH = 1080
         const val LIST_HEIGHT = 1920
         const val ROW_HEIGHT = 600
         const val SCROLL_PAST_TWO_ROWS = 1300
+
+        /** Leaves 350 px of the second row on screen, less than the 400 px a video needs, middle on screen. */
+        const val SCROLL_LEAVING_LITTLE_OF_SECOND_ROW = 850
+
+        /** The second row spans 600 to 1200; its middle, 900, is on screen at the top edge or below it. */
+        const val SCROLL_MIDDLE_OF_SECOND_ROW_STAYS = 750
+
+        /** Scrolls the middle of the second row off the top of the list. */
+        const val SCROLL_MIDDLE_OF_SECOND_ROW_GONE = 1000
     }
 }

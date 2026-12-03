@@ -63,6 +63,7 @@ class CTSimpleMessageViewHolder extends CTInboxBaseMessageViewHolder {
         bodyRelativeLayout = itemView.findViewById(R.id.body_linear_layout);
         progressBarFrameLayout = itemView.findViewById(R.id.simple_progress_frame_layout);
         mediaLayout = itemView.findViewById(R.id.media_layout);
+        bindPlayButton(itemView.findViewById(R.id.ct_inbox_play_button));
 
     }
 
@@ -226,21 +227,7 @@ class CTSimpleMessageViewHolder extends CTInboxBaseMessageViewHolder {
                             this.mediaLayout.setVisibility(View.VISIBLE);
                             this.mediaImage.setVisibility(View.VISIBLE);
                             this.mediaImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                            try {
-                                Glide.with(this.mediaImage.getContext())
-                                        .load(content.getPosterUrl())
-                                        .apply(new RequestOptions()
-                                                .placeholder(
-                                                        Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL))
-                                                .error(Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL)))
-                                        .into(this.mediaImage);
-                            } catch (NoSuchMethodError error) {
-                                Logger.d(
-                                        "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info");
-                                Glide.with(this.mediaImage.getContext())
-                                        .load(content.getPosterUrl())
-                                        .into(this.mediaImage);
-                            }
+                            loadVideoPoster(this.mediaImage, content.getPosterUrl());
 
                         } else {
                             this.mediaLayout.setVisibility(View.VISIBLE);
@@ -314,21 +301,7 @@ class CTSimpleMessageViewHolder extends CTInboxBaseMessageViewHolder {
                             } else {
                                 this.squareImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
                             }
-                            try {
-                                Glide.with(this.squareImage.getContext())
-                                        .load(content.getPosterUrl())
-                                        .apply(new RequestOptions()
-                                                .placeholder(
-                                                        Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL))
-                                                .error(Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL)))
-                                        .into(this.squareImage);
-                            } catch (NoSuchMethodError error) {
-                                Logger.d(
-                                        "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info");
-                                Glide.with(this.squareImage.getContext())
-                                        .load(content.getPosterUrl())
-                                        .into(this.squareImage);
-                            }
+                            loadVideoPoster(this.squareImage, content.getPosterUrl());
 
                         } else {
                             this.mediaLayout.setVisibility(View.VISIBLE);
@@ -399,21 +372,7 @@ class CTSimpleMessageViewHolder extends CTInboxBaseMessageViewHolder {
                             if (!content.getPosterUrl().isEmpty()) {
                                 this.defaultImage.setVisibility(View.VISIBLE);
                                 this.defaultImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                                try {
-                                    Glide.with(this.defaultImage.getContext())
-                                            .load(content.getPosterUrl())
-                                            .apply(new RequestOptions()
-                                                    .placeholder(
-                                                            Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL))
-                                                    .error(Utils.getThumbnailImage(context, Constants.VIDEO_THUMBNAIL)))
-                                            .into(this.defaultImage);
-                                } catch (NoSuchMethodError error) {
-                                    Logger.d(
-                                            "CleverTap SDK requires Glide v4.9.0 or above. Please refer CleverTap Documentation for more info");
-                                    Glide.with(this.defaultImage.getContext())
-                                            .load(content.getPosterUrl())
-                                            .into(this.defaultImage);
-                                }
+                                loadVideoPoster(this.defaultImage, content.getPosterUrl());
                             } else {
                                 this.defaultImage.setVisibility(View.VISIBLE);
                                 showVideoPlaceholder(this.defaultImage);
