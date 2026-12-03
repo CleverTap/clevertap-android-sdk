@@ -1,0 +1,2801 @@
+{
+ "entries": [
+  {
+   "id": "RC-01",
+   "cat": "race",
+   "title": "Duplicate CleverTapAPI/CoreState on first init from a background thread",
+   "status": "FIXED on unreleased 9.0.0 (SDK-6254); issue #1113 still OPEN",
+   "symptom": "StrictMode SQLiteDatabase leak, two DB handles, duplicate instance; ANR via class-init lock",
+   "cause": "instanceWithConfig put the instance into the static map only after `new CleverTapAPI` returned; a DeviceInfo main-thread listener re-entered and built a second CoreState",
+   "sig": "Any check-then-create of an instance/singleton (`get` then `create` then `put`) without one atomic getOrCreate; construction that can trigger a callback which looks the instance up again",
+   "fix": "CleverTapInstanceStore.getOrCreate (ConcurrentHashMap fast path + synchronized create). Residual: main-thread re-entry blocks while the lock is held",
+   "test": "N threads call instanceWithConfig for one account, assert one CleverTapAPI and one DB (LeakedDbInstanceRaceInstrumentationTest pattern)",
+   "paths": [
+    "CleverTapAPI",
+    "CleverTapInstanceStore",
+    "CleverTapFactory",
+    "DeviceInfo"
+   ],
+   "patterns": [
+    "instances\\[.*\\]\\s*=",
+    "getInstances\\(\\)",
+    "instanceWithConfig"
+   ],
+   "refs": "#1113, SUC-137395, SDK-6254, SDK-6007"
+  },
+  {
+   "id": "RC-02",
+   "cat": "race",
+   "title": "ConcurrentModificationException iterating listener lists",
+   "status": "FIXED 7.0.x-7.4.x",
+   "symptom": "CME in CallbackManager (onInitCleverTapIDListeners, changeUserCallbackList)",
+   "cause": "list iterated on one thread while another added/removed listeners",
+   "sig": "`for/forEach` over an ArrayList/HashMap field that another executor mutates; new listener lists without sync",
+   "fix": "synchronized list + synchronized iteration (or CopyOnWriteArrayList / iterate a snapshot)",
+   "test": "thread A iterates, thread B adds in a loop for 1s, assert no exception",
+   "paths": [
+    "CallbackManager",
+    "LoginController"
+   ],
+   "patterns": [
+    "(ArrayList|mutableListOf|HashMap|mutableMapOf)<"
+   ],
+   "refs": "SDK-5016, SDK-4027"
+  },
+  {
+   "id": "RC-03",
+   "cat": "race",
+   "title": "IndexOutOfBounds from ArrayList mutated by coroutines (file preload/cleanup)",
+   "status": "FIXED 8.1.0",
+   "symptom": "IOOBE in FileCleanupStrategyCoroutine / FilePreloaderCoroutine",
+   "cause": "plain ArrayList written from several coroutines",
+   "sig": "plain collection shared between coroutines/IO tasks",
+   "fix": "thread-safe collection or confinement",
+   "test": "parallel coroutines adding/removing, assert no exception and exact size",
+   "paths": [
+    "FilePreloaderCoroutine",
+    "FileCleanupStrategyCoroutine",
+    "FileResourceProvider"
+   ],
+   "patterns": [
+    "CoroutineScope\\(",
+    "launch\\s*\\{"
+   ],
+   "refs": "SDK-5631 (PR 978)"
+  },
+  {
+   "id": "RC-04",
+   "cat": "race",
+   "title": "Instance map iterated from job-service thread (HashMap)",
+   "status": "FIXED 4.7.x",
+   "symptom": "CME in CleverTapAPI runJobWork / getInstances",
+   "cause": "plain HashMap of instances iterated from another thread",
+   "sig": "static instance/handler maps that are not concurrent; getInstances returning the live map",
+   "fix": "concurrent map, later CleverTapInstanceStore; note getInstances now returns a copy (behaviour change)",
+   "test": "register an instance while another thread iterates getInstances",
+   "paths": [
+    "CleverTapAPI",
+    "CleverTapInstanceStore"
+   ],
+   "patterns": [
+    "static .*Map<"
+   ],
+   "refs": "#132, #31, SDK-2293"
+  },
+  {
+   "id": "RC-05",
+   "cat": "race",
+   "title": "Default DisplayUnitCache lazy-install not atomic vs public setter",
+   "status": "FIXED 8.3.x",
+   "symptom": "two caches / lost setter",
+   "cause": "check-then-create on a lazy default next to `setDisplayUnitCache`",
+   "sig": "`if (x == null) x = createDefault()` next to a public setter for the same field without one lock",
+   "fix": "getOrCreate under one lock, synchronized setter (ControllerManager)",
+   "test": "concurrent get and set, assert the set value wins",
+   "paths": [
+    "ControllerManager",
+    "DisplayUnitResponse"
+   ],
+   "patterns": [
+    "==\\s*null\\)\\s*\\{?\\s*\\w+\\s*=",
+    "getOrCreate"
+   ],
+   "refs": "SDK-5848 follow-up (1ba33bbbb)"
+  },
+  {
+   "id": "RC-06",
+   "cat": "race",
+   "title": "Network encryption session key not thread safe",
+   "status": "FIXED",
+   "symptom": "wrong/mixed session key under concurrent requests",
+   "cause": "shared key state mutated without sync",
+   "sig": "shared crypto/session state read and written from request threads",
+   "fix": "thread-safe key access",
+   "test": "parallel encrypt/decrypt calls keep key consistent",
+   "paths": [
+    "NetworkEncryptionManager",
+    "NetworkManager"
+   ],
+   "patterns": [],
+   "refs": "SDK-4341"
+  },
+  {
+   "id": "RC-07",
+   "cat": "race",
+   "title": "Product Config / Feature Flag / VarCache init and fetch concurrency",
+   "status": "FIXED 4.0.3 / 4.7.x",
+   "symptom": "crash/inconsistent config on init+fetch",
+   "cause": "settings and VarCache read/written across threads unsynchronised",
+   "sig": "init and fetch of config/variables from different executors; VarCache read while save runs",
+   "fix": "synchronised init, async save, synchronised VarCache; callbacks on UI thread",
+   "test": "init and fetch from two threads, assert consistent settings",
+   "paths": [
+    "CTProductConfigController",
+    "VarCache",
+    "CTVariables",
+    "ProductConfigSettings"
+   ],
+   "patterns": [],
+   "refs": "SDK-670, SDK-2422, SDK-609"
+  },
+  {
+   "id": "RC-08",
+   "cat": "race",
+   "title": "Race on the first-init guid / Feature Flag controller visibility",
+   "status": "PRE-EXISTING (noted in 1137)",
+   "symptom": "nondeterministic feature-flag guid; field read stale",
+   "cause": "IO task and serial-queue barrier both set a field with no common lock; non-volatile field",
+   "sig": "cross-thread flags/controllers written without @Volatile or a common lock",
+   "fix": "@Volatile or one lock; single writer",
+   "test": "\u2014",
+   "paths": [
+    "ControllerManager"
+   ],
+   "patterns": [
+    "ctFeatureFlagsController"
+   ],
+   "refs": "1137 #4"
+  },
+  {
+   "id": "RC-09",
+   "cat": "race",
+   "title": "Lost increments: read-modify-write of persisted counters across threads",
+   "status": "FOUND in review of ND PR (1106)",
+   "symptom": "counters permanently too low (trigger/cap counts)",
+   "cause": "get +1 put on SharedPreferences from serial queue and coroutine at once",
+   "sig": "`prefs.get` then `+1` then `put`, or `count++` on state shared between executors",
+   "fix": "lock around RMW, or keep it on one thread",
+   "test": "N threads x M increments, assert N*M",
+   "paths": [
+    "TriggerManager",
+    "NdEvaluationManager",
+    "InAppFCManager",
+    "StorageHelper"
+   ],
+   "patterns": [
+    "increment\\(",
+    "putInt\\(",
+    "putLong\\("
+   ],
+   "refs": "1106 #2, SDK-1970"
+  },
+  {
+   "id": "RC-10",
+   "cat": "race",
+   "title": "Plain ArrayList/HashMap shared between serial queue, coroutine and IO",
+   "status": "FOUND in review (1106, CSV)",
+   "symptom": "wrong ND evaluation, partial header, CME swallowed by catch",
+   "cause": "lists written on one executor and replaced/iterated on another; customSdkVersions HashMap",
+   "sig": "new mutable collection field touched by more than one execution context",
+   "fix": "synchronized(lock) or ConcurrentHashMap; or keep on one thread",
+   "test": "multi-thread add + iterate",
+   "paths": [
+    "NdEvaluationManager",
+    "CoreMetaData",
+    "CTJsonConverter"
+   ],
+   "patterns": [
+    "(ArrayList|HashMap|mutableListOf|mutableMapOf)\\s*[<(]"
+   ],
+   "refs": "1106 #1, 1115 CSV #3"
+  },
+  {
+   "id": "RC-11",
+   "cat": "race",
+   "title": "Cancel `finally` fires a visible side effect before state reset (cross-user leak)",
+   "status": "FIXED pre-merge (8.5.0)",
+   "symptom": "previous user's buffered in-app shown to the new user",
+   "cause": "onUserLogin did not reset the arbitration window; cancel's finally fired completion",
+   "sig": "coroutine cancel/finally that triggers UI or callbacks; login path that does not abandon/reset in-flight jobs first",
+   "fix": "abandon() before cancelAllResponseJobs()",
+   "test": "login while an in-app is buffered; assert nothing shown for the new user",
+   "paths": [
+    "AppLaunchInAppArbitrator",
+    "LoginController"
+   ],
+   "patterns": [
+    "cancelAll"
+   ],
+   "refs": "SDK-6162 (PR 1100)"
+  },
+  {
+   "id": "RC-12",
+   "cat": "race",
+   "title": "Activity reference nulled while a fragment-based in-app is shown",
+   "status": "FIXED 8.0.0",
+   "symptom": "NPE on null Activity",
+   "cause": "activity field cleared concurrently; field re-read after the null check",
+   "sig": "`if (activity != null) activity.foo()` re-reading a mutable field; busy flag not cleared on early return",
+   "fix": "capture a local, null-check, use the local; set currentlyDisplayingInApp=null on early return",
+   "test": "clear the Activity between check and use",
+   "paths": [
+    "InAppController"
+   ],
+   "patterns": [
+    "currentActivity",
+    "currentlyDisplayingInApp"
+   ],
+   "refs": "SDK-5528 (PR 940), SDK-3091"
+  },
+  {
+   "id": "RC-13",
+   "cat": "race",
+   "title": "Push provider list CME (fix reverted)",
+   "status": "REVERTED (fix not kept)",
+   "symptom": "CME on availableCTPushProviders",
+   "cause": "list mutated concurrently; first fix reverted",
+   "sig": "changes to availableCTPushProviders or iteration over provider lists",
+   "fix": "needs a tested fix: a one-line synchronized swap was reverted once",
+   "test": "iterate while another thread registers a provider",
+   "paths": [
+    "PushProviders"
+   ],
+   "patterns": [
+    "availableCTPushProviders"
+   ],
+   "refs": "SDK-3604"
+  },
+  {
+   "id": "RC-14",
+   "cat": "race",
+   "title": "HMS/provider version registered only if a race is won",
+   "status": "FOUND in review (CSV #2)",
+   "symptom": "HMS version missing from af header on some devices",
+   "cause": "background task looks up instances before the constructor stored the new instance",
+   "sig": "background registration that reads `CleverTapAPI.getInstances()` right after construction",
+   "fix": "register from inside construction or use the store",
+   "test": "start with a delayed constructor, assert version registered",
+   "paths": [
+    "HmsPushProvider",
+    "CleverTapAPI"
+   ],
+   "patterns": [
+    "registerSdkVersion"
+   ],
+   "refs": "1115 CSV #2"
+  },
+  {
+   "id": "RC-15",
+   "cat": "race",
+   "title": "Check-then-act on in-app exclude (race when deciding whether to show)",
+   "status": "FIXED 2023-06",
+   "symptom": "in-app shown or skipped wrongly",
+   "cause": "checkExistingInAppNotifications racing with evaluation",
+   "sig": "re-ordering of eligibility checks around async state",
+   "fix": "reorder the check",
+   "test": "two triggers at once",
+   "paths": [
+    "InAppController"
+   ],
+   "patterns": [
+    "checkExistingInAppNotifications"
+   ],
+   "refs": "#428, SDK-3041"
+  },
+  {
+   "id": "RC-16",
+   "cat": "race",
+   "title": "Blocking call placed on the per-account serial queue",
+   "status": "FOUND in review (1137)",
+   "symptom": "all events/profile/in-app evaluation delayed (GAID fetch without timeout)",
+   "cause": "Play Services call inside the serial queue",
+   "sig": "`postAsyncSafely` lambda containing a blocking/timed call (future.get, GAID, network, sleep)",
+   "fix": "run on IO with a timeout, post the result back",
+   "test": "assert the serial queue is not held longer than N ms",
+   "paths": [
+    "CleverTapFactory",
+    "DeviceInfo",
+    "DeviceState"
+   ],
+   "patterns": [
+    "fetchGoogleAdID",
+    "\\.get\\(\\s*\\d"
+   ],
+   "refs": "1137 #1"
+  },
+  {
+   "id": "PS-01",
+   "cat": "persistence",
+   "title": "'Done' marker saved before the work",
+   "status": "FOUND in review (1106)",
+   "symptom": "a whole day of ND frequency reset skipped after one exception",
+   "cause": "`lastReset = today` persisted before the reset ran",
+   "sig": "any lastX/migrated/sent/done flag written before the operation it guards",
+   "fix": "do the work, then persist",
+   "test": "make the work throw; assert the marker is not set",
+   "paths": [
+    "NdFCManager",
+    "CryptMigrator"
+   ],
+   "patterns": [
+    "last\\w*\\s*=\\s*",
+    "setMigrat"
+   ],
+   "refs": "1106 #3, SDK-3510"
+  },
+  {
+   "id": "PS-02",
+   "cat": "persistence",
+   "title": "Good saved value overwritten by null/timeout",
+   "status": "FOUND in review (1117)",
+   "symptom": "push status becomes null/wrong after a timeout",
+   "cause": "refresh returns null on exception and is assigned over the last good value",
+   "sig": "assignment of a possibly-null/failed result over a cached good value",
+   "fix": "keep the last good value; distinguish failed/timed-out/unsupported",
+   "test": "timeout in the refresh; assert old value kept",
+   "paths": [
+    "DeviceInfo",
+    "DeviceState"
+   ],
+   "patterns": [
+    "readOrNull",
+    "refreshPushStatus"
+   ],
+   "refs": "1117 #1"
+  },
+  {
+   "id": "PS-03",
+   "cat": "persistence",
+   "title": "Destructive delete on a transient failure",
+   "status": "FOUND in review (1124)",
+   "symptom": "restored in-app row deleted after a SQLite hiccup",
+   "cause": "get() returns null for 'no row', 'too big', 'cannot decrypt', 'bad JSON', exception",
+   "sig": "`val x = store.get(); if (x == null) delete(...)`",
+   "fix": "delete only on permanent failure; return a result type",
+   "test": "decrypt failure keeps the row",
+   "paths": [
+    "InAppController",
+    "DelayedLegacyInAppDAO",
+    "DisplayedInAppStore"
+   ],
+   "patterns": [
+    "delete\\w*\\(",
+    "remove\\w*\\("
+   ],
+   "refs": "1124 #4"
+  },
+  {
+   "id": "PS-04",
+   "cat": "persistence",
+   "title": "Cache overwritten by empty/partial/stub-only response",
+   "status": "FOUND in review (1097)",
+   "symptom": "display units vanish; no callback",
+   "cause": "cache always written even when the list is empty; CG-stub response clears cache; code outside the try block aborts delivery",
+   "sig": "unconditional cache write/clear on response handling",
+   "fix": "write only when meaningful; keep calls inside the try; callback on clear",
+   "test": "empty response keeps cache",
+   "paths": [
+    "DisplayUnitResponse",
+    "InAppResponse"
+   ],
+   "patterns": [
+    "cache\\.\\w*(clear|set|save)"
+   ],
+   "refs": "1097 #2, #3"
+  },
+  {
+   "id": "PS-05",
+   "cat": "persistence",
+   "title": "Stale server state not removed (CS in-app)",
+   "status": "IN PROGRESS (PR 1164 / SDK-6376)",
+   "symptom": "in-app keeps showing after the server removed it",
+   "cause": "empty inapp_notifs_cs ignored; inapp_stale cleared counts but not the stored campaign",
+   "sig": "response handlers that ignore empty lists or clear only counters",
+   "fix": "treat empty as authoritative; remove stored campaign",
+   "test": "server sends empty list; assert store empty",
+   "paths": [
+    "InAppResponse",
+    "InAppController"
+   ],
+   "patterns": [
+    "inapp_stale",
+    "inapp_notifs_cs"
+   ],
+   "refs": "SDK-6376, mem sdk6376, SDK-3853, SDK-6102, SDK-6437"
+  },
+  {
+   "id": "PS-06",
+   "cat": "persistence",
+   "title": "Serialization round-trip drops a field",
+   "status": "FOUND in review (1138)",
+   "symptom": "identityTypes lost when an instance is rebuilt from toJSONString",
+   "cause": "JSON constructor reads a field toJSONString does not write",
+   "sig": "new field added to the JSON constructor or toJSONString but not both",
+   "fix": "write and read the same fields; add a round-trip test",
+   "test": "toJSONString -> constructor -> equals",
+   "paths": [
+    "CleverTapInstanceConfig"
+   ],
+   "patterns": [
+    "toJSONString",
+    "identityKeys|identityTypes"
+   ],
+   "refs": "1138 #7"
+  },
+  {
+   "id": "PS-07",
+   "cat": "persistence",
+   "title": "Migration/encryption failure leaves flag wrong; OOM on big strings",
+   "status": "FIXED",
+   "symptom": "flag inconsistent; OutOfMemory on migration",
+   "cause": "error not handled; very large string encrypted in one go",
+   "sig": "encrypt/decrypt or migrate of unbounded data in one call",
+   "fix": "guard sizes, catch OOM at the boundary, keep flag consistent",
+   "test": "migrate a huge value; assert flag state",
+   "paths": [
+    "CryptMigrator",
+    "AESCrypt",
+    "AESGCMCrypt"
+   ],
+   "patterns": [
+    "encrypt\\(",
+    "decrypt\\("
+   ],
+   "refs": "SDK-3510, SDK-5161"
+  },
+  {
+   "id": "PS-08",
+   "cat": "persistence",
+   "title": "Whole in-app queue serialised+encrypted+Base64 as one string (OOM, Error kills thread)",
+   "status": "FIXED 8.6.0",
+   "symptom": "OutOfMemoryError killing the executor thread",
+   "cause": "unbounded queue as one string; Task catches Exception only",
+   "sig": "unbounded collection -> one big String/JSON; catch of Exception where an Error can occur",
+   "fix": "catch OOM in save/read, drop the queue, report",
+   "test": "huge queue save",
+   "paths": [
+    "StoreRegistryInAppQueue",
+    "InAppStore",
+    "AESGCMCrypt"
+   ],
+   "patterns": [
+    "Base64",
+    "toString\\(\\)"
+   ],
+   "refs": "SDK-6258 (PR 1127), SDK-6121"
+  },
+  {
+   "id": "PS-09",
+   "cat": "persistence",
+   "title": "UPSERT unsupported on SQLite < 3.24 (API 23-29)",
+   "status": "FIXED 8.4.0",
+   "symptom": "inbox silently empty on older devices; error logged at verbose",
+   "cause": "UPSERT needs SQLite 3.24",
+   "sig": "`ON CONFLICT ... DO UPDATE`, window functions, RETURNING in SQL; insertWithOnConflict assumptions",
+   "fix": "UPDATE then INSERT",
+   "test": "run on API 23-29 emulator",
+   "paths": [
+    "InboxMessageDAOImpl",
+    "DBAdapter"
+   ],
+   "patterns": [
+    "ON CONFLICT",
+    "UPSERT",
+    "RETURNING"
+   ],
+   "refs": "SDK-5955 (PR 1041)"
+  },
+  {
+   "id": "AN-01",
+   "cat": "anr",
+   "title": "InstallReferrer binder calls on main thread",
+   "status": "FIXED 8.0.0",
+   "symptom": "ANR in ActivityLifeCycleManager",
+   "cause": "startConnection/endConnection called on main in the disconnect callback",
+   "sig": "InstallReferrerClient or other binder calls inside lifecycle/callback code",
+   "fix": "move to postAsyncSafely/ioTask",
+   "test": "StrictMode run",
+   "paths": [
+    "ActivityLifeCycleManager"
+   ],
+   "patterns": [
+    "InstallReferrer"
+   ],
+   "refs": "#883, SDK-5542, #106, SDK-2293"
+  },
+  {
+   "id": "AN-02",
+   "cat": "anr",
+   "title": "Eager dereference of lazy @WorkerThread CtApi (SharedPrefs on main, Direct Boot)",
+   "status": "FIXED (8.2.0 regression)",
+   "symptom": "ANR and IllegalStateException before user unlock",
+   "cause": "Inbox v2 wiring touched CtApi (SharedPrefs, DeviceCachedInfo window size) on main",
+   "sig": "factory/constructor code that reads a lazy object created for background use",
+   "fix": "keep CtApiWrapper lazy, use only in workers",
+   "test": "boot-aware app, StrictMode",
+   "paths": [
+    "CleverTapFactory",
+    "InboxFetchCall",
+    "InboxDeleteCoordinator",
+    "CtApiWrapper"
+   ],
+   "patterns": [
+    "CtApi\\b",
+    "getDeviceCachedInfo"
+   ],
+   "refs": "SDK-5947, SDK-3717"
+  },
+  {
+   "id": "AN-03",
+   "cat": "anr",
+   "title": "Disk/prefs/DB work on main in init (FileResourceProvider, InAppFCManager, ctVariables, repo)",
+   "status": "FIXED 7.4.0 and earlier",
+   "symptom": "StrictMode violations, ANR at getDefaultInstance",
+   "cause": "constructors and counts read on the caller thread",
+   "sig": "new SharedPreferences/File/DB access in getCoreState, constructors, lifecycle callbacks",
+   "fix": "move to IO/serial queue; singleton init on IO",
+   "test": "StrictMode",
+   "paths": [
+    "CleverTapFactory",
+    "FileResourceProvider",
+    "InAppFCManager",
+    "CTVariables",
+    "CryptMigrator"
+   ],
+   "patterns": [
+    "getSharedPreferences",
+    "FileResourceProvider\\("
+   ],
+   "refs": "#679, #669, #156, #35, #666, SDK-3925, SDK-4504, SDK-4215, SDK-3530, SDK-1970, SDK-934, SDK-3875, SDK-3513, SDK-4139, SDK-4377"
+  },
+  {
+   "id": "AN-04",
+   "cat": "anr",
+   "title": "Heavy static initialiser (SimpleDateFormat in Constants)",
+   "status": "FIXED",
+   "symptom": "class-init ANR",
+   "cause": "unused static SimpleDateFormat initialiser",
+   "sig": "heavy `static {}`/`object` init on the startup path",
+   "fix": "delete/lazy it",
+   "test": "\u2014",
+   "paths": [
+    "Constants"
+   ],
+   "patterns": [
+    "static\\s*\\{",
+    "SimpleDateFormat"
+   ],
+   "refs": "SDK-2328"
+  },
+  {
+   "id": "AN-05",
+   "cat": "anr",
+   "title": "`synchronized` on ActivityLifecycleCallback.register + logging",
+   "status": "FIXED",
+   "symptom": "ANR trace on register",
+   "cause": "synchronized keyword on a main-reachable method",
+   "sig": "synchronized on a method main can reach",
+   "fix": "remove synchronized",
+   "test": "\u2014",
+   "paths": [
+    "ActivityLifecycleCallback"
+   ],
+   "patterns": [
+    "synchronized"
+   ],
+   "refs": "#784, SDK-3630"
+  },
+  {
+   "id": "AN-06",
+   "cat": "anr",
+   "title": "Push parse/render on receiver/main thread",
+   "status": "FIXED (several)",
+   "symptom": "ANR in CTFirebaseMessagingReceiver / FcmNotificationParser / RenderMax",
+   "cause": "parse+render inside onReceive; future not returned",
+   "sig": "heavy work or blocking get inside a receiver/FCM service",
+   "fix": "render via executor, return a Future, bounded",
+   "test": "simulated slow image",
+   "paths": [
+    "CTFirebaseMessagingReceiver",
+    "FcmNotificationParser",
+    "PushProviders"
+   ],
+   "patterns": [
+    "onReceive",
+    "onMessageReceived"
+   ],
+   "refs": "#771, #678, #677, #397, SDK-2667, SDK-2938, SDK-4128, SDK-4032"
+  },
+  {
+   "id": "AN-07",
+   "cat": "anr",
+   "title": "Work on main inside CTBackgroundJobService / onPause",
+   "status": "FIXED (job service later removed)",
+   "symptom": "ANR in background job",
+   "cause": "work on main in a JobService; onPause moved to bg then reverted",
+   "sig": "job/service doing work on main",
+   "fix": "executor; keep onPause on main as before",
+   "test": "\u2014",
+   "paths": [
+    "CTBackgroundJobService",
+    "CTBackgroundIntentService"
+   ],
+   "patterns": [],
+   "refs": "#327, #158, #221, SDK-3713"
+  },
+  {
+   "id": "AN-08",
+   "cat": "anr",
+   "title": "Heavy work during init via DeviceID callback (CtApi eager)",
+   "status": "FIXED 6.2.0",
+   "symptom": "ANR at instance creation",
+   "cause": "CtApi initialised eagerly during DeviceID callback",
+   "sig": "eager init inside a callback delivered on main",
+   "fix": "lazy init",
+   "test": "\u2014",
+   "paths": [
+    "CtApiWrapper",
+    "DeviceInfo"
+   ],
+   "patterns": [],
+   "refs": "SDK-3717"
+  },
+  {
+   "id": "AN-09",
+   "cat": "anr",
+   "title": "Per-event/hot-path cost: sequential timed reads, GAID on serial queue",
+   "status": "FOUND in review (1117, 1137)",
+   "symptom": "slow header build; delayed events",
+   "cause": "11 sequential 500 ms reads; GAID fetch on serial queue",
+   "sig": "timed/blocking reads chained on one thread",
+   "fix": "parallelise or cache; run on IO",
+   "test": "\u2014",
+   "paths": [
+    "DeviceState",
+    "QueueHeaderBuilder"
+   ],
+   "patterns": [
+    "read\\w*\\(\\s*\\w*,\\s*\\d+"
+   ],
+   "refs": "1117 #5"
+  },
+  {
+   "id": "LC-01",
+   "cat": "lifecycle",
+   "title": "Process-death restore: recreated fragment hits lateinit before orphan removal",
+   "status": "FIXED 8.6.0",
+   "symptom": "crash after process kill with an in-app on screen",
+   "cause": "fragment saved by Android recreated in new process; in-memory in-app gone",
+   "sig": "in-app activity/fragment onCreate/onCreateView using lateinit or in-memory state; restore path without try/catch",
+   "fix": "pass null to super.onCreate when missing; wrap restore; WeakReference to activity; show restored in-app on main",
+   "test": "am kill the process while an in-app is shown",
+   "paths": [
+    "InAppNotificationActivity",
+    "CTInAppBaseFragment",
+    "InAppController"
+   ],
+   "patterns": [
+    "lateinit",
+    "savedInstanceState"
+   ],
+   "refs": "SDK-6301 (PR 1128)"
+  },
+  {
+   "id": "LC-02",
+   "cat": "lifecycle",
+   "title": "TransactionTooLargeException: whole in-app parceled into Intent extras",
+   "status": "FIXED 8.6.0",
+   "symptom": "crash launching a large custom-HTML in-app",
+   "cause": "CTInAppNotification (HTML) written to a Parcel twice",
+   "sig": "putExtra/Bundle of a large object (HTML, JSON list, whole config)",
+   "fix": "pass the id only, look up in memory, finish quietly on process death",
+   "test": "large HTML in-app launch",
+   "paths": [
+    "InAppNotificationActivity",
+    "InAppController",
+    "CTInAppNotification"
+   ],
+   "patterns": [
+    "putExtra\\(",
+    "putParcelable"
+   ],
+   "refs": "#1120, SDK-6299 (PR 1122)"
+  },
+  {
+   "id": "LC-03",
+   "cat": "lifecycle",
+   "title": "CTInboxActivity NPE without configBundle / getCoreState null in onDestroy",
+   "status": "FIXED partly; guard reverted (0d6b513ed)",
+   "symptom": "crash opening inbox without extras",
+   "cause": "onCreate/onDestroy dereference cleverTapAPI/getCoreState without null guard",
+   "sig": "Activity using config/instance extras without a null path",
+   "fix": "InAppNotificationActivity pattern: throw, catch, finish(), guard onDestroy",
+   "test": "start activity with no extras",
+   "paths": [
+    "CTInboxActivity"
+   ],
+   "patterns": [
+    "getCoreState\\(\\)\\.",
+    "configBundle"
+   ],
+   "refs": "#864, SDK-6280"
+  },
+  {
+   "id": "LC-04",
+   "cat": "lifecycle",
+   "title": "Fold/rotation: dimensions computed once at start",
+   "status": "FIXED 9.0.0",
+   "symptom": "push primer / half-interstitial crash or cut off after fold",
+   "cause": "layout assumed screen size at app start",
+   "sig": "cached display metrics reused at layout time",
+   "fix": "compute at layout time; bounds from available height",
+   "test": "fold/unfold, rotate",
+   "paths": [
+    "CTInAppNativeHalfInterstitialFragment",
+    "CTInAppBaseFullFragment"
+   ],
+   "patterns": [
+    "DisplayMetrics",
+    "widthPixels|heightPixels"
+   ],
+   "refs": "SDK-6328, SDK-6342"
+  },
+  {
+   "id": "LC-05",
+   "cat": "lifecycle",
+   "title": "HTML banner overlay not torn down; double dismiss (window leak)",
+   "status": "FIXED 8.4.1",
+   "symptom": "WindowLeaked, double didDismiss",
+   "cause": "overlay not removed on Activity destroy",
+   "sig": "WindowManager.addView without lifecycle teardown/one-shot dismiss",
+   "fix": "ActivityLifecycleCallbacks teardown, finishDismiss once",
+   "test": "destroy the Activity with the overlay shown",
+   "paths": [
+    "CTInAppHtmlBannerOverlay"
+   ],
+   "patterns": [
+    "WindowManager",
+    "addView"
+   ],
+   "refs": "SDK-5977 (PR 1046)"
+  },
+  {
+   "id": "LC-06",
+   "cat": "lifecycle",
+   "title": "Dismiss callback and alert template crash on rotation",
+   "status": "FIXED 6.x",
+   "symptom": "crash on rotation",
+   "cause": "onBackPressed/dismiss handling",
+   "sig": "dismiss callback logic changes",
+   "fix": "\u2014",
+   "test": "rotate during alert in-app",
+   "paths": [
+    "InAppNotificationActivity"
+   ],
+   "patterns": [
+    "onBackPressed"
+   ],
+   "refs": "SDK-3915, SDK-334"
+  },
+  {
+   "id": "LC-07",
+   "cat": "lifecycle",
+   "title": "Inbox video: container shown next to another row, state tied to row, resume after rotation",
+   "status": "FIXED 8.5.0 / 9.0.0",
+   "symptom": "old video container visible; no autoplay on tab switch",
+   "cause": "detach left container visible; view cache reused without rebind",
+   "sig": "per-row player state, rebinding assumptions",
+   "fix": "removeVideoView() on detach; play on pager idle + retry after layout; save/restore position",
+   "test": "scroll away and back, switch tab, rotate",
+   "paths": [
+    "MediaPlayerRecyclerView",
+    "CTInboxBaseMessageViewHolder",
+    "CTInboxListViewFragment"
+   ],
+   "patterns": [
+    "onViewDetachedFromWindow|onDetached",
+    "ExoPlayer|Player\\b"
+   ],
+   "refs": "SDK-6324, SDK-5999, SDK-5584, #1096, #1133"
+  },
+  {
+   "id": "LC-08",
+   "cat": "lifecycle",
+   "title": "Activity context retained by CleverTapAPI instance (leak)",
+   "status": "FIXED",
+   "symptom": "Activity leak (LeakCanary, Android 14)",
+   "cause": "Activity/Fragment context passed to instanceWithConfig and retained",
+   "sig": "`instanceWithConfig(activity|context, ...)` without getApplicationContext()",
+   "fix": "pass applicationContext at every resolution site",
+   "test": "LeakCanary after rotation",
+   "paths": [
+    "InAppNotificationActivity",
+    "CTInAppHtmlBannerOverlay",
+    "CTInboxListViewFragment",
+    "CleverTapAPI"
+   ],
+   "patterns": [
+    "instanceWithConfig\\(",
+    "fromAccountId\\("
+   ],
+   "refs": "#781, #21, SDK-6254 (0d6b513ed kept)"
+  },
+  {
+   "id": "LC-09",
+   "cat": "lifecycle",
+   "title": "Activity nulled on session timeout -> push primer NPE",
+   "status": "FIXED",
+   "symptom": "NPE in push primer / stale activity in webview primer",
+   "cause": "setCurrentActivity(null) on timeout",
+   "sig": "code that nulls or caches the current Activity",
+   "fix": "stop nulling on timeout; pass the activity explicitly",
+   "test": "push primer after session timeout",
+   "paths": [
+    "SessionManager",
+    "PushPermissionManager",
+    "InAppController"
+   ],
+   "patterns": [
+    "setCurrentActivity\\(null\\)"
+   ],
+   "refs": "SDK-3091"
+  },
+  {
+   "id": "LC-10",
+   "cat": "lifecycle",
+   "title": "Restore path diverges from normal show path",
+   "status": "FOUND in review (1124)",
+   "symptom": "restored in-app dropped instead of queued; permission listeners not notified; fixed 4 s timeout repeats",
+   "cause": "restore branch rewritten instead of reusing showInApp/displayNotification",
+   "sig": "a second code path that shows an in-app",
+   "fix": "compare restore vs normal line by line; one shared path",
+   "test": "restore while another in-app is showing",
+   "paths": [
+    "InAppController",
+    "InAppNotificationActivity"
+   ],
+   "patterns": [
+    "restoreDisplayedInApp",
+    "RESTORE_TIMEOUT"
+   ],
+   "refs": "1124 #1-#3"
+  },
+  {
+   "id": "LC-11",
+   "cat": "lifecycle",
+   "title": "Impression fires again on rotation/restore",
+   "status": "KNOWN (team decision)",
+   "symptom": "duplicate Notification Viewed",
+   "cause": "onViewCreated -> didShow every time",
+   "sig": "didShow/Viewed in a lifecycle callback without a per-display guard",
+   "fix": "per-display guard",
+   "test": "rotate",
+   "paths": [
+    "CTInAppBaseFragment"
+   ],
+   "patterns": [
+    "didShow",
+    "onViewCreated"
+   ],
+   "refs": "1124 #7, #1120, SDK-3930"
+  },
+  {
+   "id": "LC-12",
+   "cat": "memory",
+   "title": "OOM/crash with large image in InAppNotificationActivity",
+   "status": "FIXED 2024-09",
+   "symptom": "crash on large image",
+   "cause": "image decoded at full size",
+   "sig": "bitmap decode/set without downsampling",
+   "fix": "downscale",
+   "test": "big image payload",
+   "paths": [
+    "InAppNotificationActivity"
+   ],
+   "patterns": [
+    "BitmapFactory",
+    "setImageBitmap"
+   ],
+   "refs": "#665"
+  },
+  {
+   "id": "LC-13",
+   "cat": "memory",
+   "title": "RemoteViews bitmap budget exceeded -> notification dropped",
+   "status": "BY DESIGN (documented)",
+   "symptom": "carousel 3x1024x512 notification removed by the OS",
+   "cause": "bitmap size x count over the RemoteViews limit",
+   "sig": "new/larger bitmaps in notification layouts",
+   "fix": "downsample; cap counts",
+   "test": "logcat 'Removed too large RemoteViews'",
+   "paths": [
+    "TemplateRenderer",
+    "CarouselStyle"
+   ],
+   "patterns": [
+    "setImageViewBitmap",
+    "RemoteViews"
+   ],
+   "refs": "mem carousel-remoteviews, SDK-3382, SDK-6374"
+  },
+  {
+   "id": "CR-01",
+   "cat": "crash",
+   "title": "Invalid colour string in in-app payload",
+   "status": "FIXED 7.7.0",
+   "symptom": "StringIndexOutOfBounds in in-app fragments",
+   "cause": "colour parsed without validation",
+   "sig": "Color.parseColor/substring on payload strings without validation",
+   "fix": "validate and fall back",
+   "test": "payload with bad colour",
+   "paths": [
+    "CTInAppNotification"
+   ],
+   "patterns": [
+    "parseColor"
+   ],
+   "refs": "#888"
+  },
+  {
+   "id": "CR-02",
+   "cat": "crash",
+   "title": "Null/uninitialised inbox/in-app/listener used",
+   "status": "FIXED",
+   "symptom": "NPE on inbox APIs before init, null listeners, null jsonObj on click",
+   "cause": "missing null/ordering guards",
+   "sig": "API that dereferences a sub-controller without a null guard",
+   "fix": "guard + log",
+   "test": "call before init",
+   "paths": [
+    "CleverTapAPI",
+    "CTInboxController"
+   ],
+   "patterns": [],
+   "refs": "#198, #41, #134, #66, #64, #93, SDK-3422, SDK-2603, SDK-3795, MC-1881, SDK-3509"
+  },
+  {
+   "id": "CR-03",
+   "cat": "crash",
+   "title": "Wrong type from server (Int vs String, Int vs Long, Double vs Long)",
+   "status": "FIXED",
+   "symptom": "ClassCastException / parse issues, `ti` only when minified",
+   "cause": "type assumptions on JSON values",
+   "sig": "`getInt/getString` or casts on server JSON without type tolerance",
+   "fix": "tolerant parsing",
+   "test": "payload variants",
+   "paths": [
+    "InAppStore",
+    "CTInAppNotification"
+   ],
+   "patterns": [
+    "as\\s+(Int|Long|String)\\b",
+    "\\(\\s*(Integer|Long)\\s*\\)"
+   ],
+   "refs": "#654, SDK-4246, SDK-3328"
+  },
+  {
+   "id": "CR-04",
+   "cat": "crash",
+   "title": "Parcel unmarshalling / CREATOR stripped in release",
+   "status": "FIXED",
+   "symptom": "BadParcelableException in release",
+   "cause": "R8 stripped Parcelable CREATOR",
+   "sig": "new Parcelable class without consumer keep",
+   "fix": "consumer proguard keep CREATOR",
+   "test": "release build run",
+   "paths": [
+    "consumer-rules.pro"
+   ],
+   "patterns": [
+    "Parcelable"
+   ],
+   "refs": "#421"
+  },
+  {
+   "id": "CR-05",
+   "cat": "crash",
+   "title": "Custom/preview payload can crash or drive UI",
+   "status": "FIXED then policy reverted",
+   "symptom": "app crash on tapping hostile Send Test preview",
+   "cause": "untrusted JSON used without bounds",
+   "sig": "untrusted payload size/depth not capped",
+   "fix": "trusted copy at arrival, bounded reader, 64 KB cap",
+   "test": "oversized preview",
+   "paths": [
+    "PushProviders"
+   ],
+   "patterns": [],
+   "refs": "SDK-6282"
+  },
+  {
+   "id": "CP-01",
+   "cat": "compat",
+   "title": "WorkManager Companion class missing on 2.9.1",
+   "status": "FIXED 8.6.0",
+   "symptom": "NoClassDefFoundError WorkManager$Companion at Push Amp",
+   "cause": "Kotlin call compiles to Companion (2.10+ only); catch Exception not Throwable",
+   "sig": "Kotlin call into a library singleton accessor; catch of Exception around library use",
+   "fix": "Java accessor (CTWorkManagerAccessor); catch Throwable",
+   "test": "run on WorkManager 2.9.1",
+   "paths": [
+    "CTWorkManager",
+    "PushProviders"
+   ],
+   "patterns": [
+    "WorkManager\\.getInstance"
+   ],
+   "refs": "SDK-6153 (PR 1129), #453, SDK-4840, SDK-6279"
+  },
+  {
+   "id": "CP-02",
+   "cat": "compat",
+   "title": "Media3 Player.Listener default methods -> AbstractMethodError on API 23",
+   "status": "FIXED 8.4.0",
+   "symptom": "AbstractMethodError on old devices",
+   "cause": "interface default methods not implemented on API 23",
+   "sig": "implementing a library interface relying on Java 8 default methods",
+   "fix": "explicit overrides",
+   "test": "API 23 emulator",
+   "paths": [
+    "MediaPlayerRecyclerView"
+   ],
+   "patterns": [
+    "Player\\.Listener"
+   ],
+   "refs": "SDK-5951, SDK-1429, SDK-4165"
+  },
+  {
+   "id": "CP-03",
+   "cat": "compat",
+   "title": "R8/AGP 9 strips Room database constructor",
+   "status": "FIXED 8.6.0 (must exist on shipping branch)",
+   "symptom": "NoSuchMethodException WorkDatabase_Impl.<init> at start",
+   "cause": "R8 removed the generated constructor",
+   "sig": "new reflection-reached classes without keep rules; keep rule missing on the feature branch",
+   "fix": "ship keep rule in consumer-rules.pro",
+   "test": "minified sample build",
+   "paths": [
+    "consumer-rules.pro"
+   ],
+   "patterns": [
+    "-keep"
+   ],
+   "refs": "SDK-6284 (PR 1121), SDK-6374"
+  },
+  {
+   "id": "CP-04",
+   "cat": "compat",
+   "title": "Resource looked up by name vanishes under strict resource shrinking",
+   "status": "FIXED",
+   "symptom": "close button missing in release",
+   "cause": "getIdentifier(\"ct_close\") invisible to the shrinker",
+   "sig": "getIdentifier/resource by name",
+   "fix": "static R reference + tools:keep",
+   "test": "shrinkResources build",
+   "paths": [
+    "CloseImageView"
+   ],
+   "patterns": [
+    "getIdentifier"
+   ],
+   "refs": "SDK-5897 (PR 1021), SDK-3222"
+  },
+  {
+   "id": "CP-05",
+   "cat": "compat",
+   "title": "Obfuscated release: reflection, class names, enums",
+   "status": "FIXED",
+   "symptom": "crashes only in minified builds (in-app, RenderMax, Logger)",
+   "cause": "reflection on SDK classes / names used as keys",
+   "sig": "Class.forName, javaClass.name as key, enum valueOf on payload",
+   "fix": "keep rules; avoid reflection on SDK classes",
+   "test": "minified build",
+   "paths": [
+    "consumer-rules.pro"
+   ],
+   "patterns": [
+    "Class\\.forName",
+    "::class\\.java\\.name|javaClass\\.name"
+   ],
+   "refs": "#385, #379, #389, #479, #654, #488, SDK-2631"
+  },
+  {
+   "id": "CP-06",
+   "cat": "compat",
+   "title": "Missing optional dependency classes (Glide, Mipush, ExoPlayer)",
+   "status": "FIXED",
+   "symptom": "NoClassDefFoundError",
+   "cause": "optional class reached when absent",
+   "sig": "new code touching an optional library without a presence guard and Throwable catch",
+   "fix": "guard + catch Throwable",
+   "test": "app without the library",
+   "paths": [
+    "PushProviders",
+    "MediaPlayerRecyclerView"
+   ],
+   "patterns": [
+    "glide|Glide|ExoPlayer|exoplayer"
+   ],
+   "refs": "#648, #456, #345, #361, #155, SDK-3955, SDK-3720"
+  },
+  {
+   "id": "CP-07",
+   "cat": "compat",
+   "title": "New Core type required by a compileOnly module",
+   "status": "FOUND in review (CSV #1)",
+   "symptom": "NoClassDefFoundError on older Core",
+   "cause": "push-templates class implements a new interface that exists only in new Core",
+   "sig": "module class implementing/extending a type newly added to Core",
+   "fix": "Java 8 default method on an existing interface, or document minimum Core",
+   "test": "new PT with old Core",
+   "paths": [
+    "PushTemplateNotificationHandler",
+    "CustomSdkVersionProvider"
+   ],
+   "patterns": [
+    "implements\\s+\\w*Provider"
+   ],
+   "refs": "1115 CSV #1"
+  },
+  {
+   "id": "CP-08",
+   "cat": "compat",
+   "title": "`javaClass` inside Kotlin apply{} is the receiver",
+   "status": "FIXED 8.6.0",
+   "symptom": "pinning certificate stream null -> silent fallback",
+   "cause": "`KeyStore.apply{ javaClass... }` used KeyStore's classloader",
+   "sig": "javaClass/this::class inside apply/with/run for resource loading",
+   "fix": "explicit Class::class.java.classLoader; log setup failures",
+   "test": "unit test that fails on old code",
+   "paths": [
+    "UrlConnectionHttpClient"
+   ],
+   "patterns": [
+    "javaClass\\.classLoader",
+    "apply\\s*\\{[^}]*javaClass"
+   ],
+   "refs": "SDK-6256 (PR 1116)"
+  },
+  {
+   "id": "CP-09",
+   "cat": "compat",
+   "title": "Public API behaviour changed without a note (live->copy, never null, side effects)",
+   "status": "FOUND in review",
+   "symptom": "wrappers break silently",
+   "cause": "getInstances() copy/never null; setInstances rejects null; getGlobalInstance creates default instance",
+   "sig": "change in return semantics of a public method",
+   "fix": "changelog line; keep semantics or document",
+   "test": "\u2014",
+   "paths": [
+    "CleverTapAPI"
+   ],
+   "patterns": [
+    "getInstances\\(",
+    "getGlobalInstance\\("
+   ],
+   "refs": "1137 #2, 1138 #3"
+  },
+  {
+   "id": "CP-10",
+   "cat": "compat",
+   "title": "Nullability annotations on public callbacks break Kotlin overrides",
+   "status": "DECISION (1163 obsolete)",
+   "symptom": "compile errors in K1/K2 consumers",
+   "cause": "@NonNull/@Nullable added to public Java callbacks",
+   "sig": "adding nullability annotations to public interfaces",
+   "fix": "avoid or document",
+   "test": "\u2014",
+   "paths": [],
+   "patterns": [
+    "@NonNull|@Nullable"
+   ],
+   "refs": "1163"
+  },
+  {
+   "id": "CP-11",
+   "cat": "compat",
+   "title": "Edge-to-edge, tablets, portrait lock, foldables, Android 13/14/16/17 behaviours",
+   "status": "KNOWN",
+   "symptom": "layout cut-off, lost notification click, permission prompt crash",
+   "cause": "OS behaviour changes",
+   "sig": "new UI/permission/notification code without version guards",
+   "fix": "SDK_INT guards, tests on those versions",
+   "test": "device matrix",
+   "paths": [],
+   "patterns": [
+    "SDK_INT",
+    "POST_NOTIFICATIONS"
+   ],
+   "refs": "#873, #692, #393, #693, #202, SDK-5841"
+  },
+  {
+   "id": "SC-01",
+   "cat": "security",
+   "title": "Implicit / mutable PendingIntent (Android 12)",
+   "status": "FIXED",
+   "symptom": "vulnerability report; push not appearing targeting 12",
+   "cause": "missing FLAG_IMMUTABLE / implicit intents",
+   "sig": "PendingIntent.get* without FLAG_IMMUTABLE/explicit component",
+   "fix": "FLAG_IMMUTABLE (or deliberate MUTABLE), explicit Intent",
+   "test": "lint/PendingIntent scan",
+   "paths": [
+    "pushnotification",
+    "PushProviders"
+   ],
+   "patterns": [
+    "PendingIntent\\.get",
+    "FLAG_MUTABLE"
+   ],
+   "refs": "#232, #329, #472, #12, #202, SDK-3634"
+  },
+  {
+   "id": "SC-02",
+   "cat": "security",
+   "title": "Exported components",
+   "status": "FIXED",
+   "symptom": "exposed receivers/services",
+   "cause": "exported default",
+   "sig": "manifest component without exported attribute",
+   "fix": "exported=false unless needed",
+   "test": "manifest merge check",
+   "paths": [
+    "AndroidManifest"
+   ],
+   "patterns": [
+    "exported"
+   ],
+   "refs": "#301"
+  },
+  {
+   "id": "SC-03",
+   "cat": "security",
+   "title": "Weak crypto (AES-CBC/PKCS5)",
+   "status": "FIXED (AES-GCM added)",
+   "symptom": "security scanner finding",
+   "cause": "padding-oracle-prone mode",
+   "sig": "new Cipher with CBC/ECB/NoPadding",
+   "fix": "AES-GCM random IV",
+   "test": "\u2014",
+   "paths": [
+    "AESCrypt",
+    "AESGCMCrypt"
+   ],
+   "patterns": [
+    "AES/CBC|AES/ECB|PKCS5"
+   ],
+   "refs": "#926, SDK-4185"
+  },
+  {
+   "id": "SC-04",
+   "cat": "security",
+   "title": "printStackTrace leaks",
+   "status": "FIXED 8.0.0",
+   "symptom": "scanner findings",
+   "cause": "printStackTrace across modules",
+   "sig": "printStackTrace/println/Log.* in main sources",
+   "fix": "Logger",
+   "test": "\u2014",
+   "paths": [],
+   "patterns": [
+    "printStackTrace",
+    "\\bprintln\\("
+   ],
+   "refs": "SDK-5461 (PR 942/944/945/960)"
+  },
+  {
+   "id": "SC-05",
+   "cat": "security",
+   "title": "SecurityException from telephony/network APIs",
+   "status": "FIXED 2021",
+   "symptom": "crash on startup on API 30",
+   "cause": "missing READ_PHONE_STATE",
+   "sig": "telephony/network-state API without try/catch",
+   "fix": "guard SecurityException",
+   "test": "\u2014",
+   "paths": [
+    "Utils",
+    "DeviceInfo"
+   ],
+   "patterns": [
+    "getNetworkType|getDataNetworkType|NetworkCapabilities"
+   ],
+   "refs": "#148, #147, #139"
+  },
+  {
+   "id": "SC-06",
+   "cat": "security",
+   "title": "Security feature that fails open silently (SSL pinning)",
+   "status": "FIXED 8.6.0 / minor open",
+   "symptom": "pinning silently off for ~3 years",
+   "cause": "sslContext null falls back to system trust, logged at Logger.i",
+   "sig": "fallback path of a security feature without a loud log/test",
+   "fix": "pin all roots; warn-level log; test that fails on old code",
+   "test": "unit test with KeyStore classloader",
+   "paths": [
+    "UrlConnectionHttpClient",
+    "CtApi"
+   ],
+   "patterns": [
+    "sslContext"
+   ],
+   "refs": "SDK-6256, 1116 #3, SDK-4008"
+  },
+  {
+   "id": "AD-01",
+   "cat": "analytics",
+   "title": "Viewed/Rendered fires though nothing was shown",
+   "status": "NARROWED (null-channel edge)",
+   "symptom": "analytics for dropped notifications",
+   "cause": "postNotificationRendered after notify() with no post check",
+   "sig": "record-event call after notify/show without verifying it posted",
+   "fix": "gate on channel enabled / posted",
+   "test": "channel disabled",
+   "paths": [
+    "PushProviders",
+    "ProgressStyle"
+   ],
+   "patterns": [
+    "postNotificationRendered",
+    "notify\\("
+   ],
+   "refs": "1106 #5"
+  },
+  {
+   "id": "AD-02",
+   "cat": "analytics",
+   "title": "Duplicate Notification Viewed on second delivery path",
+   "status": "CONTRACT DECISION",
+   "symptom": "units re-bound and Viewed again",
+   "cause": "/content merge re-notifies the full list",
+   "sig": "re-notify of already delivered items",
+   "fix": "delta vs full-set contract; idempotent counting",
+   "test": "merge twice",
+   "paths": [
+    "DisplayUnitResponse"
+   ],
+   "patterns": [
+    "notifyDisplayUnitsLoaded"
+   ],
+   "refs": "1106 #4, SDK-3359"
+  },
+  {
+   "id": "AD-03",
+   "cat": "analytics",
+   "title": "af header wrong/missing/stale",
+   "status": "FOUND in review (1117/af)",
+   "symptom": "App Launched carries old battery/dark mode; fields missing on first request",
+   "cause": "refreshDeviceState after pushAppLaunchedEvent; mixed snapshot; thread timing",
+   "sig": "header/af built from several live getters or before refresh",
+   "fix": "one immutable snapshot; refresh before event",
+   "test": "first-launch header",
+   "paths": [
+    "CTJsonConverter",
+    "QueueHeaderBuilder",
+    "DeviceInfo",
+    "ActivityLifeCycleManager"
+   ],
+   "patterns": [
+    "pushAppLaunchedEvent",
+    "refreshDeviceState"
+   ],
+   "refs": "1117 #1-#3, #7"
+  },
+  {
+   "id": "AD-04",
+   "cat": "analytics",
+   "title": "Manifest meta-data key overwrites core af field",
+   "status": "FOUND in review (1115)",
+   "symptom": "Version overwritten",
+   "cause": "custom keys put after core keys",
+   "sig": "dynamic keys merged into a fixed key set without collision check",
+   "fix": "skip keys already present",
+   "test": "key 'Version'",
+   "paths": [
+    "CTJsonConverter"
+   ],
+   "patterns": [
+    "com\\.clevertap\\.sdk\\.version"
+   ],
+   "refs": "1115 #6"
+  },
+  {
+   "id": "AD-05",
+   "cat": "analytics",
+   "title": "Cap/frequency definitions disagree; calendar window off-by-one",
+   "status": "FIXED (1108) / FOUND (1097)",
+   "symptom": "wrong caps, early/late reset",
+   "cause": "gate, count and trim use different rules; reset at wrong midnight",
+   "sig": "new cap/counter logic or window math",
+   "fix": "one helper; match iOS rule",
+   "test": "midnight boundary test",
+   "paths": [
+    "NdFCManager",
+    "NdFcapGate",
+    "InAppFCManager"
+   ],
+   "patterns": [
+    "midnight|startOfDay|Calendar\\.",
+    "excludeGlobalFCaps"
+   ],
+   "refs": "SDK-6157 (PR 1108), 1097 #1,#4,#5"
+  },
+  {
+   "id": "AD-06",
+   "cat": "analytics",
+   "title": "Identity switch leaves caches/queues of the old user",
+   "status": "FIXED / classes",
+   "symptom": "wrong profile merge, buffered in-app shown to new user",
+   "cause": "onUserLogin did not reset per-user state",
+   "sig": "new per-user cache/queue/job without a reset in the login path",
+   "fix": "reset all before using new identity",
+   "test": "login with buffered state",
+   "paths": [
+    "LoginController",
+    "CleverTapAPI"
+   ],
+   "patterns": [
+    "onUserLogin",
+    "asyncProfileSwitchUser"
+   ],
+   "refs": "#552, #521, #486, #177, #113, SDK-6162, SDK-4169"
+  },
+  {
+   "id": "AD-07",
+   "cat": "analytics",
+   "title": "Event/profile property normalisation after the DB query",
+   "status": "FIXED",
+   "symptom": "triggers not matching",
+   "cause": "normalise after query",
+   "sig": "comparison/query on un-normalised strings",
+   "fix": "normalise first",
+   "test": "case/space variants",
+   "paths": [
+    "EvaluationManager"
+   ],
+   "patterns": [],
+   "refs": "MC-2432"
+  },
+  {
+   "id": "AD-08",
+   "cat": "analytics",
+   "title": "Debug level 2 does not send debug=true",
+   "status": "OPEN (#1013)",
+   "symptom": "events not visible in live debug at DEBUG level",
+   "cause": "`getDebugLevel() == 3` only",
+   "sig": "debug-level comparisons with == instead of >=",
+   "fix": "decide intent, document",
+   "test": "\u2014",
+   "paths": [
+    "QueueHeaderBuilder"
+   ],
+   "patterns": [
+    "getDebugLevel\\(\\)\\s*==\\s*3"
+   ],
+   "refs": "#1013"
+  },
+  {
+   "id": "AD-09",
+   "cat": "analytics",
+   "title": "Flushed-on-background delivery must not lose or duplicate events",
+   "status": "NEW FEATURE 9.0.0",
+   "symptom": "\u2014",
+   "cause": "new background flush",
+   "sig": "changes to flush/queue timing",
+   "fix": "bounded, once",
+   "test": "background test",
+   "paths": [
+    "AnalyticsManager",
+    "NetworkManager"
+   ],
+   "patterns": [
+    "flush"
+   ],
+   "refs": "SDK-6343 (PR 1136)"
+  },
+  {
+   "id": "RL-01",
+   "cat": "release",
+   "title": "Changelog written only to docs/ (overwritten by copyTemplates)",
+   "status": "KNOWN TRAP",
+   "symptom": "entries disappear from docs/ on next build",
+   "cause": "root copyTemplates copies templates/ over docs/",
+   "sig": "edit of docs/*CHANGELOG.md without the matching templates/ edit",
+   "fix": "edit templates/ and docs/",
+   "test": "script warning",
+   "paths": [
+    "docs/",
+    "templates/"
+   ],
+   "patterns": [],
+   "refs": "1162 #2"
+  },
+  {
+   "id": "RL-02",
+   "cat": "release",
+   "title": "Fix present on develop but missing on the shipping branch / reverted",
+   "status": "KNOWN",
+   "symptom": "R8 keep rule missing on feature chain; 0d6b513ed reverted several fixes",
+   "cause": "stacked branches; reverts",
+   "sig": "release/feature PR without the fixes it promises",
+   "fix": "verify each fix in the diff",
+   "test": "\u2014",
+   "paths": [
+    "consumer-rules.pro"
+   ],
+   "patterns": [],
+   "refs": "1121, 1114 #2, 0d6b513ed"
+  },
+  {
+   "id": "RL-03",
+   "cat": "release",
+   "title": "CI guard cannot see regressions / does not run on stacked PRs",
+   "status": "KNOWN",
+   "symptom": "baseline key hides defect in newer version; no CI on feature PRs",
+   "cause": "baseline without consumer version; trigger only for develop",
+   "sig": "changes to baselines/CI triggers",
+   "fix": "key with version; run CI",
+   "test": "\u2014",
+   "paths": [
+    "config/api-interop",
+    ".github"
+   ],
+   "patterns": [
+    "baseline"
+   ],
+   "refs": "1162 #1,#5, 1114 #5"
+  },
+  {
+   "id": "RL-04",
+   "cat": "release",
+   "title": "Build tooling hazards (git exec at config time, hooks)",
+   "status": "FOUND in review (1166)",
+   "symptom": "build fails without git; pre-commit blocks partial staging",
+   "cause": "providers.exec{git}; hook design",
+   "sig": "gradle config-time exec of external tools",
+   "fix": "guard, handle absence",
+   "test": "\u2014",
+   "paths": [
+    "build.gradle",
+    ".githooks"
+   ],
+   "patterns": [
+    "providers\\.exec|Runtime\\.exec"
+   ],
+   "refs": "1166 #1-#5"
+  },
+  {
+   "id": "RL-05",
+   "cat": "release",
+   "title": "Cleanup PR changed something visible",
+   "status": "RULE (SDK-6327)",
+   "symptom": "behaviour change in a 'no change' cleanup",
+   "cause": "new logs, signature, UI, exception-type changes",
+   "sig": "cleanup PR that touches logs/signatures/UI",
+   "fix": "revert the visible change",
+   "test": "\u2014",
+   "paths": [],
+   "patterns": [
+    "Logger\\.(d|i|v|e|w)\\("
+   ],
+   "refs": "mem feedback-cleanup-no-visible-change"
+  },
+  {
+   "id": "RL-06",
+   "cat": "release",
+   "title": "Local paths or scratch files in tracked changes",
+   "status": "RULE",
+   "symptom": "wrapper URL incident",
+   "cause": "local path committed",
+   "sig": "absolute /Users/... paths, .claude/, .kotlin/ in a diff",
+   "fix": "remove",
+   "test": "\u2014",
+   "paths": [],
+   "patterns": [
+    "/Users/\\w+/"
+   ],
+   "refs": "mem feedback-no-local-paths-in-repo"
+  },
+  {
+   "id": "PT-01",
+   "cat": "push-template",
+   "title": "Renderer re-parses raw extras instead of TemplateData",
+   "status": "FOUND in review (1106)",
+   "symptom": "native and fallback tiers disagree",
+   "cause": "tiers read raw extras",
+   "sig": "new reads of raw extras in a renderer",
+   "fix": "consume parsed TemplateData",
+   "test": "\u2014",
+   "paths": [
+    "ProgressStyle",
+    "TemplateDataFactory"
+   ],
+   "patterns": [
+    "extras\\.get|bundle\\.get"
+   ],
+   "refs": "1106 #7"
+  },
+  {
+   "id": "PT-02",
+   "cat": "push-template",
+   "title": "Timer / FiveIcon / InputBox template notification bugs (Android 12+, margins, impressions)",
+   "status": "FIXED (many)",
+   "symptom": "timer not updating, impressions missing, margins on API 31",
+   "cause": "template-specific logic",
+   "sig": "timer/input-box/fiveicon changes",
+   "fix": "see SDK-1808, 1447, 1446, 1449, 1804, 2160",
+   "test": "device run per template",
+   "paths": [
+    "TimerStyle",
+    "FiveIconStyle",
+    "TemplateRenderer"
+   ],
+   "patterns": [],
+   "refs": "#579, #470, SDK-1808, SDK-1447, SDK-1446, SDK-1449, SDK-1804, SDK-2160, SDK-3382, SDK-6151"
+  },
+  {
+   "id": "PT-03",
+   "cat": "push-template",
+   "title": "Rating/custom templates: limits measured on device",
+   "status": "KNOWN",
+   "symptom": "clipped Submit, chip height not applied, old PT drops unknown pt_id",
+   "cause": "layout limits (row max 358dp)",
+   "sig": "new fields in expanded rows",
+   "fix": "measure with uiautomator",
+   "test": "device",
+   "paths": [
+    "RatingStyle"
+   ],
+   "patterns": [],
+   "refs": "mem custom-rating-pr1050"
+  },
+  {
+   "id": "DV-01",
+   "cat": "device",
+   "title": "OEM/OS-specific delivery and events (Vivo/Samsung A16, Xiaomi)",
+   "status": "KNOWN / closed without repro",
+   "symptom": "events not captured on some devices",
+   "cause": "OEM background limits",
+   "sig": "changes to delivery/scheduling",
+   "fix": "\u2014",
+   "test": "device matrix",
+   "paths": [],
+   "patterns": [],
+   "refs": "#948, #239, #268"
+  },
+  {
+   "id": "JD-1",
+   "cat": "crash",
+   "title": "Class removed/renamed while a persisted JobScheduler job still points at it (CTBackgroundJobService ClassNotFoundException after upgrade)",
+   "status": "FIXED (SDK-3713 'Disable CTBackgroundJobService to prevent crashes'; release version not stated in SDK-3699)",
+   "symptom": "App updated from SDK 6.0.0 or below to 6.1.1 crashed in the background with 'Unable to create service ...pushnotification.amp.CTBackgroundJobService: ClassNotFoundException'. P1 (SUC-124349). Once per user, user sees 'app stopped' dialog.",
+   "cause": "Push Amplification edge case: user updates the app but does not launch it within pingFrequency (default 4h); the job scheduled by the old SDK is not cancelled, and the class no longer exists in the new SDK (SDK-3699 comment).",
+   "sig": "A diff deletes/renames a Service, Receiver, Worker or job class (or its manifest entry) that older SDK versions registered with JobScheduler / AlarmManager / WorkManager / PendingIntent, without a one-time migration that cancels the old schedule on first launch of the new version.",
+   "fix": "Workaround for the client: disable the service in the manifest (android:enabled=false, tools:ignore=MissingClass). SDK side: SDK-3713 disables CTBackgroundJobService.",
+   "test": "Install old SDK build, let it schedule the job, upgrade in place to the new build, do not open the app, fire the job (adb shell cmd jobscheduler run) and assert no crash.",
+   "paths": [
+    "pushnotification/amp/CTPushAmpWorker",
+    "pushnotification/work"
+   ],
+   "patterns": [
+    "^\\+.*(JobScheduler|JobInfo\\.Builder|setRepeating\\(|setInexactRepeating\\()"
+   ],
+   "refs": "SDK-3699, SUC-124349, SDK-3713, SDK-3696 (6.1.1 hotfix)"
+  },
+  {
+   "id": "JD-2",
+   "cat": "crash",
+   "title": "ACTION_CLOSE_SYSTEM_DIALOGS broadcast on Android 12+ throws SecurityException",
+   "status": "CLOSED as Done after investigation (SDK-3878, SDK-3509); no code change recorded in tickets",
+   "symptom": "Dream11: 'SecurityException: Permission Denial: android.intent.action.CLOSE_SYSTEM_DIALOGS broadcast ... requires android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS', 40,929 crash events / 4,948 users on Oppo CPH2269 Android 12 (SDK-3878); 376 events/95 users earlier (SDK-3509). P1.",
+   "cause": "Apps targeting Android 12+ cannot send this broadcast. Reporter listed senders: PushTemplateReceiver, CTPushNotificationReceiver, FiveIconBigContentView, FiveIconSmallContentView. SDK team replied the SDK calls are version-checked and the stack trace had no CleverTap frames; root cause not established in the ticket (suggested OEM-specific).",
+   "sig": "Any added sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)) without an SDK_INT < S guard (and a try/catch), or removal of such a guard. HYPOTHESIS from current source: CTPushNotificationReceiver has the guard commented out (/*VERSION.SDK_INT < VERSION_CODES.S && */) and CTNotificationIntentService and PushTemplateReceiver (2 sites) send it unguarded.",
+   "fix": "Not stated. Reporter's tip: gate the broadcast on Android < 12.",
+   "test": "Robolectric/instrumented: set SDK_INT=31, click notification body and action buttons of five-icon/rating templates, assert no SecurityException and drawer still closes via other means.",
+   "paths": [
+    "pushnotification/CTPushNotificationReceiver",
+    "pushnotification/CTNotificationIntentService",
+    "PushTemplateReceiver",
+    "content/FiveIconBigContentView",
+    "content/FiveIconSmallContentView"
+   ],
+   "patterns": [
+    "^\\+.*sendBroadcast\\(\\s*(new\\s+)?Intent\\(\\s*Intent\\.ACTION_CLOSE_SYSTEM_DIALOGS"
+   ],
+   "refs": "SDK-3878, SDK-3509, SUC-125042"
+  },
+  {
+   "id": "JD-3",
+   "cat": "push-template",
+   "title": "Blanket FLAG_IMMUTABLE on a PendingIntent that carries a RemoteInput (Input Box template not rendered)",
+   "status": "FIXED (SDK-3634, version not stated). Current PendingIntentFactory uses FLAG_MUTABLE when PT_INPUT_FEEDBACK is present",
+   "symptom": "'Couldn't render notification: IllegalArgumentException ... Not posted. PendingIntents attached to actions with remote inputs must be mutable'. Input Box template with text input was dropped.",
+   "cause": "FLAG_MUTABLE was changed to FLAG_IMMUTABLE across the SDK to close the Android 12 vulnerability (SC-01) which broke RemoteInput actions.",
+   "sig": "A sweep that sets FLAG_IMMUTABLE on every PendingIntent in pushtemplates, including the one attached to RemoteInput.Builder / pt_input_feedback.",
+   "fix": "Mutable flag only for the PendingIntent with the remote input; immutable elsewhere (see the comment in PendingIntentFactory).",
+   "test": "Render pt_input on API 31+ with pt_input_feedback and an action button; assert notification is posted. Note SDK-3816: payload without an action button is invalid by design, not a bug.",
+   "paths": [
+    "pushtemplates/content/PendingIntentFactory"
+   ],
+   "patterns": [
+    "^\\+.*FLAG_IMMUTABLE"
+   ],
+   "refs": "SDK-3634, SDK-3816"
+  },
+  {
+   "id": "JD-4",
+   "cat": "push-template",
+   "title": "Rating template: per-notification PendingIntent identity and Rating Submitted vs Notification Clicked",
+   "status": "FIXED (SDK-2799 PR); SDK-3341 outcome not stated in ticket",
+   "symptom": "(a) Android 11+: rating push raised Notification Clicked instead of Rating Submitted; user could change the rating before confirm (SDK-2799). (b) Android 12 and below: from the second rating notification onward star clicks neither open the deeplink nor update UI; with two rating notifications, clicking the latest updates the UI of the older one (SDK-3341).",
+   "cause": "(a) Not stated beyond platform difference; fix cancels all pending intents once a rating is clicked so behaviour is identical on all OS versions and the event can always be Rating Submitted. (b) not stated in ticket - HYPOTHESIS: request code / intent extras not unique per notification id so PendingIntents collide.",
+   "sig": "Changes to PendingIntent request codes, FLAG_UPDATE_CURRENT vs FLAG_CANCEL_CURRENT, or notificationId plumbing in rating template; star click handler that stops cancelling sibling intents.",
+   "fix": "SDK-2799: new method cancelling all pending intents on rating click.",
+   "test": "Send two rating notifications back to back on API 30 and 33; click a star on the newer one; assert only that notification updates and the Rating Submitted event is raised once.",
+   "paths": [
+    "PushTemplateReceiver",
+    "TemplateRenderer",
+    "content/PendingIntentFactory"
+   ],
+   "patterns": [
+    "^\\+.*PendingIntent\\.getBroadcast\\("
+   ],
+   "refs": "SDK-2799, SDK-3341"
+  },
+  {
+   "id": "JD-5",
+   "cat": "analytics",
+   "title": "tlc (trigger limit counter) header sent in wrong wire format",
+   "status": "FIXED (SDK-3694, hotfix 6.1.1 per link to SDK-3696)",
+   "symptom": "Header carried tlc:[[\"1709023290=1,1\",1,1],[\"1704732400=1,1\",1,1]] i.e. a different shape from what the backend expects. Verified by QA on a CT-Apps build.",
+   "cause": "not stated in ticket - HYPOTHESIS: new user-attribute / offset trigger counting code in 6.1.0 changed serialisation of the per-campaign counters.",
+   "sig": "Edits to the tlc header builder or to the structure returned by getInAppsCount; any change to the shape of header fields without a wire-format test.",
+   "fix": "Hotfix release 6.1.1.",
+   "test": "Unit-test QueueHeaderBuilder output: assert exact JSON shape of tlc for 0, 1 and N tracked campaigns.",
+   "paths": [
+    "network/QueueHeaderBuilder",
+    "inapp/TriggerManager",
+    "inapp/store"
+   ],
+   "patterns": [
+    "^\\+.*(\\\"tlc\\\"|KEY_TLC)"
+   ],
+   "refs": "SDK-3694, SDK-3696"
+  },
+  {
+   "id": "JD-6",
+   "cat": "persistence",
+   "title": "Local profile cache format differs by API path ($set stored for some, arrays/$incr/$add/dates stored differently)",
+   "status": "DONE (SDK-3806, fix details not stated; one comment says approval of the historical-context owner was awaited)",
+   "symptom": "Multi-valued user attributes stored incorrectly in the DB: onUserLogin/pushProfile saved with $set; setMultiValuesForKey/addMultiValuesForKey stored as plain array; $incr and $add never saved; date fields saved with a $D_ prefix.",
+   "cause": "Code walkthrough in ticket: each entry point writes the local profile in its own format. $set is only needed on the wire, not in the local store.",
+   "sig": "A new profile-mutation entry point (or edit to an existing one) that writes to the local profile/DB without going through the shared normalisation, or that persists the wire command ($set/$add/$incr/$D_) instead of the resulting value.",
+   "fix": "Not stated.",
+   "test": "For every profile API (push, multi-value add/set/remove, increment/decrement, date) assert local-cache value after call equals value after a restart and equals value sent minus the command wrapper.",
+   "paths": [
+    "utils/DataProcessingUtils",
+    "LocalDataStore",
+    "CleverTapAPI"
+   ],
+   "patterns": [
+    "^\\+.*(\\\\\\$D_|\\\"\\\\\\$set\\\")"
+   ],
+   "refs": "SDK-3806"
+  },
+  {
+   "id": "JD-7",
+   "cat": "analytics",
+   "title": "App Launched fired twice after switching to custom CleverTap ID + login",
+   "status": "DONE as duplicate (SDK-3899 duplicate of SDK-3898); root cause/fix not stated in ticket. P1 (SUC-125142)",
+   "symptom": "With CLEVERTAP_USE_CUSTOM_ID, events before the custom ID go to the __i profile (one App Launched). After re-init with the custom ID and login, the new profile receives two App Launched, ~1s apart; logs also show fcm register queued twice and an unregister.",
+   "cause": "not stated - HYPOTHESIS: the forced App Launched on new device-id creation plus the lifecycle App Launched both run after ID switch; token register is also queued twice.",
+   "sig": "Changes to device-ID change / onUserLogin / re-init paths that call the app-launched push or the push-token registration without a once-per-session guard.",
+   "fix": "Not stated.",
+   "test": "Instrumented: init with custom ID flag, set ID later, onUserLogin; count App Launched and fcm register entries in queue (expect 1 each).",
+   "paths": [
+    "CleverTapAPI",
+    "DeviceInfo",
+    "LoginController",
+    "EventQueueManager"
+   ],
+   "patterns": [],
+   "refs": "SDK-3899, SDK-3898, SUC-125142"
+  },
+  {
+   "id": "JD-8",
+   "cat": "analytics",
+   "title": "Forced App Launched on new anonymous ID is sent with useIP=false, so first-launch location is missing",
+   "status": "DONE as known limitation for hybrids (SDK-3674); no SDK fix recorded",
+   "symptom": "Profiles had no city/state after first launch on Samsung/Xiaomi, filled after the second launch; OnePlus unaffected.",
+   "cause": "Reporter comment: once a new anonymous ID is created the SDK force-pushes App Launched, which may carry useIP=false (network info reporting not yet enabled). Team later called it a known limitation when the app enables reporting after init (Flutter).",
+   "sig": "Ordering change between enabling network-info reporting and the first App Launched / device-id creation event; defaults for enableNetworkInfoReporting.",
+   "fix": "Workaround: call the platform-specific API in Application.onCreate before the first event.",
+   "test": "Fresh install on a device with IP geolocation: assert first App Launched has useIP=true when reporting is enabled before init.",
+   "paths": [
+    "utils/CTJsonConverter",
+    "DeviceInfo"
+   ],
+   "patterns": [
+    "^\\+.*useIP"
+   ],
+   "refs": "SDK-3674"
+  },
+  {
+   "id": "JD-9",
+   "cat": "crash",
+   "title": "Push Primer half-interstitial: button click handler dereferences a null action",
+   "status": "FIXED (SDK-4028, 7.0.1)",
+   "symptom": "After 6.2.1 -> 7.0.0 the Allow button of a half-interstitial Push Primer did not show the OS permission dialog (Alert type worked). Log: NPE 'CTInAppAction.getType() on a null object reference'.",
+   "cause": "didClick() ran even though the action is null for Push Primer in-apps (stated in comment).",
+   "sig": "Refactor of button click/action handling (CTInAppAction) that reads action.type without a null check, or that moves the push-permission branch after a generic action handler.",
+   "fix": "Fixed in 7.0.1. Manager remark: more testing needed for such variants.",
+   "test": "Matrix test: every in-app type (alert, half-interstitial, interstitial, cover, header/footer) x Push Primer with and without action; click each button.",
+   "paths": [
+    "InAppNotificationActivity",
+    "inapp/CTInAppAction",
+    "inapp/InAppActionHandler",
+    "inapp/fragment/CTInAppBaseFragment"
+   ],
+   "patterns": [
+    "^\\+.*(\\.action\\.type\\b|getAction\\(\\)\\.getType\\(\\)|action\\.getType\\(\\))"
+   ],
+   "refs": "SDK-4028"
+  },
+  {
+   "id": "JD-10",
+   "cat": "analytics",
+   "title": "Cover in-app: tapping the image fires the button's deeplink",
+   "status": "FIXED (SDK-3580, 6.0.0)",
+   "symptom": "For in-app-cover (content with image) users tapping the image instead of the button were redirected to the button's deeplink; iOS does not make the image clickable.",
+   "cause": "Current behaviour per comments: if a button exists its deeplink is also bound to the image; with no button the image click dismisses.",
+   "sig": "Click listeners added to image/background views of native in-app fragments that reuse the button action; changes to CTInAppNativeCoverImageFragment click wiring.",
+   "fix": "Fixed in 6.0.0 (iOS behaviour is the reference: image not clickable).",
+   "test": "UI test per native template: click non-button areas and assert no didClick / no action extras.",
+   "paths": [
+    "inapp/fragment/CTInAppNativeCoverImageFragment",
+    "inapp/fragment/CTInAppNativeCoverFragment"
+   ],
+   "patterns": [
+    "^\\+.*imageView.*setOnClickListener"
+   ],
+   "refs": "SDK-3580"
+  },
+  {
+   "id": "JD-11",
+   "cat": "compat",
+   "title": "AppCompat-only widget inflated in a host activity with non-AppCompat theme (custom HTML in-app not rendering)",
+   "status": "FIXED in later versions (SDK-4208: renders on 7.x; SDK-3941: 'fixed in 700 release'); exact commit not stated",
+   "symptom": "Custom HTML interstitial with GIF/carousel did not render on 6.2 / 5.x but worked on 7.x. Log: 'View class com.clevertap.android.sdk.customviews.CloseImageView is an AppCompat widget that can only be used with a Theme.AppCompat theme'.",
+   "cause": "Stated in SDK-4208 log; for SDK-3941 cause not stated - HYPOTHESIS: same family.",
+   "sig": "Introducing or restoring AppCompat widgets (AppCompatImageView subclasses, MaterialButton) in in-app fragments without ContextThemeWrapper/forcing an AppCompat theme.",
+   "fix": "Moved to newer SDK; client told to upgrade.",
+   "test": "Show every in-app type from an Activity whose theme is android:Theme.Material (non AppCompat).",
+   "paths": [
+    "customviews/CloseImageView",
+    "inapp/fragment/CTInAppBaseFullFragment",
+    "inapp/fragment/CTInAppNativeInterstitialFragment"
+   ],
+   "patterns": [
+    "^\\+.*extends\\s+AppCompat\\w+|^\\+.*:\\s*AppCompat\\w+\\("
+   ],
+   "refs": "SDK-4208, SDK-3941"
+  },
+  {
+   "id": "JD-12",
+   "cat": "lifecycle",
+   "title": "Fragment-based in-app committed into android.R.id.content when the host content container is gone",
+   "status": "NOT CLEARLY FIXED: SDK-3536 'fixed in 6.1.0' then reported again and closed for lack of client response; SDK-1426 closed for inactivity",
+   "symptom": "Rapido: IllegalArgumentException 'No view found for id (android:id/content) for fragment CTInAppNativeInterstitialImageFragment' while the host navigated; earlier 'RuntimeException: Window couldn't find content container view' in InAppNotificationActivity on Android 6 (Vivo Y53).",
+   "cause": "not stated in ticket - HYPOTHESIS: fragment transaction executed after the host activity swapped/removed its content view (in-app shown on one screen while app navigates to another).",
+   "sig": "Fragment add/replace into android.R.id.content from a possibly stale Activity reference, commit() instead of a state-checked commit, or showing in-app without checking activity is resumed and not finishing.",
+   "fix": "Not stated.",
+   "test": "Show a native interstitial and immediately navigate/replace the host content; also run on API 23.",
+   "paths": [
+    "inapp/fragment/CTInAppBaseFragment",
+    "InAppNotificationActivity"
+   ],
+   "patterns": [
+    "^\\+.*\\.(add|replace)\\(\\s*android\\.R\\.id\\.content"
+   ],
+   "refs": "SDK-3536, SDK-1426, SUC-123827"
+  },
+  {
+   "id": "JD-13",
+   "cat": "security",
+   "title": "Cleartext http:// URL hard-coded in the SDK flagged by security scanners",
+   "status": "DONE (SDK-3774); fix not stated. The static.wizrocket.com/android/ico URL is not present in current source",
+   "symptom": "Scanner flagged http://static.wizrocket.com/android/ico/ built in NotificationBitmapDownloadRequestHandler.",
+   "cause": "Hard-coded http scheme for the default icon host (ticket text).",
+   "sig": "Any added string literal starting with http:// (non-localhost, non-schema) in main sources; or manifest usesCleartextTraffic.",
+   "fix": "Not stated; current code has no such literal.",
+   "test": "Grep gate in CI for \"http://\" in main source sets (allowlist XML namespaces).",
+   "paths": [
+    "bitmap/BitmapDownloadRequestHandler"
+   ],
+   "patterns": [
+    "^\\+.*\\\"http://[A-Za-z]"
+   ],
+   "refs": "SDK-3774"
+  },
+  {
+   "id": "JD-14",
+   "cat": "race",
+   "title": "Queued item shown after its gate changed (queue disabled/suspended between enqueue and pop; queue stops continuing)",
+   "status": "FIXED in Leanplum Android SDK 6.0.0-beta4 (SDK-1827, SDK-1826) and LP PR 505 (SDK-1960); pattern applies to CleverTap in-app queue",
+   "symptom": "Message queued while queue was paused, queue then set to Disable, but banner still displayed on pop; in other cases the queue did not continue after a dismiss. SDK-4290 (Unity): suspend/resume used around a purchase flow did not give reliable back-to-back in-apps.",
+   "cause": "SDK-1827: no check on queue status at pop time. SDK-1960 cause not stated.",
+   "sig": "Dequeue/show path that evaluates suspend/discard/exclude/foreground only at enqueue time; showNextInApp without rechecking suspended state; early return that forgets to schedule the next item.",
+   "fix": "Recheck status at pop; ensure every exit path continues the queue.",
+   "test": "Enqueue 2 in-apps, suspend, dismiss first, assert 2nd not shown; resume, assert shown once; ensure queue continues after dismiss, back press and button click.",
+   "paths": [
+    "inapp/InAppController",
+    "inapp/InAppQueue",
+    "inapp/StoreRegistryInAppQueue"
+   ],
+   "patterns": [],
+   "refs": "SDK-1827, SDK-1826, SDK-1960, SDK-4290"
+  },
+  {
+   "id": "JD-15",
+   "cat": "analytics",
+   "title": "Open/click event tracked before the action that can throw (duplicate push-open events on retry)",
+   "status": "DONE (SDK-2191 Leanplum; SDK-2974 'possible misuse causing multiple push open events')",
+   "symptom": "Some users had the push open event tracked twice or more when opening a URL from a push; reproduced only on Android 11 and older.",
+   "cause": "Tracking ran before startActivity; ActivityNotFoundException (from isActivityWithIntentStarted) led to a second attempt that tracked again. Proposed fix: track after startActivity.",
+   "sig": "Event tracking placed before startActivity/deeplink resolution in notification click handlers, or a try/catch that falls through to a second launch attempt that re-tracks.",
+   "fix": "Move tracking after successful launch / dedupe by notification id (SDK-2191 comment, LP code).",
+   "test": "Click a push with an unresolvable deeplink and a resolvable fallback; assert exactly one Notification Clicked.",
+   "paths": [
+    "pushnotification/CTNotificationIntentService",
+    "pushnotification/CTPushNotificationReceiver"
+   ],
+   "patterns": [],
+   "refs": "SDK-2191, SDK-2974"
+  },
+  {
+   "id": "JR-1",
+   "cat": "race",
+   "title": "startActivity / requestPermissions called off the main thread (RN default path) -> NPE in ViewGroup traversal",
+   "status": "FIXED in clevertap-react-native 4.3.0 via UiThreadUtil.runOnUiThread (SDK-6004); core-side wrap was suggested in the ticket, merge not stated",
+   "symptom": "Fatal NPE 'View.dispatchCancelPendingInputEvents() on a null object reference' in promptForPushPermission; 17 crashes/16 users in 7 days; user lands on Settings and app dies. Third report of the same crash since 2023 (SDK-3047, SDK-2918, SUC-121840).",
+   "cause": "Utils.navigateToAndroidSettingsForNotifications calls context.startActivity(intent) on the calling thread; React Native invokes it on a NativeModules background thread, so Activity.startActivityForResult walks the view tree racing the main thread's ViewGroup.mChildren mutation.",
+   "sig": "New or moved code calling startActivity/startActivityForResult/ActivityCompat.requestPermissions/window or view APIs directly from a public SDK API with no main-thread hop (Utils.runOnUiThread or Handler(Looper.getMainLooper())).",
+   "fix": "Post the call to the main thread (Utils.runOnUiThread exists and no-ops when already on main); ticket also asks to audit PushPermissionHandler ActivityCompat.requestPermissions. Shipped fix was in the RN bridge with UiThreadUtil.runOnUiThread.",
+   "test": "Call promptForPushPermission from a background thread (HandlerThread) with permission denied twice and assert startActivity runs on the main Looper (Robolectric: shadow looper thread check).",
+   "paths": [
+    "Utils.java",
+    "PushPermissionHandler.kt",
+    "InAppActionHandler.kt"
+   ],
+   "patterns": [
+    "^\\+.*\\b(?:context|activity|ctx)\\.startActivity\\(\\s*intent\\s*\\)",
+    "^\\+.*ActivityCompat\\.requestPermissions\\("
+   ],
+   "refs": "SDK-6004, SUC-137388, SDK-3047"
+  },
+  {
+   "id": "JR-2",
+   "cat": "analytics",
+   "title": "ND frequency impressions keyed by wzrk_id but evaluated by ti (caps never enforce; lifetime cap resets daily)",
+   "status": "FIXED (version not stated; SDK-6132, Native Display frequency caps epic SDK-6055)",
+   "symptom": "Native Display whenLimits (session/minutes/hours/days/ever) and lifetime tlc do not enforce; 7 of 12 NdCampaignScenariosTest cases fail when the key is swapped.",
+   "cause": "NdEvaluationManager reads limits under the stable campaign ti; the show path records didShow and calls NdFcapGate.canShow with the display unit's wzrk_id (= ti_yyyyMMdd), which also rotates daily so tlc resets every day. In-app was consistent (InAppFCManager.getInAppID() returns ti).",
+   "sig": "A counter/impression is written under one id form (wzrk_id, campaignId) and read under another (ti, id); or a new ND/in-app show path passes unit.unitID / wzrk_id to didShow/canShow.",
+   "fix": "Key the ND show/delivery path on ti extracted from the unit JSON: pushDisplayUnitViewedEventForID -> ndFCManager.didShow(ti); NdFcapGate -> canShow(ti, ...).",
+   "test": "Scenario test: record impression through the real show path, then evaluate whenLimits and tlc for the same campaign; swap key form and assert failure (the ticket's NdCampaignScenariosTest).",
+   "paths": [
+    "NdFCManager.kt",
+    "NdFcapGate.kt",
+    "NdEvaluationManager.kt",
+    "AnalyticsManager"
+   ],
+   "patterns": [
+    "^\\+.*didShow\\(\\s*(?:unitID|unit\\.unitID|wzrkId|campaignId)\\b",
+    "^\\+.*canShow\\(\\s*(?:unitID|unit\\.unitID|wzrkId)\\b"
+   ],
+   "refs": "SDK-6132, SDK-6055"
+  },
+  {
+   "id": "JR-3",
+   "cat": "analytics",
+   "title": "Content delivered in advance (App Launched) bypasses client-side whenLimits (ND vs in-app parity)",
+   "status": "FIXED (version not stated; SDK-6138, PRs merged per Jira dev panel)",
+   "symptom": "App-Launched advanced Native Display campaigns are shown even when occurrenceLimits or minute/hour frequencyLimits should suppress them; session/days/ever only roughly shadowed by mdc/tdc/tlc.",
+   "cause": "adUnit_notifs_applaunched is parsed in DisplayUnitResponse and gated only by NdFcapGate counter caps; no matchWhenLimits or TriggerManager.increment on that path, and the App Launched event is never voted online (EventQueueManager.initInAppEvaluation skips it). Docs justified skipping the re-check by 'already applied at vote time', which is false for never-voted content.",
+   "sig": "A second delivery path for the same feature (content-in-advance, restore, preview, CG stub ack) that reuses cache/show code but skips the trigger-increment and whenLimits check the primary path performs.",
+   "fix": "Add NdEvaluationManager.retainAppLaunchedWithinLimits: join advanced rules by ti from the ss-metadata, increment trigger, keep only if matchWhenLimits passes; simple campaigns pass through; no single-winner selection; CG-suppressed stubs unchanged.",
+   "test": "Feed 4 App-Launched ND units with one over its whenLimits and assert the listener gets 3; assert trigger count increments once per unit.",
+   "paths": [
+    "DisplayUnitResponse.kt",
+    "NdEvaluationManager.kt",
+    "EventQueueManager"
+   ],
+   "patterns": [
+    "^\\+.*DISPLAY_UNIT_NOTIFS_APP_LAUNCHED_KEY"
+   ],
+   "refs": "SDK-6138, SDK-6055"
+  },
+  {
+   "id": "JR-4",
+   "cat": "analytics",
+   "title": "ImpressionManager day/week windows built from Date() instead of the injected Clock",
+   "status": "FIXED (version not stated; SDK-6131)",
+   "symptom": "perDay/perWeek caps use real device date, bypass the Clock abstraction; day/week windows untestable with a FakeClock. No production behaviour change (Clock.SYSTEM equals now).",
+   "cause": "perDay()/perWeek() build the Calendar from java.util.Date(); perSecond/perMinute/perHour use clock.currentTimeSeconds().",
+   "sig": "new Date() / System.currentTimeMillis() / Calendar.getInstance() added in ImpressionManager or other cap/window code that already receives a Clock.",
+   "fix": "Use clock.newDate() in perDay and perWeek; update ImpressionManagerTest to stub clock.newDate().",
+   "test": "FakeClock test fast-forwarding past midnight and week boundary asserting window reset.",
+   "paths": [
+    "ImpressionManager.kt"
+   ],
+   "patterns": [
+    "^\\+.*\\bval\\s+currentDate\\s*=\\s*Date\\(\\)"
+   ],
+   "refs": "SDK-6131"
+  },
+  {
+   "id": "JR-5",
+   "cat": "persistence",
+   "title": "Inbox v2 on-demand fetch latches 'disabled for session' on any non-200 (only 403 is a disable signal)",
+   "status": "Won't Do (SDK-6097, Rejected); ticket states not fixed at corev8.4.1 HEAD and proposes a 403-only fix. Local checkout still has the blanket else->Disabled branch.",
+   "symptom": "After one transient 500/401/gateway error the inbox never fetches again until process restart; pull-to-refresh silently does nothing. iOS additionally lets a failed delete disable fetch.",
+   "cause": "InboxFetchCall maps every non-200 to CallResult.Disabled; InboxV2Fetcher sets disabledForSession=true with no reset path (not even onUserLogin). InboxDeleteCall has the same misclassification but the coordinator discards it.",
+   "sig": "A permanent in-memory kill flag set from a broad status class (else ->, !isSuccessful, code != 200) instead of the one definitive code (403 API_NOT_ENABLED_FOR_ACCOUNT); no reset on login.",
+   "fix": "Proposed: 403 -> Disabled, else -> existing CallResult.HttpError (retryable); same in InboxDeleteCall; clear the session flag on onUserLogin.",
+   "test": "Fake CtApi returning 500 then 200 for sendInboxFetch: assert second fetch is attempted; 403 asserts disabled; login clears it.",
+   "paths": [
+    "network/fetch/InboxFetchCall.kt",
+    "inbox/InboxV2Fetcher.kt",
+    "network/fetch/InboxDeleteCall.kt"
+   ],
+   "patterns": [
+    "^\\+\\s*else\\s*->\\s*(?:\\{\\s*)?(?:CallResult\\.)?Disabled",
+    "^\\+.*disabledForSession\\s*=\\s*true"
+   ],
+   "refs": "SDK-6097, SUC-137591"
+  },
+  {
+   "id": "JR-6",
+   "cat": "lifecycle",
+   "title": "Delayed/pending in-app shown after suspend or discard (state not re-checked at show time on the main thread)",
+   "status": "FIXED in core 7.7.0 per linked release task SDK-5335 (SDK-5252: discardInApps(boolean) overload plus discarded check on main thread just before showing); SDK-4480 (pending in-app ignoring suspend) FIXED, version not stated",
+   "symptom": "Mobikwik: moving from screen A (in-apps allowed) to B (discard) still rendered the in-app on B (70-80% worked); pending queued in-app displayed although rendering was suspended on button tap/dismiss of the first.",
+   "cause": "prepareNotificationForDelay in InAppController hops threads so the discard state is read before the hop and not at display time; pending-queue path displays directly without checking the rendering status.",
+   "sig": "A deferred/queued/posted show path (Handler.post, delayed schedule, pending list pop) that evaluates inAppState / suspended only before the hop or not at all.",
+   "fix": "Add discardInApps(discardInAppIfVisible) and re-check the DISCARDED/suspended state on the main thread immediately before showing; pending notifications also check suspend status.",
+   "test": "Queue two in-apps, suspend on dismiss of the first, assert second is not shown; discard between schedule and delayed show, assert dropped.",
+   "paths": [
+    "inapp/InAppController.kt"
+   ],
+   "patterns": [
+    "^\\+.*(?:pendingNotifications|pendingInApp\\w*)\\.(?:removeFirst|poll|pop)\\("
+   ],
+   "refs": "SDK-5252, SDK-4480, SDK-5335"
+  },
+  {
+   "id": "JR-7",
+   "cat": "lifecycle",
+   "title": "App Launched in-app dropped when no Activity reference yet; later in-apps queue behind it forever",
+   "status": "FIXED (version not stated; SDK-4388, LP wrapper context)",
+   "symptom": "Kill app before a push arrives, reopen: App Launched in-app not displayed; the next in-app logs 'In App already displaying, queueing this In App' and never shows.",
+   "cause": "InAppController.showInApp throws IllegalStateException 'Current activity reference not found' (activity not yet registered because a wrapper tracked an event before App Launched / Leanplum callback timing); the busy flag stays set so later in-apps queue.",
+   "sig": "Show path that returns/throws on missing current activity without clearing the 'currently displaying' flag or re-queuing for the next activity resume.",
+   "fix": "not stated in ticket; HYPOTHESIS: reset the displaying flag on the failed show and retry when an activity is registered.",
+   "test": "Fire notificationReady with no current activity, then register an activity and a second in-app; assert both eventually show.",
+   "paths": [
+    "inapp/InAppController.kt"
+   ],
+   "patterns": [
+    "^\\+.*currentlyDisplayingInApp\\s*=\\s*true"
+   ],
+   "refs": "SDK-4388"
+  },
+  {
+   "id": "JR-8",
+   "cat": "crash",
+   "title": "Custom FCM handler path: CTFcmMessageHandler.createNotification does not render because CleverTapAPI instance is null",
+   "status": "FIXED (version not stated; SDK-5370)",
+   "symptom": "createNotification(context, message) called from the app's own FirebaseMessagingService logs 'FCM not rendering since cleverTapAPI is null' even though the SDK was initialised earlier in the process.",
+   "cause": "not stated in ticket; HYPOTHESIS: the handler resolves the instance via a lookup keyed by account id/default that is not yet populated on the FCM thread (see RC-01 duplicate/first-init family).",
+   "sig": "Push render path resolving CleverTapAPI by default/accountId lookup and bailing with a log when null, without creating or waiting for the instance.",
+   "fix": "not stated in ticket.",
+   "test": "Call CTFcmMessageHandler().createNotification in a fresh process before any app code touched CleverTapAPI; assert the notification is rendered.",
+   "paths": [
+    "pushnotification/fcm/CTFcmMessageHandler",
+    "CleverTapAPI.java"
+   ],
+   "patterns": [
+    "^\\+.*cleverTapAPI\\s*==\\s*null.*(?:return|log)"
+   ],
+   "refs": "SDK-5370, SUC-128960"
+  },
+  {
+   "id": "JO-1",
+   "cat": "crash",
+   "title": "InAppNotificationActivity depends on framework decor having android:id/content (no setContentView, setTheme override removed)",
+   "status": "OPEN SDK-6145 (Blocked, P1)",
+   "symptom": "Host app dies with 'Window couldn't find content container view' when an in-app launches InAppNotificationActivity on Android 15 (Motorola Edge 40 Neo, SDK 8.3.0). No SDK onCreate frame: decor inflation happens in performCreate before onCreate, so no try/catch can catch it.",
+   "cause": "Ticket: setTheme override removed in 7.8.0 (SDK-5365, PR #919) so the merged app manifest theme decides; the activity never calls setContentView and adds its fragment to android.R.id.content. Trigger (medium confidence per ticket): app manifest declares the activity with a different theme, or an OEM overlay.",
+   "sig": "Diff that adds/keeps fragment attach to android.R.id.content in a theme-dependent activity, removes theme forcing, or reintroduces a setTheme(int) override (which brings back AbstractMethodError SDK-5365).",
+   "fix": "none yet. Proposed: activity owns content via setContentView(minimal container) and adds fragment to that id; optionally apply translucent theme before super.onCreate. Do NOT just restore setTheme override.",
+   "test": "Robolectric/instrumented launch of InAppNotificationActivity with a theme lacking a content container (or manifest overlay with non-translucent theme) must not throw.",
+   "paths": [
+    "InAppNotificationActivity",
+    "android.R.id.content"
+   ],
+   "patterns": [
+    "^\\+.*\\.add\\(\\s*android\\.R\\.id\\.content",
+    "^\\+.*override\\s+fun\\s+setTheme|^\\+.*public\\s+void\\s+setTheme\\("
+   ],
+   "refs": "SDK-6145, SDK-5365, SUC-137733, PR #919"
+  },
+  {
+   "id": "JO-2",
+   "cat": "anr",
+   "title": "HTML in-app WebView constructed and HTML loaded on main thread inside fragment onCreateView/onViewCreated",
+   "status": "OPEN SDK-6325 (To Do, P1)",
+   "symptom": "~147 ANR events/133 users in 30 days (Picsart, 8.4.1): InAppNotificationActivity onStart->onResume ~12.9s on low-end devices; first WebView in process cold-starts Chromium. ANR is reported against the activity underneath.",
+   "cause": "Ticket: CTInAppBaseFullHtmlFragment.displayHTMLView does new CTInAppWebView(requireContext()) and loadInAppHtml->loadDataWithBaseURL synchronously on main; try/catch guards exceptions not latency. Still present at 8.6.0. SDK-6282 added lockDownLocalAccess() in CTInAppWebView init (more work in same frame).",
+   "sig": "Diff adding more synchronous work (WebView settings, JS bridge, CleverTapAPI.instanceWithConfig, large HTML processing) to CTInAppBaseFullHtmlFragment.onCreateView/onViewCreated/displayHTMLView or CTInAppWebView init.",
+   "fix": "none yet. Proposed: warm WebView provider off critical path (WebViewCompat.startUpWebView or throwaway WebView on idle slot) before queueing HTML in-app; split construction and load across frames. WebView must stay on UI thread.",
+   "test": "Instrumented timing test: first HTML in-app show with cold WebView; StrictMode/ANR watchdog budget on onStart.",
+   "paths": [
+    "CTInAppBaseFullHtmlFragment",
+    "CTInAppWebView",
+    "displayHTMLView",
+    "loadInAppHtml"
+   ],
+   "patterns": [
+    "^\\+.*CTInAppWebView\\(",
+    "^\\+.*loadDataWithBaseURL\\("
+   ],
+   "refs": "SDK-6325, SUC-138179, SDK-6282"
+  },
+  {
+   "id": "JO-3",
+   "cat": "compat",
+   "title": "Kotlin WorkManager.getInstance call sites compile to WorkManager$Companion (requires work-runtime >= 2.10) and WM 2.10.x forNamespace startup crash",
+   "status": "OPEN SDK-6279 (To Do, P1); SDK-6153 Done (shim in CTWorkManagerAccessor on some branches)",
+   "symptom": "Fatal NoSuchMethodError JobScheduler.forNamespace in InitializationProvider before Application.onCreate, on devices reporting SDK_INT 34 with an API 33 framework (Pixel 8 Pro images; third customer in the SDK-6153 family). Host cannot pin work-runtime 2.9.1 to dodge it.",
+   "cause": "Ticket: forNamespace defect is Google's (work-runtime 2.10.x JobScheduler34). CleverTap part: Kotlin call WorkManager.getInstance(context) at CTWorkManager.kt:37 compiles to Companion accessor present only in >= 2.10.0. 8.5.0 widened it: PushProviders.java->PushProviders.kt added two more Kotlin getInstance calls (PushProviders.kt:459, :498). Acceptance criterion is bytecode (javap shows zero androidx/work/WorkManager$Companion).",
+   "sig": "Any added Kotlin line calling WorkManager.getInstance( directly (or converting CTWorkManagerAccessor.java to Kotlin); also downgrading default work_runtime to 2.9.1 (reintroduces TooManyRequestsException from SDK-4840).",
+   "fix": "Java shim CTWorkManagerAccessor.getInstance (present in the working tree, comment says do not convert to Kotlin); verify PushProviders.kt call sites use it. Keep work-runtime pin 2.10.2. Widen catch(Exception) to Throwable around WM calls (low priority).",
+   "test": "Bytecode test on built AAR: no reference to androidx/work/WorkManager$Companion in clevertap-core classes.",
+   "paths": [
+    "CTWorkManager",
+    "CTWorkManagerAccessor",
+    "PushProviders"
+   ],
+   "patterns": [
+    "^\\+.*\\bWorkManager\\.getInstance\\(",
+    "^\\+.*work_runtime\\s*=\\s*\\\"2\\.9"
+   ],
+   "refs": "SDK-6279, SDK-6153, SDK-4840, SUC-138079, SUC-137759, SUC-137765"
+  },
+  {
+   "id": "JO-4",
+   "cat": "push-template",
+   "title": "Five Icons collapsed layout with title/message is ~98dp against a ~64dp collapsed budget (strip clipped)",
+   "status": "OPEN SDK-6151 (To Do, P1)",
+   "symptom": "Icon strip and baked captions clipped at bottom in collapsed Five Icons push when pt_title/pt_msg set (Zomato, Samsung SM-A057F, PT 2.5.0). Expanded fine. Raising system font size hides it.",
+   "cause": "Ticket: FiveIconSmallContentView.kt switches to five_cta_collapsed_with_text.xml when title/msg present; strip hardcoded 40dp plus text block ~58dp = ~98dp vs 64dp budget of five_cta_collapsed.xml; ImageViews match_parent with no scaleType/adjustViewBounds so overflow is clipped. 2.5.0 fix only shortened the strip. Introduced by commit f026023f (PR #1003).",
+   "sig": "Layout change in five_cta_collapsed_with_text.xml / content_view_small_single_line_msg.xml that adds fixed dp heights without budget check; new collapsed RemoteViews with fixed strip height next to a text block.",
+   "fix": "none yet. Proposed: derive strip height from remaining space (text + strip <= 64dp), add scaleType=fitCenter + adjustViewBounds, design call on baked captions.",
+   "test": "Device uiautomator measurement of collapsed notification height at default font scale (see memory verify-push-layouts-on-device).",
+   "paths": [
+    "FiveIconSmallContentView",
+    "five_cta_collapsed_with_text",
+    "content_view_small_single_line_msg"
+   ],
+   "patterns": [],
+   "refs": "SDK-6151, SUC-137754, PR #1003"
+  },
+  {
+   "id": "JO-5",
+   "cat": "persistence",
+   "title": "Empty inapp_notifs_ss list ignored: saved server-side in-app metadata never cleared",
+   "status": "OPEN SDK-6437 (To Do, P2)",
+   "symptom": "Server sends inapp_notifs_ss:[]; phone keeps old SS metadata (unknown-duration and in-action lists) and EvaluationManager keeps evaluating campaigns that no longer exist. Server still decides final show, so impact lower than SDK-6376.",
+   "cause": "Ticket: InAppResponse.handleServerSideInAppsMeta saves each list only when hasUnknownDurationInApps()/hasInActionInApps() is true. 7.6.0-7.7.1 saved whenever key present; 7.8.0+ affected (since split into two lists).",
+   "sig": "Persisting a list only inside an 'if (!empty)' guard when the response key is present; no distinction between key missing (keep) and key present-but-empty (clear); no content-fetch guard.",
+   "fix": "none yet. Proposed: when key present save both lists even if empty; when missing keep; check whether content fetch responses can carry the key and ignore for them (as SDK-6376 does for CS).",
+   "test": "Unit tests: empty list clears stored, missing key keeps, content-fetch response ignored.",
+   "paths": [
+    "InAppResponse",
+    "handleServerSideInAppsMeta",
+    "hasUnknownDurationInApps",
+    "hasInActionInApps"
+   ],
+   "patterns": [
+    "^\\+.*if\\s*\\(.*\\.has(UnknownDuration|InAction)InApps\\(\\)\\s*\\)"
+   ],
+   "refs": "SDK-6437, SDK-6376"
+  },
+  {
+   "id": "JO-6",
+   "cat": "lifecycle",
+   "title": "onActivityResumed returns early when no instances exist, so current activity is never remembered (in-app and App Launched lost for later-created accounts)",
+   "status": "OPEN SDK-6397 (To Do, P2); a linked PR is shown MERGED in Jira dev panel, ticket status not updated",
+   "symptom": "App with no default account creates account B in code after first screen resumed: in-app fails with IllegalStateException 'Current activity reference not found' (InAppController.showInApp) and no App Launched event is queued. Works after Home and reopen. Typical for Flutter/RN.",
+   "cause": "Ticket: CleverTapAPI.onActivityResumed returns at 'Instances is null' before CoreMetaData.setCurrentActivity(activity) and before ActivityLifeCycleManager.activityResumed for any later instance. Verified on 8.6.0.",
+   "sig": "Early return placed before CoreMetaData.setCurrentActivity / activityResumed in lifecycle callbacks; new per-instance init that assumes a resume already happened.",
+   "fix": "Proposed (not tested): remember current activity before early return, or run activityResumed for a newly created instance when a screen is already resumed. A PR is MERGED per Jira development field (details not verified).",
+   "test": "Instrumented: no manifest account, resume activity, then instanceWithConfig + in-app response must show and App Launched must queue.",
+   "paths": [
+    "CleverTapAPI",
+    "CoreMetaData",
+    "ActivityLifeCycleManager",
+    "InAppController"
+   ],
+   "patterns": [
+    "^\\+.*Instances is null in onActivityResumed"
+   ],
+   "refs": "SDK-6397, SDK-6231"
+  },
+  {
+   "id": "JO-7",
+   "cat": "memory",
+   "title": "In-app image/GIF caches never freed on background; no onTrimMemory hook; broad consumer keep attributes",
+   "status": "OPEN SDK-6374 (To Do, P2, reclassified as feature request)",
+   "symptom": "Google Play memory/bitmap requirements gap (KreditBee, core 8.1.0): in-memory LRU for in-app images stays after app backgrounds. Not a crash.",
+   "cause": "Ticket: CTCaches singleton with memory sized max(heap/32, 20MB); freeInMemory() defined in Memory implementations (InAppImageMemoryV1, InAppGifMemoryV1, FileMemoryV2) but has zero call sites; no onTrimMemory/ComponentCallbacks2 in core. consumer-rules.pro applies -keepattributes app-wide. Anti-regression noted: keep -dontwarn com.clevertap.android.sdk.** and the Room keep rule (SDK-6284).",
+   "sig": "New long-lived static caches or bitmap holders with no release path; removal of the Room RoomDatabase keep rule or -dontwarn when narrowing consumer rules; package-wide keeps added.",
+   "fix": "none yet. Proposed: call freeInMemory on all three memories on TRIM_MEMORY_UI_HIDDEN/background; move -keepattributes to library build rules.",
+   "test": "Heap test: show image in-app, background, trim, assert cache size zero.",
+   "paths": [
+    "CTCaches",
+    "MemoryCreator",
+    "InAppImageMemoryV1",
+    "InAppGifMemoryV1",
+    "consumer-rules.pro"
+   ],
+   "patterns": [
+    "^\\+.*-keep\\s+class\\s+com\\.clevertap\\.android\\.\\*\\*",
+    "^\\+.*(object|companion object).*Cache"
+   ],
+   "refs": "SDK-6374, SUC-138286, SDK-6284"
+  },
+  {
+   "id": "JO-8",
+   "cat": "crash",
+   "title": "Push primer in-app JSON stores enum object InActionType.CLOSE instead of text 'close'",
+   "status": "OPEN SDK-6422 (To Do, P2)",
+   "symptom": "CTInAppNotification.jsonDescription for the push primer has buttons[].actions.type as an InAppActionType object. toString() looks fine; reading the value returns the enum. Flutter codec threw IllegalArgumentException (onShow event silently lost on master, crash on multi-instance branch). Other wrappers unchecked.",
+   "cause": "Ticket: CTLocalInApp.kt lines 74 and 90 do put(Constants.KEY_TYPE, InAppActionType.CLOSE) (since core 7.0.1, commit 3f86ac5d7). JSONObject.put(String,Object) keeps the object.",
+   "sig": "JSONObject.put with an enum/domain object value for an in-app payload key instead of a String/primitive (also check KEY_TYPE at line 32 uses inAppType.type, which is text).",
+   "fix": "none yet. Proposed: put(KEY_TYPE, InAppActionType.CLOSE.toString()) after confirming toString gives 'close'. Flutter plugin already sanitizes (clevertap-flutter 9e97f36).",
+   "test": "Unit test: CTLocalInApp JSON buttons[i].actions.get('type') is instance of String.",
+   "paths": [
+    "CTLocalInApp",
+    "InAppActionType"
+   ],
+   "patterns": [
+    "^\\+.*put\\(\\s*Constants\\.KEY_TYPE\\s*,\\s*InAppActionType\\.\\w+\\s*\\)"
+   ],
+   "refs": "SDK-6422, SDK-6231"
+  },
+  {
+   "id": "JO-9",
+   "cat": "device",
+   "title": "Push not delivered to OEM devices when app swiped away (force-stopped state); impression drop on Samsung/Oppo",
+   "status": "OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, Picsart impression drop)",
+   "symptom": "No push when app killed on Oppo/Samsung; logs only when foreground/background. Picsart reports push impression drop since June 2026, notifications appear only when app is launched.",
+   "cause": "SDK-5996 comment: expected OS behaviour, OEM puts the package in force-stopped state so FCM drops the message before any CleverTap code runs; not an SDK defect. SDK-6155: no root cause in ticket; assumption is OEM suppression; R&D needed (not stated in ticket otherwise).",
+   "sig": "Not diff-detectable as a bug. Review relevance: a PR claiming to fix killed-state delivery without an OEM push channel; or adding delivery-rate claims.",
+   "fix": "none; only OEM push channels (OPPO/Heytap etc) are suggested in the SDK-5996 comment.",
+   "test": "Manual OEM matrix; do not write unit tests.",
+   "paths": [
+    "FcmMessageListenerService",
+    "PushProviders"
+   ],
+   "patterns": [],
+   "refs": "SDK-5996, SDK-6155, SUC-137381, SUC-137772"
+  },
+  {
+   "id": "JO-10",
+   "cat": "race",
+   "title": "renderPushNotification overwrites shared PushProviders renderer when core and template pushes arrive together",
+   "status": "OPEN SDK-1515 (To Do, P2, old 2022; 2025 comment says re-run automation to see if still present)",
+   "symptom": "Rare: two notifications at the same time (one template, one core): template push rendered as a normal push.",
+   "cause": "Ticket: coreState.getPushProviders().setPushNotificationRenderer(iNotificationRenderer) in CleverTapAPI#renderPushNotification mutates shared state; PushTemplateRenderer overwritten by CoreNotificationRenderer; ticket says method needs synchronising. Current status unverified. Repo still has setPushNotificationRenderer at CleverTapAPI.java:299, 3518, 3549.",
+   "sig": "Per-call renderer stored into a shared PushProviders field before render; no synchronization/pass-by-parameter.",
+   "fix": "none yet. Proposed: synchronize renderPushNotification (better: pass renderer as parameter).",
+   "test": "Concurrent renderPushNotification test with a core payload and a template payload; assert each rendered by its own renderer.",
+   "paths": [
+    "PushProviders",
+    "setPushNotificationRenderer",
+    "renderPushNotification",
+    "CoreNotificationRenderer"
+   ],
+   "patterns": [
+    "^\\+.*getPushProviders\\(\\)\\.setPushNotificationRenderer\\("
+   ],
+   "refs": "SDK-1515, SDK-1497"
+  },
+  {
+   "id": "JO-11",
+   "cat": "push-template",
+   "title": "Five Icons notification with no valid small icon: IllegalArgumentException 'Invalid notification' and 'Logo is null'",
+   "status": "OPEN SDK-1497 (To Do, P1, from 2022; no later analysis)",
+   "symptom": "Crash IllegalArgumentException 'Invalid notification (no valid small icon)' for Five Icon template on Samsung Galaxy A11 / Android 10 (BrowserStack). Device log shows 'Logo is null' from Utils.getAppIcon via getNotificationBitmap in CoreNotificationRenderer.",
+   "cause": "not stated in ticket. HYPOTHESIS: small icon resource not resolved (pt_small_icon / manifest meta / app logo null) so setSmallIcon receives 0.",
+   "sig": "Notification build path that calls setSmallIcon with an unvalidated resource id or app icon that may be null.",
+   "fix": "none yet.",
+   "test": "Render with no configured small icon and null app logo; must fall back to a valid icon or skip, not throw.",
+   "paths": [
+    "Utils",
+    "CoreNotificationRenderer",
+    "FiveIcon"
+   ],
+   "patterns": [],
+   "refs": "SDK-1497, SDK-1449"
+  },
+  {
+   "id": "JO-12",
+   "cat": "persistence",
+   "title": "Negative wzrk_ttl stored in DB as ms + 5 days, read back as seconds (never cleaned up)",
+   "status": "OPEN SDK-1773 (To Do, P2, 2022)",
+   "symptom": "If wzrk_ttl is negative, TTL stored as currentTimeMillis + 5 days, then read as seconds at cleanup so expiry is ~5000 days away; rows never cleaned, DB grows.",
+   "cause": "Ticket: PushProviders#triggerNotification stores wzrk_ttl or now(s)+345600; DBAdapter#storePushNotificationId fallback uses milliseconds. Repo now has PushNotificationDAO.storePushNotificationId(id, ttlInSeconds) so the ticket text may be partly stale; current behaviour unverified.",
+   "sig": "Mixed units (ms vs seconds) in TTL/expiry computations written to or read from the DB.",
+   "fix": "none yet. Proposed: store seconds consistently.",
+   "test": "storePushNotificationId with negative ttl then cleanup removes it.",
+   "paths": [
+    "PushNotificationDAO",
+    "PushNotificationDAOImpl",
+    "PushProviders"
+   ],
+   "patterns": [
+    "^\\+.*currentTimeMillis\\(\\).*(ttl|TTL)"
+   ],
+   "refs": "SDK-1773"
+  },
+  {
+   "id": "JO-13",
+   "cat": "analytics",
+   "title": "Notification Viewed fires on every rotation of an image in-app (Android, since 5.2.0)",
+   "status": "OPEN SDK-3930 (To Do, P2)",
+   "symptom": "Cover and Half-interstitial with different portrait/landscape images: new Notification Viewed event on each rotation. iOS sends one.",
+   "cause": "not stated in ticket. HYPOTHESIS: fragment/activity recreation re-runs the show path that fires the impression (same mechanism as catalog LC-11).",
+   "sig": "Impression/viewed raised from onCreate/onResume/onCreateView without a once-only guard tied to the in-app id.",
+   "fix": "none yet.",
+   "test": "Rotate while an in-app is shown; assert exactly one Notification Viewed event.",
+   "paths": [
+    "InAppNotificationActivity",
+    "CTInAppBaseFragment",
+    "didShow"
+   ],
+   "patterns": [],
+   "refs": "SDK-3930, LC-11"
+  },
+  {
+   "id": "JO-14",
+   "cat": "lifecycle",
+   "title": "Variables callbacks not fired for first defineVariables before fetch",
+   "status": "OPEN SDK-4532 (To Do, P2)",
+   "symptom": "CleverTapVariablesChangedAndNoDownloadsPending and OneTime variant are not called when variables are defined first after app start and before fetchVariables; start working after fetch. iOS calls both.",
+   "cause": "not stated in ticket. HYPOTHESIS: callbacks are only dispatched from the fetch response path, not on first define.",
+   "sig": "Changes to variable callback registration/dispatch that gate on a fetch having completed.",
+   "fix": "none yet.",
+   "test": "define variables, register callback, no fetch; assert callback fires once.",
+   "paths": [
+    "CTVariables",
+    "VarCache"
+   ],
+   "patterns": [],
+   "refs": "SDK-4532"
+  },
+  {
+   "id": "JO-15",
+   "cat": "compat",
+   "title": "Emojis render incorrectly in HTML in-app on API 33",
+   "status": "OPEN SDK-4409 (To Do, P4)",
+   "symptom": "Emojis in custom HTML in-app templates do not render correctly on Android 13. Description only links a Slack thread.",
+   "cause": "not stated in ticket. HYPOTHESIS: charset/encoding (loadDataWithBaseURL mime/encoding args) or WebView font fallback.",
+   "sig": "Changes to loadDataWithBaseURL encoding/mime arguments or HTML wrapper charset meta.",
+   "fix": "none yet.",
+   "test": "Load HTML with emoji on API 33 and compare rendering.",
+   "paths": [
+    "CTInAppWebView",
+    "CTInAppBaseFullHtmlFragment"
+   ],
+   "patterns": [
+    "^\\+.*loadDataWithBaseURL\\([^)]*null\\s*\\)"
+   ],
+   "refs": "SDK-4409"
+  }
+ ],
+ "families": [
+  {
+   "id": "F-CHECK-THEN-CREATE",
+   "name": "Check-then-create / duplicate singleton",
+   "why": "two threads both miss a `get` and both build; or a lazy default races a setter",
+   "members": [
+    "RC-01",
+    "RC-05",
+    "RC-14",
+    "RC-15",
+    "RC-08"
+   ],
+   "hunt": "grep for `== null` followed by assignment, `getOrPut`, lazy default getters next to setters, `static .* instance`, `companion .* instance`; every per-account manager/cache (ControllerManager, stores, controllers). Ask: who else can call this first, from which thread?"
+  },
+  {
+   "id": "F-SHARED-COLLECTION",
+   "name": "Plain collection shared across threads / iterated while mutated",
+   "why": "ArrayList/HashMap written on one execution context, iterated or replaced on another",
+   "members": [
+    "RC-02",
+    "RC-03",
+    "RC-04",
+    "RC-10",
+    "RC-13",
+    "RC-06",
+    "RC-07",
+    "JO-10"
+   ],
+   "hunt": "grep `ArrayList<|HashMap<|mutableListOf|mutableMapOf|HashSet<` in main sources; for each field list writers and readers by thread (serial queue / IO / coroutine / main). Listener lists, caches, handler maps, provider lists, pending queues."
+  },
+  {
+   "id": "F-RMW-COUNTER",
+   "name": "Non-atomic read-modify-write on counters and persisted state",
+   "why": "get, modify, put with no lock; apply() async visibility",
+   "members": [
+    "RC-09",
+    "AD-05"
+   ],
+   "hunt": "grep `putInt|putLong|increment|count\\+\\+|+= 1` near SharedPreferences/StorageHelper/DB; every cap, trigger count, session counter, first-time-request count."
+  },
+  {
+   "id": "F-SERIAL-QUEUE-BLOCK",
+   "name": "Blocking or slow work on the per-account serial queue",
+   "why": "one thread carries all events; anything slow delays everything",
+   "members": [
+    "RC-16",
+    "AN-09",
+    "RC-11"
+   ],
+   "hunt": "read every `postAsyncSafely`/`postAsyncSafelyTask` lambda: any network, GAID, `future.get`, sleep, large parse, lock wait?"
+  },
+  {
+   "id": "F-PERSIST-ORDER",
+   "name": "Persist-before-work / overwrite-good-with-bad / delete-on-transient",
+   "why": "state is saved or destroyed before success is known",
+   "members": [
+    "PS-01",
+    "PS-02",
+    "PS-03",
+    "PS-04",
+    "PS-07",
+    "PS-05"
+   ],
+   "hunt": "grep `last\\w* =`, `setMigrated`, `delete|remove` after a nullable get, cache `set/clear` in response handlers; every migration, reset-daily, restore, response-to-cache code path."
+  },
+  {
+   "id": "F-ROUNDTRIP",
+   "name": "Serialization asymmetry",
+   "why": "a field read by one side but not written by the other",
+   "members": [
+    "PS-06",
+    "JO-8",
+    "JO-12",
+    "JD-5",
+    "JD-6"
+   ],
+   "hunt": "every class with both a JSON constructor and toJSON/toString/Parcel: diff the field lists."
+  },
+  {
+   "id": "F-OOM-UNBOUNDED",
+   "name": "Unbounded data in one piece (OOM / TransactionTooLarge / RemoteViews)",
+   "why": "size grows with server or user data and nothing caps it",
+   "members": [
+    "PS-08",
+    "PS-07",
+    "LC-02",
+    "LC-12",
+    "LC-13",
+    "CR-05",
+    "JO-7"
+   ],
+   "hunt": "grep `putExtra|putParcelable|Base64|toString()` on collections, bitmap decoding, JSON of whole queues, payload readers: where is the cap?"
+  },
+  {
+   "id": "F-MAIN-THREAD-INIT",
+   "name": "Disk/binder/prefs work on main or in init",
+   "why": "constructors and lifecycle callbacks run on the caller (main) thread",
+   "members": [
+    "AN-02",
+    "AN-03",
+    "AN-04",
+    "AN-08",
+    "AN-01",
+    "AN-05"
+   ],
+   "hunt": "read getCoreState, CleverTapAPI constructor, ActivityLifeCycleManager, every `object`/static init, every lazy `@WorkerThread` object wired in the factory; grep `getSharedPreferences|File\\(|SQLite|InstallReferrer|getSystemService`."
+  },
+  {
+   "id": "F-RECEIVER-BUDGET",
+   "name": "Receiver / service work exceeding its time budget",
+   "why": "onReceive/FCM have ~10 s; heavy parse/render/network blocks",
+   "members": [
+    "AN-06",
+    "AN-07"
+   ],
+   "hunt": "read CTFirebaseMessagingReceiver, CTPushNotificationReceiver, FCM service paths, template renderers: any unbounded download or sync wait?"
+  },
+  {
+   "id": "F-PROCESS-DEATH",
+   "name": "Process death / restore / Activity recreation",
+   "why": "Android recreates UI in a fresh process where in-memory state is empty",
+   "members": [
+    "LC-01",
+    "LC-02",
+    "LC-03",
+    "LC-10",
+    "LC-11",
+    "LC-06",
+    "LC-04"
+   ],
+   "hunt": "every Activity/Fragment of the SDK (in-app, inbox, push primer, PIP): what does onCreate/onCreateView assume exists in memory? Extras missing? lateinit?"
+  },
+  {
+   "id": "F-CONTEXT-LEAK",
+   "name": "Context/Activity/listener retained by long-lived holders",
+   "why": "singletons and static holders outlive the Activity",
+   "members": [
+    "LC-08",
+    "LC-09",
+    "LC-05",
+    "LC-07"
+   ],
+   "hunt": "grep `instanceWithConfig\\(|fromAccountId\\(` call sites for Activity contexts; static fields, listeners registered in singletons, WindowManager overlays, players in RecyclerView rows."
+  },
+  {
+   "id": "F-BUSY-FLAG",
+   "name": "Busy/pending flag not cleared on every path (queue wedges, duplicate shows)",
+   "why": "early returns and exceptions skip the reset",
+   "members": [
+    "RC-12",
+    "LC-10",
+    "LC-11",
+    "JR-5",
+    "JD-14"
+   ],
+   "hunt": "`currentlyDisplayingInApp`, pending queues, `isShowing`-style flags: list every exit path of the function that sets them."
+  },
+  {
+   "id": "F-EVENT-TRUTH",
+   "name": "Event truthfulness: fired when not shown / fired twice / wrong data",
+   "why": "recording is decoupled from the thing actually happening",
+   "members": [
+    "AD-01",
+    "AD-02",
+    "LC-11",
+    "AD-03",
+    "AD-04",
+    "AD-09",
+    "JO-13",
+    "JD-7",
+    "JD-8",
+    "JD-10",
+    "JD-15"
+   ],
+   "hunt": "every call to Viewed/Clicked/Rendered/App Launched/push-impression recording: what early returns exist before it, what retriggers it (rotation, restore, second delivery path, retries)?"
+  },
+  {
+   "id": "F-IDENTITY-SWITCH",
+   "name": "User switch leaves old-user state behind",
+   "why": "per-user caches/queues/jobs not reset before the new identity is used",
+   "members": [
+    "AD-06",
+    "RC-11",
+    "AD-07"
+   ],
+   "hunt": "list every per-user cache, queue, buffered item and in-flight job; confirm each is reset in the onUserLogin/asyncProfileSwitchUser path."
+  },
+  {
+   "id": "F-CAPS-WINDOWS",
+   "name": "Caps, counters and calendar windows",
+   "why": "gate, count and trim defined differently; off-by-one at midnight; parity with iOS",
+   "members": [
+    "AD-05",
+    "RC-09",
+    "AD-08",
+    "JR-4"
+   ],
+   "hunt": "every place that compares counts to limits or resets by date: one helper? matches iOS rule?"
+  },
+  {
+   "id": "F-R8-REFLECTION",
+   "name": "Things that only break in minified/shrunk release builds",
+   "why": "names, reflection, generated constructors, resource names do not survive R8",
+   "members": [
+    "CP-03",
+    "CP-04",
+    "CP-05",
+    "CR-04"
+   ],
+   "hunt": "grep `Class.forName|getIdentifier|valueOf\\(|javaClass.name|Parcelable|_Impl`; confirm keep rules exist in consumer-rules.pro on the SHIPPING branch; test with minify+shrinkResources."
+  },
+  {
+   "id": "F-VERSION-SKEW",
+   "name": "Host library / module / OS version skew",
+   "why": "the integrator pins older libraries or older Core; Kotlin/Java 8 constructs need newer classes",
+   "members": [
+    "CP-01",
+    "CP-02",
+    "CP-06",
+    "CP-07",
+    "CP-09",
+    "CP-10",
+    "PS-09",
+    "CP-11",
+    "DV-01",
+    "JO-1",
+    "JO-3",
+    "JO-9",
+    "JO-15",
+    "JD-11",
+    "JD-12"
+   ],
+   "hunt": "every library singleton accessor called from Kotlin, every interface default method implemented, every optional library reference, every SQL feature, every new Core type used by a compileOnly module."
+  },
+  {
+   "id": "F-SECURITY-HYGIENE",
+   "name": "Security feature gaps",
+   "why": "mutable PendingIntent, exported components, weak crypto, silent fail-open, leaked logs, untrusted payloads",
+   "members": [
+    "SC-01",
+    "SC-02",
+    "SC-03",
+    "SC-04",
+    "SC-05",
+    "SC-06",
+    "CP-08",
+    "CR-05",
+    "JD-13"
+   ],
+   "hunt": "grep `PendingIntent\\.|exported|Cipher.getInstance|printStackTrace|sslContext`; every security fallback path: loud log + test that fails on old code?"
+  },
+  {
+   "id": "F-BAD-INPUT",
+   "name": "Malformed or unexpected input crashes",
+   "why": "server/push/Intent data trusted without validation",
+   "members": [
+    "CR-01",
+    "CR-02",
+    "CR-03",
+    "CR-04",
+    "CR-05",
+    "LC-03"
+   ],
+   "hunt": "every parser of payload fields: missing, null, wrong type, empty, huge; every API usable before its sub-module is initialised."
+  },
+  {
+   "id": "F-RELEASE-DRIFT",
+   "name": "Release drift",
+   "why": "docs/templates overwrite, missing or reverted fixes, CI blind spots, visible change in 'cleanup'",
+   "members": [
+    "RL-01",
+    "RL-02",
+    "RL-03",
+    "RL-04",
+    "RL-05",
+    "RL-06"
+   ],
+   "hunt": "diff templates/ vs docs/, check consumer-rules.pro and reverted commits on the shipping branch, CI triggers and baselines."
+  },
+  {
+   "id": "F-PUSH-TEMPLATE",
+   "name": "Push-template rendering parity and limits",
+   "why": "two render tiers, OS limits, per-template quirks",
+   "members": [
+    "PT-01",
+    "PT-02",
+    "PT-03",
+    "LC-13",
+    "JR-8",
+    "JO-4",
+    "JO-11",
+    "JD-4"
+   ],
+   "hunt": "template renderers: same TemplateData for both tiers, RemoteViews size, device run per template."
+  },
+  {
+   "id": "F-OS-GATED-API",
+   "name": "Platform API restricted by OS version or target SDK",
+   "why": "Calls that were legal become SecurityException/IllegalArgumentException on newer Android; both a missing guard and a blanket flag change can regress.",
+   "members": [
+    "JD-2",
+    "JD-3",
+    "SC-01",
+    "SC-05"
+   ],
+   "hunt": "grep sendBroadcast(Intent.ACTION_CLOSE_SYSTEM_DIALOGS, PendingIntent flags, startForeground, exact alarms, telephony getters; for each check SDK_INT guard + try/catch and a test at API 31+/33+."
+  },
+  {
+   "id": "F-PERSISTED-SCHEDULE-ORPHAN",
+   "name": "Removed or renamed component still referenced by persisted schedules",
+   "why": "JobScheduler/alarms/PendingIntents survive app upgrade and point at classes the new version no longer has.",
+   "members": [
+    "JD-1"
+   ],
+   "hunt": "In any PR deleting/renaming Service/Receiver/Worker classes, grep git history for scheduling calls of that class; require a first-run cancel/migration and an upgrade test."
+  },
+  {
+   "id": "F-VARIANT-NULLABLE",
+   "name": "Template variant with an absent field (null action) hit by shared handler",
+   "why": "A handler written for the common variant dereferences a field that is null for a special variant (Push Primer).",
+   "members": [
+    "JD-9",
+    "CR-02"
+   ],
+   "hunt": "For each in-app/push variant list nullable fields (action, media, button) and read every shared click/render handler for unguarded dereference; add variant x handler matrix tests."
+  },
+  {
+   "id": "F-DEFERRED-PATH-PARITY",
+   "name": "Secondary delivery path skips the gate the primary path applies",
+   "why": "content-in-advance, delayed, pending/queued and restore paths reuse show/cache code but omit trigger increment, whenLimits, suspend/discard or key normalisation (JR-3, JR-6, JR-7, JR-2)",
+   "members": [
+    "JR-2",
+    "JR-3",
+    "JR-6",
+    "JR-7",
+    "LC-10",
+    "AD-05"
+   ],
+   "hunt": "For every feature with more than one way to reach show(): list the gates in the primary path (triggers, whenLimits, fcap key, suspended/discarded state, busy flag) and diff them against each alternate path; check the id form (ti vs wzrk_id) used on read and write."
+  },
+  {
+   "id": "F-LATE-INSTANCE-STATE",
+   "name": "State captured only at event time, missing for instances created later",
+   "why": "SDK-6397 (current activity not remembered when no instance exists at resume) and the duplicate-instance bugs share the pattern that lifecycle state is attached to instances that exist at that moment.",
+   "members": [
+    "JO-6",
+    "RC-01",
+    "RC-08",
+    "JO-14"
+   ],
+   "hunt": "Look for early returns in lifecycle callbacks and for per-instance setup that assumes onActivityResumed already ran."
+  },
+  {
+   "id": "F-EMPTY-RESPONSE-NOT-CLEARED",
+   "name": "Present-but-empty server list ignored instead of clearing local state",
+   "why": "SDK-6376 (CS) and SDK-6437 (SS) both skip persistence when the list is empty.",
+   "members": [
+    "JO-5",
+    "PS-05",
+    "PS-04"
+   ],
+   "hunt": "Search added 'if (!list.isEmpty())' / has*() guards before save when the response key is present."
+  },
+  {
+   "id": "F-MAIN-THREAD-WEBVIEW",
+   "name": "Heavy UI object construction in fragment/activity lifecycle on main thread",
+   "why": "JO-2 (WebView cold start) is an ANR from UI-thread-only construction that cannot be moved off-thread; needs warm-up.",
+   "members": [
+    "JO-2",
+    "AN-03"
+   ],
+   "hunt": "New WebView/MediaPlayer/large inflate inside onCreateView/onStart without warm-up."
+  },
+  {
+   "id": "F-THREAD-AFFINITY",
+   "name": "UI/view/permission calls made off the main thread",
+   "why": "framework UI APIs need the main thread; wrappers (RN, Flutter) call from other threads",
+   "members": [
+    "JR-1",
+    "LC-05"
+   ],
+   "hunt": "grep startActivity|requestPermissions|addView|show( in code reachable from public APIs; hop to main explicitly and audit sibling calls"
+  }
+ ]
+}

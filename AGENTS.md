@@ -80,7 +80,8 @@ Project skills are in `.claude/skills/`. Use the one that matches the task.
 |---|---|
 | `conventional-commits` | Writing a commit message or PR title |
 | `pr-prepare` | Opening a PR or getting a branch ready for review |
-| `pr-review` | Reviewing a PR or a diff |
+| `sdk-pr-review` | Reviewing a PR or a diff. Asks which phases to run (all, recommended, quick, or pick), then writes one report per phase |
+| `sdk-review-0-…` to `sdk-review-22-…` | One review phase each (regression catalog, Kotlin, races, main thread, lifecycle, compat/R8, analytics, tests, size, release, build, network, storage, UI, device, hybrid, performance, general, security, conventions, docs/API, architecture, formatting). `sdk-pr-review` runs them; each can also be used alone |
 | `build-test-verify` | Running tests, lint, detekt, checkstyle, builds |
 | `write-unit-tests` | Adding or fixing tests |
 | `changelog` | Adding changelog entries, or preparing release files |
