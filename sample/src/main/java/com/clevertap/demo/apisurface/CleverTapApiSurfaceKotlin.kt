@@ -416,7 +416,7 @@ object CleverTapApiSurfaceKotlin {
                 markReadInboxMessage(first.messageId)
                 getInboxMessageForId(first.messageId)?.let { deleteInboxMessage(it) }
             }
-            val ids = allInboxMessages.map { it.messageId }
+            val ids = allInboxMessages.mapTo(ArrayList()) { it.messageId }
             markReadInboxMessagesForIDs(ids)
             deleteInboxMessage("msg-123")
             deleteInboxMessagesForIDs(ids)
