@@ -184,3 +184,6 @@ SDK-internal classes below and these calls that pass an explicit `null`:
 * A custom `CTPushProvider` that calls `onNewToken(token, null)` no longer reaches the app's
   `DevicePushTokenRefreshListener` (8.x called it with a `null` type). Pass the provider's push type. FCM and
   HMS are unaffected.
+* `CleverTapAPI.getInstances()` now returns a copy of the registered instances and never returns `null` (an
+  empty map before the first instance). Changing the returned map, for example with `clear()`, `remove()` or
+  `put()`, no longer changes the SDK's own list of instances.

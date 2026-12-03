@@ -20,7 +20,7 @@
 * **Duplicate SDK Instances:** Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
 
 #### Notes
-* **Event Delivery:** Queued events are now also sent when the app moves to the background.
+* **Event Delivery:** The SDK now also tries to send queued events when the app moves to the background. If the device is offline, they stay queued and are sent later.
 
 ### Version 8.6.0 (November 10, 2026)
 
