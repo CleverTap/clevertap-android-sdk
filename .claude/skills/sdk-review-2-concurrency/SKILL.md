@@ -5,6 +5,8 @@ description: Deep race-condition and thread-safety review of a CleverTap Android
 
 # Phase 2 - Race conditions and concurrency
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite (the main skill runs all phases and merges them into one report). This phase also works alone:
 `/sdk-review-2-concurrency <PR# | base..head>`.
 

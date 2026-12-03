@@ -5,6 +5,8 @@ description: Review a CleverTap Android SDK change for analytics and data correc
 
 # Phase 6 - Analytics, data and identity
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite (the main skill runs all phases and merges them into one report). This phase also works alone:
 `/sdk-review-6-analytics-data <PR# | base..head>`.
 

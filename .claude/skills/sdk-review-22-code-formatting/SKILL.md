@@ -5,6 +5,8 @@ description: Phase 22 of a CleverTap Android SDK PR review - pure FORMATTING of 
 
 # Phase 22 - Code formatting of changed lines
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite. Works alone: `/sdk-review-22-code-formatting <PR# | branch | base..head>`.
 **Scope:** how added lines LOOK. Not what they are called. For names, file names, package layout and other conventions use Phase 19 (`sdk-review-19-code-conventions`). For "formatting-only noise mixed with logic" Phase 17 gives the first hint; this phase measures it.
 

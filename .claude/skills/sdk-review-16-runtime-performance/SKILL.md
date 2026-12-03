@@ -5,6 +5,8 @@ description: Phase 16 of a CleverTap Android SDK PR review - MEASURE runtime per
 
 # Phase 16 - Runtime performance (measure, do not infer)
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite. Phase 3 reads code for main-thread work and Phase 4 reads code for leaks. This phase **measures**. It adds numbers to their claims and finds what reading cannot.
 It works alone: `/sdk-review-16-runtime-performance <PR# | branch>`.
 

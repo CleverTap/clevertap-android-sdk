@@ -5,6 +5,8 @@ description: Phase 10 of a CleverTap Android SDK PR review - RUN the real build 
 
 # Phase 10 - Build and static checks (run, do not guess)
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite. Phases 1-9 read code. This phase **runs** things and reports what the tools said.
 It works alone: `/sdk-review-10-build-static-checks <PR# | branch>`.
 

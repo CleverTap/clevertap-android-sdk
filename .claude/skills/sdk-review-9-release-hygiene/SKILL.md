@@ -5,6 +5,8 @@ description: Check the release hygiene of a CleverTap Android SDK change: change
 
 # Phase 9 - Release hygiene
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite (the main skill runs all phases and merges them into one report). This phase also works alone:
 `/sdk-review-9-release-hygiene <PR# | base..head>`.
 

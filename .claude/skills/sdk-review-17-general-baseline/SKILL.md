@@ -5,6 +5,8 @@ description: The always-on general review for EVERY CleverTap Android SDK pull r
 
 # Phase 17 - General baseline (runs on every PR)
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Goal: make sure nothing basic is wrong, and decide which specialist phases matter for this PR.
 Specialist phases go deep on one concern. This phase goes wide and shallow on all of them.
 If a check here finds a deep problem, report it briefly and point to the phase that owns it (do not duplicate its analysis).

@@ -5,6 +5,8 @@ description: Architecture, design and maintainability review of a CleverTap Andr
 
 # Phase 21 - Architecture, design and maintainability
 
+> Numbers in this skill and its references (counts, sizes, versions) are a dated snapshot. If `facts.md` exists in the run folder (made by `sdk-pr-review/scripts/live_facts.sh`), use its live numbers instead. When they differ, trust `facts.md` and say so.
+
 Part of the `sdk-pr-review` suite (the main skill runs all phases and merges them into one report). This phase also works alone:
 `/sdk-review-21-architecture-maintainability <PR# | base..head>`.
 

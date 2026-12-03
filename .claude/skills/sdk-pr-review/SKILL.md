@@ -57,7 +57,8 @@ If the folder already exists, never overwrite a finished plain-English file; ask
 2. Create `~/Desktop/pr-<N>/` and write `recon.md`: title, intent, base, head SHA, PR type (fix / feature / cleanup / release / tooling / docs),
    files grouped by module and area, existing reviewer/bot comments (so phases mark "already raised"), and a "PR touches" line
    (threads? UI? storage? network? gradle? manifest? public API?).
-3. Run `sdk-review-17-general-baseline`'s `scripts/general_scan.sh <base> <head>` for a quick look; its phase-recommendation table decides the "recommended" set.
+3. Count the live numbers once: `bash scripts/live_facts.sh <base-sha> > ~/Desktop/pr-<N>/facts.md` (in this skill). It counts files, API surface, tests, versions and which tools exist, now, on the base. Phases use it instead of the dated numbers written in the skills.
+4. Run `sdk-review-17-general-baseline`'s `scripts/general_scan.sh <base> <head>` for a quick look; its phase-recommendation table decides the "recommended" set.
    Optional: `scripts/risky_diff_scan.sh <base> <head>` (in this skill) lists added lines that match risky patterns (threads, main-thread, locks, `!!`, PendingIntent, dependencies) and checks the changelog/templates pair. Its hits are leads, not findings.
 
 ## Step 0b - Phase menu (ALWAYS, unless `--phases` was given)
@@ -103,7 +104,7 @@ If the user already said "all" or named phases earlier in this conversation, do 
 
 ## Step 1 - Run the chosen phases (parallel)
 Launch one subagent per selected phase in a single message. Each prompt contains: PR/ref, base and head SHA, run folder path, the contents of
-`recon.md`, the clean-clone path (for running phases), and: "Invoke the skill `<phase-skill-name>` with these inputs and write its findings
+`recon.md`, the path of `facts.md` (live numbers; they win over any number written in a skill), the clean-clone path (for running phases), and: "Invoke the skill `<phase-skill-name>` with these inputs and write its findings
 file into the run folder (`phase-<N>-<slug>.md`). Plain simple English; every finding has an `In simple words:` line. Return only the counts
 per label and anything you could not verify." Agents must not edit the repo. If a phase skill is not installed, say so and stop that phase; do not improvise its checklist.
 Running phases (10, 16) must not use the same device or clone at the same time; run them after the code-only phases or on separate clones.
