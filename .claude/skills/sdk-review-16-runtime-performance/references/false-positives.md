@@ -52,7 +52,7 @@ Measurements lie in specific ways. Check these before reporting a regression.
 - If you could not run a section, write `Not measured`; do not fill the cell from code reading.
 
 ## Added from web best practices (2026-12-02)
-- **Absolute Play vitals are not an SDK budget.** Do not file "cold start is over 5 s" or "frame over 16 ms" against the SDK. Only the base-vs-head delta counts. The crash/ANR rates (1.09%, 0.47%) are cached search values: do not quote them as current.
+- **Absolute Play vitals are not an SDK budget.** Do not file "cold start is over 5 s" or "frame over 16 ms" against the SDK. Only the base-vs-head delta counts. The crash/ANR rates (1.09%, 0.47% overall, 8% per phone model) were read on the Android vitals page on 2026-12-03; they can change, so re-open the page before quoting.
 - **TTID is not "SDK ready".** A flat `TotalTime` does not prove init is cheap (it runs off main), and a rising `TotalTime` is not always the SDK. Measure "SDK ready" separately before saying "faster" or "slower".
 - **A debug build cannot support a MAJOR startup claim.** Without one release/R8 run, cap at MEDIUM and say "debug only".
 - **`am trace-ipc` on a stopped process fails** (`Failure while dumping IPC traces ... Timeout`). That is not an SDK finding: start the app first. Binder frames from the framework or the sample (`com.clevertap.demo`) are not SDK frames.

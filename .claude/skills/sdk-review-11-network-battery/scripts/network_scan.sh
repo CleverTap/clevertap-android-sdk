@@ -37,9 +37,9 @@ echo "# Network and battery scan: $base...$head"; echo
 if [ -z "$added" ]; then echo "No added source lines in this diff."; echo; fi
 
 scan "Retry, backoff, failure counters" 'retry|Retry|backoff|Backoff|networkRetryCount|responseFailureCount|getMinDelayFrequency|MAX_DELAY|PUSH_DELAY|failureFlush|generateRandomDelay|[Aa]ttempts?[A-Z_ =:]'
-scan "Loops that may not end" 'while \((true|isActive|[a-zA-Z]*[Mm]ore|[a-zA-Z]*[Rr]etry)|for \(;;\)|do \{|repeat\(|\.retry'
+scan "Loops that may not end" 'while \((true|isActive|[a-zA-Z]*[Mm]ore|[a-zA-Z]*[Rr]etry)|for \(;;\)|do \{|repeat\(|\.retry\('
 scan "Timeouts" 'connectTimeout|readTimeout|setConnectTimeout|setReadTimeout|callTimeout|CONNECT_TIMEOUT|READ_TIMEOUT|TIMEOUT|withTimeout|submitAndGetResult|setTimeout'
-scan "HTTP client and URLs" 'HttpURLConnection|HttpsURLConnection|openConnection|URL\(|OkHttp|instanceFollowRedirects|followRedirects|CtHttpClient|UrlConnectionHttpClient|CtApi\b|HttpBitmapLoader|BitmapDownloader'
+scan "HTTP client and URLs" 'HttpURLConnection|HttpsURLConnection|openConnection|[^A-Za-z]URL\(|OkHttp|instanceFollowRedirects|followRedirects|CtHttpClient|UrlConnectionHttpClient|CtApi\b|HttpBitmapLoader|BitmapDownloader'
 scan "Sleep, blocking waits, delays" 'Thread\.sleep|SystemClock\.sleep|delay\(|\.await\(|\.get\([ \t]*[0-9]+[ \t]*,|runBlocking|\.join\(\)|CountDownLatch'
 scan "Alarms (exact alarms need a permission on Android 12+)" 'AlarmManager|setExact|setAndAllowWhileIdle|setExactAndAllowWhileIdle|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM|setRepeating|setInexactRepeating|setAlarmClock'
 scan "WorkManager and JobScheduler" 'WorkManager|PeriodicWorkRequest|OneTimeWorkRequest|setBackoffCriteria|setRequiredNetworkType|setRequiresCharging|setRequiresBatteryNotLow|JobScheduler|JobInfo|JobService|setPeriodic|setMinimumLatency|setExpedited|enqueueUnique|ExistingPeriodicWorkPolicy|ExistingWorkPolicy|CTWorkManager'
@@ -64,6 +64,7 @@ echo
 
 echo "## Network-related files changed"
 git diff --name-only "$base...$head" 2>/dev/null \
+  | grep -vE '/(test|androidTest)/' \
   | grep -E '/network/|/events/|/bitmap/|/pushnotification/|/geofence/|Work|Worker|Job|Alarm|NetworkManager|CtApi|EventQueue|Preload|Video|AndroidManifest' || echo "None."
 echo
 

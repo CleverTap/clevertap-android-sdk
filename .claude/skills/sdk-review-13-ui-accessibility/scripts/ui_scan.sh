@@ -5,6 +5,9 @@
 set -euo pipefail
 base="${1:?usage: ui_scan.sh <base-ref> [head-ref]}"
 head="${2:-HEAD}"
+for r in "$base" "$head"; do
+  git rev-parse --verify --quiet "$r^{commit}" >/dev/null || { echo "error: ref '$r' not found" >&2; exit 2; }
+done
 
 # scan <label> <regex> <pathspec...>   prints "file:line: text" for added lines matching regex
 scan() {
@@ -24,11 +27,11 @@ scan() {
 echo "# UI scan: $base...$head"; echo
 
 echo "## Changed UI resource files"
-git diff --name-status "$base...$head" -- '*/res/*' | head -60 || true
+git diff --name-status "$base...$head" -- '*/res/*' ':(exclude)sample' | head -60 || true
 echo
 
 echo "## Layout variants touched (check sibling folders for the same name)"
-git diff --name-only "$base...$head" -- '*/res/layout*/*.xml' \
+git diff --name-only "$base...$head" -- '*/res/layout*/*.xml' ':(exclude)sample' \
   | while read -r f; do n=$(basename "$f"); echo "$n: $(git ls-tree -r --name-only "$head" | grep "/res/layout[^/]*/$n\$" | sed 's#.*/res/##; s#/.*##' | sort -u | tr '\n' ' ')"; done | sort -u
 echo
 

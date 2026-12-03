@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Merge phase-*.md findings files into one report. Usage:
 merge_report.py <run-dir> --pr N --title T --sha S [--base B] [--type TYPE]
-Writes <run-dir>/../PR-<N>-review.md. Exits 1 and lists problems if a file breaks the finding format."""
+Writes <run-dir>/PR-<N>-review.md. Exits 1 and lists problems if a file breaks the finding format."""
 import argparse, datetime, re, sys
 from pathlib import Path
 
@@ -45,9 +45,11 @@ def main():
             if ln.startswith("## Not verified"): cur_sec = notver; continue
             if ln.startswith("## Dropped"): cur_sec = dropped; continue
             if ln.startswith("## ") or ln.startswith("### ["):
-                cur_sec = None if ln.startswith("### [") else cur_sec
+                cur_sec = None  # any other heading ends the Not verified / Dropped list
             if cur_sec is not None and ln.strip().startswith("- "):
-                cur_sec.append(f"P{n}: {ln.strip()[2:]}")
+                item = ln.strip()[2:]
+                if not re.match(r"(none|nothing)( reported)?\.?$", item.strip(), re.I):
+                    cur_sec.append(f"P{n}: {item}")
                 continue
             if cur_sec is None or ln.startswith("###"):
                 body.append(ln)
@@ -74,7 +76,7 @@ def main():
            "**Highest-value fix:** " + (f"{findings[0]['id']} - {findings[0]['title']}" if findings else "none"), "",
            "## Summary table", "| ID | Label | Location | Issue | Status |", "|---|---|---|---|---|"]
     for f in findings:
-        out.append(f"| {f['id']} | {f['label']} | `{f['loc']}` | {f['title']} | {f['status']} |")
+        out.append(f"| {f['id']} | {f['label']} | `{f['loc']}` | {f['title'].replace('|', chr(92) + '|')} | {f['status']} |")
     if not findings: out.append("| - | - | - | No findings | - |")
     out.append("")
     for n, name in PHASES.items():

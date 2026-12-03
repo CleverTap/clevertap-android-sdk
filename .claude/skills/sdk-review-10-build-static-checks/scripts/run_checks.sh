@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
     --modules) MODULES="$2"; shift 2;; --steps) STEPS="$2"; shift 2;;
     --base-repo) BASE_REPO="$2"; shift 2;; --base-out) BASE_OUT="$2"; shift 2;; --sample) SAMPLE="$2"; shift 2;;
     --background) BG=1; shift;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0;;
+    -h|--help) awk 'NR>1 && /^#/{sub(/^# ?/,""); print; next} NR>1{exit}' "$0"; exit 0;;
     *) echo "unknown arg: $1" >&2; exit 64;;
   esac
 done
@@ -168,7 +168,7 @@ run_static() { # step module task...
     lint) f="clevertap-$m/build/reports/lint-results-debug.xml"
           if [ -f "$f" ]; then
             lint_ids "$f" > "$LOGS/lint-ids-$m.tsv"
-            detail="$detail; errors=$(grep -c 'severity="Error"' "$f") warnings=$(grep -c 'severity="Warning"' "$f"); top: $(top_ids "$LOGS/lint-ids-$m.tsv"); lint exit code is not a gate here (abortOnError false)"
+            detail="$detail; fatal=$(grep -c 'severity="Fatal"' "$f") errors=$(grep -c 'severity="Error"' "$f") warnings=$(grep -c 'severity="Warning"' "$f"); top: $(top_ids "$LOGS/lint-ids-$m.tsv"); lint exit code is not a gate here (abortOnError false)"
           else detail="$detail; lint xml missing (no per-rule counts)"; fi;;
     detekt) # detekt prints no findings to the console here; the real list is in build/reports/detekt/detekt.md
           f="clevertap-$m/build/reports/detekt/detekt.md"
@@ -214,7 +214,7 @@ if want assemble; then
     if [ $rc -eq 0 ] && [ -n "$BASE_REPO" ]; then
       h="$(find_aar "$REPO" "$m")"; b="$(find_aar "$BASE_REPO" "$m")"
       if [ -n "$h" ] && [ -n "$b" ]; then
-        ANDROID_HOME="${ANDROID_HOME:-}" bash "$SCRIPT_DIR/../../sdk-pr-review/scripts/size_delta.sh" "$b" "$h" > "$LOGS/size-$m.txt" 2>&1
+        ANDROID_HOME="${ANDROID_HOME:-}" bash "$SCRIPT_DIR/../../sdk-review-8-size-deps/scripts/size_delta.sh" "$b" "$h" > "$LOGS/size-$m.txt" 2>&1
         row size "$m" INFO "$(grep -E 'AAR bytes|dex method' "$LOGS/size-$m.txt" | awk '{printf "%s %s->%s (%s); ", $1" "$2, $(NF-2), $(NF-1), $NF}')" "size-$m.txt"
       else
         row size "$m" SKIP "base or head AAR missing (build base with --steps assemble first)" "-"

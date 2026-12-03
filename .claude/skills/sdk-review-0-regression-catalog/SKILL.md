@@ -67,8 +67,8 @@ Closed tickets from Jira or GitHub that are not here yet are exactly what to add
 
 ## Output: findings file
 Write `phase-0-regression-catalog.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+because the main skill merges it by machine. Under the `Ref:` line put a `## Summary table` (No. | Severity | Review | Example | Recommended solution,
+MAJOR first) built from your findings; see `references/finding-format.md`:
 
 ```markdown
 # Phase 0 - Known-issue regression sweep

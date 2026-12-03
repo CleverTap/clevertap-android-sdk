@@ -16,7 +16,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 
 **Read `references/checklist.md` (the deep checklist) before starting, and `references/false-positives.md` before reporting.**
 
-## Baseline (measured 2026-12-02; re-measure after each release)
+## Baseline (measured 2026-12-02 on local release builds of the 9.0.0 line; re-measure after each release)
 core 9.0.0 AAR 2,220,075 B (2.12 MiB), 10,841 dex method refs, 997 classes in `classes.jar` | pushtemplates 2.8.0 456,793 B / 1,904 | geofence 1.5.0 116,929 B / 404 | hms 1.6.0 57,186 B / 71.
 History (Maven Central): core 832 KB (5.0.0) -> 2,157 KB (8.6.0), about +80 KB per minor release; feature releases +80..240 KB (8.1.0 +236 KB biggest); patches under ~35 KB, usually under 12 KB.
 Maven artifacts differ from module names: core = `clevertap-android-sdk`, pushtemplates = `push-templates`, geofence = `clevertap-geofence-sdk`, hms = `clevertap-hms-sdk`.
@@ -62,9 +62,7 @@ Dependencies: new `implementation`/`api` MAJOR unless justified in the PR; new `
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-8-size-deps.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-8-size-deps.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout, because the main skill merges it by machine. The file starts with a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`:
 
 ```markdown
 # Phase 8 - Size and dependencies

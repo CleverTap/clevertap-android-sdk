@@ -10,7 +10,7 @@
 - Interface/default-method behaviour tested via a real implementer (`INotificationRenderer.setActionButtons`), including `onNewToken(token, null)`-style null paths. [1162 #4, 1163]
 
 ## Risk match
-- Race: latch + N threads + exact assertion, repeated; or an instrumentation test (see `LeakedDbInstanceRaceInstrumentationTest`).
+- Race: latch + N threads + exact assertion, repeated; or an instrumentation test (an `androidTest` class, see the androidTest section below).
 - Lifecycle: `ActivityScenario.recreate()`, activity started with no extras (negative test: `CTInboxActivity` without `configBundle`), restore after missing in-memory data. Robolectric cannot do real process death/Binder limits: require a device recipe.
 - Persistence: failure injection (decrypt fails, SQLite throws) leaves data consistent; round-trip `toJSONString()` -> constructor; migration idempotent.
 - Compat: API-level branches (`@Config(sdk = [23])`), absent optional class, old WorkManager path.
@@ -24,7 +24,7 @@
 
 ## Quality
 - Test name states condition and expectation; one reason to fail; arrange-act-assert visible.
-- Over-mocking that mirrors the implementation line by line is a MINOR: prefer fakes or real small objects (`TestDeviceInfo`-style helpers in `test_shared`).
+- Over-mocking that mirrors the implementation line by line is a MINOR: prefer fakes or real small objects (small fakes/helpers, shared ones go to `test_shared`).
 - Setup duplicated across files: move to `test_shared`.
 - Test code compiles for both debug/release unit-test variants (`onlyEnableUnitTestForTheTestedBuildType=false` is set so CI runs release too).
 
@@ -51,11 +51,11 @@ Counts below were re-measured on the SDK source at this date. Re-count if the re
 
 ### Robolectric and API levels
 - [ ] Robolectric is `4.9` (`gradle/libs.versions.toml`), compileSdk is 37. API 34-37 behaviour is not unit-tested. List it under Not verified when the PR touches API-dependent code; do not demand a bump in an unrelated PR (MINOR QUESTION at most). Source: https://robolectric.org/ .
-- [ ] New test pins one high `@Config(sdk = [33])` (or `TIRAMISU`) for an API-dependent branch: MEDIUM unless a low-API case (23-29) also exists for the same branch. Today `sdk = [33]` is in 5 files (`InboxDeleteCoordinatorTest`, `InboxFetchCallTest`, `InboxDeleteCallTest`, `CtApiTest`, `CtApiInboxFetchTest`). Many other tests already pin `M`/`N`/`O`/`S`, so a high pin alone is not wrong. `commons.gradle` sets `testOptions.targetSdk = 23`.
+- [ ] New test pins one high `@Config(sdk = [33])` (or `TIRAMISU`) for an API-dependent branch: MEDIUM unless a low-API case (23-29) also exists for the same branch. Today `sdk = [33]` is in 5 files (`InboxDeleteCoordinatorTest`, `InboxFetchCallTest`, `InboxDeleteCallTest`, `CtApiTest`, `CtApiInboxFetchTest`). `test_shared/robolectric.properties` sets `sdk=29` as the default and one file pins `sdk = [23]` (`NetworkMonitorTest`), so a high pin alone is not wrong. `commons.gradle` sets `testOptions.targetSdk = 23`.
 - [ ] Robolectric cannot prove: `WebView` (`CTInAppWebView`), edge-to-edge and window insets, PiP/PIP views, real process death, Binder size limits. A fix for one of these with only a Robolectric test = MEDIUM; ask for a device recipe or an `androidTest` and put the claim under Not verified. Layout-qualifier tests (`qualifiers = "sw400dp"`) are fine for size classes. Source: https://developer.android.com/training/testing/local-tests/robolectric .
 
 ### androidTest reality
-- [ ] `src/androidTest` has 4 tracked files (`WorkManagerAccessorInstrumentationTest`, `PIFlushWorkInstrumentationTest`, `AndroidInstrumentedDatabaseBenchmarkTest`, `CTPushAmpWorkerInstrumentationTest`). `grep -rnE 'connected|androidTest|emulator' .github` finds nothing, so no workflow runs them. A fix whose only guard is an `androidTest` (for example the untracked `LeakedDbInstanceRaceInstrumentationTest` on the PR branch, if present) must say who ran it and on which API level. Otherwise it is documentation, not a guard = MEDIUM. Label the missing CI job PRE-EXISTING.
+- [ ] `src/androidTest` has 4 tracked Kotlin test files (`WorkManagerAccessorInstrumentationTest`, `PIFlushWorkInstrumentationTest`, `AndroidInstrumentedDatabaseBenchmarkTest`, `CTPushAmpWorkerInstrumentationTest`). `grep -rnE 'connected|androidTest|emulator' .github` finds nothing, so no workflow runs them. A fix whose only guard is an `androidTest` (for example a new `*InstrumentationTest` added by the PR) must say who ran it and on which API level. Otherwise it is documentation, not a guard = MEDIUM. Label the missing CI job PRE-EXISTING.
 - [ ] Rotation/lifecycle: `ActivityScenario.recreate()` works in Robolectric and on device, but real process death needs a device (`adb shell am kill <pkg>`).
 
 ### R8 and release behaviour

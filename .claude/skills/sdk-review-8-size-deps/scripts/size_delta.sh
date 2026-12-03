@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 3: compare two AARs (base vs head). Read-only; extracts only into a temp dir.
+# Phase 8: compare two AARs (base vs head). Read-only; extracts only into a temp dir.
 # Usage: size_delta.sh <base.aar> <head.aar>
 # Optional env: ANDROID_HOME (for d8/dexdump method counts, uses latest build-tools and highest platform).
 set -euo pipefail
@@ -42,5 +42,5 @@ row "native lib files" "$b_so" "$h_so"
 d=$(( h_aar - b_aar ))
 echo
 echo "AAR delta: $d bytes (~$(( d / 1024 )) KB). Under 2 KB is tool noise."
-echo "Compare with thresholds in references/size-perf.md (bug fix: >5/20/50 KB = MINOR/MEDIUM/MAJOR; feature: >30/100/200 KB)."
+echo "Compare with the thresholds in SKILL.md (bug fix: >5/20/50 KB = MINOR/MEDIUM/MAJOR; feature: 30-100/100-200/>200 KB)."
 echo; echo "Largest entries in head AAR:"; unzip -l "$head" | sort -k1 -n -r | sed -n 1,8p

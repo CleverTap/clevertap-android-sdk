@@ -31,7 +31,7 @@ There is **no formatter and no `.editorconfig`** in the repo. Nothing fails CI o
 
 ### Step 1 - Scan the added lines (fast, no Gradle)
 ```bash
-scripts/format_scan.sh <base> <head> [--limit 120] [--summary] > <run-dir>/phase-22-scan.txt
+bash <repo>/.claude/skills/sdk-review-22-code-formatting/scripts/format_scan.sh <base> <head> [--limit 120] [--summary] > <run-dir>/phase-22-scan.txt
 ```
 It reads only `+` lines of `git diff -U0 base...head` and prints `check | file:line | text`. Checks: `tab`, `trailing-ws`, `whitespace-only-line`, `crlf`, `no-eof-newline`, `extra-eof-blank`, `line-length>N`, `wildcard-import` (main code only), `semicolon-import`, `import-order` (only if the file was sorted on base), `double-blank-line`, `no-space-after-keyword`, `no-space-after-comma` (main code), `brace-on-own-line`, `else-on-new-line` (Java), `no-braces-oneline` (Java), `no-braces-next-line` / `misleading-indent`, `xml-indent-not-4`, `gradle-indent-not-4`, `md-table-columns`.
 A hit is a **lead, not a finding**. Open the file at the head commit and judge it (references/false-positives.md).
@@ -57,7 +57,7 @@ Also check that the formatting change did not hide logic: `git diff -w` must sho
 
 ### Step 5 - Optional suggestion patch
 ```bash
-scripts/suggest_format_patch.sh <base> <head> <run-dir>/phase-22-suggested-format.patch --tools-dir <tools-dir>
+bash <repo>/.claude/skills/sdk-review-22-code-formatting/scripts/suggest_format_patch.sh <base> <head> <run-dir>/phase-22-suggested-format.patch --tools-dir <tools-dir>
 ```
 Needs the two jars (Maven Central, verified): `com.facebook:ktfmt:0.64` (`ktfmt-0.64-with-dependencies.jar`, sha256 `5b3d5286...01f2`) and `com.google.googlejavaformat:google-java-format:1.28.0` (`-all-deps.jar`, sha256 `32342e7c...c735`). Practical on macOS with JDK 21 (3 s for a 3-commit range). It formats a **temp copy**, keeps only hunks that overlap added lines, and writes a patch. Kotlin: `ktfmt --kotlinlang-style` with `max_line_length = 120`, `indent_size = 4` through a temp `.editorconfig`. Java: `--aosp` (4 spaces, but 100 columns, which cannot be changed) with `--lines` so only added ranges are touched.
 **It is a suggestion in a style the repo does not use.** About 17% of existing Kotlin lines would change under ktfmt (13 files sampled), mostly KDoc re-wrapping and argument layout; Java `--aosp` re-wraps comments at 100 columns. Offer only hunks that fix a real finding. Label the patch "suggestion, style: ktfmt kotlinlang 120 / gjf aosp". Never apply it. If `java` or a jar is missing, say "suggestion patch not produced" in Not verified.
@@ -78,8 +78,8 @@ Verification protocol:
 - Tools that report in CI are `ignoreFailures`, so "checkstyle/detekt fails the build" is wrong in this repo.
 
 ## Output: findings file
-Write `phase-22-code-formatting.md` into the run folder (default `~/Desktop/pr-<N>/`). Finding format is `references/finding-format.md`; ids `P22-<k>`:
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Write `phase-22-code-formatting.md` into the run folder (default `~/Desktop/pr-<N>/`). Finding format is `references/finding-format.md`; ids `P22-<k>`. Right after the `Ref:` line put a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 22 - Code formatting

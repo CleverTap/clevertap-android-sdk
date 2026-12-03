@@ -26,7 +26,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 4. **Hot-path cost**: events (`pushEvent`), activity resume/pause, each push received, each in-app evaluation. Count allocations, repeated prefs lookups, JSON rebuilds, DB opens, queries per call.
 5. **Threads and work**: any new `Thread`, executor, `HandlerThread`, `CoroutineScope`, periodic/WorkManager job, wake lock. The SDK has one serial executor + lazy `2*cores` IO pool per account: new pools are a footprint increase.
 6. Use `scripts/risky_diff_scan.sh <base> <head>` for mechanical hits, then judge each one by whether it is actually reachable from main.
-7. **Measure when the claim matters** (and only on a clean tree): sample app with `setupStrictMode(true)` and read StrictMode logcat; `adb shell am start -W` cold start, 5 runs each side, compare medians;
+7. **Measure when the claim matters** (and only on a clean tree): sample app (in `MyApplication.kt` the call is `setupStrictMode()` with default `false`: change it to `true` locally, do not commit) and read StrictMode logcat; `adb shell am start -W` cold start, 5 runs each side, compare medians;
    DB timings via `DatabaseAccessBenchmarkTest`. For binder calls on main use `adb shell am trace-ipc` (checklist, "Added from web best practices"). If you could not run it, write "not measured".
 
 ## Severity for this phase
@@ -50,9 +50,9 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-3-mainthread-perf.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-3-mainthread-perf.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). The file starts with a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Use exactly this layout, because the main skill merges it by machine:
 
 ```markdown
 # Phase 3 - Main thread, ANR and performance

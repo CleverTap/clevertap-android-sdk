@@ -1,6 +1,6 @@
 ---
 name: sdk-review-1-kotlin
-description: Deep Kotlin and Java quality review of a CleverTap Android SDK change: Java-to-Kotlin port equivalence, null safety, coroutine misuse, Java interop and binary compatibility of the public API, resource handling, idioms, duplication, dead code, detekt/ktfmt. Use when the user asks for Kotlin review, code style, 'is this idiomatic', port correctness, or as phase 1 of a full PR review, even if they only say 'check the Kotlin in PR 1234'.
+description: Deep Kotlin and Java quality review of a CleverTap Android SDK change: Java-to-Kotlin port equivalence, null safety, coroutine misuse, Java interop and binary compatibility of the public API, resource handling, idioms, duplication, dead code, detekt. Use when the user asks for Kotlin review, code style, 'is this idiomatic', port correctness, or as phase 1 of a full PR review, even if they only say 'check the Kotlin in PR 1234'.
 ---
 
 # Phase 1 - Kotlin
@@ -25,7 +25,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 4. **Interop and binary-compat pass** over every changed *public* or `@RestrictTo` signature, checklist section J. Detect tasks first (`./gradlew tasks --all`).
    This repo has no binary-compatibility-validator, so `apiCheck`, `apiInteropCheck` and `consumerLinkCheck` do not exist here. Fallback: a manual public-signature diff
    (see skill `sdk-review-15-hybrid-wrappers` `scripts/public_api_diff.sh`, plus `javap -p` on the compiled class). Say "no API snapshot in this branch" under Not verified.
-   Style gate: `./gradlew detektRelease ktfmtCheck` (detekt has `ignoreFailures`, so read its output, not its exit code). If the tree is dirty, skip running and say so under Not verified.
+   Style gate: `./gradlew :clevertap-core:detekt` (detekt has `ignoreFailures`, so read its report, not its exit code; the repo has no ktfmt or ktlint). If the tree is dirty, skip running and say so under Not verified.
    Then read checklist section "Added from web best practices" (W1-x) for the extra lines on return types, `data class`, scope ownership and `CancellationException`.
 
 For each candidate also ask: *what does the Java caller (RN/Flutter/Cordova/Unity wrappers, integrators) see?*
@@ -53,9 +53,9 @@ For each candidate also ask: *what does the Java caller (RN/Flutter/Cordova/Unit
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-1-kotlin.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-1-kotlin.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). The file starts with a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Use exactly this layout, because the main skill merges it by machine:
 
 ```markdown
 # Phase 1 - Kotlin

@@ -45,7 +45,7 @@ Reports are in `<module>/build/reports/`. The `build-test-verify` skill has the 
 2. Run lint, detekt and checkstyle for those modules. Detekt and checkstyle only report, they never
    fail the build, so open the report and check that the files you touched have no new warnings.
    Checkstyle reads Java files in `src/main` only. Detekt runs with `allRules`, so expect old findings and
-   compare only the files you touched. Lint uses a baseline (`<module>/lint-baseline.xml`): new warnings only.
+   compare only the files you touched. Lint is set to a `lint-baseline.xml` per module, but no baseline file is committed, so it reports everything: compare only the files you touched.
 3. Add a changelog entry for changes that SDK users can see: edit `templates/CT<MODULE>CHANGELOG.md`, then
    run `./gradlew copyTemplates` to regenerate `docs/` (never hand-edit `docs/`). The task also rewrites the
    root `README.md` and other `docs/` files, so check `git status` first and keep any edits you already

@@ -13,7 +13,7 @@ The shared list in `sdk-pr-review` also applies.
 - "`wrapDbData` stores plain text on encrypt failure": deliberate fallback; `isInCorrectEncryptionFormat` and `CryptMigrator.migrateEventsData` repair it later.
 - "`decryptSafe` returns the cipher text as is": it returns input that is not AES-GCM wrapped (plain or old AES). Old AES values go through `CryptMigrator`.
 - "`StorageHelper` uses `apply()`, data can be lost on kill": true for any key where loss only means a refetch. Report only a flag that must be durable (use the `*Immediate` variant) or a "done" flag written before the work.
-- "Prefs key without account suffix": some keys are global on purpose (for example the plain `deviceId` fallback read for the default instance). Check `StorageHelper.getStringFromPrefs` rules first.
+- "Prefs key without account suffix": some keys are global on purpose (for example the plain `deviceId` fallback read for the default instance). Read `DeviceInfo._getDeviceID` for the one real fallback to a plain key (`StorageHelper.getStringFromPrefs` reads only the suffixed key).
 - "`InAppStore.readClientSideInApps` swallows the exception": it returns an empty list and does not delete the stored text. The delete happens only in `storeClientSideInApps` (encrypt failure branch) and in the explicit remove paths.
 - "Trim runs only at DB load": by design (`DBManager.loadDBAdapter`). Report only for a new table that can grow a lot inside one process lifetime.
 - "`AUTOINCREMENT` ids reset": `events` use `INTEGER PRIMARY KEY AUTOINCREMENT`; ids never repeat, but each event id is local only.

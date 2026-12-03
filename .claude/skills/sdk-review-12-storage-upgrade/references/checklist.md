@@ -19,7 +19,7 @@ Facts below were read from the code at `release/core_9.0.0`. Re-read the PR head
 
 ### SharedPreferences
 - `StorageHelper.getPreferences(context, namespace)` opens file `WizRocket` (`Constants.CLEVERTAP_STORAGE_TAG`) or `WizRocket_<namespace>`. Namespaces in use include ARP (`ArpRepo`, old key `ARP:<account>` and a new namespaced key), IJ (`IJRepo.NAMESPACE_IJ`), triggers (`TriggerManager`), local data store (`LocalDataStore`).
-- Keys are often suffixed with the account id: `StorageHelper.storageKeyWithSuffix(accountID, key)` = `key:accountId`. `getStringFromPrefs`: default instance reads `key:account` then plain `key` (old format); a non-default instance reads only `key:account`. A new key must follow this rule or old default-instance data is not found.
+- Keys are often suffixed with the account id: `StorageHelper.storageKeyWithSuffix(accountID, key)` = `key:accountId`. `StorageHelper.getStringFromPrefs` reads only `key:account`: its KDoc describes a fallback to the plain `key` for the default instance, but the code has no such fallback (checked at this branch). The only fallback to a plain key that was found is `DeviceInfo._getDeviceID` for `deviceId`. A new key with a suffix needs its own fallback read, or old default-instance data is not found.
 - `StorageHelper.persist` uses `apply()`; `*Immediate` variants use `commit()`.
 - Wrappers: `CTPreference` (weak reference to context), `InAppStore`, `ImpressionStore` (`__impressions_<campaignId>` string of longs, removed by `clear(campaignId)`), `NdCountsStore`, `FileStore`, `InAppAssetsStore`.
 - In-app prefs keys in `InAppStore`: `PREFS_INAPP_KEY_CS` (client-side list, encrypted by `CryptHandler.encrypt`), `PREFS_INAPP_KEY_SS` (server-side metadata, plain), `INAPP_KEY` (legacy SS list, encrypted), `PREFS_DELAYED_INAPP_KEY_CS`, `PREFS_INACTION_INAPP_META_KEY_SS`.
@@ -30,7 +30,7 @@ Facts below were read from the code at `release/core_9.0.0`. Re-read the PR head
 
 ### Encryption
 - `CryptHandler` default algorithm `AES_GCM` (`DEFAULT_ALGORITHM`); old `AES`. `isTextAESEncrypted` / `isTextAESGCMEncrypted` use prefix/suffix markers (`Constants.AES_PREFIX`, `AES_GCM_PREFIX`...). `decryptSafe` returns the input when it is not GCM-wrapped.
-- `CryptMigrator.migrateEncryption` runs at init. It compares stored level (`CryptRepository`) with config level, a failure count (`encryptionMigrationFailureCount`, -1 = first upgrade to v2), and `ssInAppMigrated`. On success it stores the new level; on failure it keeps the failure count and retries next start. `migrateCachedGuidsKeyPref` drops values it cannot decrypt ("dropped forever").
+- `CryptMigrator.migrateEncryption` runs at init. It compares stored level (`CryptRepository`) with config level, a failure count (`encryptionMigrationFailureCount`, -1 = first upgrade to v2), and `ssInAppMigrated`. On success it stores the new level; on failure it keeps the failure count and retries next start. `migrateCachedGuidsKeyPref` (via `convertCachedGuidsToPlainText`) drops keys it cannot decrypt ("dropped forever").
 
 ### Backup
 - The core library manifest declares no `android:allowBackup`, `fullBackupContent` or `dataExtractionRules`, and the SDK ships no backup rules (searched core `AndroidManifest.xml` and `res/xml`: only `clevertap_notification_file_paths.xml`). The host app decides. With the default `allowBackup="true"`, Auto Backup copies `shared_prefs/WizRocket*.xml` and `databases/clevertap*`. The SDK does not use `noBackupFilesDir`. The sample app sets `allowBackup="false"`; `instantapp` sets `true`.
@@ -53,7 +53,7 @@ Facts below were read from the code at `release/core_9.0.0`. Re-read the PR head
 - Interrupted upgrade (process killed, disk full): SQLite transaction protects the DB, but prefs-based "done" flags do not. [PS-01, 1106 #3]
 
 ## 2. Preference keys and formats
-- Key renamed or moved to another file/namespace with no fallback read of the old key. Pattern to copy: `ArpRepo.getARP` (new namespace first; if empty, `migrateARPToNewNameSpace` from the old one) and `StorageHelper.getStringFromPrefs` (suffixed key, then plain key for the default instance).
+- Key renamed or moved to another file/namespace with no fallback read of the old key. Pattern to copy: `ArpRepo.getARP` (new namespace first; if empty, `migrateARPToNewNameSpace` from the old one) and `DeviceInfo._getDeviceID` (suffixed key, then plain key for the default instance). `StorageHelper.getStringFromPrefs` does not do this, despite its KDoc.
 - Same key, different type or shape: `getString` on a key that older SDKs wrote as `int`/`long` throws `ClassCastException`. `StorageHelper` getters use `prefs.getString(key, default)` directly. Example of a shape migration: `InAppStore.migrateEvaluatedServerSideInAppIds`, `migrateInAppHeaderPrefsForEventType`.
 - Reading a key written by any of the last 5 minor versions: find the first version that wrote the key with `git log -S'"keyname"' --oneline -- clevertap-core` and read the value format at that commit (`git show <sha>:path`).
 - Default value that changes behaviour when the key is missing (a new boolean default `true` turns a feature on for every upgraded user). Compare fresh install and upgrade.

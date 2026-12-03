@@ -31,7 +31,11 @@ if [ -z "$out" ]; then work=$(mktemp -d); cleanup=1; else mkdir -p "$out"; work=
 dump() {
   local aar="$1" label="$2" d="$work/$2"
   mkdir -p "$d/aar" "$d/classes"
-  unzip -oq "$aar" classes.jar AndroidManifest.xml proguard.txt -d "$d/aar" 2>/dev/null || unzip -oq "$aar" classes.jar -d "$d/aar"
+  unzip -oq "$aar" classes.jar -d "$d/aar"
+  # each of these may be absent in an AAR, so extract them one by one
+  for f in AndroidManifest.xml proguard.txt META-INF/com/android/build/gradle/aar-metadata.properties; do
+    unzip -oq "$aar" "$f" -d "$d/aar" 2>/dev/null || true
+  done
   # libs/*.jar inside some AARs hold extra classes; include them
   unzip -oq "$aar" 'libs/*.jar' -d "$d/aar" 2>/dev/null || true
   for j in "$d"/aar/classes.jar "$d"/aar/libs/*.jar; do [ -f "$j" ] && unzip -oq "$j" '*.class' -d "$d/classes" 2>/dev/null || true; done
@@ -115,7 +119,11 @@ awk -F' \\| ' '
 echo
 echo "## Summary"
 echo "classes removed: $(wc -l < "$work/classes_removed.txt" | tr -d ' ') | classes added: $(wc -l < "$work/classes_added.txt" | tr -d ' ') | member lines only in old: $(wc -l < "$work/removed.txt" | tr -d ' ') | only in new: $(wc -l < "$work/added.txt" | tr -d ' ')"
-echo "Next: for each removed/changed item decide: documented break (docs/KotlinMigrationPublicSurface.md, changelog) or unintended. Manifest and proguard diffs: see the extracted files with --out."
+for v in old new; do
+  m="$work/$v/aar/META-INF/com/android/build/gradle/aar-metadata.properties"
+  echo "$v aar-metadata: $( [ -f "$m" ] && grep -E 'minCompileSdk|minAgpVersion|minCompileSdkExtension' "$m" | tr '\n' ' ' || echo 'not found in the AAR' )"
+done
+echo "Next: for each removed/changed item decide: documented break (changelog Breaking Changes, docs) or unintended. Manifest and proguard diffs: see the extracted files with --out."
 if [ "$cleanup" = 0 ]; then
   diff -u "$work/old/aar/AndroidManifest.xml" "$work/new/aar/AndroidManifest.xml" > "$work/manifest.diff" || true
   diff -u "$work/old/aar/proguard.txt" "$work/new/aar/proguard.txt" > "$work/proguard.diff" || true

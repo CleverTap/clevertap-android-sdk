@@ -30,7 +30,7 @@ PKG="" ACT="" N=10 SER="" WAIT=3 WARM=1 CSV="" LABEL="run"
 while getopts "p:a:n:s:w:u:o:l:h" o; do
   case $o in
     p) PKG=$OPTARG;; a) ACT=$OPTARG;; n) N=$OPTARG;; s) SER=$OPTARG;; w) WAIT=$OPTARG;;
-    u) WARM=$OPTARG;; o) CSV=$OPTARG;; l) LABEL=$OPTARG;; h) sed -n '2,15p' "$0"; exit 0;;
+    u) WARM=$OPTARG;; o) CSV=$OPTARG;; l) LABEL=$OPTARG;; h) sed -n '2,14p' "$0"; exit 0;;
     *) exit 64;;
   esac
 done

@@ -15,7 +15,7 @@ PR number or `base..head`, head SHA, run folder `~/Desktop/pr-<N>/`, `recon.md` 
 ## Method
 1. **Classify the PR**: fix / feature / cleanup / release / tooling / docs. Write it in the first lines of your output.
 2. **Intent vs diff.** Read the PR title and body, then the file list. Flag: behaviour changes the body does not mention
-   (example: PR #1140 body said "no SDK code change" while the diff touched 103 core files), unrelated files, drive-by refactors,
+   (example: a release PR body that lists only version and changelog work while the diff touches dozens of `clevertap-core` files), unrelated files, drive-by refactors,
    formatting-only noise mixed with logic, generated files edited by hand (`docs/` and root `README.md` are generated from `templates/`).
 3. **Run `scripts/general_scan.sh <base> <head>`** for mechanical hits, then open every hit and judge it. A hit is not a finding.
 4. **Read the diff once end to end** with the checklist in `references/checklist.md` (correctness basics, error handling,
@@ -53,7 +53,8 @@ Use `references/severity.md`. Typical: leaked secret or local path in a tracked 
 stale TODO or unused import = MINOR. A PR description that contradicts the diff = MEDIUM for a release, MINOR otherwise.
 
 ## Output
-File `phase-17-general-baseline.md`, finding format from `references/finding-format.md` (`### [P17-k] LABEL | path:line | title`,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-with `In simple words:` line), then `## Recommended phases`, `## Not verified`, `## Dropped / narrowed`.
+File `phase-17-general-baseline.md` in the run folder, finding format from `references/finding-format.md`
+(`### [P17-k] LABEL | path:line | title`, each finding with an `In simple words:` line).
+Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings.
+Then the findings, then `## Recommended phases`, `## Not verified`, `## Dropped / narrowed`.
 Language: plain simple English, technical names in backticks.

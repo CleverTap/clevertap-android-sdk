@@ -35,7 +35,7 @@ persist-before-work). It is also where false positives are common (`@Synchronize
 ## Proving a race
 - Unit: `CountDownLatch` start barrier, N threads (e.g. 8) calling the method, assert a single instance/exact count; repeat 100-1000 iterations;
   inject a delay through a mocked dependency to widen the window; use `MockCTExecutors` only when the test is NOT about threading.
-- Instrumentation for real StrictMode/SQLite effects (see the `LeakedDbInstanceRaceInstrumentationTest` pattern in `clevertap-core/src/androidTest`).
+- Instrumentation for real StrictMode/SQLite effects: put an `androidx.test` test in `clevertap-core/src/androidTest/kotlin` (look at the existing ones there for the setup).
 - State in the finding which of the two outcomes a test shows before the fix (two instances, lost count, CME) and after (one, exact, none).
 
 ## Severity for this phase
@@ -60,9 +60,9 @@ persist-before-work). It is also where false positives are common (`@Synchronize
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-2-concurrency.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-2-concurrency.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). The file starts with a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Use exactly this layout, because the main skill merges it by machine:
 
 ```markdown
 # Phase 2 - Race conditions and concurrency

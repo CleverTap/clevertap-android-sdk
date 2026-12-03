@@ -52,7 +52,7 @@ Every item is either a measurement to run or a thing to look for in its output. 
 - [ ] Emulator frame times are not representative (software rendering, host load). Write "indicative" and compare base vs head on the same emulator.
 
 ## E. Battery and wakeups
-- [ ] `adb shell dumpsys jobscheduler | grep <pkg>`: lists scheduled jobs. Look for `CTBackgroundJobService` (legacy job; if the class was removed or renamed a persisted job must not crash, RC `JD-1`) and any WorkManager `SystemJobService` entries.
+- [ ] `adb shell dumpsys jobscheduler | grep <pkg>`: lists scheduled jobs. Look for any legacy job (the old `CTBackgroundJobService` was removed from the repo in #588; `PushProviders.stopJobScheduler` cancels an old persisted job, RC `JD-1`) and any WorkManager `SystemJobService` entries.
 - [ ] `adb shell dumpsys alarm | grep <pkg>`: the SDK should schedule none. Any new alarm is MAJOR unless justified.
 - [ ] `PushProviders` schedules the Pushamp `PeriodicWorkRequest` (`CTPushAmpWorker`, unique work name = account id, network CONNECTED, battery-not-low, ping frequency in minutes plus a flex interval). `CTWorkManager` and `CTFlushPushImpressionsWork` handle flush of push impressions. A changed interval, constraint or work name changes the wakeups: compare the period shown by `jobscheduler` for base and head. A second periodic request for the same account (a new unique name) doubles the wakeups.
 - [ ] `adb shell dumpsys batterystats <pkg>`: wake locks (any SDK wake lock is new), `Foreground activities`, job counts and network bytes. Reset first with `dumpsys batterystats --reset` (clears everything on the device).
@@ -62,7 +62,7 @@ Every item is either a measurement to run or a thing to look for in its output. 
 - [ ] Foreground services (`adb shell dumpsys activity services <pkg>`): none from the SDK in a normal run (Live Updates / progress style notifications are not services).
 
 ## F. Method count and class loading at init
-- [ ] Dex methods/classes: `skills/sdk-pr-review/scripts/size_delta.sh <base.aar> <head.aar>` (needs `ANDROID_HOME`). Judging the size is Phase 8; here only note if method count jumps (more classes to load).
+- [ ] Dex methods/classes: `skills/sdk-review-8-size-deps/scripts/size_delta.sh <base.aar> <head.aar>` (needs `ANDROID_HOME`). Judging the size is Phase 8; here only note if method count jumps (more classes to load).
 - [ ] Trace the init: `adb shell am start --start-profiler /data/local/tmp/init.trace --sampling 1000 -n <pkg>/.HomeScreenActivity`, then `adb shell am profile stop <pkg>`, `adb pull /data/local/tmp/init.trace`. Open in Android Studio profiler. Or Perfetto: `adb shell perfetto -o /data/misc/perfetto-traces/t.pftrace -t 15s sched am wm dalvik view`.
 - [ ] In the trace look for, on the main thread: `CleverTapFactory.getCoreState`, `DeviceInfo`, `CTPreferenceCache`, `Class.forName` (for example `VideoLibChecker` checks for Media3/ExoPlayer classes; must be cheap or off main), `SharedPreferencesImpl.awaitLoadedLocked`, `SQLiteOpenHelper.getWritableDatabase`.
 - [ ] `Debug.startMethodTracing("init")` / `Debug.stopMethodTracing()` around the SDK init call in the perf clone is the simplest way to see only the SDK part. `Debug.getRuntimeStat("art.gc.gc-count")` before and after shows GC pressure.
@@ -84,7 +84,7 @@ Labels: [fetched] page read, [search] search summary only, [known] standard beha
 - [ ] Verdict: MEDIUM only with a base vs head number over 2x stdev; otherwise QUESTION.
 
 ### A3. Release-like run
-- [ ] Before any MAJOR startup claim: one base/head pair on a non-debuggable, R8 build of the sample (the sample has `localDebug` only today, so a release variant needs a local change in the perf clone). Without it: "debug only", cap MEDIUM. Not run.
+- [ ] Before any MAJOR startup claim: one base/head pair on a non-debuggable, R8 build of the sample (the sample has a `release` build type with R8 on, for example `./gradlew :sample:assembleLocalRelease`; it has no signing config, so sign it or use the `signed` build type, which needs the `com.clevertap.signing.*` values in an untracked `local.properties`). Without it: "debug only", cap MEDIUM. Not run.
 - [ ] Compile mode: `adb shell cmd package compile -m speed-profile -f <pkg>` for both, or `-m verify` for both (run: the command form is the same as the existing step).
 - [ ] Between batches let the device cool 30 s, keep the screen on, same network. 10+ cold runs, median and stdev.
 
@@ -103,7 +103,7 @@ Context only. The regression thresholds in `SKILL.md` stay the SDK budget.
 - [ ] Frames: `dumpsys gfxinfo <pkg> framestats`; any frame over 700 ms is frozen (MAJOR). Refresh rate matters: slow-frame line is 16 ms at 60 Hz, about 11 ms at 90 Hz, about 8 ms at 120 Hz (`adb shell dumpsys display | grep -i refreshRate`). [fetched]
 - [ ] Wake locks: `adb shell dumpsys batterystats --reset`, scenario, 5 min in background, `adb shell dumpsys batterystats <pkg>` and `adb shell dumpsys power | grep -i "wake lock"`. The SDK holds none today (`clevertap-core/src/main` has no `WakeLock`/`AlarmManager` use). A wake lock still held after the scenario ends is MAJOR (stuck lock: about 1 h in background [search]). Expected: WorkManager `SystemJobService` entries for Pushamp.
 - [ ] Wakeup alarms: `adb shell dumpsys alarm | grep <pkg>`; any `*_WAKEUP` alarm from the SDK = MAJOR. The "10 wakeups per hour" number was not confirmed: do not quote it. [https://developer.android.com/topic/performance/vitals/wakeup] [fetched definition]
-- [ ] Crash/ANR rates (1.09% / 0.47%, [search]) are not measurable per PR.
+- [ ] Crash/ANR rates (1.09% / 0.47% overall, [fetched] 2026-12-03) are not measurable per PR.
 
 ### Thread and pool footprint
 - [ ] After init: `adb shell ps -T -p $(adb shell pidof <pkg>) | wc -l` (not run). Expected from the SDK: one serial queue thread plus up to `2*cores` IO threads per account (`task/IOExecutor.java`), started lazily. A new pool or a new raw `Thread` per event is a Phase 3 MEDIUM.

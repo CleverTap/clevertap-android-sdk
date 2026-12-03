@@ -2,6 +2,7 @@
 
 Command: `bash scripts/public_api_diff.sh clevertap-android-sdk-8.6.0.aar clevertap-android-sdk-9.0.0.aar --out <dir>`
 Scope: classes under `com.clevertap.`, public and protected members, Kotlin-internal mangled members dropped. About 6,600 members in each AAR (983 vs 992 classes). Runs in under 10 seconds.
+Note: core 9.0.0 was not on Maven Central when this example was written (latest was 8.6.0), so the 9.0.0 side was a local build and the numbers below cannot be reproduced from Maven Central until 9.0.0 is published. Only the 8.6.0 side (983 classes, about 6,600 members) was re-checked later.
 
 ## Result
 - Classes removed: 9. All are internal or compiler output: ExoPlayer v2 handles (`video.inapps.ExoplayerHandle`, `video.inbox.ExoplayerHandle`, `...$initExoplayer$1$1`, `ExoplayerPlayerListener`; documented 9.0.0 breaking change) and synthetic classes (`$WhenMappings`, `$onCreateView$1/2`).

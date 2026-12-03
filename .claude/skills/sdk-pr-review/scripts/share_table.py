@@ -40,7 +40,7 @@ out = [f"# PR #{a.pr} review points: {a.title}", "",
 for n, i in enumerate(rows, 1):
     tag = f" ({i['status']})" if i["status"] in ("PRE-EXISTING", "QUESTION", "NARROWED") else ""
     also = f" Also: {', '.join(merge[i['id']])}." if i["id"] in merge else ""
-    pt = f"**{cell(i.get('plain') or i['title'])}**{tag}. `{cell(i['loc'])}` [{i['id']}]{also}"
+    pt = f"**{cell(i.get('plain') or i['title']).rstrip('.')}**{tag}. `{cell(i['loc'])}` [{i['id']}]{also}"
     out.append(f"| {n} | {i['label']} | {pt} | {cell(i['fix']) or 'Confirm with the team.'} |")
 c = {k: sum(1 for r in rows if r["label"] == k) for k in order}
 out += ["", f"Totals: MAJOR {c['MAJOR']}, MEDIUM {c['MEDIUM']}, MINOR {c['MINOR']}. Not run: build, tests, device."]

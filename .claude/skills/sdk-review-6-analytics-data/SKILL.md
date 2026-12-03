@@ -29,7 +29,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 - MAJOR: a new send path or stored id that ignores opt-out; wrong analytics/billing-relevant data (events for things never shown, counts lost permanently), cross-user data leak after `onUserLogin`, "done" marker before work, good cache replaced by empty/partial data, stale in-app shown after the server removed it.
 - MEDIUM: new count-sensitive event with no duplicate-safety; a new timestamp that drives deletion, caps or sessions with no clock rule; GAID/App Set ID cached as a stable key; duplicate Viewed/Clicked in realistic flows; af/header fields missing or stale in App Launched; gate/count/trim definitions disagree; parity gap with iOS; missing impression on a path; behaviour that depends on thread timing.
 - MINOR: key collisions guarded elsewhere, naming of fields, latent round-trip gap with no current reader.
-- QUESTION: new data fields (privacy), parity semantics, cap semantics that are by design.
+- QUESTION (Status: QUESTION, heading label MINOR): new data fields (privacy), parity semantics, cap semantics that are by design.
 
 ## Do not report
 - Cap behaviour that mirrors in-app semantics by design (ND cap items were mostly team decisions: label QUESTION).
@@ -48,9 +48,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-6-analytics-data.md` into the run folder (default `<reports-dir>/PR-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-6-analytics-data.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout, because the main skill merges it by machine. The file starts with a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`:
 
 ```markdown
 # Phase 6 - Analytics, data and identity

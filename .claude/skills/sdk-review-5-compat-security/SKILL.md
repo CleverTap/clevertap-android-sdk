@@ -23,7 +23,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 3. **Release-build pass.** Does anything rely on names surviving shrinking: reflection, `Class.forName`, JSON/enum names via `valueOf`, Parcelable `CREATOR`, Room `_Impl.<init>`, `getIdentifier("name")` (invisible to strict resource shrinking)? Is a keep rule shipped in `consumer-rules.pro`, and is it on the branch that ships?
    Verify with a minified+shrinkResources sample build when the change touches any of these; otherwise say not verified.
 4. **Public surface pass.** Any change to public/`@RestrictTo` signatures, nullability, copy-vs-live return, side effects, exceptions, thread of callbacks: who calls it (integrators, RN/Flutter/Cordova/Unity wrappers)?
-   Detect API-check tasks first: `./gradlew tasks --all | grep -iE 'apiCheck|apiDump|checkKotlinAbi|japicmp'`. This repo has no such task today (no BCV, no `abiValidation`); the old `apiCheck apiInteropCheck consumerLinkCheck` line was wrong. If none exists, say so and use the manual signature diff: skill 15 `scripts/public_api_diff.sh <old.aar> <new.aar>`. Proposal for the team (not a finding): adopt Kotlin binary-compatibility-validator (maintenance mode) or the Kotlin Gradle plugin `abiValidation {}` (experimental in 2.2) with `RestrictTo` as a non-public marker.
+   Detect API-check tasks first: `./gradlew tasks --all | grep -iE 'apiCheck|apiDump|checkKotlinAbi|japicmp'`. This repo has no such task today (no BCV, no `abiValidation`); never quote `apiCheck`, `apiInteropCheck` or `consumerLinkCheck`. If none exists, say so and use the manual signature diff: skill 15 `scripts/public_api_diff.sh <old.aar> <new.aar>`. Proposal for the team (not a finding): adopt Kotlin binary-compatibility-validator (maintenance mode) or the Kotlin Gradle plugin `abiValidation {}` (experimental in 2.2) with `RestrictTo` as a non-public marker.
 5. **Build-policy pass.** Did the diff touch `minSdk`, `aarMetadata.minCompileSdk`, Kotlin language/api version, `sourceCompatibility`, AGP or a transitive major bump? See checklist section "Build policy". Quote the value before and after.
 6. **Security and privacy** items (PendingIntent, `exported`, FileProvider, crypto, logging, consent, WebView, payload-driven intents) belong to phase 18 (`sdk-review-18-security-privacy`). If the diff has any, add one line "see phase 18" and do not review them here.
 7. Compare with a released AAR (Maven Central) via `javap` when you need the truth about what shipped.
@@ -34,7 +34,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 - MINOR: annotation/visibility hygiene, defensive guards, doc gaps with no break.
 
 ## Do not report
-- Compatibility problems that also exist on the released tag (pre-existing, label so). Documented intended breaks (`docs/KotlinMigrationPublicSurface.md`).
+- Compatibility problems that also exist on the released tag (pre-existing, label so). Breaks that the release changelog names as intended (`docs/KotlinMigrationPublicSurface.md` is not on this branch; if it exists on yours, it also counts).
 
 ## Verification protocol (applies to every candidate)
 1. **Read, do not infer.** Open the file on the PR head (`git show <sha>:path` or the checkout) around the cited lines and quote the real code.
@@ -48,9 +48,9 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-5-compat-security.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-5-compat-security.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). The file starts with a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Use exactly this layout, because the main skill merges it by machine:
 
 ```markdown
 # Phase 5 - Compatibility, R8, public API and build policy

@@ -1,6 +1,6 @@
 # Phase 18 checklist: security and privacy
 
-Groups follow OWASP MASVS 2.x: STORAGE, CRYPTO, NETWORK, PLATFORM, PRIVACY (https://mas.owasp.org/MASVS/). Evidence below was checked on the `release/core_9.0.0` tree. Android behaviour per OS level: confirm in the Android docs before you cite it; if not confirmed, write "check whether ...".
+Groups follow OWASP MASVS 2.x: STORAGE, CRYPTO, NETWORK, PLATFORM, PRIVACY (https://mas.owasp.org/MASVS/). Evidence below was checked against the `develop` tree when this skill was written; re-check names if the code moved. Android behaviour per OS level: confirm in the Android docs before you cite it; if not confirmed, write "check whether ...".
 
 Each line: what to check - how - severity - source - SDK evidence.
 
@@ -34,7 +34,7 @@ Each line: what to check - how - severity - source - SDK evidence.
 8. **FileProvider paths.** Name one dedicated sub-folder only. No `root-path`, no whole `files-path`, no `external-path`. Keep `grantUriPermissions` only if URIs go to SystemUI.
    - Severity: MEDIUM wider path.
    - SDK evidence: `clevertap_notification_file_paths.xml` has one entry: `files-path name="notification_images" path="../app_CleverTap.Push"` (reaches a `getDir()` folder). Provider is `exported="false"`, `grantUriPermissions="true"`.
-9. **Dynamic code loading.** Loaded DEX or `.so` files must be read-only (target 34 for DEX, 37 for native). Not used today. MAJOR if added without that.
+9. **Dynamic code loading.** Loaded DEX or `.so` files must be read-only (Android 14 target for DEX/JAR, Android 17 target for native libraries loaded with `System.load()`). Not used today. MAJOR if added without that.
 10. **Local network.** A PR that opens sockets to private IP ranges (debug server, mDNS) needs the Android 17 local-network permission and a no-permission path (check whether it applies to the host target). Not used today.
 
 ## B. WebView and custom HTML in-apps (MASVS-PLATFORM)
@@ -50,7 +50,7 @@ Each line: what to check - how - severity - source - SDK evidence.
    - SDK evidence: `AESCrypt.performCryptOperation` uses `PBEWithMD5And128BitAES-CBC-OpenSSL`, 1000 iterations, `Constants.CRYPTION_SALT` and `Constants.CRYPTION_IV` constants, `AES/CBC/PKCS5Padding`, password `APP_ID_KEY_PREFIX + accountID + APP_ID_KEY_SUFFIX`. `CryptMigrator` moves data to AES-GCM.
 2. **New encryption = AES-GCM + Keystore.** Random IV per message, no IV reuse, no padding, key not exportable.
    - SDK evidence: `AESGCMCrypt` + `CTKeyGenerator` (`AndroidKeyStore`, `BLOCK_MODE_GCM`, `ENCRYPTION_PADDING_NONE`).
-3. **One Keystore alias.** A key per account, user or message is MAJOR on Android 17 (per-app key limit; check the exact numbers in the docs). Catch `KeyStoreException` and read the error code.
+3. **One Keystore alias.** A key per account, user or message is MAJOR on Android 17 (per-app key limit: 50,000 keys for apps targeting 37, 200,000 for others; creation then fails with `KeyStoreException`). Catch `KeyStoreException` and read the error code.
    - SDK evidence: one alias `ENCRYPTION_KEY`.
 4. **A null key must never mean plain text.** `generateOrGetKey` returns null on any `Exception` and logs at verbose. Check what each caller does with null: fail closed (do not store or send) or clearly log. Check whether a new caller falls back to storing the plain value.
    - Severity: MAJOR if plain text is stored or sent; MEDIUM if only silent.

@@ -19,23 +19,23 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 
 ## Method
 1. **Learn the neighbours first.** For every touched package open 2 sibling files (and the touched file on the base). Write down: language, type and test naming, logger, visibility, comment style. The neighbours decide ties.
-2. **Run `scripts/conventions_scan.sh <base> <head>`** from the SDK repo root. It scans only ADDED lines and ADDED files and prints `label | file:line | text`. A hit is a lead. Open every hit and judge it.
+2. **Run `bash .claude/skills/sdk-review-19-code-conventions/scripts/conventions_scan.sh <base> <head>`** from the SDK repo root. It scans only ADDED lines and ADDED files and prints `label | file:line | text`. A hit is a lead. Open every hit and judge it.
 3. **New code must match the dominant SDK convention** (`conventions.md`, column "New code should"). Highlights:
    Kotlin for new files; file name = main type; no `CT`/`Pt`/`I` prefix on internal types; no `m` prefix; `UPPER_SNAKE` constants; SDK logger with account id, never `Log.*`;
    `internal` by default; `@WorkerThread` on disk/DB/network; `ct_`/`pt_` on new drawables and strings; `FooTest.kt` with backtick sentence names; no wildcard imports; KDoc on new public API.
 4. **Do NOT flag untouched legacy code.** Only lines the PR adds or changes. A new member in a legacy file that matches that file is correct. A Java-to-Kotlin port keeps names on purpose. See `false-positives.md`.
 5. **Public names and interop (the only place for MEDIUM).** For every new or changed public/protected signature in a module, check the name now: spelling, tense, prefix like the neighbours, `@JvmStatic`/`@JvmOverloads`/`@file:JvmName`, `isX` property accessors for Java, `@RestrictTo` or `internal` when the type is not API. Released names cannot be fixed later without a break. Phase 5 owns the binary-compatibility verdict; Phase 9 owns changelog and deprecation rules. Point to them, do not repeat.
-6. **Commit and PR title.** `type(SDK-1234): sentence`, one line, no body, no attribution (`conventions.md` section 15). Check by hand; the scan does not judge commits.
+6. **Commit and PR title.** `type(SDK-1234): sentence`, usually one line (recommended in `AGENTS.md`; no CI enforces it; `conventions.md` section 15). Check by hand; the scan does not judge commits.
 7. Apply the verification protocol below. For each finding give the measured SDK share from `conventions.md` as evidence ("12 of 702 Java fields use `m`").
 
 ## Severity for this phase
-- MINOR: almost everything here: file/class name mismatch, prefix or suffix, constant case, `Log.*`, wildcard import, missing KDoc, test name style, resource prefix, over-long line, `Java` file where Kotlin is expected, commit/PR title style.
+- MINOR: almost everything here: file/class name mismatch, prefix or suffix, constant case, `Log.*`, wildcard import, missing KDoc, test name style, resource prefix, `Java` file where Kotlin is expected, commit/PR title style.
 - MEDIUM: ONLY a public API name or interop shape that is hard to change after release (wrong spelling or prefix on a public name, missing `@JvmStatic`/`@file:JvmName`/`@JvmOverloads` that makes Java or hybrid callers break or look wrong, an `isX` accessor that gives the wrong Java name, an internal class that becomes public API because `internal`/`@RestrictTo` is missing), or a JVM name clash.
 - MAJOR: never, unless the change renames or removes an already released public class/method or changes an existing JVM name (that breaks integrators). Then say which released version had the old name.
 - Unsure between two labels: take the lower one and say what evidence would raise it. A violation whose neighbours do the same is PRE-EXISTING or dropped.
 
 ## Do not report
-- Anything in `references/false-positives.md`: legacy code, matching the neighbour, ports/renames, wire-format names, tooling that does not exist (ktlint, ktfmt, `.editorconfig`), lines between 100 and 120 characters, `public` by Kotlin default, generated or copied code, `sample/`.
+- Anything in `references/false-positives.md`: legacy code, matching the neighbour, ports/renames, wire-format names, tooling that does not exist (ktlint, ktfmt, `.editorconfig`), line length and other layout (Phase 22 owns it), `public` by Kotlin default, generated or copied code, `sample/`.
 - Taste that no SDK convention backs (for example "I prefer `Repository` over `Repo`"; both exist).
 - Anything another phase owns: threading (2, 3), size and dependencies (8), changelog and release (9), PII in logs (18). Mention and point to that phase.
 
@@ -49,8 +49,8 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. **Be honest about limits.** What you could not run (detekt, checkstyle, a build, hybrid callers) goes under Not verified.
 
 ## Output: findings file
-Write `phase-19-code-conventions.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout, because the main skill merges it by machine:
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Write `phase-19-code-conventions.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout, because the main skill merges it by machine. Right after the `Ref:` line put a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 19 - Code conventions

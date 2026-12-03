@@ -22,7 +22,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 2. **Every user-visible or behaviour change has an entry**: new/changed API, default change, enforcement change (SSL pinning), removed behaviour, new min Core version for a module, new gradle property, new permission/manifest entry, new dependency. Wording tells a developer what to do, in plain language.
 3. **Version coherence**: module version bumps, `gradle.properties`/`libs.versions.toml`, compile/min/target SDK changes, Core vs push-templates/HMS/geofence minimum versions documented, README/doc tables.
 4. **Fix really present on the shipping branch**: keep rules in `consumer-rules.pro`, reverted commits (0d6b513ed reverted several), cherry-pick gaps between develop and the feature/release chain.
-5. **Gates**: which CI runs for this PR base; `apiCheck`, `apiInteropCheck`, `consumerLinkCheck`, `detektRelease`, `ktfmtCheck` results; baseline files (`consumer_link_baseline.txt`) updated honestly, not to hide a regression.
+5. **Gates**: which CI runs for this PR base; results of `lint`, `detekt`, `checkstyle` and unit tests. If the PR is based on the `feat/kotlin-migration` line, the extra tasks `apiCheck`, `apiInteropCheck`, `consumerLinkCheck`, `detektRelease`, `ktfmtCheck` exist there only (not on `develop`); then baseline files (`consumer_link_baseline.txt`) must be updated honestly, not to hide a regression.
 6. **PR hygiene**: description matches the diff and states intent, gradle properties, test evidence; commit messages follow the repo convention (one subject line, no attribution lines); no local paths, scratch files, secrets, `.claude/`, `.kotlin/` or IDE files in tracked changes; build files do not break when `git` is absent.
 7. **Added from web best practices (2026-12-02).** For any changed public signature write "binary compatible yes/no" plus the signature list (no API dump exists). Check deprecation form (message, Javadoc `{@link}`/Kotlin `ReplaceWith`, changelog line, minor/major only), removal after a prior deprecation, SemVer level, publishing block in `gradle-scripts/commons.gradle`, and workflow lines (`uses:` pinned by SHA, `permissions:`, no `pull_request_target` + PR checkout). Details in the checklist section of that name.
 8. Hybrids: does the change need a matching RN/Flutter/Cordova/Unity release note or minimum-version bump?
@@ -47,9 +47,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-9-release-hygiene.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-9-release-hygiene.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout, because the main skill merges it by machine. The file starts with a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`:
 
 ```markdown
 # Phase 9 - Release hygiene

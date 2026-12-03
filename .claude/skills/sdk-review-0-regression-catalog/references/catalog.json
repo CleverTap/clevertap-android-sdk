@@ -411,7 +411,7 @@
     "inapp_stale",
     "inapp_notifs_cs"
    ],
-   "refs": "SDK-6376, mem sdk6376, SDK-3853, SDK-6102, SDK-6437"
+   "refs": "SDK-6376, SDK-6376, SDK-3853, SDK-6102, SDK-6437"
   },
   {
    "id": "PS-06",
@@ -842,7 +842,7 @@
    "test": "push primer after session timeout",
    "paths": [
     "SessionManager",
-    "PushPermissionManager",
+    "PushPermissionHandler",
     "InAppController"
    ],
    "patterns": [
@@ -926,7 +926,7 @@
     "setImageViewBitmap",
     "RemoteViews"
    ],
-   "refs": "mem carousel-remoteviews, SDK-3382, SDK-6374"
+   "refs": "carousel RemoteViews size-limit device test, SDK-3382, SDK-6374"
   },
   {
    "id": "CR-01",
@@ -1587,7 +1587,7 @@
    "patterns": [
     "Logger\\.(d|i|v|e|w)\\("
    ],
-   "refs": "mem feedback-cleanup-no-visible-change"
+   "refs": "team rule: cleanup PRs must not change anything visible"
   },
   {
    "id": "RL-06",
@@ -1603,7 +1603,7 @@
    "patterns": [
     "/Users/\\w+/"
    ],
-   "refs": "mem feedback-no-local-paths-in-repo"
+   "refs": "team rule: no local paths in tracked files"
   },
   {
    "id": "PT-01",
@@ -1656,7 +1656,7 @@
     "RatingStyle"
    ],
    "patterns": [],
-   "refs": "mem custom-rating-pr1050"
+   "refs": "PR 1050 device test"
   },
   {
    "id": "DV-01",
@@ -2143,7 +2143,7 @@
    "cat": "anr",
    "title": "HTML in-app WebView constructed and HTML loaded on main thread inside fragment onCreateView/onViewCreated",
    "status": "OPEN SDK-6325 (To Do, P1)",
-   "symptom": "~147 ANR events/133 users in 30 days (Picsart, 8.4.1): InAppNotificationActivity onStart->onResume ~12.9s on low-end devices; first WebView in process cold-starts Chromium. ANR is reported against the activity underneath.",
+   "symptom": "~147 ANR events/133 users in 30 days (a customer app, 8.4.1): InAppNotificationActivity onStart->onResume ~12.9s on low-end devices; first WebView in process cold-starts Chromium. ANR is reported against the activity underneath.",
    "cause": "Ticket: CTInAppBaseFullHtmlFragment.displayHTMLView does new CTInAppWebView(requireContext()) and loadInAppHtml->loadDataWithBaseURL synchronously on main; try/catch guards exceptions not latency. Still present at 8.6.0. SDK-6282 added lockDownLocalAccess() in CTInAppWebView init (more work in same frame).",
    "sig": "Diff adding more synchronous work (WebView settings, JS bridge, CleverTapAPI.instanceWithConfig, large HTML processing) to CTInAppBaseFullHtmlFragment.onCreateView/onViewCreated/displayHTMLView or CTInAppWebView init.",
    "fix": "none yet. Proposed: warm WebView provider off critical path (WebViewCompat.startUpWebView or throwaway WebView on idle slot) before queueing HTML in-app; split construction and load across frames. WebView must stay on UI thread.",
@@ -2186,11 +2186,11 @@
    "cat": "push-template",
    "title": "Five Icons collapsed layout with title/message is ~98dp against a ~64dp collapsed budget (strip clipped)",
    "status": "OPEN SDK-6151 (To Do, P1)",
-   "symptom": "Icon strip and baked captions clipped at bottom in collapsed Five Icons push when pt_title/pt_msg set (Zomato, Samsung SM-A057F, PT 2.5.0). Expanded fine. Raising system font size hides it.",
+   "symptom": "Icon strip and baked captions clipped at bottom in collapsed Five Icons push when pt_title/pt_msg set (a customer app, Samsung SM-A057F, PT 2.5.0). Expanded fine. Raising system font size hides it.",
    "cause": "Ticket: FiveIconSmallContentView.kt switches to five_cta_collapsed_with_text.xml when title/msg present; strip hardcoded 40dp plus text block ~58dp = ~98dp vs 64dp budget of five_cta_collapsed.xml; ImageViews match_parent with no scaleType/adjustViewBounds so overflow is clipped. 2.5.0 fix only shortened the strip. Introduced by commit f026023f (PR #1003).",
    "sig": "Layout change in five_cta_collapsed_with_text.xml / content_view_small_single_line_msg.xml that adds fixed dp heights without budget check; new collapsed RemoteViews with fixed strip height next to a text block.",
    "fix": "none yet. Proposed: derive strip height from remaining space (text + strip <= 64dp), add scaleType=fitCenter + adjustViewBounds, design call on baked captions.",
-   "test": "Device uiautomator measurement of collapsed notification height at default font scale (see memory verify-push-layouts-on-device).",
+   "test": "Device uiautomator measurement of collapsed notification height at default font scale (measure the notification layout on a device with uiautomator, do not infer it from XML).",
    "paths": [
     "FiveIconSmallContentView",
     "five_cta_collapsed_with_text",
@@ -2246,7 +2246,7 @@
    "cat": "memory",
    "title": "In-app image/GIF caches never freed on background; no onTrimMemory hook; broad consumer keep attributes",
    "status": "OPEN SDK-6374 (To Do, P2, reclassified as feature request)",
-   "symptom": "Google Play memory/bitmap requirements gap (KreditBee, core 8.1.0): in-memory LRU for in-app images stays after app backgrounds. Not a crash.",
+   "symptom": "Google Play memory/bitmap requirements gap (a customer app, core 8.1.0): in-memory LRU for in-app images stays after app backgrounds. Not a crash.",
    "cause": "Ticket: CTCaches singleton with memory sized max(heap/32, 20MB); freeInMemory() defined in Memory implementations (InAppImageMemoryV1, InAppGifMemoryV1, FileMemoryV2) but has zero call sites; no onTrimMemory/ComponentCallbacks2 in core. consumer-rules.pro applies -keepattributes app-wide. Anti-regression noted: keep -dontwarn com.clevertap.android.sdk.** and the Room keep rule (SDK-6284).",
    "sig": "New long-lived static caches or bitmap holders with no release path; removal of the Room RoomDatabase keep rule or -dontwarn when narrowing consumer rules; package-wide keeps added.",
    "fix": "none yet. Proposed: call freeInMemory on all three memories on TRIM_MEMORY_UI_HIDDEN/background; move -keepattributes to library build rules.",
@@ -2287,8 +2287,8 @@
    "id": "JO-9",
    "cat": "device",
    "title": "Push not delivered to OEM devices when app swiped away (force-stopped state); impression drop on Samsung/Oppo",
-   "status": "OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, Picsart impression drop)",
-   "symptom": "No push when app killed on Oppo/Samsung; logs only when foreground/background. Picsart reports push impression drop since June 2026, notifications appear only when app is launched.",
+   "status": "OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, customer impression drop)",
+   "symptom": "No push when app killed on Oppo/Samsung; logs only when foreground/background. A customer reports push impression drop since June 2026, notifications appear only when app is launched.",
    "cause": "SDK-5996 comment: expected OS behaviour, OEM puts the package in force-stopped state so FCM drops the message before any CleverTap code runs; not an SDK defect. SDK-6155: no root cause in ticket; assumption is OEM suppression; R&D needed (not stated in ticket otherwise).",
    "sig": "Not diff-detectable as a bug. Review relevance: a PR claiming to fix killed-state delivery without an OEM push channel; or adding delivery-rate claims.",
    "fix": "none; only OEM push channels (OPPO/Heytap etc) are suggested in the SDK-5996 comment.",

@@ -16,9 +16,9 @@
 ## Which tools exist (detect, never assume)
 - [ ] Run `./gradlew :clevertap-<m>:tasks --all`; if a name is missing, run `./gradlew :clevertap-<m>:help --task <name>`.
 - [ ] Present here: `lint`, `lintDebug/Release`, `detekt`, `detektRelease`, `checkstyle`, `testDebugUnitTest`, `assembleRelease`, `jacocoTestReportDebug/Release`.
-- [ ] Absent here: `apiCheck`, `apiDump` (no Binary Compatibility Validator), `ktfmtCheck`. Public-API drift must be checked by Phase 5 / `docs/KotlinMigrationPublicSurface.md`, not by this phase.
+- [ ] Absent here: `apiCheck`, `apiDump` (no Binary Compatibility Validator), `ktfmtCheck`. Public-API drift must be checked by Phase 5 and the public-API list in `docs/KotlinMigrationPublicSurface.md` (on branch `feat/kotlin-migration`, not on `develop`), not by this phase.
 - [ ] `gradle-scripts/detekt.gradle`: `ignoreFailures = true`, `allRules = true`: output is noisy; only compare counts with base.
-- [ ] `gradle-scripts/checkstyle.gradle`: `ignoreFailures false`, toolVersion 7.8.1, config in `config/checkstyle`. Java files only. A new Java file in a Kotlin-migration PR deserves a look.
+- [ ] `gradle-scripts/checkstyle.gradle`: the plugin block has `ignoreFailures false`, but the custom `Checkstyle` task (the one CI reaches with `:clevertap-<m>:checkstyle`, hooked into `check`) has `ignoreFailures true`; toolVersion 7.8.1, config in `config/checkstyle`. Java files only. A new Java file in a Kotlin-migration PR deserves a look.
 - [ ] Detekt/lint reports: `<module>/build/reports/detekt/detekt-<module>.html`, `<module>/build/reports/lint-results-debug.xml`.
 
 ## Lint (module `lint`, CI uses it)
@@ -27,7 +27,7 @@
 - [ ] Lint baseline file edited in the PR? Adding to a baseline hides new issues: ask why.
 
 ## Unit tests (`testDebugUnitTest`)
-- [ ] `commons.gradle` sets `testOptions.targetSdk = 23` (AGP 9 would default to compileSdk). If the PR removes or changes that line, Robolectric behaviour changes for about 130 test files: MAJOR to ask about, check the whole suite.
+- [ ] `commons.gradle` sets `testOptions.targetSdk = 23` (AGP 9 would default to compileSdk). If the PR removes or changes that line, Robolectric behaviour changes for 100+ test files (103 use `RobolectricTestRunner`): MAJOR to ask about, check the whole suite.
 - [ ] `includeAndroidResources = true`, `returnDefaultValues = true`, `-Xmx4g`, `-noverify`. A PR that lowers heap or drops `returnDefaultValues` can break many tests at once.
 - [ ] Robolectric runner usage: `@RunWith(RobolectricTestRunner::class)` plus `@Config(sdk=...)`. A new `@Config(sdk = [34+])` hides API 23-29 behaviour (RC `PS-09`, SQLite UPSERT < 3.24).
 - [ ] `MockCTExecutors` (`clevertap-core/src/test/.../task/MockCTExecutors.kt`) makes the executor synchronous. A new test that uses it for a race fix proves nothing about the race (Phase 7 owns this; here only check it ran).
@@ -36,7 +36,7 @@
 - [ ] Order-dependent tests: static state not reset (`CleverTapAPI.instances`, `CoreMetaData`, `Singleton` objects). Symptom: passes alone, fails in the full run. Re-run the failing class alone and the module again.
 - [ ] Flaky: a test that fails once then passes. Name it. Common causes: real `Thread.sleep`, `Handler`/`Looper` idle, wall clock (RC `JR-4`, use injected `Clock`), `Dispatchers` not injected.
 - [ ] Slow tests: a new test over 10 s (the script prints the 3 slowest).
-- [ ] New test files in the right source set (`src/test`), not `src/androidTest` (instrumentation tests are not run by this phase; say so in Not verified). Example: `LeakedDbInstanceRaceInstrumentationTest` needs a device.
+- [ ] New test files in the right source set (`src/test`), not `src/androidTest` (instrumentation tests are not run by this phase; say so in Not verified). Example: an `*InstrumentationTest` needs a device.
 - [ ] Coverage: `jacocoTestReportDebug` only if the PR claims coverage. Do not gate on a percentage.
 
 ## assembleRelease, warnings, size
@@ -85,7 +85,7 @@ Evidence was re-checked on the SDK source at this date. Re-check before quoting.
 - [ ] Compiler warnings: count `w:` lines base vs head (script does). `allWarningsAsErrors` is not set; a new warning in changed lines = MINOR.
 
 ### AGP 10 removals
-- [ ] A NEW use of a DSL that AGP 10 removes = MEDIUM: `kotlinOptions {}` (already in `commons.gradle`, `clevertap-hms/build.gradle`, `test_shared/build.gradle`), `libraryVariants.all` (in `gradle-scripts/jacoco_root.gradle`), `buildDir`/`project.buildDir` (in `detekt.gradle`, `checkstyle.gradle`, `jacoco_root.gradle`), and the opt-outs `android.builtInKotlin=false` / `android.newDsl=false` in `gradle.properties`. The existing ones are tracked by `TODO(SDK-6331)`: PRE-EXISTING. Check: `git diff -U0 <base>...<head> -- '*.gradle' gradle.properties | grep -nE '^\+.*(kotlinOptions|libraryVariants|buildDir|builtInKotlin|newDsl)'`.
+- [ ] A NEW use of a DSL that AGP 10 removes = MEDIUM: `kotlinOptions {}` (already in `gradle-scripts/commons.gradle` and in the `build.gradle` of core, geofence, hms, pushtemplates, sample and `test_shared`), `libraryVariants.all` (in `gradle-scripts/jacoco_root.gradle`), `buildDir`/`project.buildDir` (in `detekt.gradle`, `checkstyle.gradle`, `jacoco_root.gradle`), and the opt-outs `android.builtInKotlin=false` / `android.newDsl=false` in `gradle.properties`. The existing ones are PRE-EXISTING (`TODO(SDK-6331)` marks `commons.gradle` and `gradle.properties`). Check: `git diff -U0 <base>...<head> -- '*.gradle' gradle.properties | grep -nE '^\+.*(kotlinOptions|libraryVariants|buildDir|builtInKotlin|newDsl)'`.
 
 ### Dependency and API tools
 - [ ] `apiCheck`/`apiDump` (Binary Compatibility Validator) are ABSENT: table says `ABSENT`; the manual surface diff of Phase 5 and the "binary compatible yes/no" line of Phase 9 replace them. Suggesting BCV or the Kotlin Gradle plugin API validation is a QUESTION, not a defect. Source: https://github.com/Kotlin/binary-compatibility-validator (maintenance mode).

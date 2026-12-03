@@ -36,7 +36,7 @@ Run `scripts/network_scan.sh <base> <head>` first. It lists added lines that mat
 - MAJOR: unbounded or no-backoff retry loop; retry storm on app background/foreground; network or blocking wait on the main thread; new periodic work, wake lock, exact alarm or foreground service with no justification; `setExpedited` with no `getForegroundInfo`; data loss in the offline queue (events deleted before the server confirmed, or queue grows without limit); security feature that silently fails open; download with no size cap and no timeout of large user-visible media; crash when a worker or job class is missing (`CTBackgroundJobService` style).
 - MEDIUM: a new path where one permanent 4xx or 413 re-sends the same batch and blocks the queue head (MAJOR if nothing ever removes it); retry counter reset on any response; new bulk download with no cap and no metered/Data Saver check; new Worker with no justification; retry on a 4xx that can never succeed; missing or very long timeout; duplicate send in a realistic flow; extra request at every launch; periodic interval shorter than needed; large payload sent on mobile data with no cap; preload that ignores network type; domain/handshake path that can repeat.
 - MINOR: logging of full bodies, naming, a constant that should be shared, missing `TrafficStats` tag, hygiene with no concrete cost.
-- QUESTION: product choices (new endpoint, new header field adds bytes to every request, Wi-Fi-only policy for video preload).
+- QUESTION (Status: QUESTION, heading label MINOR): product choices (new endpoint, new header field adds bytes to every request, Wi-Fi-only policy for video preload).
 
 ## Do not report
 - Backoff behaviour that is the same on the last release (mark `PRE-EXISTING`; see `references/false-positives.md`).
@@ -63,9 +63,7 @@ Always list, with how to check each one:
 Each item is one short plain sentence plus the check.
 
 ## Output: findings file
-Write `phase-11-network-battery.md` into the run folder (default `<reports-dir>/PR-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-11-network-battery.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout, because the main skill merges it by machine. The file starts with a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`:
 
 ```markdown
 # Phase 11 - Network behaviour and battery

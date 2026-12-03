@@ -11,14 +11,14 @@ Check these before reporting. Source: past reviews, where each was refuted or na
 - "`apiCheck` failed / passed": those Gradle tasks do not exist in this repo. Never quote them.
 
 ## Looks wrong, is fine here (phase 1)
-- `@JvmOverloads` on an `internal` class is not a public API question. 7 of the 12 uses are on `internal` classes (`FileCleanupStrategyCoroutine`, `ImpressionManager`, `EventSuppressor`, `PushPermissionHandler`, `FilePreloaderCoroutine`, `FilePreloaderExecutors`, `FileCleanupStrategyExecutors`).
+- `@JvmOverloads` on an `internal` class is not a public API question. 7 of the 11 uses in `clevertap-core/src/main` are on `internal` classes (`FileCleanupStrategyCoroutine`, `ImpressionManager`, `EventSuppressor`, `PushPermissionHandler`, `FilePreloaderCoroutine`, `FilePreloaderExecutors`, `FileCleanupStrategyExecutors`).
 - Java in the same module calling members of an `internal object` (`CleverTapInstanceStore` has all members `@JvmStatic`). Name mangling applies to `internal` members of PUBLIC classes, not to members of an `internal` class.
 - A default dispatcher as a constructor default (`InboxFetchCall`, `InboxDeleteCall`, `NetworkScope`) matches the Android coroutine guidance. Only `Dispatchers.X` hard-coded in a class body is worth a MINOR.
 - `GlobalScope`: it is not used in `src/main`. A `CoroutineScope(...)` stored once as a field with `SupervisorJob` (`AppLaunchInAppArbitrator`, `NetworkScope`) is the good pattern, not a leak.
 - `catch (e: Exception)` around a blocking-only body (for example `InboxFetchCall`, where `sendInboxFetch` is a plain non-suspend call): no suspension point, so cancellation is not swallowed today. Report at most MINOR "currently harmless".
 - `catch (t: Throwable)` inside a coroutine after `catch (c: CancellationException) { throw c }` (`AppLaunchInAppArbitrator`, `ContentFetchManager`) is correct.
 - `lazy { }` default mode is synchronized; only `lazy(LazyThreadSafetyMode.NONE)` on shared state is a bug.
-- Style the formatter already enforces (`ktfmt`). detekt has `ignoreFailures`, so a clean exit proves nothing, but its report is the source.
+- Style the formatter already enforces (there is none: no ktfmt, ktlint or spotless here). detekt has `ignoreFailures`, so a clean exit proves nothing, but its report is the source.
 
 ## Narrowed (report only the narrowed form)
 - `Task` listener parameters without `@Nullable`: MINOR annotation truth; changing an annotation is a source-compat change, so do not call it a free fix.

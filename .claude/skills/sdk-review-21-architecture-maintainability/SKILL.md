@@ -66,9 +66,9 @@ Read `references/false-positives.md`: accepted legacy structure, port-first Kotl
 7. **Be honest about limits.** The scripts are text-based heuristics (see Not verified in the output file).
 
 ## Output: findings file
-Write `phase-21-architecture-maintainability.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-21-architecture-maintainability.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout,
+because the main skill merges it by machine. Right after the `Ref:` line put a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 21 - Architecture, design and maintainability

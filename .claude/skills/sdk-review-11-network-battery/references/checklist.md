@@ -42,7 +42,7 @@ Facts below were read from the code at `release/core_9.0.0`. Re-read the PR head
 - Cleanup after send uses the ids that were sent, not "delete all". [PS-03]
 - Events deleted when the send failed, or kept forever when it succeeded. [PS-01]
 - Offline: `flushQueueSync` returns early when `!isNetworkOnline()` or `isOffline`. A change must still call `invokeCallbacksForNetworkError` and must not drop events. `isNetworkOnline()` returns true for `NetworkType.UNDETECTED`; confirm a new check keeps that rule (a new check that reads false when permission `ACCESS_NETWORK_STATE` is missing would stop all sends). [SC-05]
-- Offline queue size: stale rows are removed after 5 days (`EventDAOImpl.DATA_EXPIRATION`) at DB load (`DBManager.loadDBAdapter`); the DB has a size guard `DatabaseHelper.belowMemThreshold`. A new queue table or a new list in memory must have a similar bound.
+- Offline queue size: stale rows are removed after 5 days (`EventDAOImpl.DATA_EXPIRATION`) at DB load (`DBManager.loadDBAdapter`); the DB has a size guard `CtDatabase.belowMemThreshold`. A new queue table or a new list in memory must have a similar bound.
 - Push Notification Viewed: `PUSH_NOTIFICATION_VIEWED` group has its own flush and its own `CTFlushPushImpressionsWork`. A change must not send the same impression from both paths. [AD-02, 1106 #4]
 - Events sent from `queueEventWithDelay`/`mainLooperHandler.postDelayed` after the user switched account. [AD-06, SDK-6162]
 
@@ -73,7 +73,7 @@ Facts below were read from the code at `release/core_9.0.0`. Re-read the PR head
 - Image library (Glide) for inbox: optional dependency; behaviour when missing. [CP-06]
 
 ## 7. Background work: WorkManager, JobScheduler, alarms, wake locks
-- Periodic interval: WorkManager clamps below 15 min to 15 min. Flex must be valid for the interval. `PushProviders.createOrResetWorker` takes the interval from the server (`pf` push extra, `updatePingFrequencyIfNeeded`, `pingFreq!!.toInt()` has no `try`). Check a new value path is validated (`<= 0` cancels the worker).
+- Periodic interval: WorkManager clamps below 15 min to 15 min. Flex must be valid for the interval. `PushProviders.createOrResetWorker` takes the interval from the server (`pf` push extra, `updatePingFrequencyIfNeeded`; `pingFreq!!.toInt()` throws on a non-numeric value: the use in `_createNotification` is inside a `try/catch Throwable`, the one in `processCustomPushNotification` runs inside an executor task; not checked whether that task swallows the exception). Check a new value path is validated (`<= 0` cancels the worker).
 - Constraints: `NetworkType.CONNECTED` always; `setRequiresBatteryNotLow(true)` for Push Amp; `setRequiresCharging(true)` for the push-impression flush. Removing a constraint is a battery change. Adding `setRequiresCharging(true)` to something users expect soon is a delay change.
 - Unique work names and policy: `enqueueUniquePeriodicWork(..., KEEP or UPDATE)`, `enqueueUniqueWork(..., KEEP)`. A new `enqueue` without a unique name stacks work at every app start.
 - `PF_WORK_ID` prefs key and `stopWorker`: cancel path must exist when background sync is turned off (`config.isBackgroundSync`, `isAnalyticsOnly`).
@@ -94,7 +94,7 @@ Facts below were read from the code at `release/core_9.0.0`. Re-read the PR head
 
 ## 9. TLS, pinning, cleartext
 - Pinning that silently falls back to normal HTTPS: `UrlConnectionHttpClient.createSslContext` returns null on failure and logs only when the debug level is above OFF. A change must keep the fallback visible. [SC-06, SDK-6256, 1116 #3, SDK-4008]
-- The five Amazon root certificates in `PINNED_ROOT_CERTIFICATES` live under `com/clevertap/android/sdk/certificates`. A new host or a new CA needs a new root; a missing resource throws inside the `lazy`.
+- The five root certificates in `PINNED_ROOT_CERTIFICATES` (four `AmazonRootCA*`, one `SFSRootCAG2`) live under `com/clevertap/android/sdk/certificates`. A new host or a new CA needs a new root; a missing resource is caught in `createSslContext`, which then returns null and falls back to normal HTTPS.
 - `http://` literals in the SDK, `usesCleartextTraffic`, `networkSecurityConfig` changes, `HostnameVerifier { true }`, `TrustManager` that accepts all. [JD-13, SDK-3774]
 - Domain from the server header used to build the URL: must be a host name only, not a full URL with scheme. Check `CtApi` URL builder.
 - Custom domain/proxy settings from the app manifest or config: validated before use.

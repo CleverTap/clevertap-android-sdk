@@ -21,8 +21,8 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 ## Method
 1. **Get the two AARs.** New: build the PR head (`./gradlew :clevertap-core:assembleRelease`, output under `clevertap-core/build/outputs/aar/`) or take the staged one. Old: the last released AAR from Maven Central, for example
    `curl -sfLO https://repo1.maven.org/maven2/com/clevertap/android/clevertap-android-sdk/<ver>/clevertap-android-sdk-<ver>.aar`. Do the same for each touched module (`clevertap-pushtemplates`, `clevertap-hms`, `clevertap-geofence`). If you cannot build, say so under Not verified and review the source diff only.
-2. **Run the API diff.** `bash scripts/public_api_diff.sh <old.aar> <new.aar> --out <dir>`. This repo has no `apiCheck`/BCV/`abiValidation` task, so this script is the proof tool; phase 5 uses it too. Check `aar-metadata.properties` (`minCompileSdk`) of both AARs. Read all four lists: classes removed, classes added, members changed, members removed. Added members are usually safe; check abstract/interface additions (they break implementers).
-3. **Classify each removed or changed item.** Is it wrapper-visible? Use `references/wrapper-matrix.md` (what each wrapper calls). Is it a documented break (`docs/KotlinMigrationPublicSurface.md`, the changelog Breaking Changes)? Is the item really internal (Kotlin `internal`, `@RestrictTo`, class in an `internal` package)? **javap cannot see Kotlin `internal` or `@RestrictTo`**: read the source before calling something public API, but remember that .NET binding generators and reflection see the bytecode, not the Kotlin rule.
+2. **Run the API diff.** `bash scripts/public_api_diff.sh <old.aar> <new.aar> --out <dir>`. This repo has no `apiCheck`/BCV/`abiValidation` task, so this script is the proof tool; phase 5 uses it too. The script prints `aar-metadata.properties` (`minCompileSdk`) of both AARs; compare them. Read all four lists: classes removed, classes added, members changed, members removed. Added members are usually safe; check abstract/interface additions (they break implementers).
+3. **Classify each removed or changed item.** Is it wrapper-visible? Use `references/wrapper-matrix.md` (what each wrapper calls). Is it a documented break (the changelog Breaking Changes, `docs/CTCORECHANGELOG.md`)? Is the item really internal (Kotlin `internal`, `@RestrictTo`, class in an `internal` package)? **javap cannot see Kotlin `internal` or `@RestrictTo`**: read the source before calling something public API, but remember that .NET binding generators and reflection see the bytecode, not the Kotlin rule.
 4. **Check what javap cannot see.** Behaviour with the same signature: live vs copy return, never-null, thread of callbacks, side effects, exceptions, JSON/Bundle key names, defaults. Read the source diff for each changed public method body that wrappers call.
 5. **Check build and packaging.** Manifest diff and `proguard.txt`/consumer rules diff (the script writes `manifest.diff` and `proguard.diff` with `--out`), `gradle/libs.versions.toml` (compileSdk, AGP, Kotlin, Java target), `api` vs `implementation` dependencies, new `uses-permission`, new components, minimum host requirements in the changelog.
 6. **Walk the checklist** sections that match, including "Added from web best practices" (dependency-change table, listener shape, meta-data keys). Then fill the wrapper table for this PR: wrapper x affected call x risk x what to re-test.
@@ -60,8 +60,8 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 
 ## Output: findings file
 Write `phase-15-hybrid-wrappers.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+because the main skill merges it by machine. After the `Ref:` line add a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 15 - Effect on hybrid wrapper SDKs

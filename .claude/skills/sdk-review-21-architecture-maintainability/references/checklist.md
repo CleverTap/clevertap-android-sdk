@@ -1,6 +1,6 @@
 # Phase 21 checklist: architecture, design, maintainability
 
-Numbers below were mined from `release/core_9.0.0` at commit `d481ed90b` (core, pushtemplates, geofence, hms main sources; tests excluded) with the scripts in this skill. Re-run `scripts/import_graph.py --full` and `scripts/arch_scan.sh` to refresh them. Counts are text-based: good for trend and direction, not exact to the line.
+Numbers below were mined from `release/core_9.0.0` at commit `d481ed90b` (core, pushtemplates, geofence, hms main sources; tests excluded) with the scripts in this skill. Re-run `scripts/import_graph.py --full` and `scripts/arch_scan.sh` to refresh them. Counts are text-based: good for trend and direction, not exact to the line. File, line, package-edge, cycle, wrong-direction, method-size, `CoreState`, static-field, catch and `Clock` numbers were re-counted on the `develop` tree on 2026-12-03 and matched; the commit-history trend rows and "in 40 commits" growth figures were not re-counted.
 
 ## 0. Current architecture in numbers (the baseline you compare a diff against)
 | Fact | Number |
@@ -14,14 +14,14 @@ Numbers below were mined from `release/core_9.0.0` at commit `d481ed90b` (core, 
 | Package graph | 24 of the 29 nodes (25 core packages, the root package, 3 add-on modules) sit in ONE cycle; 157 package-to-package edges (21 even without the `(root)` hub); biggest edges `inapp -> (root)` 186 imports, `(root) -> inapp` 90, `pushnotification -> (root)` 73, `inbox -> (root)` 64 |
 | Wrong-direction edges (by this skill's rules) | 15 package pairs, 35 imports (`response` and `login` are left out of the plumbing set because they are dispatchers by design): `db -> inbox` 5, `validation -> pushnotification` 5, `inapp -> variables` 5, `network -> inapp` 4, `utils -> inapp` 3 |
 | Add-on modules -> core | pushtemplates 38 imports of root package + 18 `pushnotification` + 8 `bitmap` + 6 `task` + 4 `network`; hms 10 `pushnotification` + 7 root; geofence 8 root. No add-on imports another add-on. Core never imports an add-on. |
-| Kotlin `object`s | 61 (most `internal`, stateless helpers); `companion object` count is higher |
+| Kotlin `object`s | about 70 by a grep of `object Name` declarations (61 when first mined; most `internal`, stateless helpers); `companion object` count is higher |
 | Java static non-final fields (regex) | about 30: `CleverTapAPI` (debug level, default config, notification handlers, live-update factory, clock), `ManifestInfo` (6 account strings + instance), `CoreMetaData` (foreground flag, current activity, activity count), `LocalDataStore.EXECUTOR_THREAD_ID`, geofence singletons |
-| Static instance lookups in core | 31 uses of `CleverTapAPI.getDefaultInstance/instanceWithConfig/getInstances` in 11 files outside the API class (for example `InAppNotificationActivity`, `CTInAppBaseFullHtmlFragment`) |
+| Static instance lookups in core | 14 calls of `CleverTapAPI.getDefaultInstance/instanceWithConfig/getInstances` in 8 files outside the API class and the store (for example `InAppNotificationActivity`, `CTInAppBaseFullHtmlFragment`, `CTInboxListViewFragment`) |
 | Wall clock vs `Clock` | 35 `System.currentTimeMillis()` in main; `Clock` is injected in many managers (`ImpressionManager`, `NdFCManager`) |
-| Threads outside `CTExecutors` | 48 mentions of `Executors.new`/`Thread(` (several are the executors themselves) |
+| Threads outside `CTExecutors` | 9 direct `Executors.new*` / `Thread(` calls in main (several are the executors themselves); coroutine scopes are extra |
 | Error strategy | 437 `catch (Exception/Throwable)`, 248 of them `Throwable`; 0 `printStackTrace`; errors go to `Logger` |
-| Public surface | 104 `@RestrictTo` in 71 files; 263 Kotlin `internal` declarations; `CleverTapAPI` has about 204 public methods, 46 public static, 14 `@Deprecated`; 101 `@Deprecated` in core, 118 overall |
-| Debt markers | only 2 `TODO/FIXME` in main (low); 118 `@Deprecated` (the real compat debt) |
+| Public surface | 104 `@RestrictTo` in 71 files; 278 Kotlin files with an `internal` declaration; `CleverTapAPI` has about 202 public methods (50 of them static), 14 `@Deprecated`; 101 `@Deprecated` in the four main source sets |
+| Debt markers | only 2 `TODO/FIXME` in main (low); 101 `@Deprecated` (the real compat debt) |
 | Duplication | `inapp/fragment` 20 Kotlin fragments, 2,304 lines with a base-class family (`CTInAppBase*Fragment`); 2 copy-paste hits in the last 40 commits (`IconsStyle` vs sibling styles) |
 | Trend (last 100 commits, 2025-07 to now) | `InAppController.kt` 809 -> 1,676 lines; `CleverTapFactory.kt` 545 -> 851; `CleverTapAPI.java` 3,798 -> 4,038; `AnalyticsManager.java` 1,248 -> 1,343; core Kotlin files 190 -> 346, Java 171 -> 168 (port plus new code in Kotlin); 100 commits touched `inapp` files 100 times, `pushtemplates` 53, `pushnotification` 38, `inbox` 25, `db` 17; 20 new package-to-package edges, one new package pulled into the cycle |
 | Change amplification | last 40 commits: 187 main files across 8+ packages and 112 test files (feature work is wide, mostly `inapp`) |
@@ -76,7 +76,7 @@ Limits (adapted from detekt defaults: `LongMethod` 60 lines, `CyclomaticComplexM
 ## F. Public surface and module boundaries (scan section 5)
 - F1 New Kotlin class/object/interface in core is public by default. Ask: should it be `internal`? Kotlin `internal` is invisible to other modules, but add-on modules (pushtemplates, hms, geofence) need some core types; use `@RestrictTo(LIBRARY_GROUP)` for those, and say so in the finding fix.
 - F2 `internal` becomes public in Java and in bytecode: Java callers and hybrid wrappers can still call it. Do not count on it for security (Phase 5/18).
-- F3 New public method on `CleverTapAPI`: needs hybrid-wrapper impact (Phase 15), docs, and a deprecation plan; it also grows the 204-method facade. Prefer a feature object (`cleverTapAPI.getXxx()`), as done for product config, variables, inbox.
+- F3 New public method on `CleverTapAPI`: needs hybrid-wrapper impact (Phase 15), docs, and a deprecation plan; it also grows the roughly 200-method facade. Prefer a feature object (`cleverTapAPI.getXxx()`), as done for product config, variables, inbox.
 - F4 Constructor of a public class has `internal constructor` already in many managers (`PushProviders internal constructor`): follow that.
 - F5 Anything named `*Impl`, `*Internal`, `*Controller` that is exposed through a public signature leaks the implementation type. Return an interface.
 
@@ -97,7 +97,7 @@ Core is now 57% Kotlin by lines and moving (190 -> 346 Kotlin files in 100 commi
 ## I. Deprecation and compat debt
 - I1 `@Deprecated` without `ReplaceWith`, a removal version, or a changelog line: MINOR.
 - I2 New API added next to a deprecated twin without routing the old one to the new (two implementations to maintain): MINOR.
-- I3 A compat shim (old key, old payload name) that has no TODO or ticket for removal: MINOR; they are how 118 `@Deprecated` items accumulated.
+- I3 A compat shim (old key, old payload name) that has no TODO or ticket for removal: MINOR; they are how about 100 `@Deprecated` items accumulated.
 - I4 Added `TODO/FIXME/HACK`: count them (the SDK has only 2, so even one new one is a visible trend); each needs a ticket id, otherwise MINOR.
 
 ## J. Change amplification (scan section 8)

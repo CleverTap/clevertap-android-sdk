@@ -22,7 +22,7 @@ The shared list in `sdk-pr-review` also applies.
 - First 10 failures retry after 1 s.
 - Size cap that trusts `Content-Length` only (`BitmapDownloader`), and in-app/file downloads with no cap.
 - No metered-network check for preloads.
-- `pingFreq!!.toInt()` on a push extra in `PushProviders`.
+- `pingFreq!!.toInt()` on a push extra in `PushProviders` (a non-numeric `pf` throws; one use is inside try/catch, the other inside an executor task).
 - Debug log of the full request body at debug level.
 - SSL pinning that falls back to normal HTTPS (the log was added to make it visible; keep that).
 

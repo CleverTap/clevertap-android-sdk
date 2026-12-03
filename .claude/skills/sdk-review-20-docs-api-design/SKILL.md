@@ -20,7 +20,7 @@ Read-only: never post to the PR, never edit tracked files, never leave local pat
 **Read `references/checklist.md` before starting, and `references/false-positives.md` before reporting.**
 
 ## Method
-1. **Run the scan first.** `scripts/docs_scan.sh <base> <head>` from the repo root lists: new public declarations with no doc comment, new `@Deprecated` with no replacement, `Object` / `Map<String, Object>` additions, doc code blocks that call methods which do not exist, TODO in docs, and the docs/templates flow. Hits are hypotheses. Open each one.
+1. **Run the scan first.** `bash .claude/skills/sdk-review-20-docs-api-design/scripts/docs_scan.sh <base> <head>` from the repo root lists: new public declarations with no doc comment, new `@Deprecated` with no replacement, `Object` / `Map<String, Object>` additions, doc code blocks that call methods which do not exist, TODO in docs, and the docs/templates flow. Hits are hypotheses. Open each one.
 2. **Find the public surface of the diff.** A declaration is public API only if a developer outside the SDK can call it: `public`/`protected` Java, Kotlin without `internal`/`private`, not `@RestrictTo`, not in a package-private class. `@RestrictTo` (about 100 uses) and `internal` are not public API (see false positives). Hybrid wrappers (RN, Flutter, Cordova, Unity) also call these methods; treat them as real users.
 3. **Docs on each new public member (A).** Needs: one-sentence summary, `@param` for non-obvious params (units: ms, seconds, dp, bytes), `@return` meaning including when it is null or empty, thread note ("any thread", "main thread", "returns on main thread", "do not call on main thread"), error behaviour (silent, logged, callback error, throws), `@since` for a new member in a minor release, `{@link}` to the related method. Annotation `@WorkerThread`/`@MainThread`/`@AnyThread` counts as a thread note (350 uses today).
 4. **Design of each new public name or signature (B).** Ask: can this name or default be changed later without breaking developers? If not, it needs the most care (MEDIUM/MAJOR). Compare with the existing pattern for the same job (`checklist.md` section B lists today's patterns). A new pattern is allowed only with a reason.
@@ -49,8 +49,8 @@ See `references/false-positives.md`. Short list: legacy undocumented API that th
 7. **Be honest about limits.** Anything you could not run (sample app build, Dokka output, hybrid wrapper) goes under Not verified.
 
 ## Output: findings file
-Write `phase-20-docs-api-design.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout, because the main skill merges it by machine:
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Write `phase-20-docs-api-design.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout, because the main skill merges it by machine. Right after the `Ref:` line put a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 20 - Documentation and public API design

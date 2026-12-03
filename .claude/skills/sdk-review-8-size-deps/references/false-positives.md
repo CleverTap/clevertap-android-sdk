@@ -17,7 +17,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 
 ## Refuted before
 - "Break in push-templates / missing Signed Call versions": same on released 8.6.0 or already baselined. Not a regression.
-- "`getCoreState()` became final / `Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md`.
+- "`getCoreState()` became final / `Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md` (that file is on branch `feat/kotlin-migration`, not on `develop`).
 - Build warnings (`sonarqube` deprecation, `kotlinOptions {}` on KGP 2.2) that do not appear with `--warning-mode all`.
 
 ## Process lessons

@@ -66,8 +66,8 @@ The device procedure is in `references/device-test-procedure.md`.
 
 ## Output: findings file
 Write `phase-13-ui-accessibility.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+because the main skill merges it by machine. After the `Ref:` line add a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 13 - UI, accessibility, RTL, dark mode, font scale

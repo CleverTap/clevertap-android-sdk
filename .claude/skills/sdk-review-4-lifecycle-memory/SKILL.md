@@ -46,9 +46,9 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 7. **Be honest about limits.** Anything you could not run (device, hybrid, full suite) goes under Not verified. Never claim it.
 
 ## Output: findings file
-Write `phase-4-lifecycle-memory.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-4-lifecycle-memory.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). The file starts with a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Use exactly this layout, because the main skill merges it by machine:
 
 ```markdown
 # Phase 4 - Lifecycle, memory and crash on input

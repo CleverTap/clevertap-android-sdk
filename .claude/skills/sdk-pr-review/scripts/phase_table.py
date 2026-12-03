@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase-wise deep-review tables: one section per phase (0..9), one row per finding.
+"""Phase-wise deep-review tables: one section per phase (0..22), one row per finding.
 Columns: ID | Label | Location | Issue | Why / Scenario | Recommended fix | Status.
 usage: phase_table.py <run_dir> --pr N --title T
 """
@@ -28,7 +28,7 @@ for f in sorted(glob.glob(os.path.join(a.run_dir, "phase-*.md"))):
             phases[int(m[2])].append(cur); n0 = int(m[2]); sec = None; continue
         if line.startswith("## "):
             cur = None; sec = "nv" if "Not verified" in line else None; continue
-        if sec == "nv" and n0 is not None and line.startswith("- "): notver[n0].append(line[2:])
+        if sec == "nv" and n0 is not None and line.startswith("- ") and not re.match(r"(none|nothing)( reported)?\.?$", line[2:].strip(), re.I): notver[n0].append(line[2:])
         if not cur: continue
         for key, pat in (("status","Status"),("why","Why[^:]*"),("scn","Scenario"),("fix","Fix")):
             mm = re.match(r"- \*\*(%s):\*\* (.*)" % pat, line)

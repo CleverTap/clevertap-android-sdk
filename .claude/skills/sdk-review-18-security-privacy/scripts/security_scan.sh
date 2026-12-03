@@ -18,7 +18,8 @@ scan() { # label, regex [, path globs...]
   local globs=("$@")
   [ ${#globs[@]} -eq 0 ] && globs=('*.kt' '*.java' '*.gradle' '*.pro' '*.xml' '*.properties' '*.json')
   local out
-  out=$(git diff -U0 "$range" -- "${globs[@]}" 2>/dev/null \
+  # skip tests and the .claude folder: hits there are noise for a security scan
+  out=$(git diff -U0 "$range" -- "${globs[@]}" ':(exclude).claude' ':(exclude)*/src/test/*' ':(exclude)*/src/androidTest/*' 2>/dev/null \
     | RE="$re" awk '
         /^\+\+\+ b\// { f=substr($0,7); next }
         /^@@/ { match($0,/\+[0-9]+/); ln=substr($0,RSTART+1,RLENGTH-1)+0; next }

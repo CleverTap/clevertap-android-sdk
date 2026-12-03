@@ -107,7 +107,7 @@ for f in sorted(set(status) | set(added)):
                 if not re.fullmatch(r'[A-Z][A-Za-z0-9]*', nm):
                     hit("type-name-not-pascal", f, ln, s)
                 elif re.fullmatch(r'I[A-Z][a-z]\w*', nm) and re.search(r'\binterface\b', s):
-                    hit("i-prefix-interface", f, ln, s + "   (SDK: 15 of 131 interfaces; new code uses no prefix)")
+                    hit("i-prefix-interface", f, ln, s + "   (SDK: about 16 of 123 interfaces; new code uses no prefix)")
                 elif re.search(r'(Interface|Abstract\w*|Base\w*Impl)$', nm):
                     hit("type-suffix", f, ln, s)
         # ---- constants ----
@@ -160,7 +160,7 @@ for f in sorted(set(status) | set(added)):
         if not re.search(r'Tests?\.kt$', f):
             hit("test-file-name", f, 1, "file with @Test not named `*Test.kt`")
         elif f.endswith("Tests.kt"):
-            hit("test-file-name", f, 1, "`*Tests.kt` (SDK: 0 of 291; use `*Test.kt`)")
+            hit("test-file-name", f, 1, "`*Tests.kt` (SDK: 0 of 287; use `*Test.kt`)")
         # mirror of package
         cls = re.sub(r'Tests?\.kt$', '', os.path.basename(f))
         mod = f.split("/")[0]

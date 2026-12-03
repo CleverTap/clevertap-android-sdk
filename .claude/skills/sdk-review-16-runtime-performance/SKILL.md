@@ -71,7 +71,7 @@ You cannot measure. Do this and label it:
 4. New `PeriodicWorkRequest`/job/alarm/wake lock/foreground service in the diff must show up in these dumps. If the code adds it but the dump is empty, say so.
 
 ### F. Method count and class loading at init
-1. Size: use `.claude/skills/sdk-pr-review/scripts/size_delta.sh <base.aar> <head.aar>` for dex methods and classes (Phase 10 builds both AARs).
+1. Size: use `.claude/skills/sdk-review-8-size-deps/scripts/size_delta.sh <base.aar> <head.aar>` for dex methods and classes (Phase 10 builds both AARs).
 2. Init class loading and time: `adb shell am start --start-profiler /data/local/tmp/init.trace --sampling 1000 -n <pkg>/<activity>` then `adb shell am profile stop <pkg>` and `adb pull`; or Perfetto (`adb shell perfetto -o /data/misc/perfetto-traces/t.pftrace -t 15s sched am wm dalvik`), or `simpleperf record`. Open the trace and find `CleverTapAPI.instanceWithConfig`, `CleverTapFactory.getCoreState`, and `Class.forName` calls on the main thread.
 3. Only run this when A or B shows a regression, or the diff touches init. It is for finding the cause, not for the verdict.
 
@@ -100,7 +100,7 @@ These are the lines where Google marks a whole app as bad. The SDK budget is the
 | Slow frame / frozen frame | > 16 ms (60 Hz) / > 700 ms | fetched | https://developer.android.com/google/play/vitals/render |
 | Excessive partial wake locks | >= 2 h in 24 h (background or foreground service); flagged when > 5% of sessions over 28 days | fetched | https://developer.android.com/google/play/vitals/excessive-wakelock |
 | Stuck partial wake lock | held about 1 h in background | search | https://developer.android.com/topic/performance/vitals/stuck-wakelock |
-| User-perceived crash / ANR rate | overall 1.09% / 0.47%; 8% per phone model (cached page values) | search | https://developer.android.com/google/play/vitals |
+| User-perceived crash / ANR rate | overall 1.09% / 0.47%; 8% per phone model | fetched (2026-12-03) | https://developer.android.com/topic/performance/vitals |
 | Saved state / binder buffer | keep under about 50 KB / about 1 MB per process | search | https://developer.android.com/guide/components/activities/parcelables-and-bundles |
 Crash and ANR rates cannot be measured per PR. Measure the cause (bad-input matrix, `dumpsys activity exit-info`).
 
@@ -126,8 +126,8 @@ Crash and ANR rates cannot be measured per PR. Measure the cause (bad-input matr
 7. **Be honest.** Anything not run is `Not measured`.
 
 ## Output: findings file
-Write `phase-16-runtime-performance.md` into the run folder (default `~/Desktop/pr-<N>/`). Layout (machine-merged):
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
+Write `phase-16-runtime-performance.md` into the run folder (default `~/Desktop/pr-<N>/`). Layout (machine-merged). After the `Ref:` line add a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 16 - Runtime performance

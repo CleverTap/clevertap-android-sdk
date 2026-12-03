@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Loops font scale x dark mode x RTL on ONE attached device/emulator and captures a screenshot
 # and a uiautomator dump for each combination. Open the SDK surface (inbox, in-app, notification shade)
-# BEFORE you run it; the script re-launches nothing and only changes settings, then captures the current screen.
+# BEFORE you run it. The script never launches the app; it only changes settings and captures the current screen.
+# With RTL on it force-stops the package first, so use --prompt there and re-open the surface before each capture.
 # Usage: device_ui_matrix.sh <out-dir> <package> [--scales "1.0 1.3 2.0"] [--serial <adb-serial>] [--prompt]
 #   --prompt   pause for Enter before each capture (use when a setting change closes the surface)
 # Restores font_scale, night mode, RTL on exit. Never edits the repo. Needs `adb`.
 set -uo pipefail
 
 out="${1:?usage: device_ui_matrix.sh <out-dir> <package> [--scales \"1.0 1.3 2.0\"] [--serial S] [--prompt]}"
-pkg="${2:?package name required (used to restart the app after RTL changes)}"
+pkg="${2:?package name required (force-stopped when RTL is on)}"
 shift 2
 scales="1.0 1.3 2.0"; serial=""; prompt=0
 while [ $# -gt 0 ]; do

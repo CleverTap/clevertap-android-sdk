@@ -3,7 +3,7 @@
 ## A. Intent and scope
 - PR title/body describe what the diff really does; every behaviour change is mentioned.
 - No unrelated files; no mixed formatting-only + logic changes; size is reviewable (> ~800 changed lines: suggest a split).
-- Generated files not hand-edited: `docs/*`, root `README.md`, `CHANGELOG.md` links come from `templates/` via `copyTemplates`.
+- Generated files not hand-edited: `docs/*` and root `README.md` come from `templates/` via `copyTemplates`. The root `CHANGELOG.md` is NOT generated; the release owner edits it.
 - Linked Jira ticket (SDK-NNNN) exists in title/body for fixes and features.
 
 ## B. Correctness basics
@@ -28,7 +28,8 @@
 - No `TODO`/`FIXME`/`HACK` added without a ticket; no commented-out code; no debug flags or test hooks left in main.
 - No local paths, scratch files, `.claude/`, `.kotlin/`, IDE files, `local.properties`, keystores, screenshots in tracked files.
 - `@Suppress`, `@SuppressLint`, `@Ignore`, `// noinspection` additions are justified in the diff or PR.
-- Commit messages: one subject line with ticket, no attribution trailers, author is the real author (not `t@t`).
+- Commit messages and PR title follow `type(SDK-1234): short description` (recommended in `AGENTS.md`, not enforced by CI). Attribution trailers (`Co-Authored-By`, "Generated with"): note as MINOR only, there is no repo rule against them. Author identity looks right (not a placeholder such as `t@t`).
+- `sample/src/main/AndroidManifest.xml` holds placeholders only (no real account id, token, region or handshake domain), see `AGENTS.md`.
 - No merge commits of base into the branch unless the repo allows it.
 
 ## F. API surface and compatibility (quick look, deep checks in phases 5 and 15)
@@ -37,7 +38,7 @@
 
 ## G. Tests and docs for visible changes
 - Behaviour change has a test that fails before the fix (name the class); bug fix has a regression test.
-- User-visible change has a changelog line in `templates/<Module>CHANGELOG.md` (not only `docs/`) and docs if API changed.
+- User-visible change has a changelog line in `templates/CT<MODULE>CHANGELOG.md` (for example `templates/CTCORECHANGELOG.md`; not only `docs/`) and docs if API changed.
 - New dependency, permission, manifest entry, or meta-data is documented in the PR and changelog.
 
 ## H. Style (only what the repo enforces)

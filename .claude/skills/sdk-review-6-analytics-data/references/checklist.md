@@ -61,7 +61,7 @@ Rule of thumb: these are generic industry rules. Apply them to NEW code in the P
 
 ### Name the clock for every timestamp
 - What: any new timestamp (event time, TTL, cap window, session, `f_ts`) must say which clock it uses and what happens if the device date is wrong, the time zone changes, or the clock jumps between save and send.
-- How: grep the diff for `currentTimeMillis`, `getNow`, `System.currentTimeMillis`, `clock.`. Today: event `ep` is the device clock in seconds (`events/EventQueueManager.kt` lines about 271 and 360); `CREATED_AT` is `clock.currentTimeMillis()` (`EventDAOImpl.kt:39`); `cleanupStaleEvents` deletes rows with `CREATED_AT <= now - 5 days` (`EventDAOImpl.kt:174-181`) and runs when the DB adapter is built (`DBManager.kt:46-48`).
+- How: grep the diff for `currentTimeMillis`, `getNow`, `System.currentTimeMillis`, `clock.`. Today: event `ep` is the device clock in seconds (`events/EventQueueManager.kt` lines about 271 and 360); `CREATED_AT` is `clock.currentTimeMillis()` (`EventDAOImpl.kt:39`); `cleanupStaleEvents` deletes rows with `CREATED_AT <= now - 5 days` (`EventDAOImpl.kt:174-181`) and runs when the DB adapter is built (`DBManager.kt:47-49`).
 - Clock-jump case to test: set the device date forward by more than 5 days, restart the app. Rows older than 5 days by the new clock are deleted, so a queue saved while offline can vanish. A backward jump keeps rows too long. Also: any exception in that delete calls `deleteDatabase()` (see phase 12). Whether the server corrects `ep` is not verified.
 - Severity: MEDIUM when a new timestamp drives deletion, caps or sessions. MINOR for display-only times. Cap windows on device local midnight are by design.
 - Source: https://amplitude.com/blog/dont-trust-client-data (vendor); https://www.airship.com/blog/devices-and-timestamps-seriously-though-wtf/ (vendor); https://aws.amazon.com/blogs/mobile/clock-skew-fix/.
@@ -80,7 +80,7 @@ Rule of thumb: these are generic industry rules. Apply them to NEW code in the P
 
 ### Advertising ID and App Set ID
 - What: a change to device-id generation must keep: no id from a zeroed or limited GAID, no re-derivation of a stored id when GAID changes or resets, no use of GAID or App Set ID as a login, merge or only key.
-- How: read `DeviceInfo.fetchGoogleAdID` and `generateDeviceID`. Confirmed in code: GAID is read by reflection (`getAdvertisingIdInfo`); on `isLimitAdTrackingEnabled` or an id containing `00000000` it returns without setting `googleAdID`, then `generateDeviceID` falls back to `generateGUID()` (random UUID). When GAID is set, the device id is `Constants.GUID_PREFIX_GOOGLE_AD_ID + adId`, then stored (`forceUpdateDeviceId`). So a GAID-based id is a persistent id tied to an ad id: question for product/legal (Play policy). Check whether the Play Services call is gated by `useGoogleAdId` (not confirmed here).
+- How: read `DeviceInfo.fetchGoogleAdID` and `generateDeviceID`. Confirmed in code: GAID is read by reflection (`getAdvertisingIdInfo`); on `isLimitAdTrackingEnabled` or an id containing `00000000` it returns without setting `googleAdID`, then `generateDeviceID` falls back to `generateGUID()` (random UUID). When GAID is set, the device id is `Constants.GUID_PREFIX_GOOGLE_AD_ID + adId`, then stored (`forceUpdateDeviceId`). So a GAID-based id is a persistent id tied to an ad id: question for product/legal (Play policy). The Play Services call is gated by `config.isUseGoogleAdId()` (`DeviceInfo.java` around line 937).
 - Do not cache GAID or App Set ID in a new pref as if it were stable: Play services can reset them (GAID after 13 months without access, App Set ID on reset).
 - Severity: MEDIUM for new use of GAID/App Set ID as a key or in a new field. QUESTION for existing `__g` ids.
 - Source: https://support.google.com/googleplay/android-developer/answer/6048248; https://android-developers.googleblog.com/2021/07/announcing-policy-updates-to-bolster.html; https://developer.android.com/identity/app-set-id; https://developer.android.com/identity/user-data-ids.
@@ -92,5 +92,5 @@ Rule of thumb: these are generic industry rules. Apply them to NEW code in the P
 - Source: https://developer.android.com/guide/practices/sdk-best-practices; https://support.google.com/googleplay/android-developer/answer/13326895.
 
 ### Offline queue caps (cross-link)
-- Events dropped by `DatabaseHelper.belowMemThreshold` return `DB_OUT_OF_MEMORY_ERROR` silently. Callers must not report them as sent or count them. 5-day expiry and the queue size rules are in phase 11 section 3 and phase 12 section 4.
+- Events dropped by `CtDatabase.belowMemThreshold` return `DB_OUT_OF_MEMORY_ERROR` silently. Callers must not report them as sent or count them. 5-day expiry and the queue size rules are in phase 11 section 3 and phase 12 section 4.
 - Source: Segment queue facts (vendor, link above).

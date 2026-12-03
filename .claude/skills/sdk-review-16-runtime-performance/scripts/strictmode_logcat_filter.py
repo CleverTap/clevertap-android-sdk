@@ -13,7 +13,7 @@ What it does:
   - SDK   = the first stack frame that starts with --prefix (default com.clevertap.android.; the sample app
             package com.clevertap.demo is NOT counted as SDK)
   - main  = the thread id equals the process id (threadtime format)
-  - with --base: marks signatures (type + top SDK frame) that are NOT in the base log as NEW
+  - with --base: marks signatures (type + top SDK frame, without the line number) that are NOT in the base log as NEW
 Exit code: 0 = no SDK violation on main, 1 = SDK violation(s) on main found (or NEW ones when --base given), 2 = no StrictMode lines at all.
 Read-only. Standard library only. Run with `python3 -I`.
 """
@@ -25,6 +25,7 @@ from collections import OrderedDict
 LINE = re.compile(r'^\s*(\d\d-\d\d\s+[\d:.]+)\s+(\d+)\s+(\d+)\s+([VDIWEF])\s+([^:]+?)\s*:\s?(.*)$')
 TYPE = re.compile(r'android\.os\.strictmode\.(\w+Violation)')
 DUR = re.compile(r'~duration=(\d+)\s*ms')
+LINE_NO = re.compile(r':\d+\)$')
 FRAME = re.compile(r'^\s*at\s+([\w.$<>]+)\(([^)]*)\)')
 
 
@@ -76,7 +77,9 @@ def parse(stream, prefix, pid_filter=None):
     for v in out:
         v["main"] = v["pid"] == v["tid"]
         v["sdk_frame"] = next((fr for fr in v["frames"] if fr.startswith(prefix)), None)
-        v["signature"] = f'{v["type"]} @ {v["sdk_frame"] or (v["frames"][0] if v["frames"] else "no-stack")}'
+        # the line number is left out of the signature: it moves with every code change, so base and head would never match
+        top = v["sdk_frame"] or (v["frames"][0] if v["frames"] else "no-stack")
+        v["signature"] = f'{v["type"]} @ {LINE_NO.sub(")", top)}'
     return out, saw
 
 

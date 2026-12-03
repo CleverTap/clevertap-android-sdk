@@ -1,6 +1,6 @@
 # SDK conventions mined from the code (empirical)
 
-Measured on 2026-12-02 on the `release/core_9.0.0` clone (all modules, `src/main` unless noted). Numbers are counts of files or declarations, found with scripts, not guesses.
+Measured on 2026-12-02 on the `release/core_9.0.0` clone and re-counted on the `develop` tree on 2026-12-03 (all modules, `src/main` unless noted). Numbers are counts of files or declarations found with grep patterns, not a parser, so treat them as +/- a few. Sections 2, 4, 5 (type, package and method-name shares) and the history-based numbers ("trend", section 15) were not re-counted.
 Re-run the counts before you quote one in a finding if the PR is old. "New code should" is the rule this phase enforces. Legacy that differs is NOT a finding (see `false-positives.md`).
 Trend = files first added in the last 150 non-merge commits (since 2026-03-31) that still exist.
 
@@ -16,7 +16,7 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 ## 1. Kotlin vs Java, and the policy for new code
 | Module | main Kotlin / Java | tests Kotlin / Java |
 |---|---|---|
-| `clevertap-core` | 346 / 168 (67% Kotlin) | 273 / 2 |
+| `clevertap-core` | 346 / 168 (67% Kotlin) | 269 / 2 |
 | `clevertap-pushtemplates` | 75 / 6 (93%) | 22 / 0 |
 | `clevertap-geofence` | 0 / 28 | 21 / 0 |
 | `clevertap-hms` | 0 / 8 | 6 / 0 |
@@ -31,7 +31,7 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 - Suffix (share of all types): none 41%, Handler 5%, Listener 5%, Data 5%, Manager 4%, Result 3%, Fragment 3%, Factory 3%, Validator 2%, Provider 2%, Impl 2%, Adapter 2%, Store 2%, Utils 11 vs Util 3, Repo 8 vs Repository 5, Helper 4.
 - Prefix: `CT*` 103 and `CleverTap*` 11 (mostly public API and Android components, in `clevertap-core`); `Pt*`/`PT*` only 5 types in pushtemplates (`PTConstants`, `PTLog`, `PTHttpBitmapLoader` ...). 106 of 111 push-template types have NO prefix.
 - Trend: of 117 new Kotlin types only 5 (4%) use `CT`/`CleverTap`; 0 new `Pt*`.
-- Interfaces: `I` prefix 15 of 113 (`ILogger`, `ICryptHandler`, `IFcmMessageHandler` ...), one new in the last 150 commits (`ICleverTapLiveUpdateNotificationFactory`). Listener/Callback suffix 44.
+- Interfaces: `I` prefix about 16 of 123 (nested ones included) (`ILogger`, `ICryptHandler`, `IFcmMessageHandler` ...), one new in the last 150 commits (`ICleverTapLiveUpdateNotificationFactory`). Listener/Callback suffix 44.
 - Interface + implementation: `Foo` + `FooImpl` (DAO pairs: `EventDAO` + `EventDAOImpl`, 8 pairs) is the DAO convention; 14 `*Impl` classes in total.
 - **New code should:** no `CT`/`Pt` prefix for internal types (prefix only for public API that sits next to other `CT*` API); `Manager`/`Handler`/`Provider`/`Store`/`Factory`/`Validator`/`Parser` as the role word; interface name without `I` (use `Foo` + `FooImpl` or `DefaultFoo`); callbacks end in `Listener` or `Callback`.
 
@@ -85,8 +85,8 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 
 ## 9. Visibility and public API
 - Public API entry is `CleverTapAPI.java` (4,038 lines, Java). Other public API: `CleverTapInstanceConfig`, listener interfaces, `CTInboxStyleConfig`, `Constants`, `variables/*` (Java).
-- Java top-level types in core: 142 `public`, 24 package-private.
-- Kotlin top-level types in core: 245 default (public), 227 `internal` (48%). New Kotlin files (last 150 commits): 97 `internal` vs 47 public (67% `internal`). 263 of 421 Kotlin files already use `internal`. Explicit `public` keyword: 0.
+- Java top-level types in core: 143 `public`, 24 package-private.
+- Kotlin top-level types in core (column-0 declarations, approximate): 172 default (public), 225 `internal` (57%). New Kotlin files (last 150 commits): 97 `internal` vs 47 public (67% `internal`). 278 of 421 Kotlin files already use an `internal` declaration. Explicit `public` keyword: 0.
 - No explicit-API mode, no API dump (no `apiCheck`), no `-Werror`.
 - **New code should:** `internal` by default for new Kotlin classes and functions; public only for real API, and then say so in the PR and the changelog; use the class name `CT*` for public API only.
 
@@ -104,15 +104,15 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 - **New code should:** `ct_`/`pt_` prefix for new drawables, strings, anims, raw files; layouts and ids follow the feature naming of the folder (`inapp_*`, `inbox_*`, `pt` layouts by template name) in snake_case; a new public-facing resource (one a host app might override) must be prefixed.
 
 ## 12. Tests
-- 324 test files; `*Test.kt` 291 (100% of the named test classes; 0 `*Tests.kt`); 33 helpers named `Test*`/`Mock*`/`Fake*`/`*Fixtures`/`*TestData`.
-- Method names (5,006 `@Test`): backtick sentence 77% overall; in files added in the last 150 commits 95% (894 of 939); older files 72%. Camel/`test_...` 23% overall; 1,033 of the 1,127 non-backtick names start with `test`. Given/when/then prefix: 0 uses. Common form: `` `subject verb expectation` `` or `` `method should do X when Y` `` ("should" 972, "when" 1,062 of 3,834).
+- 318 Kotlin test files; `*Test.kt` 287 (100% of the named test classes; 0 `*Tests.kt`); 33 helpers named `Test*`/`Mock*`/`Fake*`/`*Fixtures`/`*TestData`.
+- Method names (5,000 `@Test`): backtick sentence 77% overall (3,744 of 4,894 re-counted); in files added in the last 150 commits 95% (894 of 939); older files 72%. Camel/`test_...` 23% overall; 1,033 of the 1,127 non-backtick names start with `test`. Given/when/then prefix: 0 uses. Common form: `` `subject verb expectation` `` or `` `method should do X when Y` `` ("should" 972, "when" 1,062 of 3,834).
 - Package mirrors the class under test: 239 of 251 (95%); 12 exceptions (e.g. `StoreProviderTest`, `ConstantsTest`).
-- Runner/libs: Robolectric 126 files, `@RunWith(AndroidJUnit4)` 8, JUnit4 `org.junit.Test` 238, `kotlin.test` 131, MockK 187 files, Mockito 0, JUnit5 0, Truth/AssertJ 0. `BaseTestCase` (from `test_shared`) 122 files.
+- Runner/libs: Robolectric 126 files, `@RunWith(AndroidJUnit4)` 4, JUnit4 `org.junit.Test` 237, `kotlin.test` 131, MockK 187 files, Mockito 0, JUnit5 0, Truth/AssertJ 0. `BaseTestCase` (from `test_shared`) 127 files.
 - Helpers: `test_shared/src/main/java/com/clevertap/android/shared/test/` (`BaseTestCase`, `AndroidTest`, `TestApplication`, `Constant`); module-local fakes under `src/test/.../` (`MockCTExecutors`, `TestClock`, `MockHttpClient`, `InAppFixtures`).
 - **New code should:** `FooTest.kt` next to a mirrored package; backtick sentence names; MockK + `kotlin.test`/JUnit4; `BaseTestCase` for Robolectric tests; reuse a fake before writing a new one.
 
 ## 13. Imports, line length, formatting
-- Wildcard imports: main Kotlin 5 lines in 4 files, Java 0 (checkstyle `AvoidStarImport`). Tests: 98 of 324 files (detekt excludes tests).
+- Wildcard imports: main Kotlin 5 lines in 4 files, Java 0 (checkstyle `AvoidStarImport`). Tests: 95 of 318 Kotlin files (detekt excludes tests).
 - Import order (Kotlin): 293 of 329 files (89%) follow the Android Studio default (all ASCII sorted, `java`/`javax`/`kotlin` last, aliases last); Java imports are sorted in 82 of 159 files only.
 - Line length: Kotlin 99.56% of lines are 120 chars or less (3.2% over 100); Java 99.3% (4.5% over 100). 93 of 426 Kotlin files have a line over 120. detekt says 120. Google style says 100 (not used here).
 - Indentation 4 spaces, 0 tabs. Trailing commas: 182 multi-line lists with, 1,475 without (11%). Files without a final newline: 167 of 426 Kotlin (not enforced).
@@ -120,16 +120,16 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 
 ## 14. Comments, KDoc, license headers, TODO
 - KDoc blocks: 1,190 Kotlin, 853 Java. Top-level Kotlin types with a doc comment 108 of 200 (54%); public Java types 87 of 172 (51%). `UndocumentedPublicClass` is off in detekt.
-- License header: 4 of 631 main files; 0 Kotlin. Do not add one. `@author`: 7.
+- License header: 4 of about 640 main files; 0 Kotlin. Do not add one. `@author`: 7.
 - TODO: 2 in the whole code (`//TODO: ...`, `// TODO This method ...`), no ticket id, no owner.
 - **New code should:** KDoc (one summary sentence) on every new public API type/function and on any non-obvious internal class; `// TODO(SDK-1234): ...` is not the habit here, but a TODO without a ticket is a MINOR note at most.
 
 ## 15. Commits, branches, PR titles
-- Last 100 non-merge subjects: 43% `type(SDK-1234): text` (types `fix` 22, `feat` 7, `task` 5, `docs` 3, `chore` 2, `revert` 2, `refactor` 1, `test` 1), 3% `SDK-1234: text`, 50% free sentence (often follow-up commits inside a PR), 4% auto merge/revert. 38% end with `(#PR)` (squash merge). 44% mention an `SDK-` id. Average length 71 characters, one line, no body, no attribution trailer.
+- Last 100 non-merge subjects: 43% `type(SDK-1234): text` (types `fix` 22, `feat` 7, `task` 5, `docs` 3, `chore` 2, `revert` 2, `refactor` 1, `test` 1), 3% `SDK-1234: text`, 50% free sentence (often follow-up commits inside a PR), 4% auto merge/revert. 38% end with `(#PR)` (squash merge). 44% mention an `SDK-` id. Average length 71 characters, one line, no attribution trailer.
 - Last 1,000 subjects: 34% `type(scope): ...`, 70% mention an `SDK-` id.
 - Branches (merge commits, last 400): `task/` 95, `fix/` 24, `chore/` 21, `feat/` 15, `docs/` 12, `bug/` 11, `release/core_x.y.z`. Form `task/SDK-6301/short-slug` or `fix/SDK-6301-short-slug`.
 - PR title: same as the squash subject, `type(SDK-1234): sentence in plain words (#PR)`.
-- **New code should:** one-line subject `type(SDK-1234): what changed`, no body, no attribution; the PR title carries the ticket.
+- **New code should:** one-line subject `type(SDK-1234): what changed` (recommended in `AGENTS.md`, not enforced); the PR title carries the ticket.
 
 
 ## Cross-phase note (resources)

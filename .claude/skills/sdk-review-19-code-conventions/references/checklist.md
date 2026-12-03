@@ -53,13 +53,13 @@ Use with `conventions.md` (the numbers) and `false-positives.md`. Only ADDED or 
 - [ ] New test names: backtick sentence (`` `subject does X when Y` ``); a camel/`test_` name is fine only inside a file that already uses it.
 - [ ] MockK, `kotlin.test` or JUnit4 asserts; Robolectric via `BaseTestCase`; no Mockito/JUnit5/Truth introduced.
 
-## H. Formatting (section 13)
+## H. Formatting (section 13) - Phase 22 owns the details; write findings there, not here
 - [ ] No wildcard imports in `src/main`; imports in the Android Studio order; no unused imports.
 - [ ] Lines 120 or shorter in Kotlin; 4-space indent; no tabs; no trailing spaces on added lines.
 - [ ] Formatting-only churn in lines the PR does not otherwise change is NOT requested (and if the PR itself reformats files, note it as noise for Phase 17).
 
 ## I. Commits and PR (section 15)
-- [ ] PR title and squash subject: `type(SDK-1234): sentence` (types seen: `fix`, `feat`, `task`, `chore`, `docs`, `refactor`, `test`, `revert`), one line, no body, no attribution. Branch `task|fix|bug|feat|chore|docs/SDK-1234/slug`.
+- [ ] PR title and squash subject: `type(SDK-1234): sentence` (types seen: `fix`, `feat`, `task`, `chore`, `docs`, `refactor`, `test`, `revert`), one line is the habit. Branch `task|fix|bug|feat|chore|docs/SDK-1234/slug`.
 - [ ] Phase 9 owns the release side (changelog, version); do not repeat it here.
 
 ## Severity for this phase

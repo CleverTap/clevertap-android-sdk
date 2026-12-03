@@ -41,9 +41,9 @@ scan() { # label, extended regex
 echo "# Storage and upgrade scan: $base...$head"; echo
 if [ -z "$added" ] && [ -z "$removed" ]; then echo "No source changes in this diff."; echo; fi
 
-scan "Schema statements (need a version bump and an onUpgrade branch)" 'CREATE TABLE|ALTER TABLE|DROP TABLE|CREATE (UNIQUE )?INDEX|DROP INDEX|ADD COLUMN|RENAME (TO|COLUMN)|PRIMARY KEY|NOT NULL|DEFAULT '
-scan "DB version and upgrade hooks" 'DATABASE_VERSION|DB_VERSION|onUpgrade|onDowngrade|onCreate\(|onOpen|oldVersion|newVersion|SQLiteOpenHelper'
-scan "Tables and columns (enum Table / object Column)" 'enum class Table|Table\.[A-Z_]+|object Column|const val [A-Z_]+ = "[A-Za-z_]+"|tableName'
+scan "Schema statements (need a version bump and an onUpgrade branch)" 'CREATE TABLE|ALTER TABLE|DROP TABLE|CREATE (UNIQUE )?INDEX|DROP INDEX|ADD COLUMN|RENAME (TO|COLUMN)|PRIMARY KEY|NOT NULL|DEFAULT +(.[A-Za-z]|[0-9]|NULL)'
+scan "DB version and upgrade hooks" 'DATABASE_VERSION|DB_VERSION|onUpgrade|onDowngrade|onCreate\(.*SQLiteDatabase|onOpen\(|oldVersion|newVersion|SQLiteOpenHelper'
+scan "Tables and columns (enum Table / object Column)" 'enum class Table|Table\.[A-Z_]+|object Column|tableName'
 scan "Raw SQL and queries" 'execSQL|rawQuery|compileStatement|\.query\(|\.insert\(|insertWithOnConflict|\.update\(|\.replace\(|UPSERT|ON CONFLICT|CONFLICT_'
 scan "Destructive calls" 'deleteDatabase|deleteDB|\.delete\(|DELETE FROM|DROP |removeAll|clearAll|\.clear\(\)|\.remove\(|removeImmediate|deleteFile|deleteRecursively|clearFileAssets'
 scan "SharedPreferences and StorageHelper" 'getSharedPreferences|SharedPreferences|StorageHelper\.|CTPreference|readString|writeString|readInt|writeInt|readBoolean|writeBoolean|putString|putInt|putLong|putBoolean|\.apply\(\)|\.commit\(\)|getPreferences|edit\('

@@ -43,7 +43,7 @@ Report order = General (17) first, then phases 0-16 and 18-22 in number order.
 ## Ground rules
 - Read-only on the repo. Never post, comment, approve or push on a PR; the user posts text themselves.
 - No local paths or scratch files in tracked files. Run output goes to `~/Desktop/pr-<N>/`.
-- Chat replies in the user's language (Roman Hinglish), short: problem, fix, file. Report files are simple English with technical names kept in backticks.
+- Chat replies in the user's language, short: problem, fix, file. Report files are simple English with technical names kept in backticks.
 - Phases that run things (8, 10, 12 matrix, 13, 16) use a CLEAN CLONE in the scratchpad, never the user's dirty tree and never a git worktree.
   If a phase needs a device and none is attached, it must say "Not measured" and continue.
 - Re-check the PR head SHA before reporting: `gh pr view <N> --json headRefOid`. If it moved since recon, say so and review the new head (a fix commit may already exist).
@@ -58,6 +58,7 @@ If the folder already exists, never overwrite a finished plain-English file; ask
    files grouped by module and area, existing reviewer/bot comments (so phases mark "already raised"), and a "PR touches" line
    (threads? UI? storage? network? gradle? manifest? public API?).
 3. Run `sdk-review-17-general-baseline`'s `scripts/general_scan.sh <base> <head>` for a quick look; its phase-recommendation table decides the "recommended" set.
+   Optional: `scripts/risky_diff_scan.sh <base> <head>` (in this skill) lists added lines that match risky patterns (threads, main-thread, locks, `!!`, PendingIntent, dependencies) and checks the changelog/templates pair. Its hits are leads, not findings.
 
 ## Step 0b - Phase menu (ALWAYS, unless `--phases` was given)
 The user must be able to TICK phases. `AskUserQuestion` allows at most 4 questions per call and 4 options per question
@@ -71,7 +72,7 @@ ALWAYS ON - Phase 17 General baseline (runs on every PR, you cannot untick it):
   3. Error handling and "SDK must never crash the host app" (empty catch, !!, unchecked cast, System.exit)
   4. Logging and privacy: PII in logs, hard-coded secrets, local paths or scratch files in tracked files
   5. Tests and docs for visible changes (regression test, changelog line in templates/, not only docs/)
-  6. Commit and PR hygiene (ticket id, no attribution trailers, real author, size of the diff)
+  6. Commit and PR hygiene (ticket id, `type(SDK-1234):` title, sample manifest placeholders, author identity, size of the diff)
   7. Quick look at public API changes, and a recommendation of which other phases to run
 ```
 Keep this list in sync with `sdk-review-17-general-baseline/references/checklist.md`.
@@ -121,7 +122,7 @@ Running phases (10, 16) must not use the same device or clone at the same time; 
 
 ## Step 3 - Merge (files written)
 - FIRST `python3 scripts/phase_summary.py ~/Desktop/pr-<N>` - puts a Summary table (No. | Severity | Review | Example | Recommended solution) at the top of every phase file.
-- `python3 scripts/merge_report.py ~/Desktop/pr-<N> --pr <N> --title "<title>" --sha <sha> --base <base> --type <type>` -> `~/Desktop/pr-<N>-review.md` (full reference).
+- `python3 scripts/merge_report.py ~/Desktop/pr-<N> --pr <N> --title "<title>" --sha <sha> --base <base> --type <type>` -> `~/Desktop/pr-<N>/PR-<N>-review.md` (full reference, written into the run folder).
 - `python3 scripts/share_table.py ~/Desktop/pr-<N> --pr <N> --title "<title>" --merge "P5-1=P1-1,P0-5" ...` -> one table MAJOR > MEDIUM > MINOR with a Recommended fix column. One `--merge PRIMARY=DUP,DUP` per overlap.
 - `python3 scripts/phase_table.py ...` -> phase-wise table with why/scenario/fix/status.
 - `python3 scripts/phase_checks.py ...` -> every check per phase with 🟢 fine / 🟡 needs a human check / 🔴 bug.
@@ -133,7 +134,7 @@ rows, IDs, marks and order identical; verify row counts match. Read the merged r
 verdict matches Step 2 (the script's verdict is only a suggestion).
 
 ## Step 4 - Hand-off
-Tell the user (Hinglish, short): the file paths (review-points table first), counts per label, the single highest-value fix, what was not verified or not measured.
+Tell the user (in their language, short): the file paths (review-points table first), counts per label, the single highest-value fix, what was not verified or not measured.
 Offer (do not do): PR comment text for them to post, or starting fixes.
 
 ## Severity and format
@@ -141,4 +142,4 @@ Labels `MAJOR`, `MEDIUM`, `MINOR` as in `references/severity.md`. Finding block 
 
 ## Keeping the suite current
 A review that teaches something new (bug class, false positive, threshold) goes into the matching phase skill's `references/` with its PR or ticket as evidence.
-`references/known-open-risks.md` is dated; re-verify in code before use. Web best-practice research lives in `research/best-practices-*.md`.
+`references/known-open-risks.md` is dated; re-verify in code before use. 

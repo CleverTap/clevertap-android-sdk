@@ -8,7 +8,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 - Noisy detekt rules from `allRules = true` (style, naming, magic numbers, line length). A rise is MINOR. Existing findings (for example `NewLineAtEndOfFile` in `clevertap-hms` tests) are PRE-EXISTING.
 - Style or format complaints: there is no `ktlint`, `ktfmt` or `spotless`. Do not write "not formatted" and do not run an external formatter.
 - `apiCheck`/`apiDump`/`ktfmtCheck` shown as `ABSENT`: correct. Never write "apiCheck passed".
-- `kotlinOptions {}`, `libraryVariants.all`, `buildDir`, `android.builtInKotlin=false`, `android.newDsl=false`: already in `commons.gradle`, `clevertap-hms/build.gradle`, `test_shared/build.gradle`, `jacoco_root.gradle`, `detekt.gradle`, `checkstyle.gradle`, `gradle.properties`, tracked by `TODO(SDK-6331)`. PRE-EXISTING. Only NEW uses are findings.
+- `kotlinOptions {}`, `libraryVariants.all`, `buildDir`, `android.builtInKotlin=false`, `android.newDsl=false`: already in `gradle-scripts/commons.gradle`, the module `build.gradle` files, `jacoco_root.gradle`, `detekt.gradle`, `checkstyle.gradle` and `gradle.properties`; `TODO(SDK-6331)` marks only `commons.gradle` and `gradle.properties`. PRE-EXISTING. Only NEW uses are findings.
 - `-noverify` and `-Xmx4g` test JVM flags: existing, build-owner decision.
 - `ContentDescription` lint hits on decorative images: the fix is `importantForAccessibility="no"`, a Phase 13 call.
 - `NewApi` quiet on JDK 9+ calls: lint does not cover JDK APIs. Use the diff grep in the checklist; hits in `src/test` are fine, and Kotlin stdlib calls with the same names are not JDK calls.
@@ -16,7 +16,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 - Build warnings (`sonarqube` deprecation, `kotlinOptions {}` on KGP 2.2) that do not appear with `--warning-mode all`.
 - Cached task output: warning counts from `UP-TO-DATE`/`FROM-CACHE` tasks are 0 by caching, not by being clean; re-run the single task with `--rerun-tasks`.
 - README AGP classpath `8.9.3` vs generated `9.1.1`: known drift, PRE-EXISTING unless touched.
-- `LeakedDbInstanceRaceInstrumentationTest` and other `androidTest` files are not run by this phase (needs a device): Not verified, not a failure.
+- `androidTest` files (the four `*InstrumentationTest`/benchmark classes) are not run by this phase (needs a device): Not verified, not a failure.
 
 ## Process lessons
 - Run the same step on the base clone before calling a result a regression; same result on base = PRE-EXISTING.

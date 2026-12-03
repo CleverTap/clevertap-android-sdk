@@ -10,7 +10,7 @@ reading the code. Read the real file again; this list is a prompt to be careful,
 - "`initDeviceID` can return null": every branch returns non-null.
 - "CME in `setNotificationHandler` loop": any missed instance registers itself in `instanceWithConfig`.
 - "Break in push-templates / missing Signed Call versions": same on released 8.6.0 or already baselined. Not a regression.
-- "`getCoreState()` became final / `Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md`.
+- "`getCoreState()` became final / `Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md` (that file is on branch `feat/kotlin-migration`, not on `develop`).
 - Nullability-annotation comments after the author removed the annotations in a later commit: re-read the head.
 - RN: number `2` becomes `2.0` (it does not, `numberToString` writes `2`); undefined props crash on new arch (JSI maps to null).
 - Cordova: `CDVAppDelegate` collisions with cordova-ios 8 (none implemented); cold-start URL swizzle outside `autoIntegrate`.

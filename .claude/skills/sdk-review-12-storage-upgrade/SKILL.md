@@ -50,7 +50,7 @@ For any change that touches persisted data, also follow `scripts/upgrade_matrix.
 3. **Run it when you can.** A JVM/Robolectric test with a hand-made old DB, or the device procedure in `scripts/upgrade_matrix.md`. If you did not run it, write "read only" under Not verified.
 4. **Base check.** If the same code exists on the base or the last released tag, label it `PRE-EXISTING` (never above MEDIUM, never blocks).
 5. **Existing comments.** If a reviewer or bot already raised it, say "Already raised by".
-6. **Refutation pass.** Try to break your claim: does a `try/catch` return a safe default, does `onCreate` already contain the column, does the lazy read handle the old format, does `StorageHelper.getStringFromPrefs` fall back to the old key?
+6. **Refutation pass.** Try to break your claim: does a `try/catch` return a safe default, does `onCreate` already contain the column, does the lazy read handle the old format, does the reader fall back to the old key (`StorageHelper.getStringFromPrefs` does not)?
 7. **Severity** follows user impact (above). Unsure between two labels: take the lower and say what evidence would raise it.
 8. **Be honest about limits.** OEM backup behaviour, real Auto Backup restore, real old APKs, full upgrade matrix: not verified unless you ran them.
 
@@ -65,9 +65,9 @@ Always list, each with how to check it:
 Each item is one short plain sentence plus the check.
 
 ## Output: findings file
-Write `phase-12-storage-upgrade.md` into the run folder (default `<reports-dir>/PR-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-12-storage-upgrade.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
+because the main skill merges it by machine. After the `Ref:` line add a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 12 - Storage, DB migration and upgrade

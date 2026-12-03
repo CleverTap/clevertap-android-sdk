@@ -8,7 +8,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 - `Thread.sleep` in a test that only waits out an injected fake clock or a UI idle loop with no second thread. It is a MINOR style point, not a race barrier (2026-12-02). Today 5 `Thread.sleep` calls sit in `src/test` (`ActivityLifeCycleManagerTest`, `InAppStoreTest`, `CtApiTest`, `SessionManagerTest`, `DatabaseAccessBenchmarkTest`): judge only NEW ones.
 - `mockkStatic` with no `unmockk*` in a file the PR did not touch. 30 of 59 files that use `mockkStatic` have none today (2026-12-02): PRE-EXISTING, never above MEDIUM, never a blocker. Block-form `mockkStatic(X::class) { ... }` and `clearAllMocks`/`unmockkAll` in `@After` also count as cleanup.
 - `@Ignore` that already exists. 15 exist, all with a reason string (2026-12-02). Judge only the added ones; compare the count head vs base.
-- `@Config(sdk = [33])` in a test whose branch is not API-dependent. A high pin alone is not wrong; many tests already pin `M`/`N`/`O`/`S`. Report only when the branch depends on the API level and the low case is missing.
+- `@Config(sdk = [33])` in a test whose branch is not API-dependent. A high pin alone is not wrong; the default is API 29 (`test_shared/robolectric.properties`). Report only when the branch depends on the API level and the low case is missing.
 - "Robolectric 4.9 is old" as a finding in an unrelated PR. It goes under Not verified (API 34-37 not unit-tested), at most as a QUESTION.
 - "androidTest never runs in CI" as a defect of this PR. It is repo-wide and PRE-EXISTING; only ask who ran the test when it is the sole guard of a fix.
 - `MockCTExecutors` in a plain logic test. It makes executors inline on purpose. It is only a problem when the test claims to prove a race.
@@ -18,7 +18,7 @@ Check these before reporting. Each item was refuted, narrowed or is a known trap
 - "Discarded `getTitle()` call is dead code": it sets `notifTitle`. A discarded call may still set state; so a test asserting on the state is right.
 - "Race creating DBAdapter": `DBManager.loadDBAdapter` is `@Synchronized`. A race test aimed at it must target the real unsynchronised path, otherwise it proves nothing.
 - "CME in `setNotificationHandler` loop": any missed instance registers itself in `instanceWithConfig`.
-- "`getCoreState()` became final / `Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md`; no test needed.
+- "`getCoreState()` became final / `Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md` (that file is on branch `feat/kotlin-migration`, not on `develop`); no test needed.
 - Nullability-annotation comments after the author removed the annotations in a later commit: re-read the head.
 
 ## Narrowed (report only the narrowed form)

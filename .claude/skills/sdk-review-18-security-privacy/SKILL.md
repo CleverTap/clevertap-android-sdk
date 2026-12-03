@@ -21,7 +21,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 **Read `references/checklist.md` before starting and `references/false-positives.md` before reporting.**
 
 ## Method
-1. **Run the scan.** `bash scripts/security_scan.sh <base> [head]` from the repo root. It lists added lines for exported components, intent filters, PendingIntent, FileProvider, intents built from data, WebView settings, crypto, cleartext, TLS overrides, logging of ids, new permissions, new identifiers, and consent gates. Hits are hypotheses. A quiet scan is not a clean bill.
+1. **Run the scan.** `bash .claude/skills/sdk-review-18-security-privacy/scripts/security_scan.sh <base> [head]` from the repo root. It lists added lines for exported components, intent filters, PendingIntent, FileProvider, intents built from data, WebView settings, crypto, cleartext, TLS overrides, logging of ids, new permissions, new identifiers, and consent gates. Hits are hypotheses. A quiet scan is not a clean bill.
 2. **Draw the trust boundary.** For each changed flow write: source (server JSON, intent extra, deep link, host call, file) -> code -> sink (`startActivity`, `sendBroadcast`, `loadUrl`, file/DB write, network body, log). Untrusted data must be checked before it reaches a sink.
 3. **Walk the checklist sections** that match (A platform, B WebView, C crypto, D storage and backup, E network, F privacy and consent, G logging, H secrets and supply chain). Each item has a MASVS group.
 4. **For every new stored or sent value** answer: is it personal data or an id? Does opt-out stop it? Does a consent switch stop it? Is it in the changelog and docs so hosts can update their Data safety form?
@@ -54,9 +54,9 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 - What data the backend does with a field is outside this repo.
 
 ## Output: findings file
-Write `phase-18-security-privacy.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+Write `phase-18-security-privacy.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Use exactly this layout,
+because the main skill merges it by machine. Right after the `Ref:` line put a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 18 - Security and privacy of the SDK

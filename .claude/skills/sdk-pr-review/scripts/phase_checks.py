@@ -39,7 +39,7 @@ for f in sorted(glob.glob(os.path.join(a.run_dir, "phase-*.md"))):
             if s: cur["status"] = s[1]
             fx = re.match(r"- \*\*Fix:\*\* (.*)", line)
             if fx: cur["fix"] = fx[1]
-        elif sec and line.startswith("- "):
+        elif sec and line.startswith("- ") and not re.match(r"(none|nothing)( reported)?\.?$", line[2:].strip(), re.I):
             rows[n].append((sec, line[2:]))
 out = [f"# PR #{a.pr} phase checklist: {a.title}", "",
        "What every phase checked and how it came out.", "",

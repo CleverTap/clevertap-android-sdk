@@ -14,7 +14,7 @@ ACCT=<account id used by the sample>  # for key names like deviceId:$ACCT
 
 ## A. Build the two APKs
 1. Old build: sample app on the previous release. Either
-   - check out the release tag or release branch of the old core version in a separate checkout (`git tag -l 'core-v*' | sort -V | tail`; if recent tags are missing, `git fetch origin --tags`, or use the `release/core_<version>` branch), then `./gradlew :sample:assembleLocalDebug`; or
+   - check out the release branch of the old core version in a separate checkout (`release/core_<version>`; `git branch -a | grep release/core`). Only old `core-v4.x` tags exist in this repo, so do not rely on tags for 8.x, then `./gradlew :sample:assembleLocalDebug`; or
    - use the `remote` flavor and set `clevertap_android_sdk` in `gradle/libs.versions.toml` to the old version (local, uncommitted edit), then `./gradlew :sample:assembleRemoteDebug`.
 2. New build: check out the PR head, `./gradlew :sample:assembleLocalDebug`.
 3. Both builds must be signed with the same key (debug key is fine) so `adb install -r` keeps data. The new `versionCode` must be higher; if not, use `adb install -r -d`.

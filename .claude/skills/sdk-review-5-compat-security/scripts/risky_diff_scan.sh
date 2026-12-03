@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
 # Mechanical first pass for Phase 5: lists ADDED lines in a diff that match risky SDK patterns.
 # Usage: risky_diff_scan.sh <base-ref> [head-ref=HEAD]   (run from the repo root; read-only)
-# Hits are hypotheses only: verify each one in Phase 2.
+# Hits are hypotheses only: verify each one by reading the code. Test files are skipped (counted at the end).
 set -euo pipefail
 base="${1:?usage: risky_diff_scan.sh <base-ref> [head-ref]}"
 head="${2:-HEAD}"
+for r in "$base" "$head"; do
+  git rev-parse --verify -q "$r^{commit}" >/dev/null || { echo "error: unknown ref: $r" >&2; exit 2; }
+done
 
 scan() { # label, regex
   local out
-  out=$(git diff -U0 "$base...$head" -- '*.kt' '*.java' '*.gradle' '*.pro' '*.xml' 2>/dev/null \
+  out=$(git diff -U0 "$base...$head" -- '*.kt' '*.java' '*.gradle' '*.pro' '*.xml' ':!*/src/test/*' ':!*/src/androidTest/*' 2>/dev/null \
     | RE="$2" awk '
         /^\+\+\+ b\// { f=substr($0,7); next }
         /^@@/ { match($0,/\+[0-9]+/); ln=substr($0,RSTART+1,RLENGTH-1)+0; next }
         /^\+/ { line=substr($0,2); if (line ~ ENVIRON["RE"]) printf "%s:%d: %s\n", f, ln, line; ln++ }
-      ' | head -40)
+      ' | head -40) || true  # head closes the pipe early: SIGPIPE must not abort the script under pipefail
   if [ -n "$out" ]; then echo "## $1"; echo "$out"; echo; fi
 }
 
 echo "# Risky-pattern scan: $base...$head"; echo
 scan "New threads / executors (use CTExecutors instead)" 'Thread\(|Executors\.new|HandlerThread|CoroutineScope\(|GlobalScope|newSingleThreadExecutor|newFixedThreadPool'
-scan "Main-thread touchpoints" 'Looper\.getMainLooper|runOnUiThread|MAIN_EXECUTOR|mainTask|Handler\('
+scan "Main-thread touchpoints" 'Looper\.getMainLooper|runOnUiThread|MAIN_EXECUTOR|mainTask|(^|[^A-Za-z])Handler\('
 scan "Blocking calls" 'Thread\.sleep|\.get\([ \t]*[0-9]|\.await\(|runBlocking|\.join\(\)'
 scan "Disk / DB / network / prefs" 'getSharedPreferences|\.commit\(\)|SQLiteDatabase|HttpURLConnection|openFileInput|openFileOutput|StorageHelper\.(put|get)'
 scan "Locks and visibility (check for races)" 'synchronized|@Synchronized|@Volatile|ReentrantLock|AtomicInteger|ConcurrentHashMap|Collections\.synchronized'

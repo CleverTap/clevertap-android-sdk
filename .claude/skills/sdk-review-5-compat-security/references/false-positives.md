@@ -5,7 +5,7 @@ Read the real file again. This list is a prompt to be careful, not an excuse to 
 ## Refuted (do not report)
 - "`apiCheck` or `consumerLinkCheck` failed or is missing, so the API gate is broken": no such task exists in this repo (no BCV, no `abiValidation`, no japicmp). Report the missing gate once as a process proposal, never per PR.
 - "Break in push-templates or missing Signed Call versions": same on released 8.6.0 or already baselined. Not a regression.
-- "`getCoreState()` became final" or "`Var(CTVariables)` removed": documented in `docs/KotlinMigrationPublicSurface.md`.
+- "`getCoreState()` became final" or "`Var(CTVariables)` removed": listed in `docs/KotlinMigrationPublicSurface.md` on some branches (the file is not on this branch: check the changelog and the base tag).
 - "ExoPlayer v2 keep rules removed from `consumer-rules.pro`" or "`VideoLibraryIntegrated.EXOPLAYER` removed": documented 9.0.0 break (changelog). Report only a missing wrapper note.
 - "AGP 9.1.1, Gradle 9.3.1, compileSdk 37 or Kotlin 2.2.10 raise host requirements": the 9.0.0 changelog says host requirements stay compileSdk 35+, AGP 8.1.1+, minSdk 23, Kotlin 1.9+. `aarMetadata.minCompileSdk` is 35 and the Kotlin language/api pin is 2.0 on purpose (`gradle-scripts/commons.gradle`). Report only if `minCompileSdk`, the pin, `minSdk` or `sourceCompatibility` changed.
 - "`-keep ...{*;}` of `AdvertisingIdClient`, `GooglePlayServicesUtil`, `FusedLocationProviderClient`, `ExoPlayer`, `PlayerView` is wrong": these are existing lines used by `Class.forName` probes and reflection. Report only a NEW or WIDER keep (see checklist, consumer rules item 1).

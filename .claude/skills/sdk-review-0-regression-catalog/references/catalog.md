@@ -85,7 +85,7 @@
 
 ### F-VERSION-SKEW - Host library / module / OS version skew
 - **Shared root cause:** the integrator pins older libraries or older Core; Kotlin/Java 8 constructs need newer classes
-- **Members:** CP-01 [FIXED 8.6.0] WorkManager Companion class missing on 2.9.1; CP-02 [FIXED 8.4.0] Media3 Player.Listener default methods -> AbstractMethodError on API 23; CP-06 [FIXED] Missing optional dependency classes (Glide, Mipush, ExoPlayer); CP-07 [FOUND in review (CSV #1)] New Core type required by a compileOnly module; CP-09 [FOUND in review] Public API behaviour changed without a note (live->copy, never null, side effects); CP-10 [DECISION (1163 obsolete)] Nullability annotations on public callbacks break Kotlin overrides; PS-09 [FIXED 8.4.0] UPSERT unsupported on SQLite < 3.24 (API 23-29); CP-11 [KNOWN] Edge-to-edge, tablets, portrait lock, foldables, Android 13/14/16/17 behaviours; DV-01 [KNOWN / closed without repro] OEM/OS-specific delivery and events (Vivo/Samsung A16, Xiaomi); JO-1 [OPEN SDK-6145 (Blocked, P1)] InAppNotificationActivity depends on framework decor having android:id/content (no setContentView, setTheme override removed); JO-3 [OPEN SDK-6279 (To Do, P1); SDK-6153 Done (shim in CTWorkManagerAccessor on some branches)] Kotlin WorkManager.getInstance call sites compile to WorkManager$Companion (requires work-runtime >= 2.10) and WM 2.10.x forNamespace startup crash; JO-9 [OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, Picsart impression drop)] Push not delivered to OEM devices when app swiped away (force-stopped state); impression drop on Samsung/Oppo; JO-15 [OPEN SDK-4409 (To Do, P4)] Emojis render incorrectly in HTML in-app on API 33; JD-11 [FIXED in later versions (SDK-4208: renders on 7.x; SDK-3941: 'fixed in 700 release'); exact commit not stated] AppCompat-only widget inflated in a host activity with non-AppCompat theme (custom HTML in-app not rendering); JD-12 [NOT CLEARLY FIXED: SDK-3536 'fixed in 6.1.0' then reported again and closed for lack of client response; SDK-1426 closed for inactivity] Fragment-based in-app committed into android.R.id.content when the host content container is gone
+- **Members:** CP-01 [FIXED 8.6.0] WorkManager Companion class missing on 2.9.1; CP-02 [FIXED 8.4.0] Media3 Player.Listener default methods -> AbstractMethodError on API 23; CP-06 [FIXED] Missing optional dependency classes (Glide, Mipush, ExoPlayer); CP-07 [FOUND in review (CSV #1)] New Core type required by a compileOnly module; CP-09 [FOUND in review] Public API behaviour changed without a note (live->copy, never null, side effects); CP-10 [DECISION (1163 obsolete)] Nullability annotations on public callbacks break Kotlin overrides; PS-09 [FIXED 8.4.0] UPSERT unsupported on SQLite < 3.24 (API 23-29); CP-11 [KNOWN] Edge-to-edge, tablets, portrait lock, foldables, Android 13/14/16/17 behaviours; DV-01 [KNOWN / closed without repro] OEM/OS-specific delivery and events (Vivo/Samsung A16, Xiaomi); JO-1 [OPEN SDK-6145 (Blocked, P1)] InAppNotificationActivity depends on framework decor having android:id/content (no setContentView, setTheme override removed); JO-3 [OPEN SDK-6279 (To Do, P1); SDK-6153 Done (shim in CTWorkManagerAccessor on some branches)] Kotlin WorkManager.getInstance call sites compile to WorkManager$Companion (requires work-runtime >= 2.10) and WM 2.10.x forNamespace startup crash; JO-9 [OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, customer impression drop)] Push not delivered to OEM devices when app swiped away (force-stopped state); impression drop on Samsung/Oppo; JO-15 [OPEN SDK-4409 (To Do, P4)] Emojis render incorrectly in HTML in-app on API 33; JD-11 [FIXED in later versions (SDK-4208: renders on 7.x; SDK-3941: 'fixed in 700 release'); exact commit not stated] AppCompat-only widget inflated in a host activity with non-AppCompat theme (custom HTML in-app not rendering); JD-12 [NOT CLEARLY FIXED: SDK-3536 'fixed in 6.1.0' then reported again and closed for lack of client response; SDK-1426 closed for inactivity] Fragment-based in-app committed into android.R.id.content when the host content container is gone
 - **Hunt for unreported siblings:** every library singleton accessor called from Kotlin, every interface default method implemented, every optional library reference, every SQL feature, every new Core type used by a compileOnly module.
 
 ### F-SECURITY-HYGIENE - Security feature gaps
@@ -391,7 +391,7 @@
 - **Fix pattern:** treat empty as authoritative; remove stored campaign
 - **Guard test:** server sends empty list; assert store empty
 - **Families:** F-PERSIST-ORDER, F-EMPTY-RESPONSE-NOT-CLEARED
-- **Evidence:** SDK-6376, mem sdk6376, SDK-3853, SDK-6102, SDK-6437
+- **Evidence:** SDK-6376, SDK-6376, SDK-3853, SDK-6102, SDK-6437
 
 #### PS-06 - Serialization round-trip drops a field
 - **Status:** FOUND in review (1138)
@@ -567,7 +567,7 @@
 
 #### JO-2 - HTML in-app WebView constructed and HTML loaded on main thread inside fragment onCreateView/onViewCreated
 - **Status:** OPEN SDK-6325 (To Do, P1)
-- **Symptom:** ~147 ANR events/133 users in 30 days (Picsart, 8.4.1): InAppNotificationActivity onStart->onResume ~12.9s on low-end devices; first WebView in process cold-starts Chromium. ANR is reported against the activity underneath.
+- **Symptom:** ~147 ANR events/133 users in 30 days (a customer app, 8.4.1): InAppNotificationActivity onStart->onResume ~12.9s on low-end devices; first WebView in process cold-starts Chromium. ANR is reported against the activity underneath.
 - **Root cause:** Ticket: CTInAppBaseFullHtmlFragment.displayHTMLView does new CTInAppWebView(requireContext()) and loadInAppHtml->loadDataWithBaseURL synchronously on main; try/catch guards exceptions not latency. Still present at 8.6.0. SDK-6282 added lockDownLocalAccess() in CTInAppWebView init (more work in same frame).
 - **Signature in a diff:** Diff adding more synchronous work (WebView settings, JS bridge, CleverTapAPI.instanceWithConfig, large HTML processing) to CTInAppBaseFullHtmlFragment.onCreateView/onViewCreated/displayHTMLView or CTInAppWebView init.
 - **Fix pattern:** none yet. Proposed: warm WebView provider off critical path (WebViewCompat.startUpWebView or throwaway WebView on idle slot) before queueing HTML in-app; split construction and load across frames. WebView must stay on UI thread.
@@ -757,11 +757,11 @@
 - **Fix pattern:** downsample; cap counts
 - **Guard test:** logcat 'Removed too large RemoteViews'
 - **Families:** F-OOM-UNBOUNDED, F-PUSH-TEMPLATE
-- **Evidence:** mem carousel-remoteviews, SDK-3382, SDK-6374
+- **Evidence:** carousel RemoteViews size-limit device test, SDK-3382, SDK-6374
 
 #### JO-7 - In-app image/GIF caches never freed on background; no onTrimMemory hook; broad consumer keep attributes
 - **Status:** OPEN SDK-6374 (To Do, P2, reclassified as feature request)
-- **Symptom:** Google Play memory/bitmap requirements gap (KreditBee, core 8.1.0): in-memory LRU for in-app images stays after app backgrounds. Not a crash.
+- **Symptom:** Google Play memory/bitmap requirements gap (a customer app, core 8.1.0): in-memory LRU for in-app images stays after app backgrounds. Not a crash.
 - **Root cause:** Ticket: CTCaches singleton with memory sized max(heap/32, 20MB); freeInMemory() defined in Memory implementations (InAppImageMemoryV1, InAppGifMemoryV1, FileMemoryV2) but has zero call sites; no onTrimMemory/ComponentCallbacks2 in core. consumer-rules.pro applies -keepattributes app-wide. Anti-regression noted: keep -dontwarn com.clevertap.android.sdk.** and the Room keep rule (SDK-6284).
 - **Signature in a diff:** New long-lived static caches or bitmap holders with no release path; removal of the Room RoomDatabase keep rule or -dontwarn when narrowing consumer rules; package-wide keeps added.
 - **Fix pattern:** none yet. Proposed: call freeInMemory on all three memories on TRIM_MEMORY_UI_HIDDEN/background; move -keepattributes to library build rules.
@@ -1327,7 +1327,7 @@
 - **Fix pattern:** revert the visible change
 - **Guard test:** —
 - **Families:** F-RELEASE-DRIFT
-- **Evidence:** mem feedback-cleanup-no-visible-change
+- **Evidence:** team rule: cleanup PRs must not change anything visible
 
 #### RL-06 - Local paths or scratch files in tracked changes
 - **Status:** RULE
@@ -1337,7 +1337,7 @@
 - **Fix pattern:** remove
 - **Guard test:** —
 - **Families:** F-RELEASE-DRIFT
-- **Evidence:** mem feedback-no-local-paths-in-repo
+- **Evidence:** team rule: no local paths in tracked files
 
 ### push-template
 
@@ -1369,7 +1369,7 @@
 - **Fix pattern:** measure with uiautomator
 - **Guard test:** device
 - **Families:** F-PUSH-TEMPLATE
-- **Evidence:** mem custom-rating-pr1050
+- **Evidence:** PR 1050 device test
 
 #### JD-3 - Blanket FLAG_IMMUTABLE on a PendingIntent that carries a RemoteInput (Input Box template not rendered)
 - **Status:** FIXED (SDK-3634, version not stated). Current PendingIntentFactory uses FLAG_MUTABLE when PT_INPUT_FEEDBACK is present
@@ -1393,11 +1393,11 @@
 
 #### JO-4 - Five Icons collapsed layout with title/message is ~98dp against a ~64dp collapsed budget (strip clipped)
 - **Status:** OPEN SDK-6151 (To Do, P1)
-- **Symptom:** Icon strip and baked captions clipped at bottom in collapsed Five Icons push when pt_title/pt_msg set (Zomato, Samsung SM-A057F, PT 2.5.0). Expanded fine. Raising system font size hides it.
+- **Symptom:** Icon strip and baked captions clipped at bottom in collapsed Five Icons push when pt_title/pt_msg set (a customer app, Samsung SM-A057F, PT 2.5.0). Expanded fine. Raising system font size hides it.
 - **Root cause:** Ticket: FiveIconSmallContentView.kt switches to five_cta_collapsed_with_text.xml when title/msg present; strip hardcoded 40dp plus text block ~58dp = ~98dp vs 64dp budget of five_cta_collapsed.xml; ImageViews match_parent with no scaleType/adjustViewBounds so overflow is clipped. 2.5.0 fix only shortened the strip. Introduced by commit f026023f (PR #1003).
 - **Signature in a diff:** Layout change in five_cta_collapsed_with_text.xml / content_view_small_single_line_msg.xml that adds fixed dp heights without budget check; new collapsed RemoteViews with fixed strip height next to a text block.
 - **Fix pattern:** none yet. Proposed: derive strip height from remaining space (text + strip <= 64dp), add scaleType=fitCenter + adjustViewBounds, design call on baked captions.
-- **Guard test:** Device uiautomator measurement of collapsed notification height at default font scale (see memory verify-push-layouts-on-device).
+- **Guard test:** Device uiautomator measurement of collapsed notification height at default font scale (measure the notification layout on a device with uiautomator, do not infer it from XML).
 - **Families:** F-PUSH-TEMPLATE
 - **Evidence:** SDK-6151, SUC-137754, PR #1003
 
@@ -1424,8 +1424,8 @@
 - **Evidence:** #948, #239, #268
 
 #### JO-9 - Push not delivered to OEM devices when app swiped away (force-stopped state); impression drop on Samsung/Oppo
-- **Status:** OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, Picsart impression drop)
-- **Symptom:** No push when app killed on Oppo/Samsung; logs only when foreground/background. Picsart reports push impression drop since June 2026, notifications appear only when app is launched.
+- **Status:** OPEN SDK-5996 (Need More Information, P2); SDK-6155 (To Do, P2, customer impression drop)
+- **Symptom:** No push when app killed on Oppo/Samsung; logs only when foreground/background. A customer reports push impression drop since June 2026, notifications appear only when app is launched.
 - **Root cause:** SDK-5996 comment: expected OS behaviour, OEM puts the package in force-stopped state so FCM drops the message before any CleverTap code runs; not an SDK defect. SDK-6155: no root cause in ticket; assumption is OEM suppression; R&D needed (not stated in ticket otherwise).
 - **Signature in a diff:** Not diff-detectable as a bug. Review relevance: a PR claiming to fix killed-state delivery without an OEM push channel; or adding delivery-rate claims.
 - **Fix pattern:** none; only OEM push channels (OPPO/Heytap etc) are suggested in the SDK-5996 comment.

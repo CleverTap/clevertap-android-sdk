@@ -36,7 +36,12 @@ def render():
                     f'- **Root cause:** {e["cause"]}', f'- **Signature in a diff:** {e["sig"]}', f'- **Fix pattern:** {e["fix"]}',
                     f'- **Guard test:** {e["test"]}', f'- **Families:** {", ".join(FAM_OF.get(e["id"], [])) or "-"}',
                     f'- **Evidence:** {e["refs"]}', ""]
-    (HERE.parent / "references" / "catalog.md").write_text("\n".join(out))
+    dest = HERE.parent / "references" / "catalog.md"
+    keep = ""  # hand-written CATALOG-ADD candidates at the end of catalog.md survive a render
+    if dest.exists():
+        old = dest.read_text(); mark = "\n---\n\n## CATALOG-ADD candidates"
+        if mark in old: keep = old[old.index(mark):]
+    dest.write_text("\n".join(out) + keep)
     print("wrote references/catalog.md")
 
 def show(key):

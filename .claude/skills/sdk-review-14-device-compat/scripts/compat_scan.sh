@@ -5,6 +5,9 @@
 set -euo pipefail
 base="${1:?usage: compat_scan.sh <base-ref> [head-ref]}"
 head="${2:-HEAD}"
+for r in "$base" "$head"; do
+  git rev-parse --verify --quiet "$r^{commit}" >/dev/null || { echo "error: ref '$r' not found" >&2; exit 2; }
+done
 
 # scan <label> <regex> <pathspec...>
 scan() {
@@ -35,7 +38,8 @@ scan "Process / user / storage" 'android:process|getProcessName|isMainProcess|my
 scan "Time / locale" 'System\.currentTimeMillis|SystemClock|Calendar\.getInstance|TimeZone|SimpleDateFormat|DateFormat|Locale\.|toLowerCase\(\)|toUpperCase\(\)|String\.format\(' '*.kt' '*.java'
 scan "Manifest components and permissions" 'android:exported|<receiver|<service|<activity|<provider|<uses-permission|<uses-feature|<meta-data|<intent-filter|taskAffinity|launchMode|screenOrientation|resizeableActivity|configChanges|enableOnBackInvokedCallback|supportsRtl|usesCleartextTraffic|networkSecurityConfig' '*/AndroidManifest.xml'
 scan "Native libs / packaging / ABI" 'jniLibs|abiFilters|externalNativeBuild|ndk|useLegacyPackaging|packagingOptions|packaging \{|\.so\b|System\.loadLibrary' '*.gradle' '*.kts' '*.kt' '*.java' '*.toml'
-scan "Plain http URLs / cleartext" 'http://' '*.kt' '*.java' '*.xml'
+scan "Plain http URLs / cleartext" 'http://[^"]*[A-Za-z0-9]' '*.kt' '*.java'
+scan "Plain http URLs in manifests and network config" 'http://|cleartextTrafficPermitted' '*/AndroidManifest.xml' '*/res/xml/*.xml'
 
 echo "## Changed manifests and build files"
 git diff --name-only "$base...$head" | grep -E 'AndroidManifest\.xml|build\.gradle|\.toml$|consumer-rules|proguard' || echo "(none)"

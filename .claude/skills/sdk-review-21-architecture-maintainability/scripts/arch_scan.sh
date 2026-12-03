@@ -109,11 +109,11 @@ def static_kt_vars():
     print()
 static_kt_vars()
 hits("New `object` singletons / companion state holders", r"^\s*(internal |private |public )?object \w+")
-hits("Mutable collections in a singleton or static (verify scope)", r"(static|companion|object).*(mutableListOf|mutableMapOf|HashMap|ArrayList|HashSet)")
+hits("Mutable collections in a singleton or static (verify scope)", r"(static|companion|object).*(mutableListOf|mutableMapOf|HashMap|ArrayList|HashSet)", skip=r"^\s*(\*|//|/\*)|\w+\([^)]*\)\s*\{|unmodifiable")
 
 print("## 4. Hidden dependencies (hard to test or inject)")
 hits("Static access to instances from inside logic classes (the API class and the store themselves are skipped)", r"CleverTapAPI\.(getDefaultInstance|getGlobalInstance|instanceWithConfig|getInstances|getInstance)\(|CleverTapInstanceStore\.", skip=r"^$")
-hits("Wall-clock calls (inject `Clock` instead)", r"System\.currentTimeMillis\(|Calendar\.getInstance\(|Date\(\)|Instant\.now\(")
+hits("Wall-clock calls (inject `Clock` instead)", r"System\.currentTimeMillis\(|Calendar\.getInstance\(|(?<![A-Za-z0-9_])Date\(\)|Instant\.now\(")
 hits("New threads / executors outside `CTExecutors`", r"Executors\.new|\bnew Thread\(|\bThread\(|HandlerThread|GlobalScope|CoroutineScope\(")
 hits("Direct SharedPreferences / Context-bound IO in logic (use stores)", r"getSharedPreferences\(|PreferenceManager\.")
 hits("Android framework imports added to non-UI classes (review)", r"^import android\.(content\.Context|app\.Activity|os\.Looper)\b")

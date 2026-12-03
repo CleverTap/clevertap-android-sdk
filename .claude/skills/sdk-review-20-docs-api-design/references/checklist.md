@@ -1,6 +1,6 @@
 # Phase 20 checklist: documentation and public API design
 
-Evidence was mined on the SDK source of `release/core_9.0.0` (date 2026-12-02). Numbers are counts from that tree; re-check before quoting. `CleverTapAPI.java` = the main public class.
+Evidence was mined on the SDK source of `release/core_9.0.0` (2026-12-02) and re-counted on the `develop` tree on 2026-12-03 (grep patterns, so +/- a few). The listener-interface numbers were not re-counted. Re-check before quoting. `CleverTapAPI.java` = the main public class.
 
 ## Mined state (baseline for judging a new change)
 | Fact | Count today |
@@ -13,24 +13,24 @@ Evidence was mined on the SDK source of `release/core_9.0.0` (date 2026-12-02). 
 | Prose thread notes in `CleverTapAPI.java` ("main thread", "background thread", ...) | 21 lines |
 | `@Deprecated` in `src/main` | 101 (93 Java, 8 Kotlin); 14 in `CleverTapAPI.java` |
 | `ReplaceWith` | 0 |
-| Javadoc `@deprecated` tag | 16 across the modules; 7 in `CleverTapAPI.java` |
+| Javadoc `@deprecated` tag | 17 across the modules; 7 in `CleverTapAPI.java` |
 | `@RestrictTo` | 104 |
-| `@JvmStatic` / `@JvmOverloads` in Kotlin `src/main` | 90 / 12 |
+| `@JvmStatic` / `@JvmOverloads` in Kotlin `src/main` | 98 / 12 |
 | Core source files | 346 Kotlin, 168 Java |
 | `@Nullable` / `@NonNull` in `CleverTapAPI.java` | 15 / 18 (most of 202 methods have no nullability annotation) |
 | `set...Listener` / `setCT...Listener` in `CleverTapAPI` (replace one listener) | about 14 (non-deprecated) |
 | `add`/`register`/subscribe style (many listeners) | `addNotificationRenderedListener`, `registerPushPermissionNotificationResponseListener`, `addVariablesChangedCallback`, `addOneTimeVariablesChangedCallback`, `getCleverTapID(listener)` |
 | Public API taking `Map<String, Object>` | `pushEvent`, `pushProfile`, `onUserLogin` (x2), `pushChargedEvent(HashMap<String,Object>, ...)`, `variants()` |
-| Docs code blocks | `docs/EXAMPLES.md` 140 fences (70 snippets), `Variables.md` 64, `InAppFrequencyCapsAndServing.md` 36 |
+| Docs code blocks | `docs/EXAMPLES.md` 140 fences (70 snippets), `Variables.md` 60, `InAppFrequencyCapsAndServing.md` 36 |
 
-Scan of `git diff HEAD~40 HEAD` with `scripts/docs_scan.sh`: 8 new public declarations without a doc comment, 0 new `@Deprecated` without replacement, 3 `Object`/`Map<String, Any>` additions (2 are anonymous Glide listener overrides = false positives), 6 doc calls not found in source (3 are Kotlin property getters = false positives, 3 are the real wrong call below, counted in `docs/` and `templates/`).
+Example run of `scripts/docs_scan.sh origin/develop~40 origin/develop` (2026-12-03): 26 new public declarations without a doc comment (several are `@RestrictTo`/internal-by-use or interface members: open each), 0 new `@Deprecated` without replacement, 4 `Object`/`Any` additions (2 are anonymous Glide listener overrides = false positives), 6 doc calls not found in source (2 `getCountOfEvents`/`getFirstTs` are Kotlin property getters = false positives; `setPushPermissionResponseListener` is the real wrong call in issue 1 below, counted in `docs/` and `templates/`). Counts change with the range.
 
 ### Known issues found in the current state (PRE-EXISTING unless a PR touches them)
 1. **Wrong sample (does not compile):** `docs/EXAMPLES.md` and `templates/EXAMPLES.md` (two snippets, around "Push Permission Response Callback") call `cleverTapDefaultInstance.ct.setPushPermissionResponseListener(this)`. There is no `ct` field and no such method; the real API is `registerPushPermissionNotificationResponseListener(PushPermissionResponseListener)` and `unregister...`. The same snippets also put `private CleverTapAPI x = ...` inside `onCreate`, which is not legal Java. MEDIUM if a PR touches it, otherwise PRE-EXISTING.
 2. **Misleading name:** `CleverTapAPI.getCleverTapID(OnInitCleverTapIDListener)` is named `get` but subscribes and keeps calling the listener on every ID change until `removeCleverTapIDListener`. The Javadoc is good ("Subscribe to receive ..."); the name is the trap. PRE-EXISTING; do not copy this style for new methods.
 3. **Config is mostly undocumented:** 42 of 43 public `CleverTapInstanceConfig` methods have no Javadoc (`setProxyDomain`, `setEncryptionLevel`, `setIdentityKeys`, `setDisableAppLaunchedEvent`, `useGoogleAdId`, `setBackgroundSync`, ...). A PR that adds a new config option must document it, even if the old ones are not.
 4. **Silent null on bad input:** `CleverTapInstanceConfig.createInstance(...)` is annotated `@NonNull` for `accountId`/`accountToken` but returns `null` after `Logger.i("CleverTap accountId and accountToken cannot be null")`. `getDefaultInstance` logs at info level when the manifest keys are missing. The log tells what is missing but not what to do. Config creation later feeds `instanceWithConfig`, which can then return `null`.
-5. **Asymmetric config getters/setters:** `setEncryptionLevel(EncryptionLevel)` but `getEncryptionLevel()` returns `int`; `getPushTypes()` returns a mutable `ArrayList<PushType>`; `getInstances()`/`setInstances(HashMap)` are public with no doc (`setInstances` replaces the global instance store from outside).
+5. **Asymmetric config getters/setters:** `setEncryptionLevel(EncryptionLevel)` but `getEncryptionLevel()` returns `int`; `getPushTypes()` returns a mutable `ArrayList<PushType>`; `CleverTapAPI.getInstances()`/`setInstances(HashMap)` are public static (`setInstances` replaces the global instance store from outside).
 6. **Javadoc sample in Java uses Kotlin property syntax:** `getUserEventLog` Javadoc shows `log.firstTs`; Java needs `log.getFirstTs()`. MINOR.
 7. **Deprecation with no replacement:** `featureFlag()` and `productConfig()` say "deprecated since v5.0.0 and will be removed" with no replacement or `{@link}`. `pushSignedCallEvent`, `setCTFeatureFlagsListener`, `setCTProductConfigListener`, `fcmTokenRefresh` carry bare `@Deprecated` with no `@deprecated` text. Good pattern to copy: `getCount`, `getDetails`, ... use `@Deprecated(since = "7.1.0")` plus `@deprecated since v7.1.0. Use {@link #getUserEventLogCount(String)} instead`.
 8. **Docs sample that teaches the wrong thing:** `docs/EXAMPLES.md` encryption Kotlin sample calls `setEncryptionLevel(MEDIUM)` and then `setEncryptionLevel(FULL_DATA)` in one block: the second call wins; the sample reads as if both apply. MINOR.
@@ -55,7 +55,7 @@ Existing patterns (follow them unless there is a reason):
 - **Async:** results by callback (`fetchInbox(FetchInboxCallback)`, `fetchInApps`, `fetchVariables`, `getCleverTapID(listener)`), sometimes `Future<?>` for fire-and-forget (`pushGeofenceEnteredEvent`), sometimes a blocking return that must be called off the main thread (`getUserEventLog`, `getUserEventLogCount`, `getNotificationBitmapWithTimeout`). A new API must say which of these it is. A blocking call with no `@WorkerThread` = MEDIUM.
 - **Nullable vs empty:** mixed today (`getDefaultInstance` null, `getInstances` empty map, `getUserEventLog` null when never performed, `getCount` returns -1 when unknown). New collection returns should be empty, not null; new single values should be `@Nullable` with the meaning stated.
 - **Loosely typed input:** events, profile and charged-event details are `Map<String, Object>`/`HashMap<String, Object>`. Do not add more `Object`/`Any` parameters; a typed class or builder lets the compiler help. Existing ones are PRE-EXISTING.
-- **Java and Kotlin:** Kotlin members meant for Java need `@JvmStatic` on companion functions and `@JvmOverloads` on functions with default values (90 and 12 today). Kotlin `data class` in public API: any added field changes `copy`/`componentN`/constructor (Kotlin guide advises against). Kotlin `Result` as a public return type is awkward from Java; use a callback or a sealed type with a Java-friendly accessor. `sealed`/`enum` additions break exhaustive `when` in callers: say so in the changelog.
+- **Java and Kotlin:** Kotlin members meant for Java need `@JvmStatic` on companion functions and `@JvmOverloads` on functions with default values (98 and 12 today). Kotlin `data class` in public API: any added field changes `copy`/`componentN`/constructor (Kotlin guide advises against). Kotlin `Result` as a public return type is awkward from Java; use a callback or a sealed type with a Java-friendly accessor. `sealed`/`enum` additions break exhaustive `when` in callers: say so in the changelog.
 - **No leaks:** public signatures must not use Glide, Media3/ExoPlayer, WorkManager, Firebase or Huawei types. `import com.google.firebase.messaging.FirebaseMessaging` in `CleverTapAPI.java` is used inside a method body, not in a signature: fine. New `api` dependency = Phase 8 and Phase 5.
 - **Internal types:** `getCoreState()` is public but `@RestrictTo(LIBRARY)`; that is the accepted way to hide it. A new internal helper that must be `public` for cross-module use needs `@RestrictTo`. Missing `@RestrictTo` on a new internal-but-public class = MEDIUM (it becomes API forever).
 - **Immutability and thread-safety:** returned collections should be copies or unmodifiable; config objects should say whether they may be changed after `instanceWithConfig`. A new shared mutable state must state its thread-safety.
@@ -82,7 +82,7 @@ Existing patterns (follow them unless there is a reason):
 - [ ] A new public exception or error code has a documented meaning and a stable name.
 - [ ] Deprecated paths log once, not on every call.
 
-## Sources (web, checked 2026-12-02)
+## Sources (web; the Kotlin page was re-checked 2026-12-03, the other links were not re-opened)
 - Library API guidelines (Jetpack, androidx): https://android.googlesource.com/platform/frameworks/support/+/refs/heads/androidx-master-release/docs/api_guidelines.md - every API must be documented, run API Lint, Kotlin-friendly extras go in separate artifacts, platform parity wins.
 - Android platform API guidelines, docs chapter: https://android.googlesource.com/platform/developers/docs/+/refs/heads/main/api-guidelines/docs.md - Javadoc rules for `@param`/`@return` (short lowercase fragment) and what to document.
 - Jetpack deprecation policy: https://android.googlesource.com/platform/frameworks/support/+/androidx-main/docs/api_guidelines/deprecation.md - deprecate with a replacement and documentation before removal.

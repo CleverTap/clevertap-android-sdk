@@ -37,7 +37,7 @@ The matrix of API level x risky feature is in `references/compat-matrix.md`. Emu
 ## Do not report
 - Behaviour that is the same on the released tag (label `PRE-EXISTING`, never above MEDIUM).
 - Things the SDK does not do (it has no foreground service, no exact alarm, no `registerReceiver`, no native `.so`; see checklist section 0). Check the diff really adds them first.
-- Documented intended breaks (`docs/CTCORECHANGELOG.md`, `docs/KotlinMigrationPublicSurface.md`).
+- Documented intended breaks (`docs/CTCORECHANGELOG.md`, and any migration notes the PR or the repo docs name).
 
 ## Verification protocol (applies to every candidate)
 1. **Read, do not infer.** Open the file on the PR head, quote the real code, read the whole method and its callers.
@@ -59,8 +59,8 @@ The matrix of API level x risky feature is in `references/compat-matrix.md`. Emu
 
 ## Output: findings file
 Write `phase-14-device-compat.md` into the run folder (default `~/Desktop/pr-<N>/`; create it). Exactly this layout,
-Top of the file: a `## Summary table` (No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
-because the main skill merges it by machine:
+because the main skill merges it by machine. After the `Ref:` line add a `## Summary table`
+(No. | Severity | Review | Example | Recommended solution, MAJOR first) built from your findings; see `references/finding-format.md`.
 
 ```markdown
 # Phase 14 - Device and OS compatibility
