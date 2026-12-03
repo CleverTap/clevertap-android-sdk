@@ -11,7 +11,7 @@ Check these before reporting. Source: past reviews, where each was refuted or na
 - "Break in push-templates / missing Signed Call versions": same on released 8.6.0 or already baselined. Not a regression.
 - "`getCoreState()` became final / `Var(CTVariables)` removed": the old list said this is documented in `docs/KotlinMigrationPublicSurface.md`, which is absent in the 9.0.0 checkout. Compare the changelog and the old tag instead.
 - Cordova: `CDVAppDelegate` collisions with cordova-ios 8 (none implemented); cold-start URL swizzle outside `autoIntegrate`.
-- A tool result you did not run. `apiCheck`, `apiInteropCheck`, `consumerLinkCheck` do not exist on develop today (they come with PR #1152); never write that they passed unless you ran them.
+- A tool result you did not run. `apiCheck`, `apiInteropCheck`, `consumerLinkCheck` do not exist on develop today (they come with the Kotlin migration); never write that they passed unless you ran them.
 
 ## Looks like a regression, is fine here (phase 0)
 - A fix that is "missing" in a sibling class when every caller of the sibling runs on one thread (verify each caller). Example: first calls to `CTExecutors.postAsyncSafelyTask(tag)` for the default tag happen during construction; treat it as a candidate (see `catalog.md` CAND-1), not a regression.

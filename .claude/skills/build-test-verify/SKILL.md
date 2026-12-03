@@ -24,9 +24,9 @@ Replace `:clevertap-core` with your module.
 | Release AAR | `./gradlew :clevertap-core:assembleRelease` | `outputs/aar/` |
 | Sample app | `./gradlew :sample:installLocalDebug` | installs on a device |
 
-## Extra tasks after PR #1152 (Kotlin migration, not merged yet)
+## Extra tasks after the Kotlin migration (Kotlin migration, not merged yet)
 
-These do not exist on `develop` today. Check with `./gradlew tasks --all`; once #1152 is merged, CI runs them and so should you:
+These do not exist on `develop` today. Check with `./gradlew tasks --all`; once the Kotlin migration is merged, CI runs them and so should you:
 `apiCheck` and `apiInteropCheck` (public API), `consumerLinkCheck`, `:clevertap-core:detektRelease` (type-resolved, per-module
 baseline `<module>/detekt-baseline-release.xml`, fails on a finding not in the baseline) and `ktfmtCheck` (fix with `ktfmtFormat`;
 `./gradlew installGitHooks` adds an optional pre-commit hook). There, detekt fails the build, so the "never fail" text below is for `develop` today.

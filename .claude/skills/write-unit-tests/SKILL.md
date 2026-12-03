@@ -36,7 +36,7 @@ kotlin-test, JSONassert, work-testing, and Awaitility (4.1.0, geofence only); ve
 `gradle/libs.versions.toml`. Do not add Mockito, Truth, Turbine, AssertJ or JUnit 5.
 For assertions in new tests use `kotlin.test` (`assertEquals`, `assertNull`, `assertFailsWith`). Use Hamcrest only for
 `samePropertyValuesAs` (the only matcher the unit tests need from it). Tests stay Kotlin. Same on `develop` today and
-after the Kotlin migration (PR #1152, not merged yet); there, ktfmt formats test files too (`ktfmtCheck`).
+after the Kotlin migration (the Kotlin migration, not merged yet); there, ktfmt formats test files too (`ktfmtCheck`).
 
 ## Rules
 

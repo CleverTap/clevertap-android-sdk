@@ -49,7 +49,7 @@ echo "- detekt config: $(files config 2>/dev/null | grep -c detekt)  file(s); ig
 echo "- lint-baseline.xml committed: $(files . | grep -c 'lint-baseline.xml')"
 echo "- .editorconfig: $(files . | grep -c '^\.editorconfig$')"
 echo
-echo "## Kotlin migration state (PR #1152 and follow-ups; see references/kotlin-migration.md)"
+echo "## Kotlin migration state (the Kotlin migration and follow-ups; see references/kotlin-migration.md)"
 M_API=0; for m in clevertap-core clevertap-geofence clevertap-hms clevertap-pushtemplates; do
   if [ -n "$(files "$m/api" | grep -E '\.api$')" ]; then M_API=$((M_API+1)); fi
 done

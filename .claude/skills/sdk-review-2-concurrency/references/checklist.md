@@ -90,7 +90,7 @@ Run the test 100+ times (`repeat`) because races are probabilistic; say how many
  Not a PR finding. Team idea only (WorkManager lets the host set the executor). Do not report.
 **W2-16 Mechanical helper.** `scripts/risky_diff_scan.sh` now also flags `getOrPut(`, `lazy(NONE)`, hard-coded `Dispatchers.`, `runCatching`, `ThreadPoolExecutor(`, `public synchronized`, thread-id compares, and `var` jobs/scopes. Hits are hypotheses only.
 **W2-17 Thread-id compare as a "same thread" test.** (catalog RC-19)
- `Thread.currentThread().id == <field>` with a plain (non-volatile) field, or a static/companion field in a per-account class, can run work inline on the wrong thread. Documented in `PostAsyncSafelyExecutor`, `LocalDataStore` (static), `CTGeofenceTaskManager`; behaviour kept by PR #1152 (open). New code: MEDIUM; existing code the diff only moves: PRE-EXISTING. Fix pattern: volatile `Thread` reference or `ThreadLocal`.
+ `Thread.currentThread().id == <field>` with a plain (non-volatile) field, or a static/companion field in a per-account class, can run work inline on the wrong thread. Documented in `PostAsyncSafelyExecutor`, `LocalDataStore` (static), `CTGeofenceTaskManager`; behaviour kept by the Kotlin migration (open). New code: MEDIUM; existing code the diff only moves: PRE-EXISTING. Fix pattern: volatile `Thread` reference or `ThreadLocal`.
 **W2-18 `synchronized(this)` inside an anonymous object or lambda.** (catalog KM-11)
  `this` is the per-call Callable, so the lock protects nothing (feature flags, product config). Lock the outer object or a lock field. A port that copies `synchronized(this)` into `object : Callable` is the same bug.
 **W2-19 Check-then-put on a plain map, including Kotlin `getOrPut`.** (catalog RC-17, RC-18, KM-13)

@@ -18,12 +18,12 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 
 **Read `references/checklist.md` (the deep checklist) before starting, and `references/false-positives.md` before reporting.**
 
-## Two states: develop today and after PR #1152
-PR #1152 (Kotlin migration, not merged yet) changes what a good test looks like and what CI runs. Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `./gradlew tasks --all` lists `apiCheck`).
+## Two states: develop today and after the Kotlin migration
+the Kotlin migration (Kotlin migration, not merged yet) changes what a good test looks like and what CI runs. Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `./gradlew tasks --all` lists `apiCheck`).
 - **Both states:** new tests are Kotlin (`FooTest.kt`); assertions from `kotlin.test`; MockK for mocks; Hamcrest only for `samePropertyValuesAs`. Do not accept Mockito, Truth, AssertJ or JUnit 5.
-- **After #1152:** CI also runs `apiCheck`, `apiInteropCheck`, `consumerLinkCheck`, `detektRelease` and `ktfmtCheck`; a green test run does not mean these passed. A port PR must keep the old tests green (they are the equivalence proof) and add tests only for new behaviour.
-- **Fixes found in a port** (PR #1175, not merged): each needs a test that fails on the old code, for example NaN input to `toTwoPlaces` (Java `Math.round` gave 0, Kotlin `roundToLong()` throws) and `hasIdentity(null)` (must return false, not throw).
-- **Changed public signature:** a test that the old call still works (a `@Deprecated(level = HIDDEN)` bridge in PR #1174, not merged) and that the argument is copied.
+- **After the Kotlin migration:** CI also runs `apiCheck`, `apiInteropCheck`, `consumerLinkCheck`, `detektRelease` and `ktfmtCheck`; a green test run does not mean these passed. A port PR must keep the old tests green (they are the equivalence proof) and add tests only for new behaviour.
+- **Fixes found in a port** (the migration review fixes, not merged): each needs a test that fails on the old code, for example NaN input to `toTwoPlaces` (Java `Math.round` gave 0, Kotlin `roundToLong()` throws) and `hasIdentity(null)` (must return false, not throw).
+- **Changed public signature:** a test that the old call still works (a `@Deprecated(level = HIDDEN)` bridge in the collection-parameter change, not merged) and that the argument is copied.
 - More: `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
 
 ## Method

@@ -7,13 +7,13 @@ Numbers here are a snapshot from the open PRs; `facts.md` wins.
 | Item | develop today | Only on open PRs |
 |---|---|---|
 | Java-heavy core (168 Java files in `clevertap-core/src/main`), no `.api` files, no `explicitApi`, no ktfmt, detekt without baselines | yes | |
-| PR #1152 (branch `feat/kotlin-migration`, base develop): Java to Kotlin, all gates below, consumer R8 rules | | yes, NOT merged |
-| PR #1174 (base `feat/kotlin-migration`): `List`/`Map` parameters with hidden bridges | | yes, NOT merged |
-| PR #1175 (base `feat/kotlin-migration`): fixes from the #1152 re-review (SDK-6447) | | yes, NOT merged |
+| The Kotlin migration (branch `feat/kotlin-migration`, base develop): Java to Kotlin, all gates below, consumer R8 rules | | yes, NOT merged |
+| The collection-parameter change (base `feat/kotlin-migration`): `List`/`Map` parameters with hidden bridges | | yes, NOT merged |
+| The migration review fixes (base `feat/kotlin-migration`): fixes from the Kotlin migration re-review (SDK-6447) | | yes, NOT merged |
 
 Before the merge, every gate below is ABSENT on develop: write `ABSENT`, never "passed". After the merge, a missing gate is a finding. Detect, do not assume: `./gradlew tasks --all | grep -E 'apiCheck|apiInteropCheck|consumerLinkCheck|ktfmtCheck|detektRelease'`.
 
-## The gates (all from #1152)
+## The gates (all from the Kotlin migration)
 | Task | What it guards | Fix when red |
 |---|---|---|
 | `./gradlew apiCheck` | public ABI of each module equals `<module>/api/<module>.api` (binary-compatibility-validator). `@RestrictTo` types and members are excluded (`nonPublicMarkers`). `sample`, `instantapp`, `test_shared` are ignored. | Intended change: `./gradlew apiDump`, commit the `.api` diff, review it (below). Unintended: fix the code. |
@@ -43,7 +43,7 @@ Known baselined: the `copy` default-arg bridges of the public data classes `User
 - Check before narrowing anything: who calls it (wrappers, Signed Call, Segment, Rudder, Leanplum, native-ui-kit). The doc lists them per bucket.
 
 ## Source and binary compatibility
-- Changing a public parameter type (for example `ArrayList` to `List`) is source-compatible but a binary break (new descriptor). Keep the old method as a hidden bridge: `@Deprecated("...", level = DeprecationLevel.HIDDEN)` with the exact old descriptor. It is `ACC_SYNTHETIC`, invisible to Java and Kotlin source, still linkable for apps compiled against 8.x. Also check: the bridge delegates, argument copies (the SDK reads many of them later on a worker thread), nullability kept where wrappers pass null. (#1174 does this for 9 methods.)
+- Changing a public parameter type (for example `ArrayList` to `List`) is source-compatible but a binary break (new descriptor). Keep the old method as a hidden bridge: `@Deprecated("...", level = DeprecationLevel.HIDDEN)` with the exact old descriptor. It is `ACC_SYNTHETIC`, invisible to Java and Kotlin source, still linkable for apps compiled against 8.x. Also check: the bridge delegates, argument copies (the SDK reads many of them later on a worker thread), nullability kept where wrappers pass null. (the collection-parameter change does this for 9 methods.)
 - `@JvmStatic` on companion members that were `static` in Java; `@JvmField`/`const` for constants; `@JvmOverloads` for default args; `@Throws` where Java declared a checked exception. Removing `@JvmStatic` is a binary break.
 - Kotlin `object`/`Companion` adds `X.Companion`/`X.INSTANCE`; wrappers written in Java must still call `X.method()`.
 - Wrappers and partners link by name: a changed owner class, descriptor, static-ness or access is `NoSuchMethodError`/`IncompatibleClassChangeError` at runtime, not at their compile time.
@@ -56,22 +56,22 @@ Known baselined: the `copy` default-arg bridges of the public data classes `User
 ## Name mangling of `internal` members
 - A Kotlin `internal` member compiles to `name$<module>_<variant>`, for example `isInitialized$clevertap_core_release`. Java callers, wrappers, reflection and released add-on modules calling the old name get `NoSuchMethodError`.
 - Same trap for an `internal` property getter. Applies to class members; confirm any doubtful case with `javap -p` on the built class.
-- Case in #1175 (M1): `CTFeatureFlagsController.isInitialized()` became `internal`, but the Cordova plugin calls it. The fix makes it `public fun isInitialized()` again, like the product-config twin. Check each `internal` move against the wrapper matrix (skill 15) and `consumers.txt`.
+- Case in the migration review fixes (M1): `CTFeatureFlagsController.isInitialized()` became `internal`, but the Cordova plugin calls it. The fix makes it `public fun isInitialized()` again, like the product-config twin. Check each `internal` move against the wrapper matrix (skill 15) and `consumers.txt`.
 - A wrapper or partner call to a member that is `internal` is a MAJOR unless `consumerLinkCheck` passes for it.
 
 ## Behaviour changes a port can hide
 - Nullable returns where Java could return null (`getDefaultInstance`, `instanceWithConfig`, `createInstance`): Kotlin callers now see `?`. Not a binary change; a changelog item.
 - Implicit Java NPE became `IllegalStateException`/`IllegalArgumentException` (`checkNotNull`, `requireNotNull`, `!!`). Any place the SDK threw before, check the catch: the SDK policy is broad `catch (Throwable)`, so a new throw outside a catch can crash the host.
-- Kotlin stdlib is not Java: `roundToLong()` throws on NaN (`Math.round` returns 0); `isBlank()` is Unicode whitespace (Java `trim()` is chars <= U+0020); `String` params reject null at the boundary (`hasIdentity(null)` NPE dropped a whole login). #1175 fixes these three (M2, m3, m1).
+- Kotlin stdlib is not Java: `roundToLong()` throws on NaN (`Math.round` returns 0); `isBlank()` is Unicode whitespace (Java `trim()` is chars <= U+0020); `String` params reject null at the boundary (`hasIdentity(null)` NPE dropped a whole login). the migration review fixes fixes these three (M2, m3, m1).
 - Platform type to non-null parameter: a Java or wrapper caller passing null now gets an exception. Keep nullable where wrappers pass null.
 
 ## Consumer R8 rules (`*/consumer-rules.pro`)
-- On #1152: `@Variable` fields and `@JavascriptInterface` methods are kept automatically. Rules are narrow, no global options.
-- A name read by reflection or string must be kept: #1175 (P1) adds `-keep class ...AdvertisingIdClient$Info{*;}` because `DeviceInfo` reads `isLimitAdTrackingEnabled()` and `getId()` by name; without it minified apps never sent the ad id (already true in the Java code).
-- `-keepattributes JavascriptInterface` is not a real attribute; `*Annotation*` already covers it (#1175 m6).
+- On the Kotlin migration: `@Variable` fields and `@JavascriptInterface` methods are kept automatically. Rules are narrow, no global options.
+- A name read by reflection or string must be kept: the migration review fixes (P1) adds `-keep class ...AdvertisingIdClient$Info{*;}` because `DeviceInfo` reads `isLimitAdTrackingEnabled()` and `getId()` by name; without it minified apps never sent the ad id (already true in the Java code).
+- `-keepattributes JavascriptInterface` is not a real attribute; `*Annotation*` already covers it (the migration review fixes m6).
 - Verify only with a minified, shrunk sample build; otherwise say Not verified.
 
-## Known latent bugs kept on purpose in #1152 (do not report as new; report if a PR makes them worse)
+## Known latent bugs kept on purpose in the Kotlin migration (do not report as new; report if a PR makes them worse)
 `LocalDataStore.EXECUTOR_THREAD_ID` not volatile; `ControllerManager._initializeInbox` reads `deviceID` three times; `synchronized(this)` inside anonymous Callables locks nothing; `LoginController` logs `cachedGUID` not `cacheGuid`; `ValidationResultStack.getPendingValidationResults` returns the live list; `CTInboxMessageContent.writeToParcel` NPE without "action"; `CTInboxMessage.getCarouselImagesData()` throws without media/alt text; unguarded `Color.parseColor` in inbox holders and `dots[0]`; pushtemplates `PendingIntentFactory` throws without a launch intent; `CTGeofenceSettings.hashCode()` identity-based; `CTInboxMessage.getTitle/getBody/getImageUrl/getActionUrl` always null on SDK-built messages; `SyncListener.profileDataUpdated` never called. Full list: `docs/KotlinMigrationPublicSurface.md`, section "Possible latent bugs".
 
 ## Review checklist after the merge

@@ -3,7 +3,7 @@
 Read the real file again. This list is a prompt to be careful, not an excuse to skip. Security and privacy false positives are in phase 18.
 
 ## Refuted (do not report)
-- "`apiCheck` or `consumerLinkCheck` failed or is missing, so the API gate is broken": on develop today no such task exists (no BCV, no `abiValidation`, no japicmp). Report the missing gate once as a process proposal, never per PR. After PR #1152 merges these tasks exist; see `sdk-pr-review/references/kotlin-migration.md`.
+- "`apiCheck` or `consumerLinkCheck` failed or is missing, so the API gate is broken": on develop today no such task exists (no BCV, no `abiValidation`, no japicmp). Report the missing gate once as a process proposal, never per PR. After the Kotlin migration merges these tasks exist; see `sdk-pr-review/references/kotlin-migration.md`.
 - "Break in push-templates or missing Signed Call versions": same on released 8.6.0 or already baselined. Not a regression.
 - "`getCoreState()` became final" or "`Var(CTVariables)` removed": listed in `docs/KotlinMigrationPublicSurface.md` on some branches (the file is not on this branch: check the changelog and the base tag).
 - "ExoPlayer v2 keep rules removed from `consumer-rules.pro`" or "`VideoLibraryIntegrated.EXOPLAYER` removed": documented 9.0.0 break (changelog). Report only a missing wrapper note.

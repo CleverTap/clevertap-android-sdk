@@ -39,9 +39,9 @@ Use JDK 17 (CI uses it). Run from the repo root, for the module you changed, not
 
 Reports are in `<module>/build/reports/`. The `build-test-verify` skill has the details.
 
-## Kotlin migration (PR #1152, not merged yet)
+## Kotlin migration (the Kotlin migration, not merged yet)
 
-- On `develop` today there is no `apiCheck`, `ktfmt` or API dump. `./gradlew tasks` shows what your branch has: once #1152 is merged, also run what it lists (for example `apiCheck`, `apiInteropCheck`, `detektRelease`, `ktfmtCheck`).
+- On `develop` today there is no `apiCheck`, `ktfmt` or API dump. `./gradlew tasks` shows what your branch has: once the Kotlin migration is merged, also run what it lists (for example `apiCheck`, `apiInteropCheck`, `detektRelease`, `ktfmtCheck`).
 - New code is Kotlin: do not add new Java files. Tests use `kotlin.test`; Hamcrest only for `samePropertyValuesAs`.
 - For a PR based on the migration branch, read `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
 

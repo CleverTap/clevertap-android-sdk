@@ -18,14 +18,14 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
 
 **Read `references/checklist.md` before starting and `references/false-positives.md` before reporting.**
 
-## Two states: develop today and after PR #1152
-The size numbers in this skill (`CleverTapAPI.java` 4,000+ lines, 168 Java files in core main) describe `develop` today. PR #1152 (Kotlin migration, not merged yet) turns them into Kotlin (`CleverTapAPI.kt`) and keeps only a small set of Java files in main (listener interfaces, receivers, `CTWorkManagerAccessor.java`). Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`) and re-run the scripts for numbers. On the migration line:
+## Two states: develop today and after the Kotlin migration
+The size numbers in this skill (`CleverTapAPI.java` 4,000+ lines, 168 Java files in core main) describe `develop` today. the Kotlin migration (Kotlin migration, not merged yet) turns them into Kotlin (`CleverTapAPI.kt`) and keeps only a small set of Java files in main (listener interfaces, receivers, `CTWorkManagerAccessor.java`). Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`) and re-run the scripts for numbers. On the migration line:
 - Kotlin `internal` is per module, so a member that another module (pushtemplates, geofence, hms) calls must be `public` + `@RestrictTo(LIBRARY_GROUP)`. Every other `internal` also carries `@RestrictTo(LIBRARY_GROUP)` (checked by `apiInteropCheck`).
 - New public surface shows up in `<module>/api/<module>.api`; a new line there needs a reason (Phase 20).
 - A port PR stays language-only (H1 below); the layout rules are in `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
 
 ## The one rule: judge the DIFF, not the legacy
-This SDK has old, big, tangled parts (`CleverTapAPI.java` 4,000+ lines on `develop` today, `CleverTapAPI.kt` after #1152; one big import cycle). Reporting that is noise. Report only:
+This SDK has old, big, tangled parts (`CleverTapAPI.java` 4,000+ lines on `develop` today, `CleverTapAPI.kt` after the Kotlin migration; one big import cycle). Reporting that is noise. Report only:
 1. What the PR **adds or worsens** (a new edge, a bigger method, a new static field, a new copy of existing code).
 2. A design choice that makes a **known bug class** easier to repeat (cite the Phase 0 family id, for example `F-CHECK-THEN-CREATE`, `F-SHARED-COLLECTION`, `F-PERSIST-ORDER`, `F-ROUNDTRIP`).
 3. What the PR **could easily have done better** in the same place (a clean seam was available) and the cost of fixing it later.
@@ -45,7 +45,7 @@ Ask first "is this worth a reviewer's time on this PR?". A style opinion with no
 4. **Size and responsibility.** Compare big files and touched methods before and after (section 2 and 6 of the scan). A method that crosses about 60 lines or cyclomatic complexity 15 because of this PR,
    or a god class (`CleverTapAPI`, `AnalyticsManager`, `InAppController`, `PushProviders`, `CleverTapFactory`) that grows by a new responsibility, is a finding.
    A small pure addition to a big file is not; the question is whether a new class would have been the natural home.
-5. **Public surface, duplication, debt.** New public classes or methods in core without `internal` or `@RestrictTo` (after #1152 `explicitApi()` forces the modifier to be written, and `internal` also needs `@RestrictTo`); a second copy of existing logic (scan section 7, then `grep` the repo);
+5. **Public surface, duplication, debt.** New public classes or methods in core without `internal` or `@RestrictTo` (after the Kotlin migration `explicitApi()` forces the modifier to be written, and `internal` also needs `@RestrictTo`); a second copy of existing logic (scan section 7, then `grep` the repo);
    added `@Deprecated`, `TODO`, dead parameters; a Java-to-Kotlin port that also refactors (mixed diff, cannot be checked for equivalence).
 
 ## Testability probes (ask for each new class)

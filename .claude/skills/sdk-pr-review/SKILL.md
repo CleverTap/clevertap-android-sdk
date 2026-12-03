@@ -143,7 +143,7 @@ Offer (do not do): PR comment text for them to post, or starting fixes.
 Labels `MAJOR`, `MEDIUM`, `MINOR` as in `references/severity.md`. Finding block format: `references/finding-format.md`. Layout: `references/report-template.md`.
 
 ## References
-- `references/kotlin-migration.md`: Kotlin migration (PR #1152, #1174, #1175; open when written): gates and commands, visibility and compatibility rules, review checklist after the merge. Read per Step 0.
+- `references/kotlin-migration.md`: what the Kotlin migration changes for a reviewer: gates and commands, visibility and compatibility rules, review checklist after the merge. Read per Step 0.
 - `references/severity.md`, `finding-format.md`, `report-template.md`, `false-positives.md`, `known-open-risks.md`: see their use above.
 
 ## Keeping the suite curren

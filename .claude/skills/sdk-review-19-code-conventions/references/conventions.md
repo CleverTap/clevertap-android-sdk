@@ -9,7 +9,7 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 |---|---|---|
 | detekt `config/detekt/detekt.yml` | `maxLineLength 120`, `ClassNaming [A-Z][a-zA-Z0-9]*`, `FunctionNaming [a-z][a-zA-Z0-9]*`, `TopLevelPropertyNaming` const `[A-Z][_A-Z0-9]*`, `PackageNaming [a-z]+(\.[a-z][A-Za-z0-9]*)*`, `EnumNaming [A-Z][_a-zA-Z0-9]*`, `MatchingDeclarationName`, `WildcardImport` (not in tests), `MagicNumber`, `LongMethod 60`, `TooManyFunctions 11` | `ignoreFailures = true` in `gradle-scripts/detekt.gradle`: nothing blocks a merge. `UndocumentedPublicClass/Function` are OFF. |
 | checkstyle `config/checkstyle/checkstyle.xml` (Java, v7.8.1) | `AvoidStarImport`, `UnusedImports`, `OneTopLevelClass`, `OuterTypeFilename`, `FinalParameters`, `MemberName [a-z][A-Za-z0-9]*$` for private fields (so no `m` prefix by the rule, but see 6), `JavadocMethod` public | task `Checkstyle` has `ignoreFailures true`. No line-length rule. |
-| `.editorconfig`, ktlint, ktfmt, spotless, `.idea/` code style, license-header plugin | NONE on `develop` today | Formatting is by habit (Android Studio default). Do not ask for a tool that is not there. After PR #1152 (not merged) the branch has `ktfmt` (`ktfmtCheck`, kotlinlang style, 120 columns, optional pre-commit hook), still no `.editorconfig`: see Phase 22. |
+| `.editorconfig`, ktlint, ktfmt, spotless, `.idea/` code style, license-header plugin | NONE on `develop` today | Formatting is by habit (Android Studio default). Do not ask for a tool that is not there. After the Kotlin migration (not merged) the branch has `ktfmt` (`ktfmtCheck`, kotlinlang style, 120 columns, optional pre-commit hook), still no `.editorconfig`: see Phase 22. |
 | Lint (`gradle-scripts/commons.gradle`) | `abortOnError false`, `warningsAsErrors = false`, no `resourcePrefix` | Nothing enforces resource prefixes. |
 | PR template | only `ISSUE_TEMPLATE/` (bug, feature) | no PR template, no CONTRIBUTING file |
 
@@ -87,7 +87,7 @@ Trend = files first added in the last 150 non-merge commits (since 2026-03-31) t
 - Public API entry is `CleverTapAPI.java` (4,038 lines, Java). Other public API: `CleverTapInstanceConfig`, listener interfaces, `CTInboxStyleConfig`, `Constants`, `variables/*` (Java).
 - Java top-level types in core: 143 `public`, 24 package-private.
 - Kotlin top-level types in core (column-0 declarations, approximate): 172 default (public), 225 `internal` (57%). New Kotlin files (last 150 commits): 97 `internal` vs 47 public (67% `internal`). 278 of 421 Kotlin files already use an `internal` declaration. Explicit `public` keyword: 0.
-- On `develop` today: no explicit-API mode, no API dump (no `apiCheck`), no `-Werror`. After PR #1152 (not merged): `explicitApi()`, `<module>/api/*.api` and `apiCheck`, and every `internal` also `@RestrictTo(LIBRARY_GROUP)`; see `sdk-pr-review/references/kotlin-migration.md`.
+- On `develop` today: no explicit-API mode, no API dump (no `apiCheck`), no `-Werror`. After the Kotlin migration (not merged): `explicitApi()`, `<module>/api/*.api` and `apiCheck`, and every `internal` also `@RestrictTo(LIBRARY_GROUP)`; see `sdk-pr-review/references/kotlin-migration.md`.
 - **New code should:** `internal` by default for new Kotlin classes and functions; public only for real API, and then say so in the PR and the changelog; use the class name `CT*` for public API only.
 
 ## 10. Logging

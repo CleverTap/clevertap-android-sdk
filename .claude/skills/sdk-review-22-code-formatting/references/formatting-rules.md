@@ -9,10 +9,10 @@ Measured by counting text patterns (not a parser), so treat percentages as +/- a
 | `.editorconfig` | **absent** |
 | `.gitattributes` | **absent** (no line-ending normalization) |
 | `.idea/codeStyles` | **not tracked** |
-| ktfmt / spotless / ktlint | **absent on `develop` today** (no plugin, no task, no version-catalog entry). `ktfmtCheck`, `spotlessCheck`, `ktlintCheck` do not exist there. After PR #1152 (not merged): ktfmt via `gradle-scripts/ktfmt.gradle` (`kotlinLangStyle()`, `maxWidth = 120`), `ktfmtCheck`/`ktfmtFormat`, CI step, opt-in `.githooks/pre-commit`; still no spotless, ktlint or `.editorconfig` |
+| ktfmt / spotless / ktlint | **absent on `develop` today** (no plugin, no task, no version-catalog entry). `ktfmtCheck`, `spotlessCheck`, `ktlintCheck` do not exist there. After the Kotlin migration (not merged): ktfmt via `gradle-scripts/ktfmt.gradle` (`kotlinLangStyle()`, `maxWidth = 120`), `ktfmtCheck`/`ktfmtFormat`, CI step, opt-in `.githooks/pre-commit`; still no spotless, ktlint or `.editorconfig` |
 | `detekt-formatting` (ktlint wrapper) | **absent** (no `detektPlugins` dependency). So `TrailingWhitespace`, `NoTabs`, `Indentation` do not run: detekt reported 0 trailing-space findings while 707 such lines exist in `.kt` files |
 | detekt | 1.23.4, `config/detekt/detekt.yml`, `allRules = true`, `ignoreFailures = true`, `maxIssues: 0` overridden, no baseline. `core` run: 2054 findings. Format-related counts: `MaxLineLength` 524, `NewLineAtEndOfFile` 204, `MultilineRawStringIndentation` 123, `BracesOnIfStatements` 73 (default policy, unreliable), `CascadingCallWrapping` 62, `BracesOnWhenStatements` 29, `WildcardImport` 2, `TrimMultilineRawString` 42, `StringShouldBeRawString` 75 |
-| detekt `MaxLineLength` | on `develop` today `maxLineLength: 120` (on the #1152 branch 150, because ktfmt owns the 120), excludes package and import lines, does NOT exclude comments |
+| detekt `MaxLineLength` | on `develop` today `maxLineLength: 120` (on the Kotlin migration branch 150, because ktfmt owns the 120), excludes package and import lines, does NOT exclude comments |
 | checkstyle | 7.8.1, `config/checkstyle/checkstyle.xml`; custom task `Checkstyle` on `src/main/java` only, `ignoreFailures true`. `core` run: 5986 violations (5082 final parameter/variable, 646 missing Javadoc, 71 `WhitespaceAfter`, 4 unused import), build still green. The plugin-level `ignoreFailures false` does not apply to this task |
 | CI | `.github/mini_flows/codechecks_*` run `detekt` and `checkstyle` per module and upload reports; neither can fail |
 
