@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.bitmap
 
 import android.net.TrafficStats
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.network.DownloadedBitmap
@@ -10,13 +11,14 @@ import com.clevertap.android.sdk.network.DownloadedBitmapFactory
 import java.net.HttpURLConnection
 import java.net.URL
 
-class BitmapDownloader(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+public class BitmapDownloader(
     private val httpUrlConnectionParams: HttpUrlConnectionParams,
     private val bitmapInputStreamReader: IBitmapInputStreamReader,
-    private val sizeConstrainedPair: Pair<Boolean, Int> = Pair(false, 0)
+    private val sizeConstrainedPair: Pair<Boolean, Int> = Pair(false, 0),
 ) {
-    companion object {
-        const val NETWORK_TAG_DOWNLOAD_REQUESTS = 21
+    private companion object {
+        const val NETWORK_TAG_DOWNLOAD_REQUESTS: Int = 21
         private const val TAG = "BitmapDownloader"
     }
 
@@ -24,7 +26,7 @@ class BitmapDownloader(
     private lateinit var connection: HttpURLConnection
     private lateinit var srcUrl: String
 
-    fun downloadBitmap(srcUrl: String): DownloadedBitmap {
+    public fun downloadBitmap(srcUrl: String): DownloadedBitmap {
         Logger.v(TAG, "Initiating bitmap download in BitmapDownloader...")
 
         this.srcUrl = srcUrl
@@ -57,7 +59,7 @@ class BitmapDownloader(
                 return bitmapInputStreamReader.readInputStream(
                     inputStream = inputStream,
                     connection = this,
-                    downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds
+                    downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds,
                 )
             }
         } catch (e: Throwable) {
@@ -82,5 +84,4 @@ class BitmapDownloader(
             doInput = httpUrlConnectionParams.doInput
             httpUrlConnectionParams.requestMap.forEach { (k, v) -> addRequestProperty(k, v) }
         }
-
 }

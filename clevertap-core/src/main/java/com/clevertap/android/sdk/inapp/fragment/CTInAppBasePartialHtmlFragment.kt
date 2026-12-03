@@ -11,20 +11,20 @@ import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.View.OnTouchListener
 import android.view.ViewGroup
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.inapp.CTInAppWebView
 import com.clevertap.android.sdk.inapp.InAppWebViewClient
 import com.clevertap.android.sdk.inapp.PartialHtmlInAppGestureListener
 
-internal abstract class CTInAppBasePartialHtmlFragment : CTInAppBasePartialFragment(),
-    OnTouchListener,
-    OnLongClickListener {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal abstract class CTInAppBasePartialHtmlFragment :
+    CTInAppBasePartialFragment(), OnTouchListener, OnLongClickListener {
 
     private lateinit var gd: GestureDetector
 
     private var webView: CTInAppWebView? = null
-
 
     abstract fun getLayout(view: View?): ViewGroup?
 
@@ -32,19 +32,23 @@ internal abstract class CTInAppBasePartialHtmlFragment : CTInAppBasePartialFragm
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
-        val gestureListener = PartialHtmlInAppGestureListener(
-            webViewProvider = { webView },
-            scaledPixels = ::getScaledPixels,
-            onSwipeDismiss = ::triggerSwipeDismissAction
-        )
+        val gestureListener =
+            PartialHtmlInAppGestureListener(
+                webViewProvider = { webView },
+                scaledPixels = ::getScaledPixels,
+                onSwipeDismiss = ::triggerSwipeDismissAction,
+            )
         gd = GestureDetector(context, gestureListener)
     }
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
-        savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View? {
-        if (isOrphan) return null
+        if (isOrphan) {
+            return null
+        }
         return displayHTMLView(inflater, container)
     }
 
@@ -76,8 +80,8 @@ internal abstract class CTInAppBasePartialHtmlFragment : CTInAppBasePartialFragm
             webView?.cleanup(inAppNotification.isJsEnabled)
             webView = null
         } catch (e: Exception) {
-            config.getLogger().verbose("cleanupWebView -> there was a crash in cleanup", e)
-            //no-op; we are anyway destroying everything. This is just for safety.
+            config.logger.verbose("cleanupWebView -> there was a crash in cleanup", e)
+            // no-op; we are anyway destroying everything. This is just for safety.
         }
     }
 
@@ -87,14 +91,15 @@ internal abstract class CTInAppBasePartialHtmlFragment : CTInAppBasePartialFragm
         try {
             val inAppView = getView(inflater, container)
             val layout = getLayout(inAppView)
-            val webView = CTInAppWebView(
-                inflater.context,
-                inAppNotification.width,
-                inAppNotification.height,
-                inAppNotification.widthPercentage,
-                inAppNotification.heightPercentage,
-                inAppNotification.aspectRatio
-            )
+            val webView =
+                CTInAppWebView(
+                    context = inflater.context,
+                    widthDp = inAppNotification.width,
+                    heightDp = inAppNotification.height,
+                    widthPercentage = inAppNotification.widthPercentage,
+                    heightPercentage = inAppNotification.heightPercentage,
+                    aspectRatio = inAppNotification.aspectRatio,
+                )
             this.webView = webView
             val webViewClient = InAppWebViewClient(this)
             webView.setWebViewClient(webViewClient)
@@ -116,7 +121,7 @@ internal abstract class CTInAppBasePartialHtmlFragment : CTInAppBasePartialFragm
             layout?.addView(webView)
             return inAppView
         } catch (t: Throwable) {
-            config.getLogger().verbose(config.accountId, "Fragment view not created", t)
+            config.logger.verbose(config.accountId, "Fragment view not created", t)
             return null
         }
     }

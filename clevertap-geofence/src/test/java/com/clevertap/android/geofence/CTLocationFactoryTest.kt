@@ -5,7 +5,7 @@ import com.google.android.gms.common.GoogleApiAvailability
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
-import org.junit.Assert
+import kotlin.test.assertNotNull
 import org.junit.Before
 import org.junit.Test
 
@@ -27,10 +27,11 @@ class CTLocationFactoryTest : BaseTestCase() {
 
             mockkStatic(GoogleApiAvailability::class) {
                 every { GoogleApiAvailability.getInstance() } returns googleApiAvailability
-                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns ConnectionResult.SUCCESS
+                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns
+                    ConnectionResult.SUCCESS
 
                 val locationAdapter = CTLocationFactory.createLocationAdapter(application)
-                Assert.assertNotNull(locationAdapter)
+                assertNotNull(locationAdapter)
             }
         }
     }
@@ -43,7 +44,8 @@ class CTLocationFactoryTest : BaseTestCase() {
 
             mockkStatic(GoogleApiAvailability::class) {
                 every { GoogleApiAvailability.getInstance() } returns googleApiAvailability
-                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns ConnectionResult.SERVICE_MISSING
+                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns
+                    ConnectionResult.SERVICE_MISSING
 
                 CTLocationFactory.createLocationAdapter(application)
             }
@@ -58,7 +60,8 @@ class CTLocationFactoryTest : BaseTestCase() {
 
             mockkStatic(GoogleApiAvailability::class) {
                 every { GoogleApiAvailability.getInstance() } returns googleApiAvailability
-                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns ConnectionResult.SERVICE_DISABLED
+                every { googleApiAvailability.isGooglePlayServicesAvailable(application) } returns
+                    ConnectionResult.SERVICE_DISABLED
 
                 CTLocationFactory.createLocationAdapter(application)
             }

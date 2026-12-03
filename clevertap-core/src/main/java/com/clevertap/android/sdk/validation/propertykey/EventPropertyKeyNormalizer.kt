@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.validation.propertykey
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.pipeline.KeyModification
 import com.clevertap.android.sdk.validation.pipeline.ModificationReason
@@ -8,8 +9,7 @@ import com.clevertap.android.sdk.validation.pipeline.PropertyKeyNormalizationRes
 import com.clevertap.android.sdk.validation.pipeline.RemovalReason
 
 /**
- * Normalizes event property keys according to ValidationConfig.
- * Only performs normalization - does not validate.
+ * Normalizes event property keys according to ValidationConfig. Only performs normalization - does not validate.
  *
  * Normalization includes:
  * - Removing disallowed characters
@@ -17,21 +17,16 @@ import com.clevertap.android.sdk.validation.pipeline.RemovalReason
  * - Trimming whitespace
  * - Detecting if key becomes empty after cleaning
  */
-class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNormalizationResult> {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNormalizationResult> {
 
     override fun normalize(input: String?, config: ValidationConfig): PropertyKeyNormalizationResult {
-        val original = input?: ""
-        var cleaned = input?.trim() ?: ""
+        val original = input.orEmpty()
+        var cleaned = input?.trim().orEmpty()
         val modifications = mutableSetOf<KeyModification>()
 
         if (cleaned.isEmpty()) {
-            return PropertyKeyNormalizationResult(
-                originalKey = original,
-                cleanedKey = "",
-                modifications = emptySet(),
-                wasRemoved = true,
-                removalReason = RemovalReason.EMPTY_KEY
-            )
+            return removedKeyResult(original)
         }
 
         val reasons = mutableListOf<ModificationReason>()
@@ -57,13 +52,7 @@ class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNormalizationR
 
         // Check if key became empty after cleaning
         if (result.isEmpty()) {
-            return PropertyKeyNormalizationResult(
-                originalKey = original,
-                cleanedKey = "",
-                modifications = emptySet(),
-                wasRemoved = true,
-                removalReason = RemovalReason.EMPTY_KEY
-            )
+            return removedKeyResult(original)
         }
 
         // Record modifications
@@ -72,8 +61,8 @@ class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNormalizationR
                 KeyModification(
                     originalKey = original,
                     cleanedKey = result,
-                    reasons = reasons
-                )
+                    reasons = reasons,
+                ),
             )
         }
 
@@ -82,7 +71,18 @@ class EventPropertyKeyNormalizer : Normalizer<String?, PropertyKeyNormalizationR
             cleanedKey = result,
             modifications = modifications,
             wasRemoved = false,
-            removalReason = null
+            removalReason = null,
+        )
+    }
+
+    /** Result for a key that is empty, either as given or after cleaning. */
+    private fun removedKeyResult(original: String): PropertyKeyNormalizationResult {
+        return PropertyKeyNormalizationResult(
+            originalKey = original,
+            cleanedKey = "",
+            modifications = emptySet(),
+            wasRemoved = true,
+            removalReason = RemovalReason.EMPTY_KEY,
         )
     }
 }

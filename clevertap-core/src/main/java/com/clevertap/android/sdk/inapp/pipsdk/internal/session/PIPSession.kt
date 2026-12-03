@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.pipsdk.internal.session
 
 import android.app.Activity
+import androidx.annotation.RestrictTo
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
@@ -10,13 +11,13 @@ import com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPRootContainer
 import java.lang.ref.WeakReference
 
 /**
- * Holds ALL mutable runtime state for one PIP session.
- * Lives in [com.clevertap.android.sdk.inapp.pipsdk.PIPManager] singleton.
- * [activityRef] is a WeakReference to avoid leaking the Activity.
+ * Holds ALL mutable runtime state for one PIP session. Lives in [com.clevertap.android.sdk.inapp.pipsdk.PIPManager]
+ * singleton. [activityRef] is a WeakReference to avoid leaking the Activity.
  *
- * Not a data class: mutable fields make copy()/equals()/hashCode() unsafe
- * (shared videoPlayerWrapper reference, identity-based equality needed).
+ * Not a data class: mutable fields make copy()/equals()/hashCode() unsafe (shared videoPlayerWrapper reference,
+ * identity-based equality needed).
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPSession(
     val config: PIPConfig,
     initialPosition: PIPPosition,
@@ -52,8 +53,10 @@ internal class PIPSession(
     var lifecycleObserver: LifecycleEventObserver? = null
         internal set
 
-    /** True if video was auto-paused when the Activity stopped (background).
-     *  Used to auto-resume only when WE paused it, not when the user paused manually. */
+    /**
+     * True if video was auto-paused when the Activity stopped (background). Used to auto-resume only when WE paused it,
+     * not when the user paused manually.
+     */
     var pausedByBackground: Boolean = false
         internal set
 }

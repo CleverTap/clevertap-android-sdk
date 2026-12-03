@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.displayunits
 
 import android.location.Location
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.DeviceInfo
@@ -8,11 +9,11 @@ import com.clevertap.android.sdk.inapp.evaluation.NdEvaluationManager
 import com.clevertap.android.sdk.variables.JsonUtil
 
 /**
- * Owns Native Display (Display Units) evaluation on the event stream — the ND analog of the
- * `InAppController.onQueue*` hooks. Each hook merges the app-launched system fields with the event
- * properties and delegates to [NdEvaluationManager], guarded so an ND fault can't break in-app
- * evaluation or queue-flush scheduling.
+ * Owns Native Display (Display Units) evaluation on the event stream — the ND analog of the `InAppController.onQueue*`
+ * hooks. Each hook merges the app-launched system fields with the event properties and delegates to
+ * [NdEvaluationManager], guarded so an ND fault can't break in-app evaluation or queue-flush scheduling.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class NativeDisplayController(
     private val config: CleverTapInstanceConfig,
     private val deviceInfo: DeviceInfo,
@@ -21,29 +22,29 @@ internal class NativeDisplayController(
 
     @WorkerThread
     fun onQueueEvent(eventName: String, eventProperties: Map<String, Any>, userLocation: Location?) {
-        runGuarded {
-            ndEvaluationManager.evaluateOnEvent(eventName, mergedAppFields(eventProperties), userLocation)
-        }
+        runGuarded { ndEvaluationManager.evaluateOnEvent(eventName, mergedAppFields(eventProperties), userLocation) }
     }
 
     @WorkerThread
     fun onQueueChargedEvent(
         chargeDetails: Map<String, Any>,
         items: List<Map<String, Any>>,
-        userLocation: Location?
+        userLocation: Location?,
     ) {
-        runGuarded {
-            ndEvaluationManager.evaluateOnChargedEvent(mergedAppFields(chargeDetails), items, userLocation)
-        }
+        runGuarded { ndEvaluationManager.evaluateOnChargedEvent(mergedAppFields(chargeDetails), items, userLocation) }
     }
 
     @WorkerThread
     fun onQueueProfileEvent(
         userAttributeChangedProperties: Map<String, Map<String, Any?>>,
-        location: Location?
+        location: Location?,
     ) {
         runGuarded {
-            ndEvaluationManager.evaluateOnUserAttributeChange(userAttributeChangedProperties, location, mergedAppFields())
+            ndEvaluationManager.evaluateOnUserAttributeChange(
+                userAttributeChangedProperties,
+                location,
+                mergedAppFields(),
+            )
         }
     }
 

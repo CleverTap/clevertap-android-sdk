@@ -15,12 +15,12 @@ import com.clevertap.android.sdk.network.DownloadedBitmap
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import org.junit.Before
+import org.junit.Test
 
 class FileResourceProviderTest {
     private val mockLogger = TestLogger()
@@ -34,29 +34,31 @@ class FileResourceProviderTest {
     @Before
     fun setup() {
         // Initialize FileResourceProvider with mock dependencies
-        fileResourceProvider = FileResourceProvider(
-            images = mockk(relaxed = true),
-            gifs = mockk(relaxed = true),
-            allFileTypesDir = mockk(relaxed = true),
-            logger = mockLogger,
-            inAppRemoteSource = mockFileFetchApi,
-            ctCaches = mockk(relaxed = true),
-            imageMAO = mockImageMAO,
-            gifMAO = mockGifMAO,
-            fileMAO = mockFileMAO
-        )
+        fileResourceProvider =
+            FileResourceProvider(
+                images = mockk(relaxed = true),
+                gifs = mockk(relaxed = true),
+                allFileTypesDir = mockk(relaxed = true),
+                logger = mockLogger,
+                inAppRemoteSource = mockFileFetchApi,
+                ctCaches = mockk(relaxed = true),
+                imageMAO = mockImageMAO,
+                gifMAO = mockGifMAO,
+                fileMAO = mockFileMAO,
+            )
         mapOfMAO =
             mapOf<CtCacheType, List<MemoryAccessObject<*>>>(
                 IMAGE to listOf(mockImageMAO, mockFileMAO, mockGifMAO),
                 GIF to listOf(mockGifMAO, mockFileMAO, mockImageMAO),
-                FILES to listOf(mockFileMAO, mockImageMAO, mockGifMAO)
+                FILES to listOf(mockFileMAO, mockImageMAO, mockGifMAO),
             )
         // All MAO mocks returns null
-        mapOfMAO[IMAGE]!!.forEach{
+        mapOfMAO[IMAGE]!!.forEach {
             every { it.fetchInMemory(any()) } returns null
             every { it.fetchDiskMemory(any()) } returns null
         }
     }
+
     @Test
     fun `isFileCached returns true for IMAGE found in disk-memory`() {
         val url = "https://example.com/image.jpg"
@@ -70,12 +72,14 @@ class FileResourceProviderTest {
         every { mockGifMAO.fetchDiskMemory(url) } returns mockk() // Simulate file found on disk
         assertTrue(fileResourceProvider.isFileCached(url))
     }
+
     @Test
     fun `isFileCached returns true for FILES found in disk-memory`() {
         val url = "https://example.com/document.pdf"
         every { mockFileMAO.fetchDiskMemory(url) } returns mockk() // Simulate file found on disk
         assertTrue(fileResourceProvider.isFileCached(url))
     }
+
     @Test
     fun `isFileCached returns true for IMAGE found in in-memory`() {
         val url = "https://example.com/image.jpg"
@@ -125,12 +129,13 @@ class FileResourceProviderTest {
     fun `fetchInAppImageV1 fetches and caches image if not cached`() {
         val mockSavedFile = mockk<File>()
         val url = "https://example.com/image.jpg"
-        val mockDownloadedBitmap = DownloadedBitmap(
-            bitmap = mockk(),
-            status = DownloadedBitmap.Status.SUCCESS,
-            downloadTime = 0L,
-            bytes = byteArrayOf()
-        )
+        val mockDownloadedBitmap =
+            DownloadedBitmap(
+                bitmap = mockk(),
+                status = DownloadedBitmap.Status.SUCCESS,
+                downloadTime = 0L,
+                bytes = byteArrayOf(),
+            )
         mapOfMAO[IMAGE]!!.forEach {
             every { it.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToBitmap) } returns null
             every { it.fetchDiskMemoryAndTransform(url, MemoryDataTransformationType.ToBitmap) } returns null
@@ -143,14 +148,15 @@ class FileResourceProviderTest {
 
         assertEquals(mockDownloadedBitmap.bitmap, result) // Verify image was fetched
         verify { mockImageMAO.saveDiskMemory(url, mockDownloadedBitmap.bytes!!) }
-        verify { mockImageMAO.saveInMemory(url, Pair(mockDownloadedBitmap.bitmap!!,mockSavedFile)) } // Verify caching
+        verify { mockImageMAO.saveInMemory(url, Pair(mockDownloadedBitmap.bitmap!!, mockSavedFile)) } // Verify caching
     }
 
     @Test
     fun `fetchInAppGifV1 returns cached GIF if available`() {
         val url = "https://example.com/animation.gif"
         val mockGifBytes = byteArrayOf(1, 2, 3)
-        every { mockGifMAO.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns mockGifBytes
+        every { mockGifMAO.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns
+            mockGifBytes
 
         val result = fileResourceProvider.fetchInAppGifV1(url)
 
@@ -162,12 +168,13 @@ class FileResourceProviderTest {
     fun `fetchInAppGifV1 fetches and caches GIF if not cached`() {
         val mockSavedFile = mockk<File>()
         val url = "https://example.com/animation.gif"
-        val mockDownloadedGif = DownloadedBitmap(
-            bitmap = null, // GIFs don't have Bitmaps
-            status = DownloadedBitmap.Status.SUCCESS,
-            downloadTime = 0L,
-            bytes = byteArrayOf(1, 2, 3)
-        )
+        val mockDownloadedGif =
+            DownloadedBitmap(
+                bitmap = null, // GIFs don't have Bitmaps
+                status = DownloadedBitmap.Status.SUCCESS,
+                downloadTime = 0L,
+                bytes = byteArrayOf(1, 2, 3),
+            )
         mapOfMAO[GIF]!!.forEach {
             every { it.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns null
             every { it.fetchDiskMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns null
@@ -187,7 +194,8 @@ class FileResourceProviderTest {
     fun `fetchFile returns cached file if available`() {
         val url = "https://example.com/document.pdf"
         val mockFileBytes = byteArrayOf(4, 5, 6)
-        every { mockFileMAO.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns mockFileBytes
+        every { mockFileMAO.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns
+            mockFileBytes
 
         val result = fileResourceProvider.fetchFile(url)
 
@@ -199,12 +207,13 @@ class FileResourceProviderTest {
     fun `fetchFile fetches and caches file if not cached`() {
         val mockSavedFile = mockk<File>()
         val url = "https://example.com/document.pdf"
-        val downloadSuccess = DownloadedBitmap(
-            bitmap = null, // Files don't have Bitmaps
-            status = DownloadedBitmap.Status.SUCCESS,
-            downloadTime = 0L,
-            bytes = byteArrayOf(4, 5, 6)
-        )
+        val downloadSuccess =
+            DownloadedBitmap(
+                bitmap = null, // Files don't have Bitmaps
+                status = DownloadedBitmap.Status.SUCCESS,
+                downloadTime = 0L,
+                bytes = byteArrayOf(4, 5, 6),
+            )
         mapOfMAO[FILES]!!.forEach {
             every { it.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns null
             every { it.fetchDiskMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns null
@@ -223,12 +232,13 @@ class FileResourceProviderTest {
     @Test
     fun `fetchFile does not caches file if it doesn't exist in cache and api call fails as well`() {
         val url = "https://example.com/document.pdf"
-        val downloadFailed = DownloadedBitmap(
-            bitmap = null, // Files don't have Bitmaps
-            status = DownloadedBitmap.Status.DOWNLOAD_FAILED,
-            downloadTime = 0L,
-            bytes = null
-        )
+        val downloadFailed =
+            DownloadedBitmap(
+                bitmap = null, // Files don't have Bitmaps
+                status = DownloadedBitmap.Status.DOWNLOAD_FAILED,
+                downloadTime = 0L,
+                bytes = null,
+            )
         mapOfMAO[FILES]!!.forEach {
             every { it.fetchInMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns null
             every { it.fetchDiskMemoryAndTransform(url, MemoryDataTransformationType.ToByteArray) } returns null
@@ -256,5 +266,4 @@ class FileResourceProviderTest {
             verify { mao.removeDiskMemory(cacheKey) }
         }
     }
-
 }

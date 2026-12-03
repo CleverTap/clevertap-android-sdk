@@ -15,27 +15,35 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import java.time.Duration
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
     private class TestViewHolder(itemView: View) : CTInboxBaseMessageViewHolder(itemView) {
 
+        /** Stands for the media area of the row layouts; tests set it as a row's constructor would. */
+        public override var mediaLayout: RelativeLayout? = null
+
         fun invokeMarkItemAsRead(message: CTInboxMessage, position: Int) {
             markItemAsRead(message, position)
+        }
+
+        /** Takes the play button as a row's constructor does with the one its layout declares. */
+        fun bindTestPlayButton(button: ImageView?) {
+            bindPlayButton(button)
         }
     }
 
@@ -47,10 +55,11 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     @Throws(Exception::class)
     override fun setUp() {
         super.setUp()
-        readDotView = ImageView(appCtx).apply {
-            id = R.id.read_circle
-            visibility = View.VISIBLE
-        }
+        readDotView =
+            ImageView(appCtx).apply {
+                id = R.id.read_circle
+                visibility = View.VISIBLE
+            }
         val itemView = LinearLayout(appCtx).apply { addView(readDotView) }
         holder = TestViewHolder(itemView)
 
@@ -160,7 +169,16 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val container = bind(unreadMessage("msg_text"))
         val started = mutableListOf<Started>()
 
-        val added = holder.addMediaPlayer(0f, { 0f }, { url, audio, video -> started += Started(url, audio, video); null }, View(appCtx))
+        val added =
+            holder.addMediaPlayer(
+                0f,
+                { 0f },
+                { url, audio, video ->
+                    started += Started(url, audio, video)
+                    null
+                },
+                View(appCtx),
+            )
 
         assertFalse(added)
         assertEquals(0, container.childCount)
@@ -173,12 +191,21 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val surface = View(appCtx)
         val started = mutableListOf<Started>()
 
-        val added = holder.addMediaPlayer(0f, { 0f }, { url, audio, video -> started += Started(url, audio, video); null }, surface)
+        val added =
+            holder.addMediaPlayer(
+                0f,
+                { 0f },
+                { url, audio, video ->
+                    started += Started(url, audio, video)
+                    null
+                },
+                surface,
+            )
 
         assertTrue(added)
         assertEquals(2, container.childCount) // the player view and the mute control
         assertSame(surface, container.getChildAt(0))
-        assertEquals("the container is shown only once the player is ready", View.GONE, container.visibility)
+        assertEquals(View.GONE, container.visibility, "the container is shown only once the player is ready")
         assertEquals(1, started.size)
         assertEquals(CLIP_URL, started[0].url)
         assertFalse(started[0].audio)
@@ -196,7 +223,16 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val container = bind(videoMessage("msg_A", contentType = "audio/mpeg"))
         val started = mutableListOf<Started>()
 
-        val added = holder.addMediaPlayer(0f, { 0f }, { url, audio, video -> started += Started(url, audio, video); null }, View(appCtx))
+        val added =
+            holder.addMediaPlayer(
+                0f,
+                { 0f },
+                { url, audio, video ->
+                    started += Started(url, audio, video)
+                    null
+                },
+                View(appCtx),
+            )
 
         assertTrue(added)
         assertEquals(1, container.childCount)
@@ -221,16 +257,24 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val container = bind(videoMessage("msg_V"))
         var volumeAfterTap = 1f
         var taps = 0
-        holder.addMediaPlayer(0f, { taps++; volumeAfterTap }, { _, _, _ -> null }, View(appCtx))
+        holder.addMediaPlayer(
+            0f,
+            {
+                taps++
+                volumeAfterTap
+            },
+            { _, _, _ -> null },
+            View(appCtx),
+        )
         val muteControl = container.getChildAt(1) as ImageView
         val unmuteLabel = appCtx.getString(R.string.ct_unmute_button_content_description)
         val muteLabel = appCtx.getString(R.string.ct_mute_button_content_description)
-        assertEquals("starts muted, so the control offers to unmute", unmuteLabel, muteControl.contentDescription)
+        assertEquals(unmuteLabel, muteControl.contentDescription, "starts muted, so the control offers to unmute")
 
         muteControl.performClick()
 
         assertEquals(1, taps)
-        assertEquals("now audible, so the control offers to mute", muteLabel, muteControl.contentDescription)
+        assertEquals(muteLabel, muteControl.contentDescription, "now audible, so the control offers to mute")
 
         volumeAfterTap = 0f
         muteControl.performClick()
@@ -242,7 +286,7 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     @Test
     fun `the spinner shows while buffering and hides when the player is ready`() {
         bind(videoMessage("msg_V"))
-        val spinner = holder.progressBarFrameLayout
+        val spinner = holder.progressBarFrameLayout!!
 
         holder.playerBuffering()
         assertEquals(View.VISIBLE, spinner.visibility)
@@ -256,17 +300,19 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
     private fun bindWithMediaArea(message: CTInboxMessage): MediaViews {
         val container = FrameLayout(appCtx).apply { visibility = View.GONE }
-        val button = ImageView(appCtx).apply {
-            contentDescription = appCtx.getString(R.string.ct_inbox_play_video_content_description)
-            visibility = View.GONE // as the row layouts declare it
-        }
-        val mediaLayout = RelativeLayout(appCtx).apply {
-            addView(View(appCtx)) // the poster or placeholder
-            addView(button)
-            addView(container)
-        }
+        val button =
+            ImageView(appCtx).apply {
+                contentDescription = appCtx.getString(R.string.ct_inbox_play_video_content_description)
+                visibility = View.GONE // as the row layouts declare it
+            }
+        val mediaLayout =
+            RelativeLayout(appCtx).apply {
+                addView(View(appCtx)) // the poster or placeholder
+                addView(button)
+                addView(container)
+            }
         holder.mediaLayout = mediaLayout
-        holder.bindPlayButton(button)
+        holder.bindTestPlayButton(button)
         holder.frameLayout = container
         holder.progressBarFrameLayout = FrameLayout(appCtx)
         holder.configureWithMessage(message, fragmentSpy, 0)
@@ -276,12 +322,12 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
     private fun playButton(views: MediaViews): View? {
         val label = appCtx.getString(R.string.ct_inbox_play_video_content_description)
-        return (0 until views.mediaLayout.childCount).map { views.mediaLayout.getChildAt(it) }
+        return (0 until views.mediaLayout.childCount)
+            .map { views.mediaLayout.getChildAt(it) }
             .firstOrNull { it.contentDescription == label }
     }
 
-    private fun addPlayer() =
-        holder.addMediaPlayer(0f, { 0f }, { _, _, _ -> null }, View(appCtx))
+    private fun addPlayer() = holder.addMediaPlayer(0f, { 0f }, { _, _, _ -> null }, View(appCtx))
 
     @Test
     fun `a video row shows its play button`() {
@@ -298,31 +344,43 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         val button = row.findViewById<View>(R.id.ct_inbox_play_button)
         val container = row.findViewById<View>(containerId)
 
-        assertTrue("the layout has no play button", button != null)
-        assertEquals("the button starts hidden", View.GONE, button.visibility)
-        assertTrue("the button is in the media area", button.parent === container.parent)
+        assertTrue(button != null, "the layout has no play button")
+        assertEquals(View.GONE, button.visibility, "the button starts hidden")
+        assertTrue(button.parent === container.parent, "the button is in the media area")
         val area = button.parent as ViewGroup
         assertTrue(
+            area.indexOfChild(button) < area.indexOfChild(container),
             "the button must sit below the player container, so a ready video covers it",
-            area.indexOfChild(button) < area.indexOfChild(container)
         )
     }
 
     @Test
     fun `the simple row layout declares the play button below the player container`() {
-        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_simple_message_layout, R.id.simple_message_frame_layout)
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(
+            R.layout.inbox_simple_message_layout,
+            R.id.simple_message_frame_layout,
+        )
     }
 
     @Test
     fun `the icon row layout declares the play button below the player container`() {
-        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_icon_message_layout, R.id.icon_message_frame_layout)
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(
+            R.layout.inbox_icon_message_layout,
+            R.id.icon_message_frame_layout,
+        )
     }
 
     @Test
     @Config(qualifiers = "land")
     fun `the landscape row layouts declare the play button below the player container`() {
-        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_simple_message_layout, R.id.simple_message_frame_layout)
-        assertPlayButtonIsDeclaredBelowThePlayerContainer(R.layout.inbox_icon_message_layout, R.id.icon_message_frame_layout)
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(
+            R.layout.inbox_simple_message_layout,
+            R.id.simple_message_frame_layout,
+        )
+        assertPlayButtonIsDeclaredBelowThePlayerContainer(
+            R.layout.inbox_icon_message_layout,
+            R.id.icon_message_frame_layout,
+        )
     }
 
     @Test
@@ -346,22 +404,22 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     @Test
     fun `the spinner takes the taps while the video loads so they do not reach the row`() {
         bindWithMediaArea(videoMessage("msg_V"))
-        val spinner = holder.progressBarFrameLayout
-        assertFalse("before the player, a tap on the spinner area is not taken", tapOn(spinner))
+        val spinner = holder.progressBarFrameLayout!!
+        assertFalse(tapOn(spinner), "before the player, a tap on the spinner area is not taken")
 
         addPlayer()
 
-        assertTrue("the spinner takes the tap", tapOn(spinner))
+        assertTrue(tapOn(spinner), "the spinner takes the tap")
     }
 
     @Test
     fun `the spinner is not a clickable stop for TalkBack`() {
         bindWithMediaArea(videoMessage("msg_V"))
-        val spinner = holder.progressBarFrameLayout
+        val spinner = holder.progressBarFrameLayout!!
 
         addPlayer()
 
-        assertFalse("setClickable() would make TalkBack stop on it without a label", spinner.isClickable)
+        assertFalse(spinner.isClickable, "setClickable() would make TalkBack stop on it without a label")
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, spinner.importantForAccessibility)
     }
 
@@ -464,7 +522,7 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     @Test
     fun `a row whose layout has no play button binds and loses its player without a problem`() {
         bindWithMediaArea(videoMessage("msg_V"))
-        holder.bindPlayButton(null)
+        holder.bindTestPlayButton(null)
 
         holder.configureWithMessage(videoMessage("msg_V2"), fragmentSpy, 0)
         holder.playerRemoved()
@@ -486,20 +544,36 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
         every { media.height } returns 600
         holder.mediaLayout = media
 
-        every { media.getLocalVisibleRect(any()) } answers { firstArg<android.graphics.Rect>().set(0, 0, 1080, 600); true }
-        assertTrue("the whole media is on screen", holder.isMediaVisible())
+        every { media.getLocalVisibleRect(any()) } answers
+            {
+                firstArg<android.graphics.Rect>().set(0, 0, 1080, 600)
+                true
+            }
+        assertTrue(holder.isMediaVisible(), "the whole media is on screen")
 
-        every { media.getLocalVisibleRect(any()) } answers { firstArg<android.graphics.Rect>().set(0, 300, 1080, 600); true }
-        assertTrue("the middle is just on screen", holder.isMediaVisible())
+        every { media.getLocalVisibleRect(any()) } answers
+            {
+                firstArg<android.graphics.Rect>().set(0, 300, 1080, 600)
+                true
+            }
+        assertTrue(holder.isMediaVisible(), "the middle is just on screen")
 
-        every { media.getLocalVisibleRect(any()) } answers { firstArg<android.graphics.Rect>().set(0, 301, 1080, 600); true }
-        assertFalse("the middle is just off screen at the top", holder.isMediaVisible())
+        every { media.getLocalVisibleRect(any()) } answers
+            {
+                firstArg<android.graphics.Rect>().set(0, 301, 1080, 600)
+                true
+            }
+        assertFalse(holder.isMediaVisible(), "the middle is just off screen at the top")
 
-        every { media.getLocalVisibleRect(any()) } answers { firstArg<android.graphics.Rect>().set(0, 0, 1080, 299); true }
-        assertFalse("the middle is just off screen at the bottom", holder.isMediaVisible())
+        every { media.getLocalVisibleRect(any()) } answers
+            {
+                firstArg<android.graphics.Rect>().set(0, 0, 1080, 299)
+                true
+            }
+        assertFalse(holder.isMediaVisible(), "the middle is just off screen at the bottom")
 
         every { media.getLocalVisibleRect(any()) } returns false
-        assertFalse("none of it is on screen", holder.isMediaVisible())
+        assertFalse(holder.isMediaVisible(), "none of it is on screen")
     }
 
     @Test
@@ -516,9 +590,12 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     @Test
     fun `a hide of the spinner queued when the player left does not win over the next player`() {
         val views = bindWithMediaArea(videoMessage("msg_V"))
-        val spinner = holder.progressBarFrameLayout
+        val spinner = holder.progressBarFrameLayout!!
         // A view that is not on a window only queues a post until it is attached, so the queue would never run
-        org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(spinner)
+        org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java)
+            .setup()
+            .get()
+            .setContentView(spinner)
         addPlayer()
         holder.playerRemoved() // queues the hide of the spinner
 
@@ -533,7 +610,7 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
     fun `the default video placeholder keeps the 16 to 9 shape of the media area`() {
         val drawable = androidx.core.content.ContextCompat.getDrawable(appCtx, R.drawable.ct_video_1)
 
-        assertTrue("the placeholder drawable is missing", drawable != null)
+        assertTrue(drawable != null, "the placeholder drawable is missing")
         assertEquals(16 * drawable!!.intrinsicHeight, 9 * drawable.intrinsicWidth)
     }
 
@@ -543,7 +620,7 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
         val views = bindWithMediaArea(videoMessage("msg_V"))
 
-        assertEquals("a play button here could not do anything", View.GONE, playButton(views)!!.visibility)
+        assertEquals(View.GONE, playButton(views)!!.visibility, "a play button here could not do anything")
     }
 
     @Test
@@ -569,14 +646,17 @@ class CTInboxBaseMessageViewHolderTest : BaseTestCase() {
 
         private const val CLIP_URL = "https://example.com/clip.mp4"
 
-
-        private val MESSAGE_JSON = """{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"l",
+        private val MESSAGE_JSON =
+            """
+            |{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"l",
             |"content":[{"key":5385896764,
             |"message":{"replacements":"SampleMessage","text":"SampleMessage","color":"#434761"},
             |"title":{"replacements":"SampleTitle","text":"SampleTitle","color":"#434761"},
             |"action":{"hasUrl":false,"hasLinks":false,"url":{},"links":[]},"media":{},"icon":{}}],
             |"type":"simple","tags":[],"enableTags":false},"isRead":false,"date":1674457409,
             |"wzrk_ttl":1675062209,"tags":[""],"wzrk_id":"1674122920_20230123",
-            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}""".trimMargin()
+            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}
+            """
+                .trimMargin()
     }
 }

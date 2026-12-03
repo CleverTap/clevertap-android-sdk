@@ -3,15 +3,17 @@ package com.clevertap.android.pushtemplates.content
 import android.content.Context
 import android.os.Bundle
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.VerticalImageTemplateData
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class VerticalImageSmallContentView(
     context: Context,
     renderer: TemplateRenderer,
     data: VerticalImageTemplateData,
-    extras: Bundle
+    extras: Bundle,
 ) : VerticalImageContentView(context, renderer, R.layout.vertical_image_small, extras) {
 
     /** The collapsed thumbnail is far smaller than the expanded picture, so it has its own reference. */
@@ -30,13 +32,13 @@ internal class VerticalImageSmallContentView(
         val mediaData = data.collapsedMediaData
         if (mediaData != null) {
             setCustomContentViewMedia(
-                R.layout.image_view_dynamic_relative,
-                mediaData.gif.url,
-                mediaData.bigImage.url,
-                mediaData.scaleType,
-                mediaData.bigImage.altText,
-                mediaData.gif.numberOfFrames,
-                mediaData.imageBorderData
+                layoutId = R.layout.image_view_dynamic_relative,
+                gifUrl = mediaData.gif.url,
+                bigImageUrl = mediaData.bigImage.url,
+                scaleType = mediaData.scaleType,
+                altText = mediaData.bigImage.altText,
+                gifFrames = mediaData.gif.numberOfFrames,
+                imageBorderData = mediaData.imageBorderData,
             )
         } else {
             remoteView.setViewVisibility(R.id.big_media_configurable, View.GONE)
@@ -44,5 +46,4 @@ internal class VerticalImageSmallContentView(
 
         setupButton(data.collapsedButtonData, renderer.notificationId, isCollapsed = true)
     }
-
 }

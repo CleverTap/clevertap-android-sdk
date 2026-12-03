@@ -1,14 +1,14 @@
 package com.clevertap.android.sdk.inapp.delay
 
 import com.clevertap.android.sdk.inapp.data.InAppDelayConstants.INAPP_DELAY_AFTER_TRIGGER
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-class DelayedInAppDataExtractorTest{
+class DelayedInAppDataExtractorTest {
 
     private lateinit var extractor: DelayedInAppDataExtractor
 
@@ -157,10 +157,7 @@ class DelayedInAppDataExtractorTest{
     fun `createSuccessResult returns Success with correct id and data`() {
         // Arrange
         val id = "test_inapp_id"
-        val data = JSONObject()
-            .put("id", id)
-            .put("title", "Test Title")
-            .put("message", "Test Message")
+        val data = JSONObject().put("id", id).put("title", "Test Title").put("message", "Test Message")
 
         // Act
         val result = extractor.createSuccessResult(id, data)
@@ -176,13 +173,14 @@ class DelayedInAppDataExtractorTest{
     fun `createSuccessResult preserves all data fields`() {
         // Arrange
         val id = "complex_inapp"
-        val data = JSONObject()
-            .put("id", id)
-            .put("title", "Title")
-            .put("message", "Message")
-            .put("priority", 100)
-            .put("backgroundColor", "#FFFFFF")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 30)
+        val data =
+            JSONObject()
+                .put("id", id)
+                .put("title", "Title")
+                .put("message", "Message")
+                .put("priority", 100)
+                .put("backgroundColor", "#FFFFFF")
+                .put(INAPP_DELAY_AFTER_TRIGGER, 30)
 
         // Act
         val result = extractor.createSuccessResult(id, data)
@@ -385,8 +383,6 @@ class DelayedInAppDataExtractorTest{
     // ==================== HELPER METHODS ====================
 
     private fun createDelayedInApp(delay: Int): JSONObject {
-        return JSONObject()
-            .put("id", "test_inapp")
-            .put(INAPP_DELAY_AFTER_TRIGGER, delay)
+        return JSONObject().put("id", "test_inapp").put(INAPP_DELAY_AFTER_TRIGGER, delay)
     }
 }

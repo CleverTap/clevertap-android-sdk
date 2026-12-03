@@ -22,9 +22,9 @@ import org.json.JSONObject
 import org.junit.Test
 
 /**
- * SDK-6376: a client-side (CS) in-app list must be persisted whenever `inapp_notifs_cs` is present
- * in the response, even if it is empty. The server sends `[]` once no CS campaign is running, and
- * the SDK has to drop the previously stored campaigns on that signal.
+ * SDK-6376: a client-side (CS) in-app list must be persisted whenever `inapp_notifs_cs` is present in the response,
+ * even if it is empty. The server sends `[]` once no CS campaign is running, and the SDK has to drop the previously
+ * stored campaigns on that signal.
  */
 class InAppResponseClientSideStoreTest : BaseTestCase() {
 
@@ -51,34 +51,39 @@ class InAppResponseClientSideStoreTest : BaseTestCase() {
 
         context = mockk(relaxed = true)
 
-        response = InAppResponse(
-            config,
-            mockk<ControllerManager>(relaxed = true),
-            false,
-            storeRegistry,
-            mockk<TriggerManager>(relaxed = true),
-            mockk<TemplatesManager>(relaxed = true),
-            mockk<CoreMetaData>(relaxed = true)
-        )
+        response =
+            InAppResponse(
+                config,
+                mockk<ControllerManager>(relaxed = true),
+                false,
+                storeRegistry,
+                mockk<TriggerManager>(relaxed = true),
+                mockk<TemplatesManager>(relaxed = true),
+                mockk<CoreMetaData>(relaxed = true),
+            )
     }
 
-    private fun csInApp(id: String) = """
+    private fun csInApp(id: String) =
+        """
         {"ti":$id,"type":"cover","whenTriggers":[{"eventName":"App Launched"}],
          "frequencyLimits":[{"type":"ever","limit":1}],"wzrk_ttl_offset":172800}
-    """.trimIndent()
+    """
+            .trimIndent()
 
     // A client-side campaign with delayAfterTrigger lands in the delayed list instead of the immediate one.
-    private fun delayedCsInApp(id: String) = """
+    private fun delayedCsInApp(id: String) =
+        """
         {"ti":$id,"type":"cover","whenTriggers":[{"eventName":"App Launched"}],
          "frequencyLimits":[{"type":"ever","limit":1}],"wzrk_ttl_offset":172800,"delayAfterTrigger":5}
-    """.trimIndent()
+    """
+            .trimIndent()
 
     private fun process(body: String, source: CTResponseSource = CTResponseSource.A1) {
         response.processResponse(
             JSONObject(body),
             body,
             context,
-            ResponseContext(isFullResponse = false, isUserSwitching = false, source = source)
+            ResponseContext(isFullResponse = false, isUserSwitching = false, source = source),
         )
     }
 

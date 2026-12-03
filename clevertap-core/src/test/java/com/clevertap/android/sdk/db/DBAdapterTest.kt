@@ -1,22 +1,22 @@
 package com.clevertap.android.sdk.db
 
 import TestCryptHandler
-import com.clevertap.android.sdk.db.dao.DisplayedInAppData
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.TestLogger
 import com.clevertap.android.sdk.cryption.EncryptionLevel
+import com.clevertap.android.sdk.db.dao.DisplayedInAppData
 import com.clevertap.android.sdk.db.dao.PendingDelete
 import com.clevertap.android.sdk.db.dao.PendingRead
 import com.clevertap.android.sdk.inbox.CTMessageDAO
 import com.clevertap.android.sdk.inbox.InboxIndexState
 import com.clevertap.android.sdk.inbox.InboxMessageSource
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.*
 import org.json.JSONObject
 import org.junit.*
 import org.junit.Test
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.*
 
 @RunWith(RobolectricTestRunner::class)
 class DBAdapterTest : BaseTestCase() {
@@ -31,15 +31,16 @@ class DBAdapterTest : BaseTestCase() {
 
     override fun setUp() {
         super.setUp()
-        instanceConfig = CleverTapInstanceConfig.createInstance(appCtx, accID, accToken, accRegion)
+        instanceConfig = CleverTapInstanceConfig.createInstance(appCtx, accID, accToken, accRegion)!!
         dbEncryptionHandler = DBEncryptionHandler(TestCryptHandler(), TestLogger(), EncryptionLevel.NONE)
-        dbAdapter = DBAdapter(
-            context = appCtx,
-            databaseName = DBAdapter.getDatabaseName(instanceConfig),
-            accountId = instanceConfig.accountId,
-            logger = instanceConfig.logger,
-            dbEncryptionHandler = dbEncryptionHandler
-        )
+        dbAdapter =
+            DBAdapter(
+                context = appCtx,
+                databaseName = DBAdapter.getDatabaseName(instanceConfig),
+                accountId = instanceConfig.accountId,
+                logger = instanceConfig.logger,
+                dbEncryptionHandler = dbEncryptionHandler,
+            )
     }
 
     @After
@@ -57,9 +58,12 @@ class DBAdapterTest : BaseTestCase() {
         // This is an integration test to ensure the refactoring didn't break existing functionality
 
         // Test user profile operations
-        val result = dbAdapter.storeUserProfile("accountID", "deviceID", JSONObject().apply {
-            put("name", "john")
-        })
+        val result =
+            dbAdapter.storeUserProfile(
+                "accountID",
+                "deviceID",
+                JSONObject().apply { put("name", "john") },
+            )
         assertTrue(result > 0)
 
         val profile = dbAdapter.fetchUserProfileByAccountIdAndDeviceID("accountID", "deviceID")
@@ -148,12 +152,12 @@ class DBAdapterTest : BaseTestCase() {
         assertFalse(result)
 
         var userId = "user_11"
-        //case 2: when msgIds is null and userId is non-null, false should be returned
+        // case 2: when msgIds is null and userId is non-null, false should be returned
         result = dbAdapter.markReadMessagesForIds(messageIDs = null, userId)
         assertFalse(result)
 
         val msgIds = mutableListOf<String>()
-        //case 3: when msgIds is non-null and userId is null, false should be returned
+        // case 3: when msgIds is non-null and userId is null, false should be returned
         result = dbAdapter.markReadMessagesForIds(msgIds, userId = null)
         assertFalse(result)
 
@@ -162,21 +166,20 @@ class DBAdapterTest : BaseTestCase() {
         msgIds.add("msg_2")
         msgIds.add("msg_3")
 
-        //case 4: when msgIds and userId is non-null, sqlite query is run and true is returned
+        // case 4: when msgIds and userId is non-null, sqlite query is run and true is returned
 
-        //When all msgIds are present in the db all should be marked as read
+        // When all msgIds are present in the db all should be marked as read
         dbAdapter.upsertMessages(
             arrayListOf(
                 getCtMsgDao(msgIds[0], userId, read = false),
                 getCtMsgDao(msgIds[1], userId, read = false),
-                getCtMsgDao(msgIds[2], userId, read = false)
-            )
+                getCtMsgDao(msgIds[2], userId, read = false),
+            ),
         )
         result = dbAdapter.markReadMessagesForIds(msgIds, userId)
         var msgList = dbAdapter.getMessages(userId)
         assertTrue(result)
-        for (msg in msgList)
-            assertTrue(msg.isRead == 1)
+        for (msg in msgList) assertTrue(msg.isRead == 1)
 
         // When some msgId from msgIds is not found, it is skipped and remaining are marked as read
         userId = "user_12"
@@ -184,8 +187,8 @@ class DBAdapterTest : BaseTestCase() {
             arrayListOf(
                 getCtMsgDao(msgIds[0], userId, read = false),
                 getCtMsgDao(msgIds[1], userId, read = false),
-                getCtMsgDao(msgIds[2], userId, read = false)
-            )
+                getCtMsgDao(msgIds[2], userId, read = false),
+            ),
         )
         msgIds.removeAt(msgIds.lastIndex)
         msgIds.add("msg_4")
@@ -193,24 +196,22 @@ class DBAdapterTest : BaseTestCase() {
         msgList = dbAdapter.getMessages(userId)
         assertTrue(result)
         for (msg in msgList) {
-            if (msg.id in msgIds)
-                assertTrue(msg.isRead == 1)
-            else
-                assertFalse(msg.isRead == 1)
+            if (msg.id in msgIds) assertTrue(msg.isRead == 1) else assertFalse(msg.isRead == 1)
         }
     }
 
     @Test
     fun test_storeUserProfile() {
         // test
-        dbAdapter.storeUserProfile(
-            "userID",
-            "deviceID",
-            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") }).let { numberOfRows ->
-            assertEquals(numberOfRows, 1)
-        }
+        dbAdapter
+            .storeUserProfile(
+                "userID",
+                "deviceID",
+                JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") },
+            )
+            .let { numberOfRows -> assertEquals(numberOfRows, 1) }
 
-        //validation
+        // validation
         dbAdapter.fetchUserProfileByAccountIdAndDeviceID("userID", "deviceID").let {
             assertNotNull(it)
             assertEquals("john", it.getString("name"))
@@ -220,24 +221,20 @@ class DBAdapterTest : BaseTestCase() {
 
     @Test
     fun test_storeUserProfile_nullAccountID_returnsDB_UPDATE_EROOR() {
-        dbAdapter.storeUserProfile(null, "deviceID", JSONObject()).let {
-            assertEquals(-1, it)
-        }
+        dbAdapter.storeUserProfile(null, "deviceID", JSONObject()).let { assertEquals(-1, it) }
     }
 
     @Test
     fun test_storeUserProfile_nullDeviceID_returnsDB_UPDATE_EROOR() {
-        dbAdapter.storeUserProfile("accountID", null, JSONObject()).let {
-            assertEquals(-1, it)
-        }
+        dbAdapter.storeUserProfile("accountID", null, JSONObject()).let { assertEquals(-1, it) }
     }
 
     @Test
     fun test_storePushNotificationId_when_Called_should_storePushNotificationId() {
-        //test
+        // test
         dbAdapter.storePushNotificationId("pn1", 1)
 
-        //validate
+        // validate
         dbAdapter.fetchPushNotificationIds().let {
             assertEquals(1, it.size)
             assertEquals("pn1", it[0])
@@ -246,19 +243,19 @@ class DBAdapterTest : BaseTestCase() {
 
     @Test
     fun test_upsertMessages_when_Called_should_InsertORUpsertAMessage() {
-        //when a message is not present it will insert the message
+        // when a message is not present it will insert the message
 
-        //test
+        // test
         dbAdapter.upsertMessages(arrayListOf(getCtMsgDao("msg_1234", "user_11", read = false, campaignId = "cp1234")))
 
-        //validate
+        // validate
         assertNotNull(dbAdapter.getMessages("user_11")[0])
 
-        //when a message is not present it will insert the message
-        //test
+        // when a message is not present it will insert the message
+        // test
         dbAdapter.upsertMessages(arrayListOf(getCtMsgDao("msg_1234", "user_11", read = true, campaignId = "cp4321")))
 
-        //validate
+        // validate
         assertEquals(1, dbAdapter.getMessages("user_11").size)
         assertEquals(true, dbAdapter.getMessages("user_11")[0].isRead == 1)
         assertEquals("cp4321", dbAdapter.getMessages("user_11")[0].campaignId)
@@ -266,21 +263,22 @@ class DBAdapterTest : BaseTestCase() {
 
     @Test
     fun test_removeEvents_when_called_should_RemoveAllEntries() {
-        //note : will not work with Table.USER_PROFILES, Table.PUSH_NOTIFICATIONS, Table.INBOX_MESSAGES, Table.UNINSTALL_TS
+        // note : will not work with Table.USER_PROFILES, Table.PUSH_NOTIFICATIONS, Table.INBOX_MESSAGES,
+        // Table.UNINSTALL_TS
 
         arrayOf(Table.EVENTS, Table.PROFILE_EVENTS, Table.PUSH_NOTIFICATION_VIEWED).forEach { table ->
             println("table:$table")
-            //assertion
+            // assertion
             dbAdapter.storeObject(JSONObject().also { it.put("name", "${table.tableName}1") }, table)
             dbAdapter.storeObject(JSONObject().also { it.put("name", "${table.tableName}2") }, table)
             dbAdapter.storeObject(JSONObject().also { it.put("name", "${table.tableName}3") }, table)
             dbAdapter.storeObject(JSONObject().also { it.put("name", "${table.tableName}4") }, table)
             println("jsonObject = ${dbAdapter.fetchEvents(table, Int.MAX_VALUE)}")
 
-            //test
+            // test
             dbAdapter.removeEvents(table)
 
-            //validation
+            // validation
             dbAdapter.fetchEvents(table, Int.MAX_VALUE).let {
                 println("jsonObject = $it")
                 assertNotNull(it)
@@ -337,9 +335,11 @@ class DBAdapterTest : BaseTestCase() {
     fun `markIndexed promotes PENDING_INDEXING row to INDEXED`() {
         val userId = "user_sweep"
         val msgId = "sweep_msg_1"
-        dbAdapter.upsertMessages(arrayListOf(
-            getV2MsgDao(msgId, userId, indexState = InboxIndexState.PENDING_INDEXING, date = 100L)
-        ))
+        dbAdapter.upsertMessages(
+            arrayListOf(
+                getV2MsgDao(msgId, userId, indexState = InboxIndexState.PENDING_INDEXING, date = 100L),
+            ),
+        )
 
         dbAdapter.markIndexed(listOf(msgId), userId)
 
@@ -353,9 +353,11 @@ class DBAdapterTest : BaseTestCase() {
         val userId = "user_stale"
         val msgId = "stale_msg"
         // date=100 seconds; cutoff=200 → 100 < 200 → stale
-        dbAdapter.upsertMessages(arrayListOf(
-            getV2MsgDao(msgId, userId, indexState = InboxIndexState.PENDING_INDEXING, date = 100L)
-        ))
+        dbAdapter.upsertMessages(
+            arrayListOf(
+                getV2MsgDao(msgId, userId, indexState = InboxIndexState.PENDING_INDEXING, date = 100L),
+            ),
+        )
 
         val stale = dbAdapter.findSweepableV2Ids(userId, 200L)
         assertTrue(stale.contains(msgId))
@@ -366,9 +368,11 @@ class DBAdapterTest : BaseTestCase() {
         val userId = "user_fresh"
         val msgId = "fresh_msg"
         // date=500 seconds; cutoff=200 → 500 > 200 → not stale
-        dbAdapter.upsertMessages(arrayListOf(
-            getV2MsgDao(msgId, userId, indexState = InboxIndexState.PENDING_INDEXING, date = 500L)
-        ))
+        dbAdapter.upsertMessages(
+            arrayListOf(
+                getV2MsgDao(msgId, userId, indexState = InboxIndexState.PENDING_INDEXING, date = 500L),
+            ),
+        )
 
         val sweepable = dbAdapter.findSweepableV2Ids(userId, 200L)
         assertFalse(sweepable.contains(msgId))
@@ -388,9 +392,11 @@ class DBAdapterTest : BaseTestCase() {
     fun `findSweepableV2Ids excludes INDEXED rows with expires=0`() {
         val userId = "user_infinite"
         val msgId = "infinite_ttl_msg"
-        dbAdapter.upsertMessages(arrayListOf(
-            getV2MsgDao(msgId, userId, indexState = InboxIndexState.INDEXED, expires = 0L)
-        ))
+        dbAdapter.upsertMessages(
+            arrayListOf(
+                getV2MsgDao(msgId, userId, indexState = InboxIndexState.INDEXED, expires = 0L),
+            ),
+        )
 
         val sweepable = dbAdapter.findSweepableV2Ids(userId, Long.MAX_VALUE)
         assertFalse(sweepable.contains(msgId))
@@ -505,10 +511,11 @@ class DBAdapterTest : BaseTestCase() {
     @Test
     fun `addPendingDeletes batch and removePendingDeletes batch`() {
         val userId = "user_batch_pd"
-        val rows = listOf(
-            PendingDelete("batch_1", null, 0L),
-            PendingDelete("batch_2", null, 0L)
-        )
+        val rows =
+            listOf(
+                PendingDelete("batch_1", null, 0L),
+                PendingDelete("batch_2", null, 0L),
+            )
         dbAdapter.addPendingDeletes(rows, userId)
 
         val ids = dbAdapter.getPendingDeleteIds(userId)
@@ -599,10 +606,11 @@ class DBAdapterTest : BaseTestCase() {
     @Test
     fun `addPendingReads batch and removePendingReads batch`() {
         val userId = "user_batch_pr"
-        val rows = listOf(
-            PendingRead("pr_batch_1", 0L),
-            PendingRead("pr_batch_2", 0L)
-        )
+        val rows =
+            listOf(
+                PendingRead("pr_batch_1", 0L),
+                PendingRead("pr_batch_2", 0L),
+            )
         dbAdapter.addPendingReads(rows, userId)
 
         val ids = dbAdapter.getPendingReads(userId)
@@ -635,7 +643,7 @@ class DBAdapterTest : BaseTestCase() {
         expires: Long = (System.currentTimeMillis() * 10),
         tags: List<String> = listOf(),
         campaignId: String = "campaignID",
-        wzrkParams: JSONObject = JSONObject()
+        wzrkParams: JSONObject = JSONObject(),
     ): CTMessageDAO {
         return CTMessageDAO().also {
             it.id = id
@@ -655,9 +663,10 @@ class DBAdapterTest : BaseTestCase() {
         userId: String = "1",
         indexState: String = InboxIndexState.PENDING_INDEXING,
         date: Long = 1000L,
-        expires: Long = 9_999_999L
-    ): CTMessageDAO = getCtMsgDao(id = id, userId = userId, date = date, expires = expires).also {
-        it.source = InboxMessageSource.V2
-        it.indexState = indexState
-    }
+        expires: Long = 9_999_999L,
+    ): CTMessageDAO =
+        getCtMsgDao(id = id, userId = userId, date = date, expires = expires).also {
+            it.source = InboxMessageSource.V2
+            it.indexState = indexState
+        }
 }

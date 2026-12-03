@@ -7,12 +7,14 @@ import com.google.android.gms.location.LocationResult
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import java.util.concurrent.Future
 import org.junit.After
 import org.junit.Test
-import java.util.concurrent.Future
 
 class PushLocationEventTaskTest : BaseTestCase() {
 
@@ -32,7 +34,7 @@ class PushLocationEventTaskTest : BaseTestCase() {
 
         locationResult = LocationResult.create(listOf(Location("")))
 
-        mockkStatic(CTGeofenceAPI::class)
+        mockkObject(CTGeofenceAPI.Companion)
         mockkStatic(Utils::class)
 
         every { CTGeofenceAPI.getInstance(application) } returns ctGeofenceAPI
@@ -42,7 +44,7 @@ class PushLocationEventTaskTest : BaseTestCase() {
     @After
     override fun cleanUp() {
         super.cleanUp()
-        unmockkStatic(CTGeofenceAPI::class)
+        unmockkObject(CTGeofenceAPI.Companion)
         unmockkStatic(Utils::class)
     }
 
@@ -78,7 +80,8 @@ class PushLocationEventTaskTest : BaseTestCase() {
         verify { Utils.notifyLocationUpdates(any(), any()) }
         verify {
             logger.verbose(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG, "Dropping location ping event to CT server"
+                CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                "Dropping location ping event to CT server",
             )
         }
         verify { onCompleteListener.onComplete() }
@@ -98,7 +101,8 @@ class PushLocationEventTaskTest : BaseTestCase() {
         verify { Utils.notifyLocationUpdates(any(), any()) }
         verify {
             logger.verbose(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG, "Dropping location ping event to CT server"
+                CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                "Dropping location ping event to CT server",
             )
         }
         verify(exactly = 0) { onCompleteListener.onComplete() }
@@ -122,7 +126,8 @@ class PushLocationEventTaskTest : BaseTestCase() {
 
         verify {
             logger.verbose(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG, "Calling future for setLocationForGeofences()"
+                CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                "Calling future for setLocationForGeofences()",
             )
         }
         verify { onCompleteListener.onComplete() }
@@ -145,7 +150,8 @@ class PushLocationEventTaskTest : BaseTestCase() {
 
         verify {
             logger.verbose(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG, "Calling future for setLocationForGeofences()"
+                CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                "Calling future for setLocationForGeofences()",
             )
         }
         verify(exactly = 0) { onCompleteListener.onComplete() }

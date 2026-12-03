@@ -12,9 +12,9 @@ import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.spyk
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +40,8 @@ class CTInboxVideoPosterTest : BaseTestCase() {
 
     private fun message(orientation: String, type: String, poster: String?): CTInboxMessage {
         val posterPart = if (poster != null) ",\"poster\":\"$poster\"" else ""
-        val json = """{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"$orientation",
+        val json =
+            """{"id":"1674122920_1674457409","msg":{"bg":"#ECEDF2","orientation":"$orientation",
             |"content":[{"key":5385896764,
             |"message":{"replacements":"SampleMessage","text":"SampleMessage","color":"#434761"},
             |"title":{"replacements":"SampleTitle","text":"SampleTitle","color":"#434761"},
@@ -48,7 +49,8 @@ class CTInboxVideoPosterTest : BaseTestCase() {
             |"media":{"url":"https://example.com/clip.mp4","content_type":"video/mp4"$posterPart},"icon":{}}],
             |"type":"$type","tags":[],"enableTags":false},"isRead":false,"date":1674457409,
             |"wzrk_ttl":1675062209,"tags":[""],"wzrk_id":"1674122920_20230123",
-            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}""".trimMargin()
+            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}"""
+                .trimMargin()
         return CTInboxMessage(JSONObject(json))
     }
 
@@ -57,20 +59,24 @@ class CTInboxVideoPosterTest : BaseTestCase() {
     private fun simpleRow(): Row {
         val view = LayoutInflater.from(appCtx).inflate(R.layout.inbox_simple_message_layout, null)
         val holder = CTSimpleMessageViewHolder(view)
-        return Row(holder, listOf(R.id.media_image, R.id.square_media_image, R.id.default_media_image)
-            .map { view.findViewById(it) })
+        return Row(
+            holder,
+            listOf(R.id.media_image, R.id.square_media_image, R.id.default_media_image).map { view.findViewById(it) },
+        )
     }
 
     private fun iconRow(): Row {
         val view = LayoutInflater.from(appCtx).inflate(R.layout.inbox_icon_message_layout, null)
         val holder = CTIconMessageViewHolder(view)
-        return Row(holder, listOf(R.id.media_image, R.id.square_media_image, R.id.default_media_image)
-            .map { view.findViewById(it) })
+        return Row(
+            holder,
+            listOf(R.id.media_image, R.id.square_media_image, R.id.default_media_image).map { view.findViewById(it) },
+        )
     }
 
     private fun shownImage(row: Row): ImageView {
         val shown = row.images.filter { it.visibility == View.VISIBLE }
-        assertEquals("exactly one image shows the media", 1, shown.size)
+        assertEquals(1, shown.size, "exactly one image shows the media")
         return shown.single()
     }
 
@@ -78,10 +84,7 @@ class CTInboxVideoPosterTest : BaseTestCase() {
 
     private fun bindAndCheck(row: Row, type: String, orientation: String, poster: String?) {
         row.holder.configureWithMessage(message(orientation, type, poster), fragmentSpy, 0)
-        assertEquals(
-            "$type row, orientation $orientation",
-            GREY, backgroundOf(shownImage(row))
-        )
+        assertEquals(GREY, backgroundOf(shownImage(row)), "$type row, orientation $orientation")
     }
 
     @Test
@@ -111,7 +114,9 @@ class CTInboxVideoPosterTest : BaseTestCase() {
         val image = shownImage(row)
 
         row.holder.configureWithMessage(
-            CTInboxMessage(JSONObject(MESSAGE_WITHOUT_MEDIA)), fragmentSpy, 0
+            CTInboxMessage(JSONObject(MESSAGE_WITHOUT_MEDIA)),
+            fragmentSpy,
+            0,
         )
 
         assertEquals(Color.parseColor("#ECEDF2"), backgroundOf(image))
@@ -124,7 +129,7 @@ class CTInboxVideoPosterTest : BaseTestCase() {
         val listener = row.holder.posterListener(image, Color.parseColor("#ECEDF2"))
 
         assertFalse(listener.onLoadFailed(null, null, null, true))
-        assertEquals("the error image stays on the grey", GREY, backgroundOf(image))
+        assertEquals(GREY, backgroundOf(image), "the error image stays on the grey")
 
         assertFalse(listener.onResourceReady(null, null, null, null, true))
         assertEquals(Color.parseColor("#ECEDF2"), backgroundOf(image))
@@ -135,8 +140,8 @@ class CTInboxVideoPosterTest : BaseTestCase() {
         val colored = ImageView(appCtx).apply { setBackgroundColor(Color.parseColor("#123456")) }
         val bare = ImageView(appCtx)
 
-        assertEquals(Color.parseColor("#123456"), CTInboxBaseMessageViewHolder.backgroundColorOf(colored))
-        assertEquals(Color.TRANSPARENT, CTInboxBaseMessageViewHolder.backgroundColorOf(bare))
+        assertEquals(Color.parseColor("#123456"), backgroundColorOf(colored))
+        assertEquals(Color.TRANSPARENT, backgroundColorOf(bare))
     }
 
     @Test
@@ -153,13 +158,17 @@ class CTInboxVideoPosterTest : BaseTestCase() {
     companion object {
 
         private const val GREY = 0xFFDDDDDD.toInt()
-        private val MESSAGE_WITHOUT_MEDIA = """{"id":"1674122920_1674457410","msg":{"bg":"#ECEDF2","orientation":"l",
+        private val MESSAGE_WITHOUT_MEDIA =
+            """
+            |{"id":"1674122920_1674457410","msg":{"bg":"#ECEDF2","orientation":"l",
             |"content":[{"key":5385896764,
             |"message":{"replacements":"SampleMessage","text":"SampleMessage","color":"#434761"},
             |"title":{"replacements":"SampleTitle","text":"SampleTitle","color":"#434761"},
             |"action":{"hasUrl":false,"hasLinks":false,"url":{},"links":[]},"media":{},"icon":{}}],
             |"type":"simple","tags":[],"enableTags":false},"isRead":false,"date":1674457409,
             |"wzrk_ttl":1675062209,"tags":[""],"wzrk_id":"1674122920_20230123",
-            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}""".trimMargin()
+            |"wzrkParams":{"wzrk_ttl":1675062209,"wzrk_id":"1674122920_20230123","wzrk_pivot":"wzrk_default"}}
+            """
+                .trimMargin()
     }
 }

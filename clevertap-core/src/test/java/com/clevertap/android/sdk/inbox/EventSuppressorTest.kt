@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk.inbox
 
 import com.clevertap.android.sdk.TestClock
-import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class EventSuppressorTest {
 

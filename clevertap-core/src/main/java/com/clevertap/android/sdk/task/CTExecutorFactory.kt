@@ -1,23 +1,26 @@
 package com.clevertap.android.sdk.task
 
 import android.os.Build
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Factory class to create & cache Executors [CTExecutors]
- * Every account has its dedicated Executor
- * Uses API-level optimized approaches with lifecycle management
+ * Factory class to create & cache Executors [CTExecutors] Every account has its dedicated Executor Uses API-level
+ * optimized approaches with lifecycle management
  */
-object CTExecutorFactory {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+public object CTExecutorFactory {
 
     private const val TAG_RESOURCE_DOWNLOADER = "Resource Downloader"
+
+    private const val RESOURCE_DOWNLOADER_THREAD_COUNT = 8
 
     // Use ConcurrentHashMap instead of synchronized HashMap
     private val executorMap = ConcurrentHashMap<String, CTExecutors>()
 
     @JvmStatic
-    fun executors(config: CleverTapInstanceConfig?): CTExecutors {
+    public fun executors(config: CleverTapInstanceConfig?): CTExecutors {
         requireNotNull(config) { "Can't create task for null config" }
 
         val accountId = config.accountId
@@ -32,10 +35,10 @@ object CTExecutorFactory {
     }
 
     @JvmStatic
-    fun executorResourceDownloader(): CTExecutors = executorResourceDownloader(8)
+    public fun executorResourceDownloader(): CTExecutors = executorResourceDownloader(RESOURCE_DOWNLOADER_THREAD_COUNT)
 
     @JvmStatic
-    fun executorResourceDownloader(ioPoolSize: Int): CTExecutors {
+    public fun executorResourceDownloader(ioPoolSize: Int): CTExecutors {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) { // API 24+
             // Use computeIfAbsent for optimal performance on API 24+
             executorMap.computeIfAbsent(TAG_RESOURCE_DOWNLOADER) { CTExecutors(ioPoolSize) }
@@ -45,10 +48,7 @@ object CTExecutorFactory {
         }
     }
 
-    /**
-     * API 21-23 compatible method using putIfAbsent
-     * Handles the case where computeIfAbsent is not available
-     */
+    /** API 21-23 compatible method using putIfAbsent Handles the case where computeIfAbsent is not available */
     private fun getOrCreateExecutorApi21(key: String, supplier: () -> CTExecutors): CTExecutors {
         // Check if executor already exists (lock-free read)
         var existingExecutor = executorMap[key]
@@ -65,11 +65,9 @@ object CTExecutorFactory {
         return existingExecutor
     }
 
-    /**
-     * Remove executor for specific account (for cleanup)
-     */
+    /** Remove executor for specific account (for cleanup) */
     @JvmStatic
-    fun removeExecutor(accountId: String): Boolean {
+    public fun removeExecutor(accountId: String): Boolean {
         val removed = executorMap.remove(accountId)
         return removed != null
     }

@@ -1,10 +1,12 @@
 package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.BaseContent
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class SmallContentView(
     context: Context,
     renderer: TemplateRenderer,

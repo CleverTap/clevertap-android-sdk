@@ -1,7 +1,9 @@
 package com.clevertap.android.sdk.inapp.data
 
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Test
 
 class DurationPartitionedInAppsTest {
@@ -244,7 +246,6 @@ class DurationPartitionedInAppsTest {
         assertEquals("inaction3", partitioned.inActionInApps[2].getString("id"))
     }
 
-
     // ==================== INACTION ONLY TESTS ====================
 
     @Test
@@ -299,25 +300,26 @@ class DurationPartitionedInAppsTest {
         assertEquals("inaction3", partitioned.inActionInApps[2].getString("id"))
     }
 
-
     // ==================== SEALED CLASS HIERARCHY TESTS ====================
 
     @Test
     fun `all subclasses can be handled via when expression`() {
         // Arrange
-        val partitions: List<DurationPartitionedInApps> = listOf(
-            DurationPartitionedInApps.ImmediateAndDelayed.empty(),
-            DurationPartitionedInApps.UnknownAndInAction.empty(),
-            DurationPartitionedInApps.InActionOnly.empty()
-        )
+        val partitions: List<DurationPartitionedInApps> =
+            listOf(
+                DurationPartitionedInApps.ImmediateAndDelayed.empty(),
+                DurationPartitionedInApps.UnknownAndInAction.empty(),
+                DurationPartitionedInApps.InActionOnly.empty(),
+            )
 
         // Act & Assert
         partitions.forEach { partition ->
-            val result = when (partition) {
-                is DurationPartitionedInApps.ImmediateAndDelayed -> "ImmediateAndDelayed"
-                is DurationPartitionedInApps.UnknownAndInAction -> "UnknownAndInAction"
-                is DurationPartitionedInApps.InActionOnly -> "InActionOnly"
-            }
+            val result =
+                when (partition) {
+                    is DurationPartitionedInApps.ImmediateAndDelayed -> "ImmediateAndDelayed"
+                    is DurationPartitionedInApps.UnknownAndInAction -> "UnknownAndInAction"
+                    is DurationPartitionedInApps.InActionOnly -> "InActionOnly"
+                }
             assertTrue(result.isNotEmpty())
         }
     }

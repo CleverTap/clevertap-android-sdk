@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>UnsafeCallOnNullableType:HmsSdkHandler.kt$HmsSdkHandler$mConfig!!</ID>
+    <ID>UnsafeCallOnNullableType:HmsSdkHandler.kt$HmsSdkHandler$options!!</ID>
+  </CurrentIssues>
+</SmellBaseline>

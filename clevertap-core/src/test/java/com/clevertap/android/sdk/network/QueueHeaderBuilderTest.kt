@@ -14,15 +14,15 @@ import com.clevertap.android.sdk.db.DBAdapter
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
+import io.mockk.mockkObject
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Test
 
 class QueueHeaderBuilderTest {
     private val context = mockk<Context>(relaxed = true)
@@ -38,20 +38,21 @@ class QueueHeaderBuilderTest {
     private val lastRequestTs = { 456 }
     private val logger = mockk<ILogger>(relaxed = true)
 
-    private val builder = QueueHeaderBuilder(
-        context = context,
-        config = config,
-        coreMetaData = coreMetaData,
-        controllerManager = controllerManager,
-        deviceInfo = deviceInfo,
-        arpRepo = arpRepo,
-        ijRepo = ijRepo,
-        databaseManager = databaseManager,
-        validationResultStack = validationResultStack,
-        firstRequestTs = firstRequestTs,
-        lastRequestTs = lastRequestTs,
-        logger = logger
-    )
+    private val builder =
+        QueueHeaderBuilder(
+            context = context,
+            config = config,
+            coreMetaData = coreMetaData,
+            controllerManager = controllerManager,
+            deviceInfo = deviceInfo,
+            arpRepo = arpRepo,
+            ijRepo = ijRepo,
+            databaseManager = databaseManager,
+            validationResultStack = validationResultStack,
+            firstRequestTs = firstRequestTs,
+            lastRequestTs = lastRequestTs,
+            logger = logger,
+        )
 
     @Test
     fun `buildHeader should include caller when provided`() {
@@ -65,7 +66,7 @@ class QueueHeaderBuilderTest {
 
     @Test
     fun `header contains debug true when debug level is 3`() {
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDebugLevel() } returns 3
             val header = builder.buildHeader(null)
             assertNotNull(header)
@@ -75,8 +76,9 @@ class QueueHeaderBuilderTest {
 
     @Test
     fun `header object is null when accountId and accountToken are null`() {
-        every { config.accountId } returns null
-        every { config.accountToken } returns null
+        // accountId/accountToken are non-null in Kotlin; simulate a corrupt config returning null.
+        every { config.accountId } answers { nullOf<String>() }
+        every { config.accountToken } answers { nullOf<String>() }
 
         val header = builder.buildHeader("caller")
         assertNull(header)
@@ -126,12 +128,13 @@ class QueueHeaderBuilderTest {
         every { coreMetaData.appInstallTime } returns 222L
         every { coreMetaData.isFirstRequestInSession } returns true
         every { coreMetaData.isFreshAppLaunch } returns true
-        every { coreMetaData.wzrkParams } returns JSONObject().apply {
-            put(
-                "wzrk_key",
-                "wzrk_value"
-            )
-        }
+        every { coreMetaData.wzrkParams } returns
+            JSONObject().apply {
+                put(
+                    "wzrk_key",
+                    "wzrk_value",
+                )
+            }
         every { coreMetaData.source } returns "src"
         every { coreMetaData.medium } returns "med"
         every { coreMetaData.campaign } returns "camp"
@@ -140,26 +143,38 @@ class QueueHeaderBuilderTest {
         every { ijRepo.getI(any()) } returns 7
         every { ijRepo.getJ(any()) } returns 8
 
-        val inappsJson = JSONArray().apply {
-            put(JSONObject().apply { // Added put to actually add the JSONObject to JSONArray
-                put("inappId", "inappId")
-                put("todayCount", 2)
-                put("lifetimeCount", 22)
-            })
-        }
-        val ndCountsJson = JSONArray().apply {
-            put(JSONArray().apply { put("70001"); put(1); put(4) })
-        }
+        val inappsJson =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { // Added put to actually add the JSONObject to JSONArray
+                        put("inappId", "inappId")
+                        put("todayCount", 2)
+                        put("lifetimeCount", 22)
+                    },
+                )
+            }
+        val ndCountsJson =
+            JSONArray().apply {
+                put(
+                    JSONArray().apply {
+                        put("70001")
+                        put(1)
+                        put(4)
+                    },
+                )
+            }
         // Mock controllerManager
         every { controllerManager.pushProviders } returns null
-        every { controllerManager.inAppFCManager } returns mockk {
-            every { shownTodayCount } returns 5
-            every { getInAppsCount(any()) } returns inappsJson
-        }
-        every { controllerManager.ndFCManager } returns mockk {
-            every { shownTodayCount } returns 2
-            every { getNdCounts() } returns ndCountsJson
-        }
+        every { controllerManager.inAppFCManager } returns
+            mockk {
+                every { shownTodayCount } returns 5
+                every { getInAppsCount(any()) } returns inappsJson
+            }
+        every { controllerManager.ndFCManager } returns
+            mockk {
+                every { shownTodayCount } returns 2
+                every { getNdCounts() } returns ndCountsJson
+            }
 
         // Mock context
         every { context.areAppNotificationsEnabled() } returns true
@@ -210,3 +225,6 @@ class QueueHeaderBuilderTest {
         assertEquals(ndCountsJson.toString(), header.optJSONArray("ndtlc")?.toString())
     }
 }
+
+// Erased generic cast: returns null typed as T without a runtime null check.
+@Suppress("UNCHECKED_CAST") private fun <T> nullOf(): T = null as T

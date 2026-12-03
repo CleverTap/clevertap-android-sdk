@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
+import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
-import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.isInvalidIndex
 import org.json.JSONArray
 import org.json.JSONObject
@@ -13,16 +13,18 @@ import org.json.JSONObject
  * @param op The operator used for comparison (e.g., GreaterThan, Equals, etc.).
  * @param value The value to compare against.
  */
-data class TriggerCondition(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal data class TriggerCondition(
     val propertyName: String,
     val op: TriggerOperator,
     val value: TriggerValue,
 )
 
-data class TriggerGeoRadius(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal data class TriggerGeoRadius(
     var latitude: Double,
     var longitude: Double,
-    var radius: Double
+    var radius: Double,
 )
 
 /**
@@ -30,7 +32,8 @@ data class TriggerGeoRadius(
  *
  * @param operatorValue The raw value associated with the operator.
  */
-enum class TriggerOperator(val operatorValue: Int) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal enum class TriggerOperator(val operatorValue: Int) {
     GreaterThan(0),
     Equals(1),
     LessThan(2),
@@ -43,15 +46,12 @@ enum class TriggerOperator(val operatorValue: Int) {
 
     companion object {
         /**
-         * Converts a raw operator value to a TriggerOperator instance.
-         * If no match is found, it defaults to Equals.
+         * Converts a raw operator value to a TriggerOperator instance. If no match is found, it defaults to Equals.
          *
          * @param operatorValue The raw operator value to convert.
          * @return The corresponding TriggerOperator instance.
          */
-        fun fromOperatorValue(operatorValue: Int) =
-            values().find { it.operatorValue == operatorValue }
-                ?: Equals
+        fun fromOperatorValue(operatorValue: Int) = values().find { it.operatorValue == operatorValue } ?: Equals
     }
 }
 
@@ -61,9 +61,9 @@ enum class TriggerOperator(val operatorValue: Int) {
  * @param key The key to look up in the JSONObject.
  * @return The TriggerOperator associated with the key or Equals if not found.
  */
-fun JSONObject?.optTriggerOperator(key: String): TriggerOperator {
-    val optInt = this?.optInt(key, TriggerOperator.Equals.operatorValue)
-        ?: TriggerOperator.Equals.operatorValue
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal fun JSONObject?.optTriggerOperator(key: String): TriggerOperator {
+    val optInt = this?.optInt(key, TriggerOperator.Equals.operatorValue) ?: TriggerOperator.Equals.operatorValue
     return TriggerOperator.fromOperatorValue(optInt)
 }
 
@@ -72,52 +72,41 @@ fun JSONObject?.optTriggerOperator(key: String): TriggerOperator {
  *
  * @param triggerJSON The JSON object containing trigger conditions.
  */
-class TriggerAdapter(triggerJSON: JSONObject) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class TriggerAdapter(triggerJSON: JSONObject) {
 
-    /**
-     * The name of the event associated with the trigger conditions.
-     */
+    /** The name of the event associated with the trigger conditions. */
     val eventName: String = triggerJSON.optString(KEY_EVENT_NAME, "")
 
-    /**
-     * The JSONArray containing event property trigger conditions.
-     */
+    /** The JSONArray containing event property trigger conditions. */
     val properties: JSONArray? = triggerJSON.optJSONArray(KEY_EVENT_PROPERTIES)
 
-    /**
-     * The JSONArray containing item property trigger conditions.Used for Charged event.
-     */
+    /** The JSONArray containing item property trigger conditions.Used for Charged event. */
     val items: JSONArray? = triggerJSON.optJSONArray(KEY_ITEM_PROPERTIES)
 
     /**
-     * The JSONArray containing Geographic radius trigger conditions.
-     * Used for location-based trigger conditions within a specified geographical radius.
+     * The JSONArray containing Geographic radius trigger conditions. Used for location-based trigger conditions within
+     * a specified geographical radius.
      */
     val geoRadiusArray: JSONArray? = triggerJSON.optJSONArray(KEY_GEO_RADIUS_PROPERTIES)
 
     /**
-     * The string associated with the attribute name for changes in the user-profile
-     * Used for user attribute changes trigger conditions
+     * The string associated with the attribute name for changes in the user-profile Used for user attribute changes
+     * trigger conditions
      */
     val profileAttrName: String? = triggerJSON.optString(KEY_PROFILE_ATTR_NAME, null)
 
     val firstTimeOnly: Boolean = triggerJSON.optBoolean(KEY_FIRST_TIME_ONLY, false)
 
-    /**
-     * Get the count of event property trigger conditions.
-     */
+    /** Get the count of event property trigger conditions. */
     val propertyCount: Int
         get() = properties?.length() ?: 0
 
-    /**
-     * Get the count of item property trigger conditions.
-     */
+    /** Get the count of item property trigger conditions. */
     val itemsCount: Int
         get() = items?.length() ?: 0
 
-    /**
-     * Get the count of geoRadius property based trigger conditions.
-     */
+    /** Get the count of geoRadius property based trigger conditions. */
     val geoRadiusCount: Int
         get() = geoRadiusArray?.length() ?: 0
 
@@ -148,7 +137,7 @@ class TriggerAdapter(triggerJSON: JSONObject) {
         return TriggerCondition(
             property.optString(INAPP_PROPERTYNAME, ""),
             operator,
-            value
+            value,
         )
     }
 
@@ -167,7 +156,6 @@ class TriggerAdapter(triggerJSON: JSONObject) {
 
         return triggerConditionFromJSON(propertyJSONObject)
     }
-
 
     /**
      * Retrieve a TriggerCondition at the specified index from item properties.

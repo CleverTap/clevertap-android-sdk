@@ -4,17 +4,19 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.BaseContent
 import com.clevertap.android.pushtemplates.ManualCarouselTemplateData
 import com.clevertap.android.pushtemplates.PTConstants
 import com.clevertap.android.pushtemplates.PTLog
 import com.clevertap.android.pushtemplates.PTScaleType
-import com.clevertap.android.pushtemplates.bakedInto
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
+import com.clevertap.android.pushtemplates.bakedInto
 import com.clevertap.android.sdk.Constants
 import java.util.ArrayList
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ManualCarouselContentView(
     context: Context,
     private val renderer: TemplateRenderer,
@@ -41,24 +43,25 @@ internal class ManualCarouselContentView(
         var isFirstImageOk = false
         var currentPosition = 0
         val tempImageList = ArrayList<String>()
-        val imageViewId = when (scaleType) {
-            PTScaleType.FIT_CENTER -> R.id.big_image_fitCenter
-            PTScaleType.CENTER_CROP -> R.id.big_image
-        }
+        val imageViewId =
+            when (scaleType) {
+                PTScaleType.FIT_CENTER -> R.id.big_image_fitCenter
+                PTScaleType.CENTER_CROP -> R.id.big_image
+            }
 
         data.carouselData.imageList.forEachIndexed { index, imageData ->
             val imageUrl = imageData.url
             val altText = imageData.altText
-            val tempRemoteView =
-                RemoteViews(context.packageName, R.layout.image_view_dynamic_relative)
+            val tempRemoteView = RemoteViews(context.packageName, R.layout.image_view_dynamic_relative)
 
-            val fallback = loadImageURLIntoRemoteView(
-                imageViewId,
-                imageUrl,
-                tempRemoteView,
-                altText = null,
-                imageBorderData = data.carouselData.imageBorderData.bakedInto(scaleType)
-            )
+            val fallback =
+                loadImageURLIntoRemoteView(
+                    imageViewID = imageViewId,
+                    imageUrl = imageUrl,
+                    remoteViews = tempRemoteView,
+                    altText = null,
+                    imageBorderData = data.carouselData.imageBorderData.bakedInto(scaleType),
+                )
 
             if (!fallback) {
                 if (!isFirstImageOk) {
@@ -67,7 +70,12 @@ internal class ManualCarouselContentView(
                 }
 
                 tempRemoteView.setViewVisibility(imageViewId, View.VISIBLE)
-                applyNativeImageStyling(tempRemoteView, imageViewId, data.carouselData.imageBorderData, scaleType)
+                applyNativeImageStyling(
+                    remoteViews = tempRemoteView,
+                    imageViewId = imageViewId,
+                    border = data.carouselData.imageBorderData,
+                    scaleType = scaleType,
+                )
                 val centerRemoteView = tempRemoteView.clone()
                 val rightRemoteView = tempRemoteView.clone()
                 val leftRemoteView = tempRemoteView.clone()
@@ -101,7 +109,7 @@ internal class ManualCarouselContentView(
     private fun setupBaseContent(baseContent: BaseContent, renderer: TemplateRenderer) {
         setCustomContentViewBasicKeys(
             baseContent.textData.subtitle,
-            baseContent.colorData.metaColor
+            baseContent.colorData.metaColor,
         )
         setCustomContentViewTitle(baseContent.textData.title)
         setCustomContentViewMessage(baseContent.textData.message)
@@ -119,12 +127,14 @@ internal class ManualCarouselContentView(
         extras: Bundle,
         currentPosition: Int,
         tempImageList: ArrayList<String>,
-        deepLinkList: ArrayList<String>
+        deepLinkList: ArrayList<String>,
     ) {
-        if (data.carouselType == null || !data.carouselType.equals(
-                PTConstants.PT_MANUAL_CAROUSEL_FILMSTRIP,
-                ignoreCase = true
-            )
+        if (
+            data.carouselType == null ||
+                !data.carouselType.equals(
+                    PTConstants.PT_MANUAL_CAROUSEL_FILMSTRIP,
+                    ignoreCase = true,
+                )
         ) {
             remoteView.setViewVisibility(R.id.carousel_image_right, View.GONE)
             remoteView.setViewVisibility(R.id.carousel_image_left, View.GONE)
@@ -135,17 +145,19 @@ internal class ManualCarouselContentView(
             val currPosition = extras.getInt(PTConstants.PT_MANUAL_CAROUSEL_CURRENT)
             val newPosition: Int
 
-            val nextPosition: Int = if (currPosition == tempImageList.size - 1) {
-                0
-            } else {
-                currPosition + 1
-            }
+            val nextPosition: Int =
+                if (currPosition == tempImageList.size - 1) {
+                    0
+                } else {
+                    currPosition + 1
+                }
 
-            val prevPosition: Int = if (currPosition == 0) {
-                tempImageList.size - 1
-            } else {
-                currPosition - 1
-            }
+            val prevPosition: Int =
+                if (currPosition == 0) {
+                    tempImageList.size - 1
+                } else {
+                    currPosition - 1
+                }
 
             remoteView.setDisplayedChild(R.id.carousel_image, currPosition)
             remoteView.setDisplayedChild(R.id.carousel_image_right, nextPosition)
@@ -163,11 +175,12 @@ internal class ManualCarouselContentView(
                 remoteView.showPrevious(R.id.carousel_image_left)
             }
 
-            val dl: String = when {
-                deepLinkList.isEmpty() -> ""
-                newPosition < deepLinkList.size -> deepLinkList[newPosition]
-                else -> deepLinkList.first()
-            }
+            val dl: String =
+                when {
+                    deepLinkList.isEmpty() -> ""
+                    newPosition < deepLinkList.size -> deepLinkList[newPosition]
+                    else -> deepLinkList.first()
+                }
 
             extras.putInt(PTConstants.PT_MANUAL_CAROUSEL_CURRENT, newPosition)
             extras.remove(PTConstants.PT_RIGHT_SWIPE)
@@ -175,29 +188,37 @@ internal class ManualCarouselContentView(
             extras.putInt(PTConstants.PT_MANUAL_CAROUSEL_FROM, currPosition)
 
             remoteView.setOnClickPendingIntent(
-                R.id.rightArrowPos0, PendingIntentFactory.getPendingIntent(
-                    context, renderer.notificationId, extras, false,
-                    MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT
-                )
+                R.id.rightArrowPos0,
+                PendingIntentFactory.getPendingIntent(
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
+                ),
             )
 
             remoteView.setOnClickPendingIntent(
-                R.id.leftArrowPos0, PendingIntentFactory.getPendingIntent(
-                    context, renderer.notificationId, extras, false,
-                    MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT
-                )
+                R.id.leftArrowPos0,
+                PendingIntentFactory.getPendingIntent(
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
+                ),
             )
         } else {
             remoteView.setDisplayedChild(R.id.carousel_image_right, 1)
             remoteView.setDisplayedChild(R.id.carousel_image, 0)
             remoteView.setDisplayedChild(
                 R.id.carousel_image_left,
-                tempImageList.size - 1
+                tempImageList.size - 1,
             )
 
             extras.putInt(
                 PTConstants.PT_MANUAL_CAROUSEL_CURRENT,
-                currentPosition
+                currentPosition,
             )
             extras.putStringArrayList(PTConstants.PT_IMAGE_LIST, tempImageList)
             extras.putStringArrayList(PTConstants.PT_DEEPLINK_LIST, deepLinkList)
@@ -209,17 +230,23 @@ internal class ManualCarouselContentView(
             remoteView.setOnClickPendingIntent(
                 R.id.rightArrowPos0,
                 PendingIntentFactory.getPendingIntent(
-                    context, renderer.notificationId, extras, false,
-                    MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT
-                )
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_RIGHT_ARROW_PENDING_INTENT,
+                ),
             )
 
             remoteView.setOnClickPendingIntent(
                 R.id.leftArrowPos0,
                 PendingIntentFactory.getPendingIntent(
-                    context, renderer.notificationId, extras, false,
-                    MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT
-                )
+                    context = context,
+                    notificationId = renderer.notificationId,
+                    extras = extras,
+                    isLauncher = false,
+                    identifier = MANUAL_CAROUSEL_LEFT_ARROW_PENDING_INTENT,
+                ),
             )
         }
     }

@@ -6,12 +6,12 @@ import com.clevertap.android.sdk.inapp.store.preference.InAppStore.Companion.PRE
 import com.clevertap.android.sdk.store.preference.ICTPreference
 import com.clevertap.android.sdk.toList
 import io.mockk.*
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.*
 
 class InAppStoreTest {
 
@@ -129,11 +129,12 @@ class InAppStoreTest {
     @Test
     fun `storeEvaluatedServerSideInAppIds writes JSONObject to ctPreference`() {
         // Arrange
-        val evaluatedServerSideInAppIds = JSONArray().apply {
-            put(100000)
-            put(1000002)
-            put(100000001)
-        }
+        val evaluatedServerSideInAppIds =
+            JSONArray().apply {
+                put(100000)
+                put(1000002)
+                put(100000001)
+            }
         every { ctPreference.writeString(any(), any()) } just Runs
 
         // Act
@@ -146,25 +147,24 @@ class InAppStoreTest {
     @Test
     fun `storeSuppressedClientSideInAppIds writes JSONObject to ctPreference`() {
 
-        val evaluatedServerSideInAppIds = JSONArray().apply {
-            put(
-                JSONObject().apply {
-                    put(Constants.NOTIFICATION_ID_TAG, "id1")
-                }
-            )
-            put(
-                JSONObject().apply {
-                    put(Constants.NOTIFICATION_ID_TAG, "id2")
-                }
-            )
-        }
+        val evaluatedServerSideInAppIds =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id1") },
+                )
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id2") },
+                )
+            }
         every { ctPreference.writeString(any(), any()) } just Runs
 
         // Act
         inAppStore.storeSuppressedClientSideInAppIds(evaluatedServerSideInAppIds)
 
         // Assert
-        verify { ctPreference.writeString(Constants.PREFS_SUPPRESSED_INAPP_KEY_CS, evaluatedServerSideInAppIds.toString()) }
+        verify {
+            ctPreference.writeString(Constants.PREFS_SUPPRESSED_INAPP_KEY_CS, evaluatedServerSideInAppIds.toString())
+        }
     }
 
     @Test
@@ -248,7 +248,6 @@ class InAppStoreTest {
         // Assert
         assertEquals(emptyList<JSONObject>(), result)
     }
-
 
     @Test
     fun `storeServerSideInApps writes encrypted JSONArray to ctPreference`() {
@@ -430,18 +429,21 @@ class InAppStoreTest {
     @Test
     fun `readEvaluatedServerSideInAppIds returns data correctly from older format pre 70501 SDK version`() {
         // Arrange - legacy data
-        val savedData = """
+        val savedData =
+            """
             {"profile": [100000, 1000002, 100000001],"raised": [200000, 2000002, 200000001]}
-        """.trimIndent()
+            """
+                .trimIndent()
         every { ctPreference.readString(any(), any()) } returns savedData
-        val expectedData = JSONArray().apply {
-            put(200000)
-            put(2000002)
-            put(200000001)
-            put(100000)
-            put(1000002)
-            put(100000001)
-        }
+        val expectedData =
+            JSONArray().apply {
+                put(200000)
+                put(2000002)
+                put(200000001)
+                put(100000)
+                put(1000002)
+                put(100000001)
+            }
 
         // Act
         val data: JSONArray = inAppStore.readEvaluatedServerSideInAppIds()
@@ -452,19 +454,22 @@ class InAppStoreTest {
     @Test
     fun `readSuppressedClientSideInAppIds returns data correctly from current format`() {
         // Arrange
-        val savedData = """
+        val savedData =
+            """
             [{"wzrk_id":"id1"}, {"wzrk_id":"id2"}]
-        """.trimIndent()
+            """
+                .trimIndent()
         every { ctPreference.readString(any(), any()) } returns savedData
 
-        val expectedData = JSONArray().apply {
-            put(JSONObject().apply {
-                put(Constants.NOTIFICATION_ID_TAG, "id1")
-            })
-            put(JSONObject().apply {
-                put(Constants.NOTIFICATION_ID_TAG, "id2")
-            })
-        }
+        val expectedData =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id1") },
+                )
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id2") },
+                )
+            }
 
         // Act
         val data: JSONArray = inAppStore.readSuppressedClientSideInAppIds()
@@ -475,22 +480,25 @@ class InAppStoreTest {
     @Test
     fun `readSuppressedClientSideInAppIds returns data correctly from older format pre 70501 SDK version`() {
         // Arrange
-        val savedData = """
+        val savedData =
+            """
             {"profile":[{"wzrk_id":"id1"}, {"wzrk_id":"id2"}],"raised":[{"wzrk_id":"id3"}]}
-        """.trimIndent()
+            """
+                .trimIndent()
         every { ctPreference.readString(any(), any()) } returns savedData
 
-        val expectedData = JSONArray().apply {
-            put(JSONObject().apply {
-                put(Constants.NOTIFICATION_ID_TAG, "id3")
-            })
-            put(JSONObject().apply {
-                put(Constants.NOTIFICATION_ID_TAG, "id1")
-            })
-            put(JSONObject().apply {
-                put(Constants.NOTIFICATION_ID_TAG, "id2")
-            })
-        }
+        val expectedData =
+            JSONArray().apply {
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id3") },
+                )
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id1") },
+                )
+                put(
+                    JSONObject().apply { put(Constants.NOTIFICATION_ID_TAG, "id2") },
+                )
+            }
 
         // Act
         val data: JSONArray = inAppStore.readSuppressedClientSideInAppIds()
@@ -501,8 +509,8 @@ class InAppStoreTest {
     // ==================== EMPTY CLIENT SIDE LISTS ARE REMOVED FROM DISK ====================
 
     /**
-     * A preference backed by a map, and a crypt handler that can be switched to fail. It shows what
-     * really reaches the disk, and a second store on the same fixture stands for a process restart.
+     * A preference backed by a map, and a crypt handler that can be switched to fail. It shows what really reaches the
+     * disk, and a second store on the same fixture stands for a process restart.
      */
     private class FakeDisk {
         val values = mutableMapOf<String, String>()
@@ -511,22 +519,24 @@ class InAppStoreTest {
         val cryptHandler: CryptHandler = mockk(relaxed = true)
 
         init {
-            every { ctPreference.writeString(any(), any()) } answers {
-                values[firstArg<String>()] = secondArg<String>()
-            }
-            every { ctPreference.readString(any(), any()) } answers {
-                values[firstArg<String>()] ?: secondArg<String>()
-            }
-            every { ctPreference.remove(any()) } answers {
-                values.remove(firstArg<String>())
-                Unit
-            }
-            every { cryptHandler.encrypt(any()) } answers {
-                if (encryptionWorks) "enc(${firstArg<String>()})" else null
-            }
-            every { cryptHandler.decrypt(any()) } answers {
-                firstArg<String>().removePrefix("enc(").removeSuffix(")")
-            }
+            every { ctPreference.writeString(any(), any()) } answers
+                {
+                    values[firstArg<String>()] = secondArg<String>()
+                }
+            every { ctPreference.readString(any(), any()) } answers
+                {
+                    values[firstArg<String>()] ?: secondArg<String>()
+                }
+            every { ctPreference.remove(any()) } answers
+                {
+                    values.remove(firstArg<String>())
+                    Unit
+                }
+            every { cryptHandler.encrypt(any()) } answers
+                {
+                    if (encryptionWorks) "enc(${firstArg<String>()})" else null
+                }
+            every { cryptHandler.decrypt(any()) } answers { firstArg<String>().removePrefix("enc(").removeSuffix(")") }
         }
 
         fun newStore() = InAppStore(ctPreference, cryptHandler)
@@ -962,14 +972,17 @@ class InAppStoreTest {
     @Test
     fun `storeServerSideInActionMetaData writes JSONArray to ctPreference`() {
         // Arrange
-        val serverSideInActionMetaData = JSONArray("[{\"id\":100,\"inactionDuration\":60},{\"id\":101,\"inactionDuration\":120}]")
+        val serverSideInActionMetaData =
+            JSONArray("[{\"id\":100,\"inactionDuration\":60},{\"id\":101,\"inactionDuration\":120}]")
         every { ctPreference.writeString(any(), any()) } just Runs
 
         // Act
         inAppStore.storeServerSideInActionMetaData(serverSideInActionMetaData.toList<JSONObject>())
 
         // Assert
-        verify { ctPreference.writeString(InAppStore.PREFS_INACTION_INAPP_META_KEY_SS, serverSideInActionMetaData.toString()) }
+        verify {
+            ctPreference.writeString(InAppStore.PREFS_INACTION_INAPP_META_KEY_SS, serverSideInActionMetaData.toString())
+        }
     }
 
     @Test
@@ -988,8 +1001,11 @@ class InAppStoreTest {
     @Test
     fun `readServerSideInActionMetaData returns JSONArray from ctPreference`() {
         // Arrange
-        val ssInActionMetaData = JSONArray("[{\"id\":200,\"inactionDuration\":60},{\"id\":201,\"inactionDuration\":120}]").toList<JSONObject>()
-        every { ctPreference.readString(InAppStore.PREFS_INACTION_INAPP_META_KEY_SS, any()) } returns ssInActionMetaData.toString()
+        val ssInActionMetaData =
+            JSONArray("[{\"id\":200,\"inactionDuration\":60},{\"id\":201,\"inactionDuration\":120}]")
+                .toList<JSONObject>()
+        every { ctPreference.readString(InAppStore.PREFS_INACTION_INAPP_META_KEY_SS, any()) } returns
+            ssInActionMetaData.toString()
 
         // Act
         val result = inAppStore.readServerSideInActionMetaData()
@@ -1078,6 +1094,7 @@ class InAppStoreTest {
         // Verify preference read is not called since cache is populated by store
         verify(exactly = 0) { ctPreference.readString(InAppStore.PREFS_INACTION_INAPP_META_KEY_SS, any()) }
     }
+
     @Test
     fun `mode change to CLIENT_SIDE_MODE removes server-side in-action metadata`() {
         // Arrange & Act
@@ -1166,13 +1183,14 @@ class InAppStoreTest {
         val releaseFirstWrite = java.util.concurrent.CountDownLatch(1)
         val firstWrite = java.util.concurrent.atomic.AtomicBoolean(true)
         val pref = mockk<ICTPreference>(relaxed = true)
-        every { pref.writeString(any(), any()) } answers {
-            if (firstArg<String>() == Constants.PREFS_INAPP_KEY_CS && firstWrite.getAndSet(false)) {
-                firstWriteStarted.countDown()
-                releaseFirstWrite.await()
+        every { pref.writeString(any(), any()) } answers
+            {
+                if (firstArg<String>() == Constants.PREFS_INAPP_KEY_CS && firstWrite.getAndSet(false)) {
+                    firstWriteStarted.countDown()
+                    releaseFirstWrite.await()
+                }
+                disk[firstArg()] = secondArg()
             }
-            disk[firstArg()] = secondArg()
-        }
         every { pref.readString(any(), any()) } answers { disk[firstArg()] ?: secondArg() }
         every { pref.remove(any()) } answers { disk.remove(firstArg<String>()) }
         val crypt = mockk<CryptHandler>(relaxed = true)
@@ -1195,7 +1213,7 @@ class InAppStoreTest {
         assertEquals(
             store.readClientSideInApps().map { it.optString("ti") },
             afterRestart,
-            "memory and disk must agree"
+            "memory and disk must agree",
         )
         assertEquals(emptyList<String>(), afterRestart, "the stale campaign must not come back after a restart")
     }
@@ -1211,9 +1229,7 @@ class InAppStoreTest {
         every { crypt.decrypt(any()) } answers { firstArg() }
         // The first save works, the second one fails once.
         val calls = java.util.concurrent.atomic.AtomicInteger()
-        every { crypt.encrypt(any()) } answers {
-            if (calls.getAndIncrement() == 1) null else firstArg<String>()
-        }
+        every { crypt.encrypt(any()) } answers { if (calls.getAndIncrement() == 1) null else firstArg<String>() }
         val store = InAppStore(pref, crypt)
 
         store.storeClientSideInApps(listOf(JSONObject("""{"ti":111}"""), JSONObject("""{"ti":222}""")))
@@ -1238,9 +1254,7 @@ class InAppStoreTest {
         val crypt = mockk<CryptHandler>(relaxed = true)
         every { crypt.decrypt(any()) } answers { firstArg() }
         val calls = java.util.concurrent.atomic.AtomicInteger()
-        every { crypt.encrypt(any()) } answers {
-            if (calls.getAndIncrement() == 1) null else firstArg<String>()
-        }
+        every { crypt.encrypt(any()) } answers { if (calls.getAndIncrement() == 1) null else firstArg<String>() }
         val store = InAppStore(pref, crypt)
 
         store.storeClientSideDelayedInApps(listOf(JSONObject("""{"ti":111}"""), JSONObject("""{"ti":222}""")))

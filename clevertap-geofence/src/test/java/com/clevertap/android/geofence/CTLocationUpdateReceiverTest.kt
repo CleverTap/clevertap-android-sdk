@@ -6,7 +6,7 @@ import android.location.Location
 import com.google.android.gms.location.LocationResult
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.spyk
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -40,14 +40,12 @@ class CTLocationUpdateReceiverTest : BaseTestCase() {
 
         val isFinished = arrayOf(false)
 
-        every { pendingResult.finish() } answers {
-            isFinished[0] = true
-        }
+        every { pendingResult.finish() } answers { isFinished[0] = true }
 
         val intent = Intent()
         intent.putExtra("com.google.android.gms.location.EXTRA_LOCATION_RESULT", locationResult)
 
-        mockkStatic(CTGeofenceAPI::class) {
+        mockkObject(CTGeofenceAPI.Companion) {
             every { CTGeofenceAPI.getLogger() } returns logger
 
             spy.onReceive(application, intent)
@@ -57,11 +55,11 @@ class CTLocationUpdateReceiverTest : BaseTestCase() {
             verifyOrder {
                 logger.debug(
                     CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                    "Location updates receiver called"
+                    "Location updates receiver called",
                 )
                 logger.debug(
                     CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                    "Returning from Location Updates Receiver"
+                    "Returning from Location Updates Receiver",
                 )
             }
             verify { pendingResult.finish() }

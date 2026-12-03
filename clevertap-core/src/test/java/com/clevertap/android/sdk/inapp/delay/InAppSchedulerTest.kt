@@ -9,11 +9,11 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -35,13 +35,14 @@ class InAppSchedulerTest {
         mockDataExtractor = mockk(relaxed = true)
         mockLogger = mockk(relaxed = true)
 
-        scheduler = InAppScheduler(
-            timerManager = mockTimerManager,
-            storageStrategy = mockStorageStrategy,
-            dataExtractor = mockDataExtractor,
-            logger = mockLogger,
-            accountId = accountId
-        )
+        scheduler =
+            InAppScheduler(
+                timerManager = mockTimerManager,
+                storageStrategy = mockStorageStrategy,
+                dataExtractor = mockDataExtractor,
+                logger = mockLogger,
+                accountId = accountId,
+            )
         testScope = TestScope()
     }
 
@@ -66,9 +67,9 @@ class InAppSchedulerTest {
 
         // Assert - prepareForScheduling should only receive inapp2
         verify {
-            mockStorageStrategy.prepareForScheduling(match { list ->
-                list.size == 1 && list[0].optString(Constants.INAPP_ID_IN_PAYLOAD) == "inapp2"
-            })
+            mockStorageStrategy.prepareForScheduling(
+                match { list -> list.size == 1 && list[0].optString(Constants.INAPP_ID_IN_PAYLOAD) == "inapp2" },
+            )
         }
     }
 
@@ -85,9 +86,7 @@ class InAppSchedulerTest {
         scheduler.schedule(inApps, callback)
 
         // Assert - prepareForScheduling should receive empty list
-        verify {
-            mockStorageStrategy.prepareForScheduling(emptyList())
-        }
+        verify { mockStorageStrategy.prepareForScheduling(emptyList()) }
     }
 
     @Test
@@ -105,9 +104,7 @@ class InAppSchedulerTest {
         scheduler.schedule(inApps, callback)
 
         // Assert - prepareForScheduling should receive all 3 in-apps
-        verify {
-            mockStorageStrategy.prepareForScheduling(match { it.size == 3 })
-        }
+        verify { mockStorageStrategy.prepareForScheduling(match { it.size == 3 }) }
     }
 
     // ==================== SCHEDULE - PREPARATION TESTS ====================
@@ -120,9 +117,10 @@ class InAppSchedulerTest {
 
         every { mockTimerManager.isTimerScheduled(any()) } returns false
         every { mockStorageStrategy.prepareForScheduling(any()) } returns false
-        every { mockDataExtractor.createErrorResult(any(), any()) } answers {
-            TestResult.Error(firstArg(), secondArg())
-        }
+        every { mockDataExtractor.createErrorResult(any(), any()) } answers
+            {
+                TestResult.Error(firstArg(), secondArg())
+            }
 
         // Act
         scheduler.schedule(inApps) { results.add(it) }
@@ -134,17 +132,17 @@ class InAppSchedulerTest {
         verify(exactly = 0) { mockTimerManager.scheduleTimer(any(), any(), any()) }
     }
 
-
     // ==================== SCHEDULE - TIMER SCHEDULING TESTS ====================
 
     @Test
     fun `schedule schedules timer for each in-app with valid delay`() {
         // Arrange
-        val inApps = listOf(
-            createInApp("inapp1"),
-            createInApp("inapp2"),
-            createInApp("inapp3")
-        )
+        val inApps =
+            listOf(
+                createInApp("inapp1"),
+                createInApp("inapp2"),
+                createInApp("inapp3"),
+            )
 
         every { mockTimerManager.isTimerScheduled(any()) } returns false
         every { mockStorageStrategy.prepareForScheduling(any()) } returns true
@@ -244,14 +242,14 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
         every { mockStorageStrategy.retrieveAfterTimer("inapp1") } returns retrievedData
         every {
             mockDataExtractor.createSuccessResult(
                 "inapp1",
-                retrievedData
+                retrievedData,
             )
         } returns TestResult.Success("inapp1", retrievedData)
 
@@ -262,8 +260,8 @@ class InAppSchedulerTest {
         callbackSlot.captured(
             InAppTimerManager.TimerResult.Completed(
                 "inapp1",
-                System.currentTimeMillis()
-            )
+                System.currentTimeMillis(),
+            ),
         )
 
         // Assert
@@ -288,14 +286,14 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
         every { mockStorageStrategy.retrieveAfterTimer("inapp1") } returns null
         every {
             mockDataExtractor.createErrorResult(
                 "inapp1",
-                "Data not found"
+                "Data not found",
             )
         } returns TestResult.Error("inapp1", "Data not found")
 
@@ -306,8 +304,8 @@ class InAppSchedulerTest {
         callbackSlot.captured(
             InAppTimerManager.TimerResult.Completed(
                 "inapp1",
-                System.currentTimeMillis()
-            )
+                System.currentTimeMillis(),
+            ),
         )
 
         // Assert
@@ -332,14 +330,14 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
         every { mockStorageStrategy.retrieveAfterTimer(any()) } returns retrievedData
         every {
             mockDataExtractor.createSuccessResult(
                 any(),
-                any()
+                any(),
             )
         } returns TestResult.Success("inapp1", retrievedData)
 
@@ -348,8 +346,8 @@ class InAppSchedulerTest {
         callbackSlot.captured(
             InAppTimerManager.TimerResult.Completed(
                 "inapp1",
-                System.currentTimeMillis()
-            )
+                System.currentTimeMillis(),
+            ),
         )
 
         // Assert
@@ -376,13 +374,13 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
         every {
             mockDataExtractor.createErrorResult(
                 "inapp1",
-                "Timer failed"
+                "Timer failed",
             )
         } returns TestResult.Error("inapp1", "Timer failed")
 
@@ -414,13 +412,13 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
         every {
             mockDataExtractor.createErrorResult(
                 "inapp1",
-                "Unknown error"
+                "Unknown error",
             )
         } returns TestResult.Error("inapp1", "Unknown error")
 
@@ -448,13 +446,13 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
         every {
             mockDataExtractor.createErrorResult(
                 any(),
-                any()
+                any(),
             )
         } returns TestResult.Error("inapp1", "Error")
 
@@ -482,13 +480,14 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
-        every { mockDataExtractor.createDiscardedResult("inapp1") } returns TestResult.Discarded(
-            "inapp1",
-            "Timer expired"
-        )
+        every { mockDataExtractor.createDiscardedResult("inapp1") } returns
+            TestResult.Discarded(
+                "inapp1",
+                "Timer expired",
+            )
 
         // Act
         scheduler.schedule(listOf(inApp)) { results.add(it) }
@@ -515,13 +514,14 @@ class InAppSchedulerTest {
             mockTimerManager.scheduleTimer(
                 any(),
                 any(),
-                capture(callbackSlot)
+                capture(callbackSlot),
             )
         } returns mockk()
-        every { mockDataExtractor.createDiscardedResult(any()) } returns TestResult.Discarded(
-            "inapp1",
-            "Timer expired"
-        )
+        every { mockDataExtractor.createDiscardedResult(any()) } returns
+            TestResult.Discarded(
+                "inapp1",
+                "Timer expired",
+            )
 
         // Act
         scheduler.schedule(listOf(inApp)) {}
@@ -557,7 +557,6 @@ class InAppSchedulerTest {
         // Assert
         assertEquals(0, count)
     }
-
 
     // ==================== CANCEL ALL SCHEDULING TESTS ====================
 
@@ -605,29 +604,32 @@ class InAppSchedulerTest {
         every { mockTimerManager.isTimerScheduled(any()) } returns false
         every { mockStorageStrategy.prepareForScheduling(any()) } returns true
         every { mockDataExtractor.extractDelay(any()) } returns 5000L
-        every { mockTimerManager.scheduleTimer(any(), any(), any()) } answers {
-            callbacks[firstArg()] = thirdArg()
-            mockk()
-        }
+        every { mockTimerManager.scheduleTimer(any(), any(), any()) } answers
+            {
+                callbacks[firstArg()] = thirdArg()
+                mockk()
+            }
         every { mockStorageStrategy.retrieveAfterTimer("success") } returns JSONObject()
         every {
             mockDataExtractor.createSuccessResult(
                 any(),
-                any()
+                any(),
             )
         } returns TestResult.Success("success", JSONObject())
-        every { mockDataExtractor.createErrorResult(any(), any()) } answers {
-            TestResult.Error(
-                firstArg(),
-                secondArg()
-            )
-        }
-        every { mockDataExtractor.createDiscardedResult(any()) } answers {
-            TestResult.Discarded(
-                firstArg(),
-                "expired"
-            )
-        }
+        every { mockDataExtractor.createErrorResult(any(), any()) } answers
+            {
+                TestResult.Error(
+                    firstArg(),
+                    secondArg(),
+                )
+            }
+        every { mockDataExtractor.createDiscardedResult(any()) } answers
+            {
+                TestResult.Discarded(
+                    firstArg(),
+                    "expired",
+                )
+            }
 
         // Act
         scheduler.schedule(inApps) { results.add(it) }
@@ -635,14 +637,14 @@ class InAppSchedulerTest {
         callbacks["success"]?.invoke(
             InAppTimerManager.TimerResult.Completed(
                 "success",
-                System.currentTimeMillis()
-            )
+                System.currentTimeMillis(),
+            ),
         )
         callbacks["error"]?.invoke(
             InAppTimerManager.TimerResult.Error(
                 "error",
-                RuntimeException("Failed")
-            )
+                RuntimeException("Failed"),
+            ),
         )
         callbacks["discarded"]?.invoke(InAppTimerManager.TimerResult.Discarded("discarded"))
 
@@ -662,7 +664,9 @@ class InAppSchedulerTest {
     // Test result sealed class for testing
     sealed class TestResult {
         data class Success(val id: String, val data: JSONObject) : TestResult()
+
         data class Error(val id: String, val message: String) : TestResult()
+
         data class Discarded(val id: String, val reason: String) : TestResult()
     }
 }

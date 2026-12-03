@@ -3,9 +3,9 @@ package com.clevertap.android.sdk.inapp.store.preference
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.store.preference.ICTPreference
 import io.mockk.*
-import org.junit.*
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import org.junit.*
 
 class ImpressionStoreTest {
 

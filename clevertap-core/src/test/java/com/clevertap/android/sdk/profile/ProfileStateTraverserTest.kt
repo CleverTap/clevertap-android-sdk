@@ -3,15 +3,18 @@ package com.clevertap.android.sdk.profile
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.profile.traversal.ProfileOperation
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 
 /**
- * Comprehensive tests for ProfileStateTraverser with all operations.
- * Uses combined nested JSONObjects to test multiple scenarios efficiently.
+ * Comprehensive tests for ProfileStateTraverser with all operations. Uses combined nested JSONObjects to test multiple
+ * scenarios efficiently.
  *
  * Test coverage:
  * - UPDATE: Value replacement, type changes, nested merges, additions
@@ -36,163 +39,232 @@ class ProfileStateTraverserTest {
     // Comprehensive test covering multiple update scenarios
     @Test
     fun `UPDATE handles comprehensive profile update scenario`() {
-        val target = JSONObject().apply {
-            // Existing values to be updated
-            put("name", "John")
-            put("age", 25)
-            put("active", true)
-            put("dob", "\$D_123")
+        val target =
+            JSONObject().apply {
+                // Existing values to be updated
+                put("name", "John")
+                put("age", 25)
+                put("active", true)
+                put("dob", "\$D_123")
 
-            // Nested object with partial updates
-            put("address", JSONObject().apply {
-                put("city", "NYC")
-                put("country", "USA")
-                put("zip", "10001")
-            })
+                // Nested object with partial updates
+                put(
+                    "address",
+                    JSONObject().apply {
+                        put("city", "NYC")
+                        put("country", "USA")
+                        put("zip", "10001")
+                    },
+                )
 
-            // Value to be replaced with different type
-            put("score", "100")
+                // Value to be replaced with different type
+                put("score", "100")
 
-            // Nested object to be replaced with primitive
-            put("metadata", JSONObject().apply {
-                put("version", "1.0")
-                put("timestamp", 123456)
-            })
+                // Nested object to be replaced with primitive
+                put(
+                    "metadata",
+                    JSONObject().apply {
+                        put("version", "1.0")
+                        put("timestamp", 123456)
+                    },
+                )
 
-            // Array to be replaced
-            put("tags", JSONArray().apply {
-                put("old1")
-                put("old2")
-            })
+                // Array to be replaced
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("old1")
+                        put("old2")
+                    },
+                )
 
-            // Nested object with $D_ date values
-            put("employment", JSONObject().apply {
-                put("company", "TechCorp")
-                put("startDate", "\$D_1609459200") // Jan 1, 2021
-                put("lastPromotion", "\$D_1640995200") // Jan 1, 2022
-            })
+                // Nested object with $D_ date values
+                put(
+                    "employment",
+                    JSONObject().apply {
+                        put("company", "TechCorp")
+                        put("startDate", "\$D_1609459200") // Jan 1, 2021
+                        put("lastPromotion", "\$D_1640995200") // Jan 1, 2022
+                    },
+                )
 
-            // Array with $D_ date values
-            put("eventDates", JSONArray().apply {
-                put("\$D_1672531200") // Jan 1, 2023
-                put("\$D_1704067200") // Jan 1, 2024
-                put("regular_string")
-            })
+                // Array with $D_ date values
+                put(
+                    "eventDates",
+                    JSONArray().apply {
+                        put("\$D_1672531200") // Jan 1, 2023
+                        put("\$D_1704067200") // Jan 1, 2024
+                        put("regular_string")
+                    },
+                )
 
-            // Deeply nested object with $D_ values
-            put("timeline", JSONObject().apply {
-                put("personal", JSONObject().apply {
-                    put("birthDate", "\$D_631152000") // Jan 1, 1990
-                    put("graduationDate", "\$D_1262304000") // Jan 1, 2010
-                })
-                put("professional", JSONObject().apply {
-                    put("firstJob", "\$D_1325376000") // Jan 1, 2012
-                })
-            })
+                // Deeply nested object with $D_ values
+                put(
+                    "timeline",
+                    JSONObject().apply {
+                        put(
+                            "personal",
+                            JSONObject().apply {
+                                put("birthDate", "\$D_631152000") // Jan 1, 1990
+                                put("graduationDate", "\$D_1262304000") // Jan 1, 2010
+                            },
+                        )
+                        put(
+                            "professional",
+                            JSONObject().apply {
+                                put("firstJob", "\$D_1325376000") // Jan 1, 2012
+                            },
+                        )
+                    },
+                )
 
-            // Array of objects with $D_ values
-            put("milestones", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("event", "joined")
-                    put("date", "\$D_1577836800") // Jan 1, 2020
-                })
-                put(JSONObject().apply {
-                    put("event", "promoted")
-                    put("date", "\$D_1609459200") // Jan 1, 2021
-                })
-            })
-        }
+                // Array of objects with $D_ values
+                put(
+                    "milestones",
+                    JSONArray().apply {
+                        put(
+                            JSONObject().apply {
+                                put("event", "joined")
+                                put("date", "\$D_1577836800") // Jan 1, 2020
+                            },
+                        )
+                        put(
+                            JSONObject().apply {
+                                put("event", "promoted")
+                                put("date", "\$D_1609459200") // Jan 1, 2021
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            // Update existing primitive (same value - should not create change)
-            put("name", "John")
+        val source =
+            JSONObject().apply {
+                // Update existing primitive (same value - should not create change)
+                put("name", "John")
 
-            // Update existing primitive (different value)
-            put("age", 30)
+                // Update existing primitive (different value)
+                put("age", 30)
 
-            // Update existing boolean
-            put("active", false)
+                // Update existing boolean
+                put("active", false)
 
-            put("dob", "\$D_456")
+                put("dob", "\$D_456")
 
-            // Update nested object (partial - merge behavior)
-            put("address", JSONObject().apply {
-                put("city", "LA") // Update existing
-                put("zip", "90001") // Update existing
-                put("state", "CA") // Add new
-                // Note: "country" not specified, should remain unchanged
-            })
+                // Update nested object (partial - merge behavior)
+                put(
+                    "address",
+                    JSONObject().apply {
+                        put("city", "LA") // Update existing
+                        put("zip", "90001") // Update existing
+                        put("state", "CA") // Add new
+                        // Note: "country" not specified, should remain unchanged
+                    },
+                )
 
-            // Type change: string to number
-            put("score", 150)
+                // Type change: string to number
+                put("score", 150)
 
-            // Replace nested object with primitive
-            put("metadata", "simplified")
+                // Replace nested object with primitive
+                put("metadata", "simplified")
 
-            // Add completely new top-level key
-            put("email", "[email protected]")
+                // Add completely new top-level key
+                put("email", "[email protected]")
 
-            // Add new nested object
-            put("preferences", JSONObject().apply {
-                put("theme", "dark")
-                put("notifications", true)
-            })
+                // Add new nested object
+                put(
+                    "preferences",
+                    JSONObject().apply {
+                        put("theme", "dark")
+                        put("notifications", true)
+                    },
+                )
 
-            // Replace array
-            put("tags", JSONArray().apply {
-                put("new1")
-                put("new2")
-                put("new3")
-            })
+                // Replace array
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("new1")
+                        put("new2")
+                        put("new3")
+                    },
+                )
 
-            // Update nested object with $D_ values (partial update)
-            put("employment", JSONObject().apply {
-                put("company", "MegaCorp") // Update existing
-                put("startDate", "\$D_1640995200") // Update date
-                put("endDate", "\$D_1704067200") // Add new date field
-                // lastPromotion not specified, should remain unchanged
-            })
+                // Update nested object with $D_ values (partial update)
+                put(
+                    "employment",
+                    JSONObject().apply {
+                        put("company", "MegaCorp") // Update existing
+                        put("startDate", "\$D_1640995200") // Update date
+                        put("endDate", "\$D_1704067200") // Add new date field
+                        // lastPromotion not specified, should remain unchanged
+                    },
+                )
 
-            // Update array with $D_ values (complete replacement)
-            put("eventDates", JSONArray().apply {
-                put("\$D_1704067200") // Jan 1, 2024
-                put("\$D_1735689600") // Jan 1, 2025
-                put("\$D_1767225600") // Jan 1, 2026
-            })
+                // Update array with $D_ values (complete replacement)
+                put(
+                    "eventDates",
+                    JSONArray().apply {
+                        put("\$D_1704067200") // Jan 1, 2024
+                        put("\$D_1735689600") // Jan 1, 2025
+                        put("\$D_1767225600") // Jan 1, 2026
+                    },
+                )
 
-            // Update deeply nested object with $D_ values
-            put("timeline", JSONObject().apply {
-                put("personal", JSONObject().apply {
-                    put("birthDate", "\$D_631152000") // Same value
-                    put("graduationDate", "\$D_1293840000") // Updated date
-                    put("marriageDate", "\$D_1420070400") // New date field
-                })
-                // professional not specified, should remain unchanged
-            })
+                // Update deeply nested object with $D_ values
+                put(
+                    "timeline",
+                    JSONObject().apply {
+                        put(
+                            "personal",
+                            JSONObject().apply {
+                                put("birthDate", "\$D_631152000") // Same value
+                                put("graduationDate", "\$D_1293840000") // Updated date
+                                put("marriageDate", "\$D_1420070400") // New date field
+                            },
+                        )
+                        // professional not specified, should remain unchanged
+                    },
+                )
 
-            // Replace array of objects with $D_ values
-            put("milestones", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("event", "relocated")
-                    put("date", "\$D_1735689600") // Jan 1, 2025
-                })
-            })
+                // Replace array of objects with $D_ values
+                put(
+                    "milestones",
+                    JSONArray().apply {
+                        put(
+                            JSONObject().apply {
+                                put("event", "relocated")
+                                put("date", "\$D_1735689600") // Jan 1, 2025
+                            },
+                        )
+                    },
+                )
 
-            // Add new nested object with mixed $D_ values
-            put("healthRecords", JSONObject().apply {
-                put("lastCheckup", "\$D_1704067200")
-                put("vaccinations", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("name", "COVID-19")
-                        put("date", "\$D_1640995200")
-                    })
-                    put(JSONObject().apply {
-                        put("name", "Flu")
-                        put("date", "\$D_1672531200")
-                    })
-                })
-            })
-        }
+                // Add new nested object with mixed $D_ values
+                put(
+                    "healthRecords",
+                    JSONObject().apply {
+                        put("lastCheckup", "\$D_1704067200")
+                        put(
+                            "vaccinations",
+                            JSONArray().apply {
+                                put(
+                                    JSONObject().apply {
+                                        put("name", "COVID-19")
+                                        put("date", "\$D_1640995200")
+                                    },
+                                )
+                                put(
+                                    JSONObject().apply {
+                                        put("name", "Flu")
+                                        put("date", "\$D_1672531200")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
@@ -351,46 +423,72 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `UPDATE handles deeply nested structure with multiple levels`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("profile", JSONObject().apply {
-                    put("personal", JSONObject().apply {
-                        put("name", "John")
-                        put("age", 25)
-                    })
-                    put("contact", JSONObject().apply {
-                        put("email", "[email protected]")
-                    })
-                })
-                put("settings", JSONObject().apply {
-                    put("privacy", "public")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put(
+                                    "personal",
+                                    JSONObject().apply {
+                                        put("name", "John")
+                                        put("age", 25)
+                                    },
+                                )
+                                put(
+                                    "contact",
+                                    JSONObject().apply { put("email", "[email protected]") },
+                                )
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply { put("privacy", "public") },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("profile", JSONObject().apply {
-                    put("personal", JSONObject().apply {
-                        put("age", 30) // Update deep nested
-                        put("city", "NYC") // Add deep nested
-                    })
-                    put("contact", JSONObject().apply {
-                        put("phone", "1234567890") // Add to existing object
-                    })
-                })
-                put("settings", JSONObject().apply {
-                    put("theme", "dark") // Add new key to nested object
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put(
+                                    "personal",
+                                    JSONObject().apply {
+                                        put("age", 30) // Update deep nested
+                                        put("city", "NYC") // Add deep nested
+                                    },
+                                )
+                                put(
+                                    "contact",
+                                    JSONObject().apply {
+                                        put("phone", "1234567890") // Add to existing object
+                                    },
+                                )
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply {
+                                put("theme", "dark") // Add new key to nested object
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
         // Verify deep nested updates
-        val personal = target.getJSONObject("user")
-            .getJSONObject("profile")
-            .getJSONObject("personal")
+        val personal = target.getJSONObject("user").getJSONObject("profile").getJSONObject("personal")
         assertEquals("John", personal.getString("name")) // Unchanged
         assertEquals(30, personal.getInt("age")) // Updated
         assertEquals("NYC", personal.getString("city")) // Added
@@ -408,10 +506,11 @@ class ProfileStateTraverserTest {
     @Test
     fun `UPDATE handles empty and null scenarios`() {
         // Test 1: Empty source
-        val target1 = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-        }
+        val target1 =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+            }
         val source1 = JSONObject()
 
         val result1 = traverser.traverse(target1, source1, ProfileOperation.UPDATE)
@@ -420,10 +519,11 @@ class ProfileStateTraverserTest {
 
         // Test 2: Empty target
         val target2 = JSONObject()
-        val source2 = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-        }
+        val source2 =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+            }
 
         val result2 = traverser.traverse(target2, source2, ProfileOperation.UPDATE)
         assertEquals(2, result2.changes.size)
@@ -432,14 +532,16 @@ class ProfileStateTraverserTest {
         }
 
         // Test 3: Null values
-        val target3 = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-        }
-        val source3 = JSONObject().apply {
-            put("name", JSONObject.NULL)
-            put("middle", JSONObject.NULL) // New key with null
-        }
+        val target3 =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+            }
+        val source3 =
+            JSONObject().apply {
+                put("name", JSONObject.NULL)
+                put("middle", JSONObject.NULL) // New key with null
+            }
 
         val result3 = traverser.traverse(target3, source3, ProfileOperation.UPDATE)
         assertTrue(target3.isNull("name"))
@@ -449,48 +551,58 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `UPDATE handles type conversions and replacements`() {
-        val target = JSONObject().apply {
-            // String -> Number
-            put("stringToNum", "123")
+        val target =
+            JSONObject().apply {
+                // String -> Number
+                put("stringToNum", "123")
 
-            // Number -> String
-            put("numToString", 456)
+                // Number -> String
+                put("numToString", 456)
 
-            // Boolean -> String
-            put("boolToString", true)
+                // Boolean -> String
+                put("boolToString", true)
 
-            // Primitive -> Object
-            put("primToObj", "simple")
+                // Primitive -> Object
+                put("primToObj", "simple")
 
-            // Object -> Primitive
-            put("objToPrim", JSONObject().apply {
-                put("nested", "value")
-            })
+                // Object -> Primitive
+                put(
+                    "objToPrim",
+                    JSONObject().apply { put("nested", "value") },
+                )
 
-            // Primitive -> Array
-            put("primToArray", "value")
+                // Primitive -> Array
+                put("primToArray", "value")
 
-            // Array -> Primitive
-            put("arrayToPrim", JSONArray().apply {
-                put("item1")
-                put("item2")
-            })
-        }
+                // Array -> Primitive
+                put(
+                    "arrayToPrim",
+                    JSONArray().apply {
+                        put("item1")
+                        put("item2")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("stringToNum", 123)
-            put("numToString", "456")
-            put("boolToString", "true")
-            put("primToObj", JSONObject().apply {
-                put("key", "value")
-            })
-            put("objToPrim", "nowSimple")
-            put("primToArray", JSONArray().apply {
-                put("a")
-                put("b")
-            })
-            put("arrayToPrim", "single")
-        }
+        val source =
+            JSONObject().apply {
+                put("stringToNum", 123)
+                put("numToString", "456")
+                put("boolToString", "true")
+                put(
+                    "primToObj",
+                    JSONObject().apply { put("key", "value") },
+                )
+                put("objToPrim", "nowSimple")
+                put(
+                    "primToArray",
+                    JSONArray().apply {
+                        put("a")
+                        put("b")
+                    },
+                )
+                put("arrayToPrim", "single")
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
@@ -514,43 +626,64 @@ class ProfileStateTraverserTest {
         assertTrue(result.changes.containsKey("arrayToPrim"))
     }
 
-
     @Test
     fun `UPDATE handles arrays and mixed content`() {
-        val target = JSONObject().apply {
-            put("simpleArray", JSONArray().apply {
-                put("a")
-                put("b")
-            })
-            put("mixedArray", JSONArray().apply {
-                put("string")
-                put(123)
-                put(true)
-            })
-            put("nestedArray", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("id", 1)
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "simpleArray",
+                    JSONArray().apply {
+                        put("a")
+                        put("b")
+                    },
+                )
+                put(
+                    "mixedArray",
+                    JSONArray().apply {
+                        put("string")
+                        put(123)
+                        put(true)
+                    },
+                )
+                put(
+                    "nestedArray",
+                    JSONArray().apply {
+                        put(
+                            JSONObject().apply { put("id", 1) },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("simpleArray", JSONArray().apply {
-                put("c")
-                put("d")
-                put("e")
-            })
-            put("mixedArray", JSONArray().apply {
-                put(456)
-                put(false)
-            })
-            put("nestedArray", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("id", 2)
-                    put("name", "test")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "simpleArray",
+                    JSONArray().apply {
+                        put("c")
+                        put("d")
+                        put("e")
+                    },
+                )
+                put(
+                    "mixedArray",
+                    JSONArray().apply {
+                        put(456)
+                        put(false)
+                    },
+                )
+                put(
+                    "nestedArray",
+                    JSONArray().apply {
+                        put(
+                            JSONObject().apply {
+                                put("id", 2)
+                                put("name", "test")
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
@@ -571,36 +704,50 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `UPDATE preserves unchanged values in complex structure`() {
-        val target = JSONObject().apply {
-            put("unchanged1", "value1")
-            put("changed1", "oldValue")
-            put("nested", JSONObject().apply {
-                put("unchanged2", "value2")
-                put("changed2", "oldValue2")
-                put("deep", JSONObject().apply {
-                    put("unchanged3", "value3")
-                    put("changed3", "oldValue3")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("unchanged1", "value1")
+                put("changed1", "oldValue")
+                put(
+                    "nested",
+                    JSONObject().apply {
+                        put("unchanged2", "value2")
+                        put("changed2", "oldValue2")
+                        put(
+                            "deep",
+                            JSONObject().apply {
+                                put("unchanged3", "value3")
+                                put("changed3", "oldValue3")
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("changed1", "newValue")
-            put("nested", JSONObject().apply {
-                put("changed2", "newValue2")
-                put("deep", JSONObject().apply {
-                    put("changed3", "newValue3")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("changed1", "newValue")
+                put(
+                    "nested",
+                    JSONObject().apply {
+                        put("changed2", "newValue2")
+                        put(
+                            "deep",
+                            JSONObject().apply { put("changed3", "newValue3") },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
         // Verify unchanged values are preserved
         assertEquals("value1", target.getString("unchanged1"))
         assertEquals("value2", target.getJSONObject("nested").getString("unchanged2"))
-        assertEquals("value3", target.getJSONObject("nested")
-            .getJSONObject("deep").getString("unchanged3"))
+        assertEquals(
+            "value3",
+            target.getJSONObject("nested").getJSONObject("deep").getString("unchanged3"),
+        )
 
         // Verify only changed values are in changes
         assertEquals(3, result.changes.size)
@@ -614,28 +761,29 @@ class ProfileStateTraverserTest {
         assertFalse(result.changes.containsKey("nested.deep.unchanged3"))
     }
 
-
     @Test
     fun `INCREMENT adds to existing numeric values`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("points", 50.5)
-            put("level", 5)
-            put("bonus", 0)
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("points", 50.5)
+                put("level", 5)
+                put("bonus", 0)
+            }
 
-        val source = JSONObject().apply {
-            put("score", 25)
-            put("points", 10.5)
-            put("level", 2)
-            put("bonus", 100)
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 25)
+                put("points", 10.5)
+                put("level", 2)
+                put("bonus", 100)
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
         // Verify incremented values
         assertEquals(125, target.getInt("score"))
-        assertEquals(61.0, target.getDouble("points"), 0.001)
+        assertEquals(61.0, target.getDouble("points"), absoluteTolerance = 0.001)
         assertEquals(7, target.getInt("level"))
         assertEquals(100, target.getInt("bonus"))
 
@@ -653,21 +801,20 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT adds new keys that don't exist in target`() {
-        val target = JSONObject().apply {
-            put("existingScore", 100)
-        }
+        val target = JSONObject().apply { put("existingScore", 100) }
 
-        val source = JSONObject().apply {
-            put("newScore", 50)
-            put("newPoints", 25.5)
-            put("anotherValue", 10)
-        }
+        val source =
+            JSONObject().apply {
+                put("newScore", 50)
+                put("newPoints", 25.5)
+                put("anotherValue", 10)
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
         // Verify new keys are added with source values
         assertEquals(50, target.getInt("newScore"))
-        assertEquals(25.5, target.getDouble("newPoints"), 0.001)
+        assertEquals(25.5, target.getDouble("newPoints"), absoluteTolerance = 0.001)
         assertEquals(10, target.getInt("anotherValue"))
 
         // Verify changes tracked with null oldValue
@@ -682,21 +829,23 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT skips non-numeric values in target`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("name", "John") // String
-            put("active", true) // Boolean
-            put("tags", JSONArray().apply { put("tag1") }) // Array
-            put("metadata", JSONObject().apply { put("key", "value") }) // Object
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("name", "John") // String
+                put("active", true) // Boolean
+                put("tags", JSONArray().apply { put("tag1") }) // Array
+                put("metadata", JSONObject().apply { put("key", "value") }) // Object
+            }
 
-        val source = JSONObject().apply {
-            put("score", 50)
-            put("name", 10) // Try to increment string
-            put("active", 5) // Try to increment boolean
-            put("tags", 20) // Try to increment array
-            put("metadata", 15) // Try to increment object
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 50)
+                put("name", 10) // Try to increment string
+                put("active", 5) // Try to increment boolean
+                put("tags", 20) // Try to increment array
+                put("metadata", 15) // Try to increment object
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -716,18 +865,20 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT skips non-numeric values in source`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("points", 50)
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("points", 50)
+            }
 
-        val source = JSONObject().apply {
-            put("score", 25) // Valid
-            put("points", "invalid") // Invalid - string
-            put("newValue1", true) // Invalid - boolean
-            put("newValue2", JSONArray()) // Invalid - array
-            put("newValue3", JSONObject()) // Invalid - object
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 25) // Valid
+                put("points", "invalid") // Invalid - string
+                put("newValue1", true) // Invalid - boolean
+                put("newValue2", JSONArray()) // Invalid - array
+                put("newValue3", JSONObject()) // Invalid - object
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -747,28 +898,42 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles nested objects`() {
-        val target = JSONObject().apply {
-            put("stats", JSONObject().apply {
-                put("wins", 10)
-                put("losses", 5)
-                put("score", 100.5)
-            })
-            put("progress", JSONObject().apply {
-                put("level", 3)
-                put("xp", 500)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put("wins", 10)
+                        put("losses", 5)
+                        put("score", 100.5)
+                    },
+                )
+                put(
+                    "progress",
+                    JSONObject().apply {
+                        put("level", 3)
+                        put("xp", 500)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("stats", JSONObject().apply {
-                put("wins", 3)
-                put("losses", 1)
-            })
-            put("progress", JSONObject().apply {
-                put("xp", 150)
-                put("bonus", 50) // New key
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put("wins", 3)
+                        put("losses", 1)
+                    },
+                )
+                put(
+                    "progress",
+                    JSONObject().apply {
+                        put("xp", 150)
+                        put("bonus", 50) // New key
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -776,7 +941,7 @@ class ProfileStateTraverserTest {
         val stats = target.getJSONObject("stats")
         assertEquals(13, stats.getInt("wins"))
         assertEquals(6, stats.getInt("losses"))
-        assertEquals(100.5, stats.getDouble("score"), 0.001) // Unchanged
+        assertEquals(100.5, stats.getDouble("score"), absoluteTolerance = 0.001) // Unchanged
 
         val progress = target.getJSONObject("progress")
         assertEquals(3, progress.getInt("level")) // Unchanged
@@ -800,35 +965,53 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles deeply nested numeric values`() {
-        val target = JSONObject().apply {
-            put("game", JSONObject().apply {
-                put("player", JSONObject().apply {
-                    put("stats", JSONObject().apply {
-                        put("health", 100)
-                        put("mana", 50)
-                    })
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "game",
+                    JSONObject().apply {
+                        put(
+                            "player",
+                            JSONObject().apply {
+                                put(
+                                    "stats",
+                                    JSONObject().apply {
+                                        put("health", 100)
+                                        put("mana", 50)
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("game", JSONObject().apply {
-                put("player", JSONObject().apply {
-                    put("stats", JSONObject().apply {
-                        put("health", 25)
-                        put("mana", 10)
-                        put("stamina", 30) // New key
-                    })
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "game",
+                    JSONObject().apply {
+                        put(
+                            "player",
+                            JSONObject().apply {
+                                put(
+                                    "stats",
+                                    JSONObject().apply {
+                                        put("health", 25)
+                                        put("mana", 10)
+                                        put("stamina", 30) // New key
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
         // Verify deep nested increments
-        val stats = target.getJSONObject("game")
-            .getJSONObject("player")
-            .getJSONObject("stats")
+        val stats = target.getJSONObject("game").getJSONObject("player").getJSONObject("stats")
         assertEquals(125, stats.getInt("health"))
         assertEquals(60, stats.getInt("mana"))
         assertEquals(30, stats.getInt("stamina"))
@@ -841,17 +1024,19 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles negative numbers`() {
-        val target = JSONObject().apply {
-            put("balance", -50)
-            put("debt", -100)
-            put("score", 25)
-        }
+        val target =
+            JSONObject().apply {
+                put("balance", -50)
+                put("debt", -100)
+                put("score", 25)
+            }
 
-        val source = JSONObject().apply {
-            put("balance", 100) // Add positive to negative
-            put("debt", -25) // Add negative to negative
-            put("score", -10) // Add negative to positive
-        }
+        val source =
+            JSONObject().apply {
+                put("balance", 100) // Add positive to negative
+                put("debt", -25) // Add negative to negative
+                put("score", -10) // Add negative to positive
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -864,38 +1049,42 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles mixed integer and double values`() {
-        val target = JSONObject().apply {
-            put("intValue", 10)
-            put("doubleValue", 5.5)
-            put("mixedValue", 100)
-        }
+        val target =
+            JSONObject().apply {
+                put("intValue", 10)
+                put("doubleValue", 5.5)
+                put("mixedValue", 100)
+            }
 
-        val source = JSONObject().apply {
-            put("intValue", 5.5) // Add double to int
-            put("doubleValue", 10) // Add int to double
-            put("mixedValue", 2.3) // Add double to int
-        }
+        val source =
+            JSONObject().apply {
+                put("intValue", 5.5) // Add double to int
+                put("doubleValue", 10) // Add int to double
+                put("mixedValue", 2.3) // Add double to int
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
         // Values should be added correctly
-        assertEquals(15.5, target.getDouble("intValue"), 0.001)
-        assertEquals(15.5, target.getDouble("doubleValue"), 0.001)
-        assertEquals(102.3, target.getDouble("mixedValue"), 0.001)
+        assertEquals(15.5, target.getDouble("intValue"), absoluteTolerance = 0.001)
+        assertEquals(15.5, target.getDouble("doubleValue"), absoluteTolerance = 0.001)
+        assertEquals(102.3, target.getDouble("mixedValue"), absoluteTolerance = 0.001)
     }
 
     @Test
     fun `INCREMENT handles zero values`() {
-        val target = JSONObject().apply {
-            put("value1", 0)
-            put("value2", 100)
-        }
+        val target =
+            JSONObject().apply {
+                put("value1", 0)
+                put("value2", 100)
+            }
 
-        val source = JSONObject().apply {
-            put("value1", 50) // Add to zero
-            put("value2", 0) // Add zero
-            put("value3", 0) // Add zero to missing key
-        }
+        val source =
+            JSONObject().apply {
+                put("value1", 50) // Add to zero
+                put("value2", 0) // Add zero
+                put("value3", 0) // Add zero to missing key
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -911,27 +1100,35 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles comprehensive scenario`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("name", "John") // Non-numeric
-            put("stats", JSONObject().apply {
-                put("wins", 10)
-                put("title", "Champion") // Non-numeric nested
-                put("points", 50.5)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("name", "John") // Non-numeric
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put("wins", 10)
+                        put("title", "Champion") // Non-numeric nested
+                        put("points", 50.5)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("score", 25)
-            put("name", 5) // Try to increment string
-            put("level", 3) // New key
-            put("stats", JSONObject().apply {
-                put("wins", 5)
-                put("losses", 2) // New nested key
-                put("points", 10.5)
-                put("title", 1) // Try to increment nested string
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 25)
+                put("name", 5) // Try to increment string
+                put("level", 3) // New key
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put("wins", 5)
+                        put("losses", 2) // New nested key
+                        put("points", 10.5)
+                        put("title", 1) // Try to increment nested string
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -944,7 +1141,7 @@ class ProfileStateTraverserTest {
         val stats = target.getJSONObject("stats")
         assertEquals(15, stats.getInt("wins"))
         assertEquals(2, stats.getInt("losses")) // New key added
-        assertEquals(61.0, stats.getDouble("points"), 0.001)
+        assertEquals(61.0, stats.getDouble("points"), absoluteTolerance = 0.001)
         assertEquals("Champion", stats.getString("title")) // Unchanged
 
         // Verify changes
@@ -961,25 +1158,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT subtracts from existing numeric values`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("points", 50.5)
-            put("level", 5)
-            put("bonus", 200)
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("points", 50.5)
+                put("level", 5)
+                put("bonus", 200)
+            }
 
-        val source = JSONObject().apply {
-            put("score", 25)
-            put("points", 10.5)
-            put("level", 2)
-            put("bonus", 100)
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 25)
+                put("points", 10.5)
+                put("level", 2)
+                put("bonus", 100)
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
         // Verify decremented values
         assertEquals(75, target.getInt("score"))
-        assertEquals(40.0, target.getDouble("points"), 0.001)
+        assertEquals(40.0, target.getDouble("points"), absoluteTolerance = 0.001)
         assertEquals(3, target.getInt("level"))
         assertEquals(100, target.getInt("bonus"))
 
@@ -993,21 +1192,20 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT adds negated value for missing keys`() {
-        val target = JSONObject().apply {
-            put("existingScore", 100)
-        }
+        val target = JSONObject().apply { put("existingScore", 100) }
 
-        val source = JSONObject().apply {
-            put("newScore", 50)
-            put("newPoints", 25.5)
-            put("anotherValue", 10)
-        }
+        val source =
+            JSONObject().apply {
+                put("newScore", 50)
+                put("newPoints", 25.5)
+                put("anotherValue", 10)
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
         // Verify new keys are added with negated source values
         assertEquals(-50, target.getInt("newScore"))
-        assertEquals(-25.5, target.getDouble("newPoints"), 0.001)
+        assertEquals(-25.5, target.getDouble("newPoints"), absoluteTolerance = 0.001)
         assertEquals(-10, target.getInt("anotherValue"))
 
         // Verify changes tracked with null oldValue
@@ -1022,21 +1220,23 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT skips non-numeric values in target`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("name", "John") // String
-            put("active", true) // Boolean
-            put("tags", JSONArray().apply { put("tag1") }) // Array
-            put("metadata", JSONObject().apply { put("key", "value") }) // Object
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("name", "John") // String
+                put("active", true) // Boolean
+                put("tags", JSONArray().apply { put("tag1") }) // Array
+                put("metadata", JSONObject().apply { put("key", "value") }) // Object
+            }
 
-        val source = JSONObject().apply {
-            put("score", 50)
-            put("name", 10) // Try to decrement string
-            put("active", 5) // Try to decrement boolean
-            put("tags", 20) // Try to decrement array
-            put("metadata", 15) // Try to decrement object
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 50)
+                put("name", 10) // Try to decrement string
+                put("active", 5) // Try to decrement boolean
+                put("tags", 20) // Try to decrement array
+                put("metadata", 15) // Try to decrement object
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1056,18 +1256,20 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT skips non-numeric values in source`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("points", 50)
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("points", 50)
+            }
 
-        val source = JSONObject().apply {
-            put("score", 25) // Valid
-            put("points", "invalid") // Invalid - string
-            put("newValue1", true) // Invalid - boolean
-            put("newValue2", JSONArray()) // Invalid - array
-            put("newValue3", JSONObject()) // Invalid - object
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 25) // Valid
+                put("points", "invalid") // Invalid - string
+                put("newValue1", true) // Invalid - boolean
+                put("newValue2", JSONArray()) // Invalid - array
+                put("newValue3", JSONObject()) // Invalid - object
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1087,28 +1289,42 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT handles nested objects`() {
-        val target = JSONObject().apply {
-            put("stats", JSONObject().apply {
-                put("health", 100)
-                put("damage", 50)
-                put("defense", 75.5)
-            })
-            put("resources", JSONObject().apply {
-                put("gold", 500)
-                put("gems", 100)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put("health", 100)
+                        put("damage", 50)
+                        put("defense", 75.5)
+                    },
+                )
+                put(
+                    "resources",
+                    JSONObject().apply {
+                        put("gold", 500)
+                        put("gems", 100)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("stats", JSONObject().apply {
-                put("health", 25)
-                put("damage", 10)
-            })
-            put("resources", JSONObject().apply {
-                put("gold", 150)
-                put("silver", 50) // New key - should add -50
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put("health", 25)
+                        put("damage", 10)
+                    },
+                )
+                put(
+                    "resources",
+                    JSONObject().apply {
+                        put("gold", 150)
+                        put("silver", 50) // New key - should add -50
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1116,7 +1332,7 @@ class ProfileStateTraverserTest {
         val stats = target.getJSONObject("stats")
         assertEquals(75, stats.getInt("health"))
         assertEquals(40, stats.getInt("damage"))
-        assertEquals(75.5, stats.getDouble("defense"), 0.001) // Unchanged
+        assertEquals(75.5, stats.getDouble("defense"), absoluteTolerance = 0.001) // Unchanged
 
         val resources = target.getJSONObject("resources")
         assertEquals(350, resources.getInt("gold"))
@@ -1137,35 +1353,53 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT handles deeply nested numeric values`() {
-        val target = JSONObject().apply {
-            put("game", JSONObject().apply {
-                put("player", JSONObject().apply {
-                    put("inventory", JSONObject().apply {
-                        put("potions", 10)
-                        put("scrolls", 5)
-                    })
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "game",
+                    JSONObject().apply {
+                        put(
+                            "player",
+                            JSONObject().apply {
+                                put(
+                                    "inventory",
+                                    JSONObject().apply {
+                                        put("potions", 10)
+                                        put("scrolls", 5)
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("game", JSONObject().apply {
-                put("player", JSONObject().apply {
-                    put("inventory", JSONObject().apply {
-                        put("potions", 3)
-                        put("scrolls", 2)
-                        put("arrows", 20) // New key
-                    })
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "game",
+                    JSONObject().apply {
+                        put(
+                            "player",
+                            JSONObject().apply {
+                                put(
+                                    "inventory",
+                                    JSONObject().apply {
+                                        put("potions", 3)
+                                        put("scrolls", 2)
+                                        put("arrows", 20) // New key
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
         // Verify deep nested decrements
-        val inventory = target.getJSONObject("game")
-            .getJSONObject("player")
-            .getJSONObject("inventory")
+        val inventory = target.getJSONObject("game").getJSONObject("player").getJSONObject("inventory")
         assertEquals(7, inventory.getInt("potions"))
         assertEquals(3, inventory.getInt("scrolls"))
         assertEquals(-20, inventory.getInt("arrows")) // New key with negated value
@@ -1178,17 +1412,19 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT handles negative numbers`() {
-        val target = JSONObject().apply {
-            put("balance", -50)
-            put("debt", -100)
-            put("score", 25)
-        }
+        val target =
+            JSONObject().apply {
+                put("balance", -50)
+                put("debt", -100)
+                put("score", 25)
+            }
 
-        val source = JSONObject().apply {
-            put("balance", 100) // Subtract positive from negative
-            put("debt", -25) // Subtract negative from negative
-            put("score", -10) // Subtract negative from positive (adds)
-        }
+        val source =
+            JSONObject().apply {
+                put("balance", 100) // Subtract positive from negative
+                put("debt", -25) // Subtract negative from negative
+                put("score", -10) // Subtract negative from positive (adds)
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1201,49 +1437,59 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT handles mixed integer and double values`() {
-        val target = JSONObject().apply {
-            put("intValue", 10)
-            put("doubleValue", 15.5)
-            put("mixedValue", 100)
-        }
+        val target =
+            JSONObject().apply {
+                put("intValue", 10)
+                put("doubleValue", 15.5)
+                put("mixedValue", 100)
+            }
 
-        val source = JSONObject().apply {
-            put("intValue", 5.5) // Subtract double from int
-            put("doubleValue", 10) // Subtract int from double
-            put("mixedValue", 2.3) // Subtract double from int
-        }
+        val source =
+            JSONObject().apply {
+                put("intValue", 5.5) // Subtract double from int
+                put("doubleValue", 10) // Subtract int from double
+                put("mixedValue", 2.3) // Subtract double from int
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
         // Values should be subtracted correctly
-        assertEquals(4.5, target.getDouble("intValue"), 0.001)
-        assertEquals(5.5, target.getDouble("doubleValue"), 0.001)
-        assertEquals(97.7, target.getDouble("mixedValue"), 0.001)
+        assertEquals(4.5, target.getDouble("intValue"), absoluteTolerance = 0.001)
+        assertEquals(5.5, target.getDouble("doubleValue"), absoluteTolerance = 0.001)
+        assertEquals(97.7, target.getDouble("mixedValue"), absoluteTolerance = 0.001)
     }
 
     @Test
     fun `DECREMENT handles comprehensive scenario`() {
-        val target = JSONObject().apply {
-            put("score", 100)
-            put("name", "John") // Non-numeric
-            put("inventory", JSONObject().apply {
-                put("gold", 500)
-                put("location", "Castle") // Non-numeric nested
-                put("gems", 25.5)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("score", 100)
+                put("name", "John") // Non-numeric
+                put(
+                    "inventory",
+                    JSONObject().apply {
+                        put("gold", 500)
+                        put("location", "Castle") // Non-numeric nested
+                        put("gems", 25.5)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("score", 25)
-            put("name", 5) // Try to decrement string
-            put("penalty", 10) // New key - should be -10
-            put("inventory", JSONObject().apply {
-                put("gold", 100)
-                put("silver", 50) // New nested key - should be -50
-                put("gems", 5.5)
-                put("location", 1) // Try to decrement nested string
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("score", 25)
+                put("name", 5) // Try to decrement string
+                put("penalty", 10) // New key - should be -10
+                put(
+                    "inventory",
+                    JSONObject().apply {
+                        put("gold", 100)
+                        put("silver", 50) // New nested key - should be -50
+                        put("gems", 5.5)
+                        put("location", 1) // Try to decrement nested string
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1256,7 +1502,7 @@ class ProfileStateTraverserTest {
         val inventory = target.getJSONObject("inventory")
         assertEquals(400, inventory.getInt("gold"))
         assertEquals(-50, inventory.getInt("silver")) // New key with negated value
-        assertEquals(20.0, inventory.getDouble("gems"), 0.001)
+        assertEquals(20.0, inventory.getDouble("gems"), absoluteTolerance = 0.001)
         assertEquals("Castle", inventory.getString("location")) // Unchanged
 
         // Verify changes
@@ -1273,21 +1519,29 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles array elements by position`() {
-        val target = JSONObject().apply {
-            put("scores", JSONArray().apply {
-                put(30)
-                put(20)
-                put(50)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "scores",
+                    JSONArray().apply {
+                        put(30)
+                        put(20)
+                        put(50)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("scores", JSONArray().apply {
-                put(JSONObject.NULL)
-                put(10)
-                put(40)
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "scores",
+                    JSONArray().apply {
+                        put(JSONObject.NULL)
+                        put(10)
+                        put(40)
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -1304,20 +1558,28 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT handles array elements by position`() {
-        val target = JSONObject().apply {
-            put("scores", JSONArray().apply {
-                put(30)
-                put(20)
-                put(50)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "scores",
+                    JSONArray().apply {
+                        put(30)
+                        put(20)
+                        put(50)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("scores", JSONArray().apply {
-                put(10)
-                put(10)
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "scores",
+                    JSONArray().apply {
+                        put(10)
+                        put(10)
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1334,25 +1596,33 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT skips non-numeric array elements in target`() {
-        val target = JSONObject().apply {
-            put("mixed", JSONArray().apply {
-                put(30) // Numeric
-                put("text") // String
-                put(true) // Boolean
-                put(JSONObject().apply { put("key", "value") }) // Object
-                put(50) // Numeric
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "mixed",
+                    JSONArray().apply {
+                        put(30) // Numeric
+                        put("text") // String
+                        put(true) // Boolean
+                        put(JSONObject().apply { put("key", "value") }) // Object
+                        put(50) // Numeric
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("mixed", JSONArray().apply {
-                put(10)
-                put(5)
-                put(3)
-                put(2)
-                put(20)
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "mixed",
+                    JSONArray().apply {
+                        put(10)
+                        put(5)
+                        put(3)
+                        put(2)
+                        put(20)
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -1366,21 +1636,29 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT skips non-numeric array elements in target`() {
-        val target = JSONObject().apply {
-            put("mixed", JSONArray().apply {
-                put(100) // Numeric
-                put("string") // String
-                put(50) // Numeric
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "mixed",
+                    JSONArray().apply {
+                        put(100) // Numeric
+                        put("string") // String
+                        put(50) // Numeric
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("mixed", JSONArray().apply {
-                put(25)
-                put(10)
-                put(15)
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "mixed",
+                    JSONArray().apply {
+                        put(25)
+                        put(10)
+                        put(15)
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1392,21 +1670,29 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT skips non-numeric array elements in source`() {
-        val target = JSONObject().apply {
-            put("values", JSONArray().apply {
-                put(10)
-                put(20)
-                put(30)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "values",
+                    JSONArray().apply {
+                        put(10)
+                        put(20)
+                        put(30)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("values", JSONArray().apply {
-                put(5) // Valid
-                put("invalid") // Invalid - string
-                put(true) // Invalid - boolean
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "values",
+                    JSONArray().apply {
+                        put(5) // Valid
+                        put("invalid") // Invalid - string
+                        put(true) // Invalid - boolean
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -1418,21 +1704,29 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT skips non-numeric array elements in source`() {
-        val target = JSONObject().apply {
-            put("data", JSONArray().apply {
-                put(100)
-                put(50)
-                put(75)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONArray().apply {
+                        put(100)
+                        put(50)
+                        put(75)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("data", JSONArray().apply {
-                put(10) // Valid
-                put(JSONObject()) // Invalid - object
-                put(JSONArray()) // Invalid - array
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONArray().apply {
+                        put(10) // Valid
+                        put(JSONObject()) // Invalid - object
+                        put(JSONArray()) // Invalid - array
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1444,31 +1738,49 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `INCREMENT handles nested arrays in objects`() {
-        val target = JSONObject().apply {
-            put("stats", JSONObject().apply {
-                put("scores", JSONArray().apply {
-                    put(10)
-                    put(20)
-                    put(30)
-                })
-                put("levels", JSONArray().apply {
-                    put(1)
-                    put(2)
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put(
+                            "scores",
+                            JSONArray().apply {
+                                put(10)
+                                put(20)
+                                put(30)
+                            },
+                        )
+                        put(
+                            "levels",
+                            JSONArray().apply {
+                                put(1)
+                                put(2)
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("stats", JSONObject().apply {
-                put("scores", JSONArray().apply {
-                    put(5)
-                    put(10)
-                })
-                put("levels", JSONArray().apply {
-                    put(1)
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put(
+                            "scores",
+                            JSONArray().apply {
+                                put(5)
+                                put(10)
+                            },
+                        )
+                        put(
+                            "levels",
+                            JSONArray().apply { put(1) },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -1488,24 +1800,38 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DECREMENT handles nested arrays in objects`() {
-        val target = JSONObject().apply {
-            put("inventory", JSONObject().apply {
-                put("items", JSONArray().apply {
-                    put(100)
-                    put(50)
-                    put(75)
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "inventory",
+                    JSONObject().apply {
+                        put(
+                            "items",
+                            JSONArray().apply {
+                                put(100)
+                                put(50)
+                                put(75)
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("inventory", JSONObject().apply {
-                put("items", JSONArray().apply {
-                    put(25)
-                    put(10)
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "inventory",
+                    JSONObject().apply {
+                        put(
+                            "items",
+                            JSONArray().apply {
+                                put(25)
+                                put(10)
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
@@ -1515,34 +1841,47 @@ class ProfileStateTraverserTest {
         assertEquals(75, items.getInt(2)) // Unchanged
     }
 
-
     @Test
     fun `INCREMENT handles comprehensive array scenario`() {
-        val target = JSONObject().apply {
-            put("data", JSONObject().apply {
-                put("metrics", JSONArray().apply {
-                    put(100) // Numeric
-                    put("text") // String (non-numeric)
-                    put(50.5) // Numeric double
-                    put(true) // Boolean (non-numeric)
-                    put(25) // Numeric
-                })
-                put("simple", 200) // Simple numeric value
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONObject().apply {
+                        put(
+                            "metrics",
+                            JSONArray().apply {
+                                put(100) // Numeric
+                                put("text") // String (non-numeric)
+                                put(50.5) // Numeric double
+                                put(true) // Boolean (non-numeric)
+                                put(25) // Numeric
+                            },
+                        )
+                        put("simple", 200) // Simple numeric value
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("data", JSONObject().apply {
-                put("metrics", JSONArray().apply {
-                    put(25) // Valid increment for index 0
-                    put(5) // Try to increment string at index 1
-                    put(10.5) // Valid increment for index 2
-                    put("invalid") // Invalid source value at index 3
-                    put(15) // Valid increment for index 4
-                })
-                put("simple", 50)
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONObject().apply {
+                        put(
+                            "metrics",
+                            JSONArray().apply {
+                                put(25) // Valid increment for index 0
+                                put(5) // Try to increment string at index 1
+                                put(10.5) // Valid increment for index 2
+                                put("invalid") // Invalid source value at index 3
+                                put(15) // Valid increment for index 4
+                            },
+                        )
+                        put("simple", 50)
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.INCREMENT)
 
@@ -1550,47 +1889,60 @@ class ProfileStateTraverserTest {
         val metrics = target.getJSONObject("data").getJSONArray("metrics")
         assertEquals(125, metrics.getInt(0)) // 100 + 25
         assertEquals("text", metrics.getString(1)) // Unchanged (non-numeric target)
-        assertEquals(61.0, metrics.getDouble(2), 0.001) // 50.5 + 10.5
+        assertEquals(61.0, metrics.getDouble(2), absoluteTolerance = 0.001) // 50.5 + 10.5
         assertEquals(true, metrics.getBoolean(3)) // Unchanged (non-numeric target)
         assertEquals(40, metrics.getInt(4)) // 25 + 15
 
         // Verify simple value
         assertEquals(250, target.getJSONObject("data").getInt("simple"))
-
     }
 
     @Test
     fun `DECREMENT handles comprehensive array scenario`() {
-        val target = JSONObject().apply {
-            put("inventory", JSONObject().apply {
-                put("quantities", JSONArray().apply {
-                    put(100) // Numeric
-                    put(JSONObject().apply { put("nested", "value") }) // Object (non-numeric)
-                    put(75.5) // Numeric double
-                    put(50) // Numeric
-                })
-                put("total", 500)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "inventory",
+                    JSONObject().apply {
+                        put(
+                            "quantities",
+                            JSONArray().apply {
+                                put(100) // Numeric
+                                put(JSONObject().apply { put("nested", "value") }) // Object (non-numeric)
+                                put(75.5) // Numeric double
+                                put(50) // Numeric
+                            },
+                        )
+                        put("total", 500)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("inventory", JSONObject().apply {
-                put("quantities", JSONArray().apply {
-                    put(25) // Valid decrement
-                    put(10) // Try to decrement object
-                    put(JSONArray()) // Invalid source value
-                    put(15) // Valid decrement
-                })
-                put("total", 100)
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "inventory",
+                    JSONObject().apply {
+                        put(
+                            "quantities",
+                            JSONArray().apply {
+                                put(25) // Valid decrement
+                                put(10) // Try to decrement object
+                                put(JSONArray()) // Invalid source value
+                                put(15) // Valid decrement
+                            },
+                        )
+                        put("total", 100)
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DECREMENT)
 
         val quantities = target.getJSONObject("inventory").getJSONArray("quantities")
         assertEquals(75, quantities.getInt(0)) // 100 - 25
         assertTrue(quantities.get(1) is JSONObject) // Unchanged (non-numeric target)
-        assertEquals(75.5, quantities.getDouble(2), 0.001) // Unchanged (invalid source)
+        assertEquals(75.5, quantities.getDouble(2), absoluteTolerance = 0.001) // Unchanged (invalid source)
         assertEquals(35, quantities.getInt(3)) // 50 - 15
 
         assertEquals(400, target.getJSONObject("inventory").getInt("total"))
@@ -1603,25 +1955,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET retrieves simple values without modifying target`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-            put("score", 100.5)
-            put("active", true)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+                put("score", 100.5)
+                put("active", true)
+            }
 
-        val source = JSONObject().apply {
-            put("name", "__CLEVERTAP_GET__")
-            put("age", "__CLEVERTAP_GET__")
-            put("score", "__CLEVERTAP_GET__")
-        }
+        val source =
+            JSONObject().apply {
+                put("name", "__CLEVERTAP_GET__")
+                put("age", "__CLEVERTAP_GET__")
+                put("score", "__CLEVERTAP_GET__")
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
         // Verify target is unchanged
         assertEquals("John", target.getString("name"))
         assertEquals(25, target.getInt("age"))
-        assertEquals(100.5, target.getDouble("score"), 0.001)
+        assertEquals(100.5, target.getDouble("score"), absoluteTolerance = 0.001)
         assertEquals(true, target.getBoolean("active"))
 
         // Verify changes contain retrieved values with GET_MARKER
@@ -1644,31 +1998,49 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET retrieves nested object values without modifying target`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("profile", JSONObject().apply {
-                    put("name", "Alice")
-                    put("age", 30)
-                    put("city", "NYC")
-                })
-                put("settings", JSONObject().apply {
-                    put("theme", "dark")
-                    put("notifications", true)
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put("name", "Alice")
+                                put("age", 30)
+                                put("city", "NYC")
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply {
+                                put("theme", "dark")
+                                put("notifications", true)
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("profile", JSONObject().apply {
-                    put("name", "__CLEVERTAP_GET__")
-                    put("age", "__CLEVERTAP_GET__")
-                })
-                put("settings", JSONObject().apply {
-                    put("theme", "__CLEVERTAP_GET__")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put("name", "__CLEVERTAP_GET__")
+                                put("age", "__CLEVERTAP_GET__")
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply { put("theme", "__CLEVERTAP_GET__") },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -1703,38 +2075,56 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET retrieves deeply nested values without modifying target`() {
-        val target = JSONObject().apply {
-            put("company", JSONObject().apply {
-                put("department", JSONObject().apply {
-                    put("team", JSONObject().apply {
-                        put("lead", "Bob")
-                        put("size", 10)
-                        put("budget", 50000.0)
-                    })
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "company",
+                    JSONObject().apply {
+                        put(
+                            "department",
+                            JSONObject().apply {
+                                put(
+                                    "team",
+                                    JSONObject().apply {
+                                        put("lead", "Bob")
+                                        put("size", 10)
+                                        put("budget", 50000.0)
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("company", JSONObject().apply {
-                put("department", JSONObject().apply {
-                    put("team", JSONObject().apply {
-                        put("lead", "__CLEVERTAP_GET__")
-                        put("size", "__CLEVERTAP_GET__")
-                    })
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "company",
+                    JSONObject().apply {
+                        put(
+                            "department",
+                            JSONObject().apply {
+                                put(
+                                    "team",
+                                    JSONObject().apply {
+                                        put("lead", "__CLEVERTAP_GET__")
+                                        put("size", "__CLEVERTAP_GET__")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
         // Verify target is unchanged
-        val team = target.getJSONObject("company")
-            .getJSONObject("department")
-            .getJSONObject("team")
+        val team = target.getJSONObject("company").getJSONObject("department").getJSONObject("team")
         assertEquals("Bob", team.getString("lead"))
         assertEquals(10, team.getInt("size"))
-        assertEquals(50000.0, team.getDouble("budget"), 0.001)
+        assertEquals(50000.0, team.getDouble("budget"), absoluteTolerance = 0.001)
 
         // Verify deep nested paths
         assertEquals(2, result.changes.size)
@@ -1751,16 +2141,18 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET skips missing keys in target`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+            }
 
-        val source = JSONObject().apply {
-            put("name", "__CLEVERTAP_GET__")
-            put("email", "__CLEVERTAP_GET__") // Missing in target
-            put("phone", "__CLEVERTAP_GET__") // Missing in target
-        }
+        val source =
+            JSONObject().apply {
+                put("name", "__CLEVERTAP_GET__")
+                put("email", "__CLEVERTAP_GET__") // Missing in target
+                put("phone", "__CLEVERTAP_GET__") // Missing in target
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -1780,28 +2172,43 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET skips missing nested keys in target`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("name", "Alice")
-                put("profile", JSONObject().apply {
-                    put("city", "NYC")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put("name", "Alice")
+                        put(
+                            "profile",
+                            JSONObject().apply { put("city", "NYC") },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("name", "__CLEVERTAP_GET__")
-                put("age", "__CLEVERTAP_GET__") // Missing in target
-                put("profile", JSONObject().apply {
-                    put("city", "__CLEVERTAP_GET__")
-                    put("country", "__CLEVERTAP_GET__") // Missing in target
-                })
-                put("settings", JSONObject().apply { // Missing in target
-                    put("theme", "__CLEVERTAP_GET__")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put("name", "__CLEVERTAP_GET__")
+                        put("age", "__CLEVERTAP_GET__") // Missing in target
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put("city", "__CLEVERTAP_GET__")
+                                put("country", "__CLEVERTAP_GET__") // Missing in target
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply { // Missing in target
+                                put("theme", "__CLEVERTAP_GET__")
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -1823,23 +2230,31 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET retrieves array values without modifying target`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-                put("tag3")
-            })
-            put("scores", JSONArray().apply {
-                put(10)
-                put(20)
-                put(30)
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                        put("tag3")
+                    },
+                )
+                put(
+                    "scores",
+                    JSONArray().apply {
+                        put(10)
+                        put(20)
+                        put(30)
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", "__CLEVERTAP_GET__")
-            put("scores", "__CLEVERTAP_GET__")
-        }
+        val source =
+            JSONObject().apply {
+                put("tags", "__CLEVERTAP_GET__")
+                put("scores", "__CLEVERTAP_GET__")
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -1869,20 +2284,28 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET retrieves array elements by position without modifying target`() {
-        val target = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("item1")
-                put("item2")
-                put("item3")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("item1")
+                        put("item2")
+                        put("item3")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("__CLEVERTAP_GET__") // Get index 0
-                put("__CLEVERTAP_GET__") // Get index 1
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("__CLEVERTAP_GET__") // Get index 0
+                        put("__CLEVERTAP_GET__") // Get index 1
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -1909,28 +2332,45 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET retrieves nested arrays in objects without modifying target`() {
-        val target = JSONObject().apply {
-            put("data", JSONObject().apply {
-                put("values", JSONArray().apply {
-                    put(100)
-                    put(200)
-                    put(300)
-                })
-                put("labels", JSONArray().apply {
-                    put("A")
-                    put("B")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONObject().apply {
+                        put(
+                            "values",
+                            JSONArray().apply {
+                                put(100)
+                                put(200)
+                                put(300)
+                            },
+                        )
+                        put(
+                            "labels",
+                            JSONArray().apply {
+                                put("A")
+                                put("B")
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("data", JSONObject().apply {
-                put("values", JSONArray().apply {
-                    put("__CLEVERTAP_GET__")
-                    put("__CLEVERTAP_GET__")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONObject().apply {
+                        put(
+                            "values",
+                            JSONArray().apply {
+                                put("__CLEVERTAP_GET__")
+                                put("__CLEVERTAP_GET__")
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -1963,39 +2403,46 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET handles mixed types without modifying target`() {
-        val target = JSONObject().apply {
-            put("string", "text")
-            put("number", 42)
-            put("double", 3.14)
-            put("boolean", true)
-            put("nullValue", JSONObject.NULL)
-            put("array", JSONArray().apply {
-                put(1)
-                put(2)
-            })
-            put("object", JSONObject().apply {
-                put("key", "value")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("string", "text")
+                put("number", 42)
+                put("double", 3.14)
+                put("boolean", true)
+                put("nullValue", JSONObject.NULL)
+                put(
+                    "array",
+                    JSONArray().apply {
+                        put(1)
+                        put(2)
+                    },
+                )
+                put(
+                    "object",
+                    JSONObject().apply { put("key", "value") },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("string", "__CLEVERTAP_GET__")
-            put("number", "__CLEVERTAP_GET__")
-            put("double", "__CLEVERTAP_GET__")
-            put("boolean", "__CLEVERTAP_GET__")
-            put("nullValue", "__CLEVERTAP_GET__")
-            put("array", "__CLEVERTAP_GET__")
-            put("object", JSONObject().apply {
-                put("key", "__CLEVERTAP_GET__")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("string", "__CLEVERTAP_GET__")
+                put("number", "__CLEVERTAP_GET__")
+                put("double", "__CLEVERTAP_GET__")
+                put("boolean", "__CLEVERTAP_GET__")
+                put("nullValue", "__CLEVERTAP_GET__")
+                put("array", "__CLEVERTAP_GET__")
+                put(
+                    "object",
+                    JSONObject().apply { put("key", "__CLEVERTAP_GET__") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
         // Verify all values are unchanged
         assertEquals("text", target.getString("string"))
         assertEquals(42, target.getInt("number"))
-        assertEquals(3.14, target.getDouble("double"), 0.001)
+        assertEquals(3.14, target.getDouble("double"), absoluteTolerance = 0.001)
         assertEquals(true, target.getBoolean("boolean"))
         assertTrue(target.isNull("nullValue"))
         assertEquals(2, target.getJSONArray("array").length())
@@ -2012,18 +2459,17 @@ class ProfileStateTraverserTest {
         assertEquals("value", result.changes["object.key"]!!.oldValue)
 
         // All should have GET_MARKER as newValue
-        result.changes.values.forEach { change ->
-            assertEquals("__CLEVERTAP_GET__", change.newValue)
-        }
+        result.changes.values.forEach { change -> assertEquals("__CLEVERTAP_GET__", change.newValue) }
     }
 
     @Test
     fun `GET with empty source retrieves nothing`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-            put("active", true)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+                put("active", true)
+            }
 
         val source = JSONObject()
 
@@ -2040,21 +2486,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET handles date prefix values without modifying target`() {
-        val target = JSONObject().apply {
-            put("dob", "\$D_631152000") // Jan 1, 1990
-            put("joinDate", "\$D_1609459200") // Jan 1, 2021
-            put("events", JSONObject().apply {
-                put("lastLogin", "\$D_1704067200") // Jan 1, 2024
-                put("lastPurchase", "\$D_1672531200") // Jan 1, 2023
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("dob", "\$D_631152000") // Jan 1, 1990
+                put("joinDate", "\$D_1609459200") // Jan 1, 2021
+                put(
+                    "events",
+                    JSONObject().apply {
+                        put("lastLogin", "\$D_1704067200") // Jan 1, 2024
+                        put("lastPurchase", "\$D_1672531200") // Jan 1, 2023
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("dob", "__CLEVERTAP_GET__")
-            put("events", JSONObject().apply {
-                put("lastLogin", "__CLEVERTAP_GET__")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("dob", "__CLEVERTAP_GET__")
+                put(
+                    "events",
+                    JSONObject().apply { put("lastLogin", "__CLEVERTAP_GET__") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.GET)
 
@@ -2080,49 +2532,77 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `GET handles comprehensive scenario without modifying target`() {
-        val target = JSONObject().apply {
-            put("userId", "12345")
-            put("profile", JSONObject().apply {
-                put("name", "Charlie")
-                put("age", 28)
-                put("email", "[email protected]")
-                put("preferences", JSONObject().apply {
-                    put("theme", "dark")
-                    put("notifications", true)
-                })
-            })
-            put("stats", JSONObject().apply {
-                put("scores", JSONArray().apply {
-                    put(100)
-                    put(200)
-                    put(300)
-                })
-                put("level", 10)
-            })
-            put("metadata", JSONObject().apply {
-                put("created", "\$D_1609459200")
-                put("updated", "\$D_1704067200")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("userId", "12345")
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put("name", "Charlie")
+                        put("age", 28)
+                        put("email", "[email protected]")
+                        put(
+                            "preferences",
+                            JSONObject().apply {
+                                put("theme", "dark")
+                                put("notifications", true)
+                            },
+                        )
+                    },
+                )
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put(
+                            "scores",
+                            JSONArray().apply {
+                                put(100)
+                                put(200)
+                                put(300)
+                            },
+                        )
+                        put("level", 10)
+                    },
+                )
+                put(
+                    "metadata",
+                    JSONObject().apply {
+                        put("created", "\$D_1609459200")
+                        put("updated", "\$D_1704067200")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("userId", "__CLEVERTAP_GET__")
-            put("profile", JSONObject().apply {
-                put("name", "__CLEVERTAP_GET__")
-                put("preferences", JSONObject().apply {
-                    put("theme", "__CLEVERTAP_GET__")
-                })
-            })
-            put("stats", JSONObject().apply {
-                put("scores", JSONArray().apply {
-                    put("__CLEVERTAP_GET__")
-                    put("__CLEVERTAP_GET__")
-                })
-            })
-            put("metadata", JSONObject().apply {
-                put("created", "__CLEVERTAP_GET__")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("userId", "__CLEVERTAP_GET__")
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put("name", "__CLEVERTAP_GET__")
+                        put(
+                            "preferences",
+                            JSONObject().apply { put("theme", "__CLEVERTAP_GET__") },
+                        )
+                    },
+                )
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put(
+                            "scores",
+                            JSONArray().apply {
+                                put("__CLEVERTAP_GET__")
+                                put("__CLEVERTAP_GET__")
+                            },
+                        )
+                    },
+                )
+                put(
+                    "metadata",
+                    JSONObject().apply { put("created", "__CLEVERTAP_GET__") },
+                )
+            }
 
         // Store original JSON string to verify no modifications
         val originalTarget = target.toString()
@@ -2154,9 +2634,7 @@ class ProfileStateTraverserTest {
         assertEquals("\$D_1609459200", result.changes["metadata.created"]!!.oldValue)
 
         // All should have GET_MARKER
-        result.changes.values.forEach { change ->
-            assertEquals("__CLEVERTAP_GET__", change.newValue)
-        }
+        result.changes.values.forEach { change -> assertEquals("__CLEVERTAP_GET__", change.newValue) }
 
         // Verify unrequested values are not retrieved
         assertFalse(result.changes.containsKey("profile.age"))
@@ -2171,18 +2649,20 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes simple values from target`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-            put("score", 100.5)
-            put("active", true)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+                put("score", 100.5)
+                put("active", true)
+            }
 
-        val source = JSONObject().apply {
-            put("name", "__CLEVERTAP_DELETE__")
-            put("age", "__CLEVERTAP_DELETE__")
-            put("score", "__CLEVERTAP_DELETE__")
-        }
+        val source =
+            JSONObject().apply {
+                put("name", "__CLEVERTAP_DELETE__")
+                put("age", "__CLEVERTAP_DELETE__")
+                put("score", "__CLEVERTAP_DELETE__")
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2212,31 +2692,49 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes nested object values`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("profile", JSONObject().apply {
-                    put("name", "Alice")
-                    put("age", 30)
-                    put("city", "NYC")
-                })
-                put("settings", JSONObject().apply {
-                    put("theme", "dark")
-                    put("notifications", true)
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put("name", "Alice")
+                                put("age", 30)
+                                put("city", "NYC")
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply {
+                                put("theme", "dark")
+                                put("notifications", true)
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("profile", JSONObject().apply {
-                    put("name", "__CLEVERTAP_DELETE__")
-                    put("age", "__CLEVERTAP_DELETE__")
-                })
-                put("settings", JSONObject().apply {
-                    put("theme", "__CLEVERTAP_DELETE__")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "profile",
+                            JSONObject().apply {
+                                put("name", "__CLEVERTAP_DELETE__")
+                                put("age", "__CLEVERTAP_DELETE__")
+                            },
+                        )
+                        put(
+                            "settings",
+                            JSONObject().apply { put("theme", "__CLEVERTAP_DELETE__") },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2267,35 +2765,53 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes deeply nested values`() {
-        val target = JSONObject().apply {
-            put("company", JSONObject().apply {
-                put("department", JSONObject().apply {
-                    put("team", JSONObject().apply {
-                        put("lead", "Bob")
-                        put("size", 10)
-                        put("budget", 50000.0)
-                    })
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "company",
+                    JSONObject().apply {
+                        put(
+                            "department",
+                            JSONObject().apply {
+                                put(
+                                    "team",
+                                    JSONObject().apply {
+                                        put("lead", "Bob")
+                                        put("size", 10)
+                                        put("budget", 50000.0)
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("company", JSONObject().apply {
-                put("department", JSONObject().apply {
-                    put("team", JSONObject().apply {
-                        put("lead", "__CLEVERTAP_DELETE__")
-                        put("size", "__CLEVERTAP_DELETE__")
-                    })
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "company",
+                    JSONObject().apply {
+                        put(
+                            "department",
+                            JSONObject().apply {
+                                put(
+                                    "team",
+                                    JSONObject().apply {
+                                        put("lead", "__CLEVERTAP_DELETE__")
+                                        put("size", "__CLEVERTAP_DELETE__")
+                                    },
+                                )
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
         // Verify deep nested deletions
-        val team = target.getJSONObject("company")
-            .getJSONObject("department")
-            .getJSONObject("team")
+        val team = target.getJSONObject("company").getJSONObject("department").getJSONObject("team")
         assertFalse(team.has("lead"))
         assertFalse(team.has("size"))
         assertTrue(team.has("budget")) // Not deleted
@@ -2312,16 +2828,18 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE skips missing keys in target`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+            }
 
-        val source = JSONObject().apply {
-            put("name", "__CLEVERTAP_DELETE__")
-            put("email", "__CLEVERTAP_DELETE__") // Missing in target
-            put("phone", "__CLEVERTAP_DELETE__") // Missing in target
-        }
+        val source =
+            JSONObject().apply {
+                put("name", "__CLEVERTAP_DELETE__")
+                put("email", "__CLEVERTAP_DELETE__") // Missing in target
+                put("phone", "__CLEVERTAP_DELETE__") // Missing in target
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2337,27 +2855,34 @@ class ProfileStateTraverserTest {
         assertFalse(result.changes.containsKey("phone"))
     }
 
-
     @Test
     fun `DELETE does not remove entire array when marker is string`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-                put("tag3")
-            })
-            put("scores", JSONArray().apply {
-                put(10)
-                put(20)
-                put(30)
-            })
-            put("name", "John")
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                        put("tag3")
+                    },
+                )
+                put(
+                    "scores",
+                    JSONArray().apply {
+                        put(10)
+                        put(20)
+                        put(30)
+                    },
+                )
+                put("name", "John")
+            }
 
-        val source = JSONObject().apply {
-            put("tags", "__CLEVERTAP_DELETE__")
-            put("scores", "__CLEVERTAP_DELETE__")
-        }
+        val source =
+            JSONObject().apply {
+                put("tags", "__CLEVERTAP_DELETE__")
+                put("scores", "__CLEVERTAP_DELETE__")
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2368,21 +2893,29 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes array elements by position`() {
-        val target = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("item1")
-                put("item2")
-                put("item3")
-                put("item4")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("item1")
+                        put("item2")
+                        put("item3")
+                        put("item4")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("__CLEVERTAP_DELETE__") // Delete index 0
-                put("__CLEVERTAP_DELETE__") // Delete index 1
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("__CLEVERTAP_DELETE__") // Delete index 0
+                        put("__CLEVERTAP_DELETE__") // Delete index 1
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2398,30 +2931,47 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes nested array elements`() {
-        val target = JSONObject().apply {
-            put("data", JSONObject().apply {
-                put("values", JSONArray().apply {
-                    put(100)
-                    put(200)
-                    put(300)
-                    put(400)
-                })
-                put("labels", JSONArray().apply {
-                    put("A")
-                    put("B")
-                    put("C")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONObject().apply {
+                        put(
+                            "values",
+                            JSONArray().apply {
+                                put(100)
+                                put(200)
+                                put(300)
+                                put(400)
+                            },
+                        )
+                        put(
+                            "labels",
+                            JSONArray().apply {
+                                put("A")
+                                put("B")
+                                put("C")
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("data", JSONObject().apply {
-                put("values", JSONArray().apply {
-                    put("__CLEVERTAP_DELETE__") // Delete index 0
-                    put("__CLEVERTAP_DELETE__") // Delete index 1
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "data",
+                    JSONObject().apply {
+                        put(
+                            "values",
+                            JSONArray().apply {
+                                put("__CLEVERTAP_DELETE__") // Delete index 0
+                                put("__CLEVERTAP_DELETE__") // Delete index 1
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
         println(result)
@@ -2440,11 +2990,12 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE with empty source deletes nothing`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-            put("active", true)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+                put("active", true)
+            }
 
         val source = JSONObject()
 
@@ -2462,21 +3013,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE handles date prefix values`() {
-        val target = JSONObject().apply {
-            put("dob", "\$D_631152000") // Jan 1, 1990
-            put("joinDate", "\$D_1609459200") // Jan 1, 2021
-            put("events", JSONObject().apply {
-                put("lastLogin", "\$D_1704067200") // Jan 1, 2024
-                put("lastPurchase", "\$D_1672531200") // Jan 1, 2023
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("dob", "\$D_631152000") // Jan 1, 1990
+                put("joinDate", "\$D_1609459200") // Jan 1, 2021
+                put(
+                    "events",
+                    JSONObject().apply {
+                        put("lastLogin", "\$D_1704067200") // Jan 1, 2024
+                        put("lastPurchase", "\$D_1672531200") // Jan 1, 2023
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("dob", "__CLEVERTAP_DELETE__")
-            put("events", JSONObject().apply {
-                put("lastLogin", "__CLEVERTAP_DELETE__")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("dob", "__CLEVERTAP_DELETE__")
+                put(
+                    "events",
+                    JSONObject().apply { put("lastLogin", "__CLEVERTAP_DELETE__") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2499,23 +3056,37 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes entire nested object when all keys deleted`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("temp", JSONObject().apply {
-                    put("key1", "value1")
-                    put("key2", "value2")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "temp",
+                            JSONObject().apply {
+                                put("key1", "value1")
+                                put("key2", "value2")
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("temp", JSONObject().apply {
-                    put("key1", "__CLEVERTAP_DELETE__")
-                    put("key2", "__CLEVERTAP_DELETE__")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "temp",
+                            JSONObject().apply {
+                                put("key1", "__CLEVERTAP_DELETE__")
+                                put("key2", "__CLEVERTAP_DELETE__")
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2529,84 +3100,130 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE handles comprehensive scenario with JSONObject arrays`() {
-        val target = JSONObject().apply {
-            put("userId", "12345")
-            put("profile", JSONObject().apply {
-                put("name", "Charlie")
-                put("age", 28)
-                put("email", "[email protected]")
-                put("preferences", JSONObject().apply {
-                    put("theme", "dark")
-                    put("notifications", true)
-                })
-            })
-            put("stats", JSONObject().apply {
-                put("scores", JSONArray().apply {
-                    put(100)
-                    put(200)
-                    put(300)
-                })
-                put("level", 10)
-            })
-            put("metadata", JSONObject().apply {
-                put("created", "\$D_1609459200")
-                put("updated", "\$D_1704067200")
-            })
-            put("orders", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("id", "order1")
-                    put("amount", 100)
-                    put("status", "completed")
-                })
-                put(JSONObject().apply {
-                    put("id", "order2")
-                    put("amount", 200)
-                    put("status", "pending")
-                })
-                put(JSONObject().apply {
-                    put("id", "order3")
-                    put("amount", 300)
-                    put("status", "completed")
-                })
-            })
-            put("tags", JSONArray().apply {
-                put("premium")
-                put("verified")
-                put("active")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put("userId", "12345")
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put("name", "Charlie")
+                        put("age", 28)
+                        put("email", "[email protected]")
+                        put(
+                            "preferences",
+                            JSONObject().apply {
+                                put("theme", "dark")
+                                put("notifications", true)
+                            },
+                        )
+                    },
+                )
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put(
+                            "scores",
+                            JSONArray().apply {
+                                put(100)
+                                put(200)
+                                put(300)
+                            },
+                        )
+                        put("level", 10)
+                    },
+                )
+                put(
+                    "metadata",
+                    JSONObject().apply {
+                        put("created", "\$D_1609459200")
+                        put("updated", "\$D_1704067200")
+                    },
+                )
+                put(
+                    "orders",
+                    JSONArray().apply {
+                        put(
+                            JSONObject().apply {
+                                put("id", "order1")
+                                put("amount", 100)
+                                put("status", "completed")
+                            },
+                        )
+                        put(
+                            JSONObject().apply {
+                                put("id", "order2")
+                                put("amount", 200)
+                                put("status", "pending")
+                            },
+                        )
+                        put(
+                            JSONObject().apply {
+                                put("id", "order3")
+                                put("amount", 300)
+                                put("status", "completed")
+                            },
+                        )
+                    },
+                )
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("premium")
+                        put("verified")
+                        put("active")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("userId", "__CLEVERTAP_DELETE__")
-            put("profile", JSONObject().apply {
-                put("name", "__CLEVERTAP_DELETE__")
-                put("preferences", JSONObject().apply {
-                    put("theme", "__CLEVERTAP_DELETE__")
-                })
-            })
-            put("stats", JSONObject().apply {
-                put("scores", JSONArray().apply {
-                    put("__CLEVERTAP_DELETE__")
-                    put("__CLEVERTAP_DELETE__")
-                })
-            })
-            put("metadata", JSONObject().apply {
-                put("created", "__CLEVERTAP_DELETE__")
-            })
-            put("orders", JSONArray().apply {
-                // Delete order with id=order2
-                put(JSONObject().apply {
-                    put("id", "__CLEVERTAP_DELETE__")
-                })
-                // Delete any order with status=completed
-                put(JSONObject().apply {
-                    put("status", "__CLEVERTAP_DELETE__")
-                })
-            })
-            put("tags", JSONArray().apply {
-                put("__CLEVERTAP_DELETE__") // Delete first item
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put("userId", "__CLEVERTAP_DELETE__")
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put("name", "__CLEVERTAP_DELETE__")
+                        put(
+                            "preferences",
+                            JSONObject().apply { put("theme", "__CLEVERTAP_DELETE__") },
+                        )
+                    },
+                )
+                put(
+                    "stats",
+                    JSONObject().apply {
+                        put(
+                            "scores",
+                            JSONArray().apply {
+                                put("__CLEVERTAP_DELETE__")
+                                put("__CLEVERTAP_DELETE__")
+                            },
+                        )
+                    },
+                )
+                put(
+                    "metadata",
+                    JSONObject().apply { put("created", "__CLEVERTAP_DELETE__") },
+                )
+                put(
+                    "orders",
+                    JSONArray().apply {
+                        // Delete order with id=order2
+                        put(
+                            JSONObject().apply { put("id", "__CLEVERTAP_DELETE__") },
+                        )
+                        // Delete any order with status=completed
+                        put(
+                            JSONObject().apply { put("status", "__CLEVERTAP_DELETE__") },
+                        )
+                    },
+                )
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("__CLEVERTAP_DELETE__") // Delete first item
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
 
@@ -2629,8 +3246,12 @@ class ProfileStateTraverserTest {
         // Verify JSONObject array deletions
         val orders = target.getJSONArray("orders")
         println("AnushX" + orders)
-        assertFalse((orders.get(0) as JSONObject).has("id")) // All orders deleted (order2 explicitly, order1 and order3 by status match)
-        assertFalse((orders.get(1) as JSONObject).has("status")) // All orders deleted (order2 explicitly, order1 and order3 by status match)
+        assertFalse(
+            (orders.get(0) as JSONObject).has("id"),
+        ) // All orders deleted (order2 explicitly, order1 and order3 by status match)
+        assertFalse(
+            (orders.get(1) as JSONObject).has("status"),
+        ) // All orders deleted (order2 explicitly, order1 and order3 by status match)
 
         // Verify primitive array deletions
         val tags = target.getJSONArray("tags")
@@ -2680,20 +3301,28 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `DELETE removes date values from array`() {
-        val target = JSONObject().apply {
-            put("eventDates", JSONArray().apply {
-                put("\$D_1672531200") // Jan 1, 2023
-                put("\$D_1704067200") // Jan 1, 2024
-                put("\$D_1735689600") // Jan 1, 2025
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "eventDates",
+                    JSONArray().apply {
+                        put("\$D_1672531200") // Jan 1, 2023
+                        put("\$D_1704067200") // Jan 1, 2024
+                        put("\$D_1735689600") // Jan 1, 2025
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("eventDates", JSONArray().apply {
-                put("__CLEVERTAP_DELETE__") // Delete index 0
-                put("__CLEVERTAP_DELETE__") // Delete index 1
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "eventDates",
+                    JSONArray().apply {
+                        put("__CLEVERTAP_DELETE__") // Delete index 0
+                        put("__CLEVERTAP_DELETE__") // Delete index 1
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.DELETE)
         println(result)
@@ -2711,19 +3340,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD adds string values to array`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag3")
-                put("tag4")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag3")
+                        put("tag4")
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2744,20 +3381,28 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD allows duplicate values`() {
-        val target = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("apple")
-                put("banana")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("apple")
+                        put("banana")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("apple") // Duplicate
-                put("orange")
-                put("banana") // Duplicate
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("apple") // Duplicate
+                        put("orange")
+                        put("banana") // Duplicate
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
         println("AnushX" + result)
@@ -2765,7 +3410,7 @@ class ProfileStateTraverserTest {
         // Verify duplicates are added
         val items = target.getJSONArray("items")
         println("AnushX" + items)
-//        assertEquals(3, items.length())
+        //        assertEquals(3, items.length())
         assertEquals("apple", items.getString(0))
         assertEquals("banana", items.getString(1))
         assertEquals("apple", items.getString(2))
@@ -2774,16 +3419,18 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD to empty array`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray())
-        }
+        val target = JSONObject().apply { put("tags", JSONArray()) }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("first")
-                put("second")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("first")
+                        put("second")
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2799,16 +3446,18 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD creates array if key doesn't exist`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-        }
+        val target = JSONObject().apply { put("name", "John") }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2826,16 +3475,21 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD with empty source array does nothing`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray()) // Empty
-        }
+        val source =
+            JSONObject().apply {
+                put("tags", JSONArray()) // Empty
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2849,20 +3503,26 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD skips non-string values`() {
-        val target = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("string1")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply { put("string1") },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("string2") // Valid
-                put(123) // Non-string, should be skipped
-                put(true) // Non-string, should be skipped
-                put(JSONObject().apply { put("key", "value") }) // Non-string, should be skipped
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("string2") // Valid
+                        put(123) // Non-string, should be skipped
+                        put(true) // Non-string, should be skipped
+                        put(JSONObject().apply { put("key", "value") }) // Non-string, should be skipped
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2875,22 +3535,34 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD to nested arrays`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("tags", JSONArray().apply {
-                    put("tag1")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "tags",
+                            JSONArray().apply { put("tag1") },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("tags", JSONArray().apply {
-                    put("tag2")
-                    put("tag3")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "tags",
+                            JSONArray().apply {
+                                put("tag2")
+                                put("tag3")
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2907,30 +3579,48 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_ADD comprehensive scenario`() {
-        val target = JSONObject().apply {
-            put("categories", JSONArray().apply {
-                put("electronics")
-                put("books")
-            })
-            put("profile", JSONObject().apply {
-                put("interests", JSONArray().apply {
-                    put("coding")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "categories",
+                    JSONArray().apply {
+                        put("electronics")
+                        put("books")
+                    },
+                )
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put(
+                            "interests",
+                            JSONArray().apply { put("coding") },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("categories", JSONArray().apply {
-                put("clothing")
-                put("electronics") // Duplicate
-            })
-            put("profile", JSONObject().apply {
-                put("interests", JSONArray().apply {
-                    put("reading")
-                    put("gaming")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "categories",
+                    JSONArray().apply {
+                        put("clothing")
+                        put("electronics") // Duplicate
+                    },
+                )
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put(
+                            "interests",
+                            JSONArray().apply {
+                                put("reading")
+                                put("gaming")
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_ADD)
 
@@ -2958,21 +3648,29 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE removes string values from array`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-                put("tag3")
-                put("tag4")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                        put("tag3")
+                        put("tag4")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag2")
-                put("tag4")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag2")
+                        put("tag4")
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -2991,21 +3689,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE removes all occurrences of duplicate values`() {
-        val target = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("apple")
-                put("banana")
-                put("apple")
-                put("orange")
-                put("apple")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply {
+                        put("apple")
+                        put("banana")
+                        put("apple")
+                        put("orange")
+                        put("apple")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("items", JSONArray().apply {
-                put("apple")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "items",
+                    JSONArray().apply { put("apple") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3021,15 +3725,15 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE from empty array does nothing`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray())
-        }
+        val target = JSONObject().apply { put("tags", JSONArray()) }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply { put("tag1") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3043,19 +3747,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE with non-existent values does nothing`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag3") // Not in array
-                put("tag4") // Not in array
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag3") // Not in array
+                        put("tag4") // Not in array
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3071,16 +3783,21 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE with empty source array does nothing`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray()) // Empty
-        }
+        val source =
+            JSONObject().apply {
+                put("tags", JSONArray()) // Empty
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3094,21 +3811,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE preserves non-string values`() {
-        val target = JSONObject().apply {
-            put("mixed", JSONArray().apply {
-                put("string1")
-                put(123)
-                put("string2")
-                put(true)
-                put("string3")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "mixed",
+                    JSONArray().apply {
+                        put("string1")
+                        put(123)
+                        put("string2")
+                        put(true)
+                        put("string3")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("mixed", JSONArray().apply {
-                put("string2")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "mixed",
+                    JSONArray().apply { put("string2") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3125,19 +3848,27 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE removes all elements results in empty array`() {
-        val target = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-                put("tag2")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply {
+                        put("tag1")
+                        put("tag2")
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3151,23 +3882,35 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE from nested arrays`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("tags", JSONArray().apply {
-                    put("tag1")
-                    put("tag2")
-                    put("tag3")
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "tags",
+                            JSONArray().apply {
+                                put("tag1")
+                                put("tag2")
+                                put("tag3")
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("tags", JSONArray().apply {
-                    put("tag2")
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put(
+                            "tags",
+                            JSONArray().apply { put("tag2") },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3183,15 +3926,15 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE skips missing key in target`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-        }
+        val target = JSONObject().apply { put("name", "John") }
 
-        val source = JSONObject().apply {
-            put("tags", JSONArray().apply {
-                put("tag1")
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "tags",
+                    JSONArray().apply { put("tag1") },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3205,35 +3948,55 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `ARRAY_REMOVE comprehensive scenario`() {
-        val target = JSONObject().apply {
-            put("categories", JSONArray().apply {
-                put("electronics")
-                put("books")
-                put("clothing")
-                put("electronics") // Duplicate
-                put("sports")
-            })
-            put("profile", JSONObject().apply {
-                put("interests", JSONArray().apply {
-                    put("coding")
-                    put("reading")
-                    put("gaming")
-                    put("reading") // Duplicate
-                })
-            })
-        }
+        val target =
+            JSONObject().apply {
+                put(
+                    "categories",
+                    JSONArray().apply {
+                        put("electronics")
+                        put("books")
+                        put("clothing")
+                        put("electronics") // Duplicate
+                        put("sports")
+                    },
+                )
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put(
+                            "interests",
+                            JSONArray().apply {
+                                put("coding")
+                                put("reading")
+                                put("gaming")
+                                put("reading") // Duplicate
+                            },
+                        )
+                    },
+                )
+            }
 
-        val source = JSONObject().apply {
-            put("categories", JSONArray().apply {
-                put("electronics") // Remove all occurrences
-                put("books")
-            })
-            put("profile", JSONObject().apply {
-                put("interests", JSONArray().apply {
-                    put("reading") // Remove all occurrences
-                })
-            })
-        }
+        val source =
+            JSONObject().apply {
+                put(
+                    "categories",
+                    JSONArray().apply {
+                        put("electronics") // Remove all occurrences
+                        put("books")
+                    },
+                )
+                put(
+                    "profile",
+                    JSONObject().apply {
+                        put(
+                            "interests",
+                            JSONArray().apply {
+                                put("reading") // Remove all occurrences
+                            },
+                        )
+                    },
+                )
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.ARRAY_REMOVE)
 
@@ -3258,25 +4021,28 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `traverse handles JSONException gracefully and continues processing`() {
-        val target = JSONObject().apply {
-            put("name", "John")
-            put("age", 25)
-            put("score", 100)
-        }
+        val target =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 25)
+                put("score", 100)
+            }
 
         // Create a mock source that will throw JSONException for one key
-        val source = object : JSONObject() {
-            override fun get(key: String): Any {
-                if (key == "age") {
-                    throw org.json.JSONException("Simulated JSONException")
+        val source =
+            object : JSONObject() {
+                    override fun get(key: String): Any {
+                        if (key == "age") {
+                            throw org.json.JSONException("Simulated JSONException")
+                        }
+                        return super.get(key)
+                    }
                 }
-                return super.get(key)
-            }
-        }.apply {
-            put("name", "Jane")
-            put("age", 30) // This will throw exception
-            put("score", 200)
-        }
+                .apply {
+                    put("name", "Jane")
+                    put("age", 30) // This will throw exception
+                    put("score", 200)
+                }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
@@ -3293,25 +4059,28 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `traverse handles general Exception gracefully and continues processing`() {
-        val target = JSONObject().apply {
-            put("field1", "value1")
-            put("field2", "value2")
-            put("field3", "value3")
-        }
+        val target =
+            JSONObject().apply {
+                put("field1", "value1")
+                put("field2", "value2")
+                put("field3", "value3")
+            }
 
         // Create a source that throws a general exception for one key
-        val source = object : JSONObject() {
-            override fun get(key: String): Any {
-                if (key == "field2") {
-                    throw RuntimeException("Simulated RuntimeException")
+        val source =
+            object : JSONObject() {
+                    override fun get(key: String): Any {
+                        if (key == "field2") {
+                            throw RuntimeException("Simulated RuntimeException")
+                        }
+                        return super.get(key)
+                    }
                 }
-                return super.get(key)
-            }
-        }.apply {
-            put("field1", "newValue1")
-            put("field2", "newValue2") // This will throw exception
-            put("field3", "newValue3")
-        }
+                .apply {
+                    put("field1", "newValue1")
+                    put("field2", "newValue2") // This will throw exception
+                    put("field3", "newValue3")
+                }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
@@ -3328,30 +4097,37 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `traverse handles exceptions in nested objects and continues`() {
-        val target = JSONObject().apply {
-            put("user", JSONObject().apply {
-                put("name", "John")
-                put("age", 25)
-            })
-            put("score", 100)
-        }
-
-        val userSource = object : JSONObject() {
-            override fun get(key: String): Any {
-                if (key == "age") {
-                    throw org.json.JSONException("Nested exception")
-                }
-                return super.get(key)
+        val target =
+            JSONObject().apply {
+                put(
+                    "user",
+                    JSONObject().apply {
+                        put("name", "John")
+                        put("age", 25)
+                    },
+                )
+                put("score", 100)
             }
-        }.apply {
-            put("name", "Jane")
-            put("age", 30) // This will throw exception
-        }
 
-        val source = JSONObject().apply {
-            put("user", userSource)
-            put("score", 200)
-        }
+        val userSource =
+            object : JSONObject() {
+                    override fun get(key: String): Any {
+                        if (key == "age") {
+                            throw org.json.JSONException("Nested exception")
+                        }
+                        return super.get(key)
+                    }
+                }
+                .apply {
+                    put("name", "Jane")
+                    put("age", 30) // This will throw exception
+                }
+
+        val source =
+            JSONObject().apply {
+                put("user", userSource)
+                put("score", 200)
+            }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 
@@ -3368,28 +4144,31 @@ class ProfileStateTraverserTest {
 
     @Test
     fun `traverse handles multiple exceptions and continues processing all keys`() {
-        val target = JSONObject().apply {
-            put("field1", "value1")
-            put("field2", "value2")
-            put("field3", "value3")
-            put("field4", "value4")
-            put("field5", "value5")
-        }
-
-        val source = object : JSONObject() {
-            override fun get(key: String): Any {
-                if (key == "field2" || key == "field4") {
-                    throw org.json.JSONException("Multiple exceptions")
-                }
-                return super.get(key)
+        val target =
+            JSONObject().apply {
+                put("field1", "value1")
+                put("field2", "value2")
+                put("field3", "value3")
+                put("field4", "value4")
+                put("field5", "value5")
             }
-        }.apply {
-            put("field1", "new1")
-            put("field2", "new2") // Exception
-            put("field3", "new3")
-            put("field4", "new4") // Exception
-            put("field5", "new5")
-        }
+
+        val source =
+            object : JSONObject() {
+                    override fun get(key: String): Any {
+                        if (key == "field2" || key == "field4") {
+                            throw org.json.JSONException("Multiple exceptions")
+                        }
+                        return super.get(key)
+                    }
+                }
+                .apply {
+                    put("field1", "new1")
+                    put("field2", "new2") // Exception
+                    put("field3", "new3")
+                    put("field4", "new4") // Exception
+                    put("field5", "new5")
+                }
 
         val result = traverser.traverse(target, source, ProfileOperation.UPDATE)
 

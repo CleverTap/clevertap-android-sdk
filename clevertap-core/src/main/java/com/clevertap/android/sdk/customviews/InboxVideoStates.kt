@@ -5,7 +5,7 @@ import androidx.annotation.RestrictTo
 
 /** Where each video of an inbox screen was left. The lists of all its tabs share one instance. */
 @RestrictTo(RestrictTo.Scope.LIBRARY)
-class InboxVideoStates {
+internal class InboxVideoStates {
 
     /** Where a video was left, for the media it was playing. */
     internal class VideoState(val mediaUrl: String, val positionMs: Long, val volume: Float)
@@ -40,7 +40,7 @@ class InboxVideoStates {
                     putString(KEY_MEDIA_URL, state.mediaUrl)
                     putLong(KEY_POSITION_MS, state.positionMs)
                     putFloat(KEY_VOLUME, state.volume)
-                }
+                },
             )
         }
         picked?.let {
@@ -49,7 +49,7 @@ class InboxVideoStates {
                 Bundle().apply {
                     putString(KEY_MESSAGE_ID, it.messageId)
                     putString(KEY_MEDIA_URL, it.mediaUrl)
-                }
+                },
             )
         }
         return saved
@@ -60,21 +60,24 @@ class InboxVideoStates {
         if (saved == null) {
             return
         }
-        saved.getBundle(KEY_PICKED)?.getString(KEY_MESSAGE_ID)?.let {
-            picked = PickedVideo(it, saved.getBundle(KEY_PICKED)?.getString(KEY_MEDIA_URL))
+        saved.getBundle(KEY_PICKED)?.let { pickedBundle ->
+            val messageId = pickedBundle.getString(KEY_MESSAGE_ID) ?: return@let
+            picked = PickedVideo(messageId = messageId, mediaUrl = pickedBundle.getString(KEY_MEDIA_URL))
         }
-        for (messageId in saved.keySet()) {
-            if (messageId == KEY_PICKED) {
-                continue
-            }
-            val state = saved.getBundle(messageId) ?: continue
-            val mediaUrl = state.getString(KEY_MEDIA_URL) ?: continue
-            states[messageId] = VideoState(
-                mediaUrl = mediaUrl,
-                positionMs = state.getLong(KEY_POSITION_MS),
-                volume = state.getFloat(KEY_VOLUME)
-            )
+        for (messageId in saved.keySet() - KEY_PICKED) {
+            val state = saved.getBundle(messageId)?.let(::videoStateOf) ?: continue
+            states[messageId] = state
         }
+    }
+
+    /** The [VideoState] saved in [state], or null if it has no media url. */
+    private fun videoStateOf(state: Bundle): VideoState? {
+        val mediaUrl = state.getString(KEY_MEDIA_URL) ?: return null
+        return VideoState(
+            mediaUrl = mediaUrl,
+            positionMs = state.getLong(KEY_POSITION_MS),
+            volume = state.getFloat(KEY_VOLUME),
+        )
     }
 
     private companion object {

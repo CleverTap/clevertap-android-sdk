@@ -5,9 +5,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.pipsdk.PIPAnimation
 import com.clevertap.android.sdk.inapp.pipsdk.PIPAnimationConfig
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object PIPAnimator {
 
     private const val DURATION_SNAP_MS = 250L
@@ -42,25 +44,36 @@ internal object PIPAnimator {
                 view.y = anchor.y
                 view.alpha = 0f
                 view.visibility = View.VISIBLE
-                view.animate().alpha(1f)
+                view
+                    .animate()
+                    .alpha(1f)
                     .setDuration(duration)
                     .setInterpolator(interpolator)
-                    .withEndAction(onComplete).start()
+                    .withEndAction(onComplete)
+                    .start()
             }
             PIPAnimation.MOVE_IN -> {
-                val startOffset = moveInStartOffset(
-                    anchor, view.width, view.height, containerWidth, containerHeight,
-                    animationConfig.moveInDirection,
-                )
+                val startOffset =
+                    moveInStartOffset(
+                        anchor = anchor,
+                        pipW = view.width,
+                        pipH = view.height,
+                        containerW = containerWidth,
+                        containerH = containerHeight,
+                        direction = animationConfig.moveInDirection,
+                    )
                 view.x = anchor.x + startOffset.x
                 view.y = anchor.y + startOffset.y
                 view.alpha = 1f
                 view.visibility = View.VISIBLE
-                view.animate()
-                    .x(anchor.x).y(anchor.y)
+                view
+                    .animate()
+                    .x(anchor.x)
+                    .y(anchor.y)
                     .setDuration(duration)
                     .setInterpolator(interpolator)
-                    .withEndAction(onComplete).start()
+                    .withEndAction(onComplete)
+                    .start()
             }
         }
     }
@@ -75,27 +88,41 @@ internal object PIPAnimator {
                 onComplete()
             }
             PIPAnimation.DISSOLVE -> {
-                view.animate().alpha(0f)
+                view
+                    .animate()
+                    .alpha(0f)
                     .setDuration(duration)
                     .setInterpolator(interpolator)
-                    .withEndAction { view.visibility = View.GONE; onComplete() }.start()
+                    .withEndAction {
+                        view.visibility = View.GONE
+                        onComplete()
+                    }
+                    .start()
             }
             PIPAnimation.MOVE_IN -> {
                 // Exit direction is always auto-derived from current position (nearest edge)
                 val parent = view.parent as? ViewGroup
                 val delta = slideOutDelta(view, parent?.width ?: 0, parent?.height ?: 0)
-                view.animate()
-                    .xBy(delta.x).yBy(delta.y)
+                view
+                    .animate()
+                    .xBy(delta.x)
+                    .yBy(delta.y)
                     .setDuration(duration)
                     .setInterpolator(interpolator)
-                    .withEndAction { view.visibility = View.GONE; onComplete() }.start()
+                    .withEndAction {
+                        view.visibility = View.GONE
+                        onComplete()
+                    }
+                    .start()
             }
         }
     }
 
     fun animateSnap(view: View, targetX: Float, targetY: Float, onComplete: () -> Unit) {
-        view.animate()
-            .x(targetX).y(targetY)
+        view
+            .animate()
+            .x(targetX)
+            .y(targetY)
             .setDuration(DURATION_SNAP_MS)
             .setInterpolator(OvershootInterpolator(SNAP_OVERSHOOT_TENSION))
             .withEndAction(onComplete)
@@ -108,26 +135,40 @@ internal object PIPAnimator {
         mediaContainer.scaleX = EXPAND_INITIAL_SCALE
         mediaContainer.scaleY = EXPAND_INITIAL_SCALE
         overlay.animate().alpha(1f).setDuration(DURATION_EXPAND_MS).start()
-        mediaContainer.animate()
-            .scaleX(1f).scaleY(1f)
+        mediaContainer
+            .animate()
+            .scaleX(1f)
+            .scaleY(1f)
             .setDuration(DURATION_EXPAND_MS)
             .setInterpolator(DecelerateInterpolator())
-            .withEndAction(onComplete).start()
+            .withEndAction(onComplete)
+            .start()
     }
 
     fun animateCollapse(overlay: View, onComplete: () -> Unit) {
-        overlay.animate().alpha(0f).setDuration(DURATION_COLLAPSE_MS)
-            .withEndAction { overlay.visibility = View.GONE; onComplete() }.start()
+        overlay
+            .animate()
+            .alpha(0f)
+            .setDuration(DURATION_COLLAPSE_MS)
+            .withEndAction {
+                overlay.visibility = View.GONE
+                onComplete()
+            }
+            .start()
     }
 
     /**
      * Calculates the off-screen start offset for MOVE_IN entry animation.
      *
-     * If [direction] is set (from server config), it takes precedence.
-     * Otherwise, direction is auto-derived from the anchor position relative to the container.
+     * If [direction] is set (from server config), it takes precedence. Otherwise, direction is auto-derived from the
+     * anchor position relative to the container.
      */
     private fun moveInStartOffset(
-        anchor: PointF, pipW: Int, pipH: Int, containerW: Int, containerH: Int,
+        anchor: PointF,
+        pipW: Int,
+        pipH: Int,
+        containerW: Int,
+        containerH: Int,
         direction: PIPAnimationConfig.MoveInDirection?,
     ): PointF {
         // Direction = which way the PIP moves (not where it comes from).

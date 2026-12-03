@@ -2,14 +2,14 @@ package com.clevertap.android.sdk.pushnotification.preview
 
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.shared.test.BaseTestCase
-import org.json.JSONObject
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PushPreviewKeyTest : BaseTestCase() {
@@ -17,17 +17,19 @@ class PushPreviewKeyTest : BaseTestCase() {
     private fun payload(vararg fields: Pair<String, String>): PushPreviewPayload =
         PushPreviewPayload.fromJson(JSONObject().apply { fields.forEach { (k, v) -> put(k, v) } })!!
 
-    private fun inApp(json: String) = payload(
-        Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY to "custom-html",
-        Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY to json,
-    )
+    private fun inApp(json: String) =
+        payload(
+            Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY to "custom-html",
+            Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY to json,
+        )
 
     private val simpleInApp = inApp("""{"a":1}""")
 
-    private fun s3(url: String) = payload(
-        Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY to "advanced-builder",
-        Constants.INAPP_PREVIEW_S3_URL_KEY to url,
-    )
+    private fun s3(url: String) =
+        payload(
+            Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY to "advanced-builder",
+            Constants.INAPP_PREVIEW_S3_URL_KEY to url,
+        )
 
     @Test
     fun `key is 64 lowercase hex characters`() {
@@ -42,7 +44,7 @@ class PushPreviewKeyTest : BaseTestCase() {
         // material = "custom-html" NUL {"a":1} NUL "" NUL "" NUL "" NUL, computed with an independent sha256.
         assertEquals(
             "aafea0c08330cea7b3eb0678acac656040b2dfdd3d6bded76b6166072c4818bc",
-            PushPreviewKey.of(simpleInApp)
+            PushPreviewKey.of(simpleInApp),
         )
     }
 
@@ -116,7 +118,7 @@ class PushPreviewKeyTest : BaseTestCase() {
     fun `canonical json sorts keys at every level and keeps array order`() {
         assertEquals(
             """{"a":[3,1,{"y":false,"z":null}],"b":{"c":"x","d":true}}""",
-            CanonicalJson.of("""{ "b": {"d": true, "c": "x"}, "a": [3, 1, {"z": null, "y": false}] }""")
+            CanonicalJson.of("""{ "b": {"d": true, "c": "x"}, "a": [3, 1, {"z": null, "y": false}] }"""),
         )
     }
 
@@ -185,20 +187,20 @@ class PushPreviewKeyTest : BaseTestCase() {
 
     @Test
     fun `non standard json that org_json tolerates is refused`() {
-        assertNull(CanonicalJson.of("""{a:1}"""))                        // unquoted key
-        assertNull(CanonicalJson.of("""{"a":hello}"""))                  // unquoted value
-        assertNull(CanonicalJson.of("""{'a':1}"""))                      // single quotes
-        assertNull(CanonicalJson.of("""[1,]"""))                         // trailing comma
-        assertNull(CanonicalJson.of("""[01]"""))                         // leading zero
-        assertNull(CanonicalJson.of("""{"a":1}garbage"""))               // trailing text
-        assertNull(CanonicalJson.of("""{"a":"x\"""))                     // lone trailing backslash
-        assertNull(CanonicalJson.of("""{"a":"tab${'\t'}here"}"""))       // raw control character
-        assertNull(CanonicalJson.of("""{"a":"\q"}"""))                   // unknown escape
-        assertNull(CanonicalJson.of("""{"a":"\u12"}"""))                 // short unicode escape
-        assertNull(CanonicalJson.of("""{"a":"\u+041"}"""))               // signed unicode escape
-        assertNull(CanonicalJson.of("""{"a":"\u-001"}"""))               // negative unicode escape
-        assertNull(CanonicalJson.of("""{"a":"\u00g1"}"""))               // non hex digit
-        assertNull(CanonicalJson.of("""42"""))                           // top level scalar
+        assertNull(CanonicalJson.of("""{a:1}""")) // unquoted key
+        assertNull(CanonicalJson.of("""{"a":hello}""")) // unquoted value
+        assertNull(CanonicalJson.of("""{'a':1}""")) // single quotes
+        assertNull(CanonicalJson.of("""[1,]""")) // trailing comma
+        assertNull(CanonicalJson.of("""[01]""")) // leading zero
+        assertNull(CanonicalJson.of("""{"a":1}garbage""")) // trailing text
+        assertNull(CanonicalJson.of("""{"a":"x\""")) // lone trailing backslash
+        assertNull(CanonicalJson.of("""{"a":"tab${'\t'}here"}""")) // raw control character
+        assertNull(CanonicalJson.of("""{"a":"\q"}""")) // unknown escape
+        assertNull(CanonicalJson.of("""{"a":"\u12"}""")) // short unicode escape
+        assertNull(CanonicalJson.of("""{"a":"\u+041"}""")) // signed unicode escape
+        assertNull(CanonicalJson.of("""{"a":"\u-001"}""")) // negative unicode escape
+        assertNull(CanonicalJson.of("""{"a":"\u00g1"}""")) // non hex digit
+        assertNull(CanonicalJson.of("""42""")) // top level scalar
     }
 
     @Test

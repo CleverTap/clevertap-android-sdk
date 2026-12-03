@@ -7,11 +7,11 @@ import com.clevertap.android.sdk.cryption.EncryptionLevel
 import com.clevertap.android.sdk.db.DBEncryptionHandler
 import com.clevertap.android.sdk.db.DatabaseHelper
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.*
 import org.json.JSONObject
 import org.junit.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.*
 
 @RunWith(RobolectricTestRunner::class)
 class UserProfileDAOImplTest : BaseTestCase() {
@@ -28,18 +28,20 @@ class UserProfileDAOImplTest : BaseTestCase() {
     override fun setUp() {
         super.setUp()
         dbEncryptionHandler = DBEncryptionHandler(TestCryptHandler(), TestLogger(), EncryptionLevel.NONE)
-        instanceConfig = CleverTapInstanceConfig.createInstance(appCtx, accID, accToken, accRegion)
-        dbHelper = DatabaseHelper(
-            context = appCtx,
-            accountId = instanceConfig.accountId,
-            dbName = "test_db",
-            logger = instanceConfig.logger
-        )
-        userProfileDAO = UserProfileDAOImpl(
-            dbHelper = dbHelper,
-            logger = instanceConfig.logger,
-            dbEncryptionHandler = dbEncryptionHandler
-        )
+        instanceConfig = CleverTapInstanceConfig.createInstance(appCtx, accID, accToken, accRegion)!!
+        dbHelper =
+            DatabaseHelper(
+                context = appCtx,
+                accountId = instanceConfig.accountId,
+                dbName = "test_db",
+                logger = instanceConfig.logger,
+            )
+        userProfileDAO =
+            UserProfileDAOImpl(
+                dbHelper = dbHelper,
+                logger = instanceConfig.logger,
+                dbEncryptionHandler = dbEncryptionHandler,
+            )
     }
 
     @After
@@ -51,10 +53,11 @@ class UserProfileDAOImplTest : BaseTestCase() {
     fun test_storeUserProfile_when_validParams_should_storeProfile() {
         val accountId = "userID"
         val deviceId = "deviceID"
-        val profile = JSONObject().apply {
-            put("name", "john")
-            put("father", "daniel")
-        }
+        val profile =
+            JSONObject().apply {
+                put("name", "john")
+                put("father", "daniel")
+            }
 
         val result = userProfileDAO.storeUserProfile(accountId, deviceId, profile)
         assertEquals(1, result)
@@ -71,13 +74,13 @@ class UserProfileDAOImplTest : BaseTestCase() {
         userProfileDAO.storeUserProfile(
             "accountID",
             "deviceID1",
-            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") }
+            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") },
         )
 
         userProfileDAO.storeUserProfile(
             "accountID",
             "deviceID2",
-            JSONObject().also { it.put("name", "wick") }.also { it.put("father", "akshay") }
+            JSONObject().also { it.put("name", "wick") }.also { it.put("father", "akshay") },
         )
 
         // Validation: profile is fetched
@@ -98,7 +101,7 @@ class UserProfileDAOImplTest : BaseTestCase() {
         userProfileDAO.storeUserProfile(
             "accountID",
             "deviceID1",
-            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") }
+            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") },
         )
 
         val profile = userProfileDAO.fetchUserProfile("accountID", "deviceID1")
@@ -112,7 +115,7 @@ class UserProfileDAOImplTest : BaseTestCase() {
         userProfileDAO.storeUserProfile(
             "accountID",
             "deviceID1",
-            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") }
+            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") },
         )
 
         val profile = userProfileDAO.fetchUserProfile("accountID", "inc-deviceID1")
@@ -124,7 +127,7 @@ class UserProfileDAOImplTest : BaseTestCase() {
         userProfileDAO.storeUserProfile(
             "accountID",
             "deviceID1",
-            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") }
+            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") },
         )
 
         val profile = userProfileDAO.fetchUserProfile("inc-accountID", "deviceID1")
@@ -136,7 +139,7 @@ class UserProfileDAOImplTest : BaseTestCase() {
         userProfileDAO.storeUserProfile(
             "accountID",
             "deviceID1",
-            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") }
+            JSONObject().also { it.put("name", "john") }.also { it.put("father", "daniel") },
         )
 
         val profile = userProfileDAO.fetchUserProfile("inc-accountID", "inc-deviceID1")

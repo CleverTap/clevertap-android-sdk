@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.images.memory
 
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType.ToBitmap
 import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationType.ToByteArray
@@ -8,16 +9,21 @@ import com.clevertap.android.sdk.inapp.images.memory.MemoryDataTransformationTyp
 import com.clevertap.android.sdk.inapp.images.repo.TAG_FILE_DOWNLOAD
 import com.clevertap.android.sdk.utils.CTCaches
 import java.io.File
+
 /**
  * An implementation of [MemoryAccessObject] for managing images in memory and on disk.
  *
- * This class provides methods for fetching, saving, and removing images from both in-memory and disk storage.
- * It also supports transforming fetched data into different formats like [Bitmap], [ByteArray], and [File].
+ * This class provides methods for fetching, saving, and removing images from both in-memory and disk storage. It also
+ * supports transforming fetched data into different formats like [Bitmap], [ByteArray], and [File].
  *
  * @param ctCaches An instance of [CTCaches] providing access to the caching mechanisms.
  * @param logger An optional [ILogger] for debugging and tracking purposes.
  */
-internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,private val logger: ILogger?) : MemoryAccessObject<Bitmap> {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class InAppImageMemoryAccessObjectV1(
+    private val ctCaches: CTCaches,
+    private val logger: ILogger?,
+) : MemoryAccessObject<Bitmap> {
     /**
      * Fetches an image from in-memory cache by key.
      *
@@ -28,6 +34,7 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
         val imageInMemory = ctCaches.imageInMemory()
         return imageInMemory.get(key)
     }
+
     /**
      * Fetches an image from in-memory cache by key and transforms it.
      *
@@ -39,15 +46,15 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
     override fun <A> fetchInMemoryAndTransform(key: String, transformTo: MemoryDataTransformationType<A>): A? {
         val pair = fetchInMemory(key)
         return pair?.let {
-            logger?.verbose(TAG_FILE_DOWNLOAD,"$key data found in image in-memory")
-            when(transformTo)
-            {
+            logger?.verbose(TAG_FILE_DOWNLOAD, "$key data found in image in-memory")
+            when (transformTo) {
                 ToBitmap -> it.first as? A
                 ToByteArray -> bitmapToBytes(it.first as Bitmap) as? A
                 ToFile -> it.second as? A
             }
         }
     }
+
     /**
      * Fetches an image from disk memory by key and transforms it.
      *
@@ -59,19 +66,19 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
     override fun <A> fetchDiskMemoryAndTransform(key: String, transformTo: MemoryDataTransformationType<A>): A? {
         val file = fetchDiskMemory(key)
         return file?.let {
-            logger?.verbose(TAG_FILE_DOWNLOAD,"$key data found in image disk memory")
+            logger?.verbose(TAG_FILE_DOWNLOAD, "$key data found in image disk memory")
             val bitmap = fileToBitmap(it)
             if (bitmap != null) {
                 saveInMemory(key, Pair(bitmap, it))
             }
-            when(transformTo)
-            {
+            when (transformTo) {
                 ToBitmap -> bitmap as? A
                 ToByteArray -> fileToBytes(it) as? A
                 ToFile -> it as? A
             }
         }
     }
+
     /**
      * Fetches an image file from disk memory by key.
      *
@@ -79,10 +86,11 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
      * @return The [File] object if found, or null otherwise.
      */
     override fun fetchDiskMemory(key: String): File? {
-        logger?.verbose(TAG_FILE_DOWNLOAD,"IMAGE In-Memory cache miss for $key data")
+        logger?.verbose(TAG_FILE_DOWNLOAD, "IMAGE In-Memory cache miss for $key data")
         val imageDiskMemory = ctCaches.imageDiskMemory()
         return imageDiskMemory.get(key)
     }
+
     /**
      * Saves an image to in-memory cache.
      *
@@ -91,10 +99,11 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
      * @return True if the image was saved successfully, false otherwise.
      */
     override fun saveInMemory(key: String, data: Pair<Bitmap, File>): Boolean {
-        logger?.verbose(TAG_FILE_DOWNLOAD,"Saving $key data in IMAGE in-memory")
+        logger?.verbose(TAG_FILE_DOWNLOAD, "Saving $key data in IMAGE in-memory")
         val imageInMemory = ctCaches.imageInMemory()
         return imageInMemory.add(key, data)
     }
+
     /**
      * Saves an image to disk memory.
      *
@@ -106,6 +115,7 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
         val imageDiskMemory = ctCaches.imageDiskMemory()
         return imageDiskMemory.addAndReturnFileInstance(key, data)
     }
+
     /**
      * Removes an image from disk memory by key.
      *
@@ -113,10 +123,11 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
      * @return True if the image was removed successfully, false otherwise.
      */
     override fun removeDiskMemory(key: String): Boolean {
-        logger?.verbose(TAG_FILE_DOWNLOAD,"If present, will remove $key data from IMAGE disk-memory")
+        logger?.verbose(TAG_FILE_DOWNLOAD, "If present, will remove $key data from IMAGE disk-memory")
         val imageDiskMemory = ctCaches.imageDiskMemory()
         return imageDiskMemory.remove(key)
     }
+
     /**
      * Removes an image from in-memory cache by key.
      *
@@ -124,7 +135,7 @@ internal class InAppImageMemoryAccessObjectV1(private val ctCaches: CTCaches,pri
      * @return The removed image data ([Bitmap] and [File] object) if found, or null otherwise.
      */
     override fun removeInMemory(key: String): Pair<Bitmap, File>? {
-        logger?.verbose(TAG_FILE_DOWNLOAD,"If present, will remove $key data from IMAGE in-memory")
+        logger?.verbose(TAG_FILE_DOWNLOAD, "If present, will remove $key data from IMAGE in-memory")
         val imageInMemory = ctCaches.imageInMemory()
         return imageInMemory.remove(key)
     }

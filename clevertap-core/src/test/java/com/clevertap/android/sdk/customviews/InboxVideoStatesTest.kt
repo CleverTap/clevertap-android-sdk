@@ -3,9 +3,9 @@ package com.clevertap.android.sdk.customviews
 import android.os.Bundle
 import android.os.Parcel
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,7 +25,7 @@ class InboxVideoStatesTest : BaseTestCase() {
         val found = states.stateOf("m1", "url1")
 
         assertEquals(5_000L, found!!.positionMs)
-        assertEquals(1f, found.volume, 0f)
+        assertEquals(1f, found.volume, absoluteTolerance = 0f)
     }
 
     @Test
@@ -50,7 +50,7 @@ class InboxVideoStatesTest : BaseTestCase() {
         states.remember("m1", state("url1", 2_000L, 1f))
 
         assertEquals(2_000L, states.stateOf("m1", "url1")!!.positionMs)
-        assertEquals(1f, states.stateOf("m1", "url1")!!.volume, 0f)
+        assertEquals(1f, states.stateOf("m1", "url1")!!.volume, absoluteTolerance = 0f)
     }
 
     @Test
@@ -60,7 +60,7 @@ class InboxVideoStatesTest : BaseTestCase() {
 
         assertEquals(1_000L, states.stateOf("m1", "url1")!!.positionMs)
         assertEquals(2_000L, states.stateOf("m2", "url2")!!.positionMs)
-        assertEquals(0f, states.stateOf("m2", "url2")!!.volume, 0f)
+        assertEquals(0f, states.stateOf("m2", "url2")!!.volume, absoluteTolerance = 0f)
     }
 
     @Test
@@ -100,9 +100,9 @@ class InboxVideoStatesTest : BaseTestCase() {
         other.restore(states.save())
 
         assertEquals(5_000L, other.stateOf("m1", "url1")!!.positionMs)
-        assertEquals(1f, other.stateOf("m1", "url1")!!.volume, 0f)
+        assertEquals(1f, other.stateOf("m1", "url1")!!.volume, absoluteTolerance = 0f)
         assertEquals(7_000L, other.stateOf("m2", "url2")!!.positionMs)
-        assertEquals(0f, other.stateOf("m2", "url2")!!.volume, 0f)
+        assertEquals(0f, other.stateOf("m2", "url2")!!.volume, absoluteTolerance = 0f)
     }
 
     @Test
@@ -136,11 +136,18 @@ class InboxVideoStatesTest : BaseTestCase() {
 
     @Test
     fun `restoring skips entries that are broken`() {
-        val broken = Bundle().apply {
-            putString("m1", "not a bundle")
-            putBundle("m2", Bundle()) // no media url
-            putBundle("m3", Bundle().apply { putString("mediaUrl", "url3"); putLong("positionMs", 3_000L) })
-        }
+        val broken =
+            Bundle().apply {
+                putString("m1", "not a bundle")
+                putBundle("m2", Bundle()) // no media url
+                putBundle(
+                    "m3",
+                    Bundle().apply {
+                        putString("mediaUrl", "url3")
+                        putLong("positionMs", 3_000L)
+                    },
+                )
+            }
 
         states.restore(broken)
 
@@ -152,9 +159,17 @@ class InboxVideoStatesTest : BaseTestCase() {
     @Test
     fun `restored states replace the ones remembered for the same message`() {
         states.remember("m1", state("url1", 1_000L, 0f))
-        val saved = Bundle().apply {
-            putBundle("m1", Bundle().apply { putString("mediaUrl", "url1"); putLong("positionMs", 9_000L); putFloat("volume", 1f) })
-        }
+        val saved =
+            Bundle().apply {
+                putBundle(
+                    "m1",
+                    Bundle().apply {
+                        putString("mediaUrl", "url1")
+                        putLong("positionMs", 9_000L)
+                        putFloat("volume", 1f)
+                    },
+                )
+            }
 
         states.restore(saved)
 

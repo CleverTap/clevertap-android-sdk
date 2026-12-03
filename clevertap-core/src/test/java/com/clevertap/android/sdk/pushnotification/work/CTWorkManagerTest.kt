@@ -20,9 +20,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * SDK-6153: [CTWorkManager] gets WorkManager through [CTWorkManagerAccessor] and must never let a
- * WorkManager failure escape. Example: an app pins WorkManager 2.9.1, where a Kotlin call would
- * throw NoClassDefFoundError for WorkManager$Companion.
+ * SDK-6153: [CTWorkManager] gets WorkManager through [CTWorkManagerAccessor] and must never let a WorkManager failure
+ * escape. Example: an app pins WorkManager 2.9.1, where a Kotlin call would throw NoClassDefFoundError for
+ * WorkManager$Companion.
  */
 @RunWith(RobolectricTestRunner::class)
 class CTWorkManagerTest : BaseTestCase() {
@@ -54,7 +54,7 @@ class CTWorkManagerTest : BaseTestCase() {
             workManager.enqueueUniqueWork(
                 FLUSH_PUSH_IMPRESSIONS_ONE_TIME_WORKER_NAME,
                 ExistingWorkPolicy.KEEP,
-                any<OneTimeWorkRequest>()
+                any<OneTimeWorkRequest>(),
             )
         }
     }

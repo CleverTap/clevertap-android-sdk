@@ -11,14 +11,12 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun InboxScreen(
     viewModel: CustomInboxViewModelContract,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val redCt = MaterialTheme.colorScheme.error
     val btnClr = MaterialTheme.colorScheme.primary
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+        modifier = modifier.fillMaxWidth().padding(16.dp),
     ) {
         if (!viewModel.isInboxInitialized) {
             Text("Initializing inbox...")
@@ -28,11 +26,11 @@ fun InboxScreen(
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     "Messages:",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Text("Total: ${viewModel.totalMessagesCount}")
                 Text("Unread: ${viewModel.unreadMessagesCount}")
@@ -42,53 +40,43 @@ fun InboxScreen(
                 items(count = viewModel.inboxMessages.size) { index ->
                     val message = viewModel.inboxMessages[index]
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     ) {
                         Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp)
+                            Modifier.fillMaxWidth().padding(16.dp),
                         ) {
                             val firstContent = message.inboxMessageContents.firstOrNull()
                             Row {
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         "Title: ${firstContent?.title ?: "No title"}",
-                                        style = MaterialTheme.typography.titleSmall
+                                        style = MaterialTheme.typography.titleSmall,
                                     )
                                     Text(
                                         "Message: ${firstContent?.message ?: "No message"}",
-                                        style = MaterialTheme.typography.bodyMedium
+                                        style = MaterialTheme.typography.bodyMedium,
                                     )
                                     Text(
                                         "Read: ${message.isRead}",
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     Text(
                                         "Actions:",
-                                        style = MaterialTheme.typography.labelMedium
+                                        style = MaterialTheme.typography.labelMedium,
                                     )
                                 }
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                TextButton(onClick = { viewModel.click(message) }) {
-                                    Text("Click", color = btnClr)
-                                }
-                                TextButton(onClick = { viewModel.view(message) }) {
-                                    Text("View", color = btnClr)
-                                }
+                                TextButton(onClick = { viewModel.click(message) }) { Text("Click", color = btnClr) }
+                                TextButton(onClick = { viewModel.view(message) }) { Text("View", color = btnClr) }
                                 TextButton(onClick = { viewModel.markRead(message) }) {
                                     Text("Mark Read", color = btnClr)
                                 }
-                                TextButton(onClick = { viewModel.delete(message) }) {
-                                    Text("Delete", color = redCt)
-                                }
+                                TextButton(onClick = { viewModel.delete(message) }) { Text("Delete", color = redCt) }
                             }
                         }
                     }

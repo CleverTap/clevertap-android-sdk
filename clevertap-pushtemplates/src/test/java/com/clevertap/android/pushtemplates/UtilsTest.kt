@@ -17,19 +17,22 @@ import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import io.mockk.*
+import java.io.File
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
-import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
-import java.util.Locale
-import java.util.TimeZone
-import kotlin.intArrayOf
 
 @RunWith(RobolectricTestRunner::class)
 class UtilsTest {
@@ -312,7 +315,6 @@ class UtilsTest {
         assertEquals(expectedColor, result)
     }
 
-
     @Test
     fun `getColourOrNull should return parsed color for black`() {
         // Given
@@ -512,7 +514,6 @@ class UtilsTest {
         // Then
         assertEquals(expectedColor, result)
     }
-
 
     @Test
     fun `getColourOrNull should handle mixed case hex correctly`() {
@@ -732,7 +733,6 @@ class UtilsTest {
         }
     }
 
-
     // Tests for getTimeStamp method
 
     @Test
@@ -743,7 +743,6 @@ class UtilsTest {
         val configuration = mockk<Configuration>()
         val contentResolver = mockk<ContentResolver>()
         configuration.locale = Locale.ENGLISH
-
 
         every { context.resources } returns resources
         every { context.contentResolver } returns contentResolver
@@ -856,19 +855,28 @@ class UtilsTest {
     @Test
     fun `getImageDataListFromExtras should return list of ImageData objects`() {
         // Given
-        val keys = setOf(
-            "pt_img1", "pt_img2", "other_key", "pt_img", "pt_img_alt_text", "pt_img1_alt_text",
-            PTConstants.PT_IMG_BORDER_CLR, PTConstants.PT_IMG_CORNER_RADIUS,
-            PTConstants.PT_IMG_BORDER_WIDTH
-        )
+        val keys =
+            setOf(
+                "pt_img1",
+                "pt_img2",
+                "other_key",
+                "pt_img",
+                "pt_img_alt_text",
+                "pt_img1_alt_text",
+                PTConstants.PT_IMG_BORDER_CLR,
+                PTConstants.PT_IMG_CORNER_RADIUS,
+                PTConstants.PT_IMG_BORDER_WIDTH,
+            )
         val defaultAltText = "Default Image "
         every { mockBundle.keySet() } returns keys
         every { mockBundle.getString("pt_img1") } returns "https://example.com/img1.jpg"
         every { mockBundle.getString("pt_img2") } returns "https://example.com/img2.jpg"
         every { mockBundle.getString("pt_img") } returns "https://example.com/large.jpg"
         every { mockBundle.getString("other_key") } returns "not_an_image"
-        every { mockBundle.getString("pt_img1${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}1") } returns "${defaultAltText}1"
-        every { mockBundle.getString("pt_img2${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}2") } returns "${defaultAltText}2"
+        every { mockBundle.getString("pt_img1${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}1") } returns
+            "${defaultAltText}1"
+        every { mockBundle.getString("pt_img2${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}2") } returns
+            "${defaultAltText}2"
 
         // When
         val result = Utils.getImageDataListFromExtras(mockBundle, defaultAltText)
@@ -914,7 +922,8 @@ class UtilsTest {
         val defaultAltText = "Default Image "
         every { mockBundle.keySet() } returns keys
         every { mockBundle.getString("pt_img1") } returns "https://example.com/img1.jpg"
-        every { mockBundle.getString("pt_img1${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}1") } returns "${defaultAltText}1"
+        every { mockBundle.getString("pt_img1${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}1") } returns
+            "${defaultAltText}1"
 
         // When
         val result = Utils.getImageDataListFromExtras(mockBundle, defaultAltText)
@@ -933,7 +942,8 @@ class UtilsTest {
         val customAltText = "Custom Alt Text"
         every { mockBundle.keySet() } returns keys
         every { mockBundle.getString("pt_img1") } returns "https://example.com/img1.jpg"
-        every { mockBundle.getString("pt_img1${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}1") } returns customAltText
+        every { mockBundle.getString("pt_img1${PTConstants.ALT_TEXT_SUFFIX}", "${defaultAltText}1") } returns
+            customAltText
 
         // When
         val result = Utils.getImageDataListFromExtras(mockBundle, defaultAltText)
@@ -944,68 +954,68 @@ class UtilsTest {
         assertEquals(customAltText, result[0].altText)
     }
 
-    // Tests for _getManifestStringValueForKey method
+    // Tests for getManifestStringValueForKey method
 
     @Test
-    fun `_getManifestStringValueForKey should return string value when object exists`() {
+    fun `getManifestStringValueForKey should return string value when object exists`() {
         // Given
         val keyName = "test_key"
         every { mockBundle.get(keyName) } returns "test_value"
 
         // When
-        val result = Utils._getManifestStringValueForKey(mockBundle, keyName)
+        val result = Utils.getManifestStringValueForKey(mockBundle, keyName)
 
         // Then
         assertEquals("test_value", result)
     }
 
     @Test
-    fun `_getManifestStringValueForKey should return string representation of non-string object`() {
+    fun `getManifestStringValueForKey should return string representation of non-string object`() {
         // Given
         val keyName = "number_key"
         every { mockBundle.get(keyName) } returns 12345
 
         // When
-        val result = Utils._getManifestStringValueForKey(mockBundle, keyName)
+        val result = Utils.getManifestStringValueForKey(mockBundle, keyName)
 
         // Then
         assertEquals("12345", result)
     }
 
     @Test
-    fun `_getManifestStringValueForKey should return null when object is null`() {
+    fun `getManifestStringValueForKey should return null when object is null`() {
         // Given
         val keyName = "null_key"
         every { mockBundle.get(keyName) } returns null
 
         // When
-        val result = Utils._getManifestStringValueForKey(mockBundle, keyName)
+        val result = Utils.getManifestStringValueForKey(mockBundle, keyName)
 
         // Then
         assertNull(result)
     }
 
     @Test
-    fun `_getManifestStringValueForKey should return null when exception is thrown`() {
+    fun `getManifestStringValueForKey should return null when exception is thrown`() {
         // Given
         val keyName = "exception_key"
         every { mockBundle.get(keyName) } throws RuntimeException("Test exception")
 
         // When
-        val result = Utils._getManifestStringValueForKey(mockBundle, keyName)
+        val result = Utils.getManifestStringValueForKey(mockBundle, keyName)
 
         // Then
         assertNull(result)
     }
 
     @Test
-    fun `_getManifestStringValueForKey should handle boolean values`() {
+    fun `getManifestStringValueForKey should handle boolean values`() {
         // Given
         val keyName = "boolean_key"
         every { mockBundle.get(keyName) } returns true
 
         // When
-        val result = Utils._getManifestStringValueForKey(mockBundle, keyName)
+        val result = Utils.getManifestStringValueForKey(mockBundle, keyName)
 
         // Then
         assertEquals("true", result)
@@ -1070,7 +1080,7 @@ class UtilsTest {
         val mockInstance = mockk<CleverTapAPI>()
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushNotificationClickedEvent(mockBundle) } just Runs
 
@@ -1090,7 +1100,7 @@ class UtilsTest {
         val mockInstance = mockk<CleverTapAPI>()
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushNotificationClickedEvent(mockBundle) } just Runs
 
@@ -1110,7 +1120,7 @@ class UtilsTest {
         val mockConfig = mockk<CleverTapInstanceConfig>()
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns null
 
             Utils.raiseNotificationClicked(mockContext, mockBundle, mockConfig)
@@ -1127,7 +1137,7 @@ class UtilsTest {
         val mockContext = mockk<Context>()
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns null
 
             Utils.raiseNotificationClicked(mockContext, mockBundle, null)
@@ -1462,7 +1472,8 @@ class UtilsTest {
     fun `getEventPropertiesFromExtras should skip properties without separator`() {
         // Given
         val propertyKeyWithoutSeparator = PTConstants.PT_EVENT_PROPERTY_KEY + "no_separator"
-        val propertyKeyWithSeparator = PTConstants.PT_EVENT_PROPERTY_KEY + PTConstants.PT_EVENT_PROPERTY_SEPERATOR + "valid_prop"
+        val propertyKeyWithSeparator =
+            PTConstants.PT_EVENT_PROPERTY_KEY + PTConstants.PT_EVENT_PROPERTY_SEPERATOR + "valid_prop"
         val keys = setOf(propertyKeyWithoutSeparator, propertyKeyWithSeparator)
         every { mockBundle.keySet() } returns keys
         every { mockBundle.getString(propertyKeyWithoutSeparator) } returns "should_be_skipped"
@@ -1556,7 +1567,8 @@ class UtilsTest {
     fun `getEventPropertiesFromExtras with pkey should skip properties without separator`() {
         // Given
         val propertyKeyWithoutSeparator = PTConstants.PT_EVENT_PROPERTY_KEY + "no_separator"
-        val propertyKeyWithSeparator = PTConstants.PT_EVENT_PROPERTY_KEY + PTConstants.PT_EVENT_PROPERTY_SEPERATOR + "valid_prop"
+        val propertyKeyWithSeparator =
+            PTConstants.PT_EVENT_PROPERTY_KEY + PTConstants.PT_EVENT_PROPERTY_SEPERATOR + "valid_prop"
         val keys = setOf(propertyKeyWithoutSeparator, propertyKeyWithSeparator)
         every { mockBundle.keySet() } returns keys
         every { mockBundle.getString(propertyKeyWithoutSeparator) } returns "should_be_skipped"
@@ -1617,7 +1629,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns null
 
             Utils.raiseCleverTapEvent(mockContext, mockConfig, mockBundle)
@@ -1642,7 +1654,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -1668,7 +1680,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -1692,7 +1704,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
 
             Utils.raiseCleverTapEvent(mockContext, mockConfig, mockBundle)
@@ -1715,7 +1727,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
 
             Utils.raiseCleverTapEvent(mockContext, mockConfig, mockBundle)
@@ -1726,7 +1738,7 @@ class UtilsTest {
         }
     }
 
-// Tests for raiseCleverTapEvent(Context, CleverTapInstanceConfig, Bundle, String) method
+    // Tests for raiseCleverTapEvent(Context, CleverTapInstanceConfig, Bundle, String) method
     @Test
     fun `raiseCleverTapEvent with key when instance is null`() {
         // Given
@@ -1744,7 +1756,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "test_value"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns null
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -1774,7 +1786,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "test_value"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -1804,7 +1816,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "test_value"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -1832,7 +1844,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
 
             Utils.raiseCleverTapEvent(mockContext, mockConfig, mockBundle, key)
@@ -1858,7 +1870,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "value1"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
 
             Utils.raiseCleverTapEvent(mockContext, mockConfig, mockBundle, key)
@@ -1885,7 +1897,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "original_value"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -1915,7 +1927,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "replacement_value" // Case insensitive match
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, expectedProps) } just Runs
 
@@ -1944,7 +1956,7 @@ class UtilsTest {
         every { mockBundle.getString("pt_event_property_prop1") } returns "original_value"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, expectedProps) } just Runs
 
@@ -1964,23 +1976,25 @@ class UtilsTest {
         val key = "test_key"
         val value = "replacement_value"
         val eventName = "test_event"
-        val expectedProps = hashMapOf<String, Any>(
-            "user_id" to "replacement_value",
-            "session_id" to "session_123"
-        )
+        val expectedProps =
+            hashMapOf<String, Any>(
+                "user_id" to "replacement_value",
+                "session_id" to "session_123",
+            )
 
         every { mockBundle.getString(key) } returns value
-        every { mockBundle.keySet() } returns setOf(
-            "pt_event_name",
-            "pt_event_property_user_id",
-            "pt_event_property_session_id"
-        )
+        every { mockBundle.keySet() } returns
+            setOf(
+                "pt_event_name",
+                "pt_event_property_user_id",
+                "pt_event_property_session_id",
+            )
         every { mockBundle.getString("pt_event_name") } returns eventName
         every { mockBundle.getString("pt_event_property_user_id") } returns "replacement_value"
         every { mockBundle.getString("pt_event_property_session_id") } returns "session_123"
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, expectedProps) } just Runs
 
@@ -1999,13 +2013,14 @@ class UtilsTest {
         val mockConfig = mockk<CleverTapInstanceConfig>()
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "test_event"
-        val eventProps = hashMapOf<String,Any>().apply {
-            put("key1", "value1")
-            put("key2", "value2")
-        }
+        val eventProps =
+            hashMapOf<String, Any>().apply {
+                put("key1", "value1")
+                put("key2", "value2")
+            }
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2024,12 +2039,10 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "test_event"
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key1", "value1")
-        }
+        val eventProps = hashMapOf<String, Any>().apply { put("key1", "value1") }
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2048,12 +2061,10 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockConfig = mockk<CleverTapInstanceConfig>()
         val eventName = "test_event"
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key1", "value1")
-        }
+        val eventProps = hashMapOf<String, Any>().apply { put("key1", "value1") }
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns null
 
             Utils.raiseCleverTapEvent(mockContext, mockConfig, eventName, eventProps)
@@ -2069,12 +2080,10 @@ class UtilsTest {
         // Given
         val mockContext = mockk<Context>()
         val eventName = "test_event"
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key1", "value1")
-        }
+        val eventProps = hashMapOf<String, Any>().apply { put("key1", "value1") }
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns null
 
             Utils.raiseCleverTapEvent(mockContext, null, eventName, eventProps)
@@ -2091,12 +2100,10 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockConfig = mockk<CleverTapInstanceConfig>()
         val mockInstance = mockk<CleverTapAPI>()
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key1", "value1")
-        }
+        val eventProps = hashMapOf<String, Any>().apply { put("key1", "value1") }
 
         // When
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(any(), any()) } just Runs
 
@@ -2114,11 +2121,9 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockConfig = mockk<CleverTapInstanceConfig>()
         val mockInstance = mockk<CleverTapAPI>()
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key1", "value1")
-        }
-        
-        mockkStatic(CleverTapAPI::class) {
+        val eventProps = hashMapOf<String, Any>().apply { put("key1", "value1") }
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(any(), any()) } just Runs
 
@@ -2139,8 +2144,8 @@ class UtilsTest {
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "test_event"
         val eventProps = hashMapOf<String, Any>()
-        
-        mockkStatic(CleverTapAPI::class) {
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2159,11 +2164,9 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "  "
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key1", "value1")
-        }
-        
-        mockkStatic(CleverTapAPI::class) {
+        val eventProps = hashMapOf<String, Any>().apply { put("key1", "value1") }
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(any(), any()) } just Runs
 
@@ -2183,14 +2186,15 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "complex_event"
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("string_prop", "test_value")
-            put("number_prop", 123)
-            put("boolean_prop", true)
-            put("nested_object", mapOf("inner_key" to "inner_value"))
-        }
-        
-        mockkStatic(CleverTapAPI::class) {
+        val eventProps =
+            hashMapOf<String, Any>().apply {
+                put("string_prop", "test_value")
+                put("number_prop", 123)
+                put("boolean_prop", true)
+                put("nested_object", mapOf("inner_key" to "inner_value"))
+            }
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2210,8 +2214,8 @@ class UtilsTest {
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "test_event"
         val eventProps: HashMap<String, Any>? = null
-        
-        mockkStatic(CleverTapAPI::class) {
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2231,11 +2235,9 @@ class UtilsTest {
         val mockConfig = mockk<CleverTapInstanceConfig>()
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "order_test_event"
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("test_key", "test_value")
-        }
-        
-        mockkStatic(CleverTapAPI::class) {
+        val eventProps = hashMapOf<String, Any>().apply { put("test_key", "test_value") }
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.instanceWithConfig(mockContext, mockConfig) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2256,11 +2258,9 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockInstance = mockk<CleverTapAPI>()
         val eventName = "event_with_@#$%_special_chars"
-        val eventProps = hashMapOf<String, Any>().apply {
-            put("key", "value")
-        }
-        
-        mockkStatic(CleverTapAPI::class) {
+        val eventProps = hashMapOf<String, Any>().apply { put("key", "value") }
+
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.getDefaultInstance(mockContext) } returns mockInstance
             every { mockInstance.pushEvent(eventName, eventProps) } just Runs
 
@@ -2283,13 +2283,14 @@ class UtilsTest {
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
         val pushId = "test_push_123"
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns arrayOf("image_test_push_123.jpg", "other_file.jpg")
 
@@ -2308,13 +2309,14 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns null
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns arrayOf("image_null_123.jpg", "other_file.jpg")
 
@@ -2334,13 +2336,14 @@ class UtilsTest {
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
         val pushId = "test_push_123"
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns null
 
@@ -2360,13 +2363,14 @@ class UtilsTest {
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
         val pushId = "test_push_123"
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns arrayOf()
 
@@ -2379,7 +2383,6 @@ class UtilsTest {
         verify { mockDirectory.list() }
     }
 
-
     @Test
     fun `deleteImageFromStorage should call getDir with correct parameters`() {
         // Given
@@ -2387,13 +2390,14 @@ class UtilsTest {
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
         val pushId = "test_push_123"
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns arrayOf("test_file.jpg")
 
@@ -2412,13 +2416,14 @@ class UtilsTest {
         val mockIntent = mockk<Intent>()
         val pushId = "test_push_123"
         val expectedPath = "/data/data/com.test/files/push_templates"
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns expectedPath
         every { mockDirectory.list() } returns arrayOf("test_file.jpg")
 
@@ -2437,13 +2442,14 @@ class UtilsTest {
         val mockIntent = mockk<Intent>()
         val pushId = "test_push_123"
         val fileList = arrayOf("image_test_push_123.jpg", "other_file.jpg", "test_push_123_backup.png")
-        
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns fileList
 
@@ -2462,17 +2468,19 @@ class UtilsTest {
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
         val pushId = "campaign_2024_spring_abc123"
-        val fileList = arrayOf(
-            "image_campaign_2024_spring_abc123.jpg",
-            "unrelated_file.png"
-        )
-        
+        val fileList =
+            arrayOf(
+                "image_campaign_2024_spring_abc123.jpg",
+                "unrelated_file.png",
+            )
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns pushId
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns fileList
 
@@ -2490,18 +2498,20 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockAppContext = mockk<Context>()
         val mockIntent = mockk<Intent>()
-        val fileList = arrayOf(
-            "image_null_123.jpg",
-            "cache_null_456.png",
-            "regular_file.jpg"
-        )
-        
+        val fileList =
+            arrayOf(
+                "image_null_123.jpg",
+                "cache_null_456.png",
+                "regular_file.jpg",
+            )
+
         every { mockContext.applicationContext } returns mockAppContext
         every { mockIntent.getStringExtra(Constants.WZRK_PUSH_ID) } returns null
-        
+
         mockkConstructor(ContextWrapper::class)
         val mockDirectory = mockk<File>()
-        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns mockDirectory
+        every { anyConstructed<ContextWrapper>().getDir(PTConstants.PT_DIR, Context.MODE_PRIVATE) } returns
+            mockDirectory
         every { mockDirectory.absolutePath } returns "/mock/path"
         every { mockDirectory.list() } returns fileList
 
@@ -2548,7 +2558,6 @@ class UtilsTest {
         val mockChannel = mockk<NotificationChannel>()
         every { mockChannel.importance } returns NotificationManager.IMPORTANCE_NONE
 
-
         // When
         val result = Utils.isNotificationChannelEnabled(mockChannel)
 
@@ -2576,13 +2585,14 @@ class UtilsTest {
         // Given
         val mockChannel = mockk<NotificationChannel>()
 
-        val importanceLevels = listOf(
-            NotificationManager.IMPORTANCE_MIN,
-            NotificationManager.IMPORTANCE_LOW,
-            NotificationManager.IMPORTANCE_DEFAULT,
-            NotificationManager.IMPORTANCE_HIGH,
-            NotificationManager.IMPORTANCE_MAX
-        )
+        val importanceLevels =
+            listOf(
+                NotificationManager.IMPORTANCE_MIN,
+                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_HIGH,
+                NotificationManager.IMPORTANCE_MAX,
+            )
 
         importanceLevels.forEach { importance ->
             // Given
@@ -2592,7 +2602,7 @@ class UtilsTest {
             val result = Utils.isNotificationChannelEnabled(mockChannel)
 
             // Then
-            assertTrue("Should return true for importance level $importance", result)
+            assertTrue(result, "Should return true for importance level $importance")
         }
     }
 
@@ -2653,7 +2663,7 @@ class UtilsTest {
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val mockStatusBarNotification3 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2, mockStatusBarNotification3)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.id } returns 456
@@ -2679,7 +2689,7 @@ class UtilsTest {
         val mockStatusBarNotification1 = mockk<StatusBarNotification>()
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.id } returns 456
@@ -2702,7 +2712,7 @@ class UtilsTest {
         val mockNotificationManager = mockk<NotificationManager>()
         val targetNotificationId = 123
         val notifications = arrayOf<StatusBarNotification>()
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
 
@@ -2725,7 +2735,7 @@ class UtilsTest {
         val mockStatusBarNotification1 = mockk<StatusBarNotification>()
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.id } returns targetNotificationId
@@ -2750,7 +2760,7 @@ class UtilsTest {
         val targetNotificationId = -1
         val mockStatusBarNotification = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification.id } returns targetNotificationId
@@ -2775,7 +2785,7 @@ class UtilsTest {
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val mockNotification = mockk<Notification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.id } returns 456
@@ -2802,7 +2812,7 @@ class UtilsTest {
         val mockStatusBarNotification1 = mockk<StatusBarNotification>()
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.id } returns 456
@@ -2825,7 +2835,7 @@ class UtilsTest {
         val mockNotificationManager = mockk<NotificationManager>()
         val targetNotificationId = 123
         val notifications = arrayOf<StatusBarNotification>()
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
 
@@ -2850,7 +2860,7 @@ class UtilsTest {
         val mockNotification1 = mockk<Notification>()
         val mockNotification2 = mockk<Notification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.id } returns targetNotificationId
@@ -2877,7 +2887,7 @@ class UtilsTest {
         val mockStatusBarNotification = mockk<StatusBarNotification>()
         val mockNotification = mockk<Notification>()
         val notifications = arrayOf(mockStatusBarNotification)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification.id } returns targetNotificationId
@@ -2903,7 +2913,7 @@ class UtilsTest {
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val mockStatusBarNotification3 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2, mockStatusBarNotification3)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockContext.packageName } returns packageName
         every { mockNotificationManager.activeNotifications } returns notifications
@@ -2913,7 +2923,6 @@ class UtilsTest {
         every { mockStatusBarNotification2.id } returns 456
         every { mockStatusBarNotification3.packageName } returns packageName
         every { mockStatusBarNotification3.id } returns 789
-
 
         // When
         val result = Utils.getNotificationIds(mockContext)
@@ -2934,7 +2943,7 @@ class UtilsTest {
         val mockContext = mockk<Context>()
         val mockNotificationManager = mockk<NotificationManager>()
         val notifications = arrayOf<StatusBarNotification>()
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockNotificationManager.activeNotifications } returns notifications
 
@@ -2956,13 +2965,12 @@ class UtilsTest {
         val mockStatusBarNotification1 = mockk<StatusBarNotification>()
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockContext.packageName } returns packageName
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification1.packageName } returns "com.other.app"
         every { mockStatusBarNotification2.packageName } returns "com.another.app"
-
 
         // When
         val result = Utils.getNotificationIds(mockContext)
@@ -2984,7 +2992,7 @@ class UtilsTest {
         val mockStatusBarNotification1 = mockk<StatusBarNotification>()
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockContext.packageName } returns packageName
         every { mockNotificationManager.activeNotifications } returns notifications
@@ -3011,13 +3019,12 @@ class UtilsTest {
         val packageName = "com.test.app"
         val mockStatusBarNotification = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockContext.packageName } returns packageName
         every { mockNotificationManager.activeNotifications } returns notifications
         every { mockStatusBarNotification.packageName } returns packageName
         every { mockStatusBarNotification.id } returns 123
-
 
         // When
         val result = Utils.getNotificationIds(mockContext)
@@ -3036,7 +3043,7 @@ class UtilsTest {
         val packageName = "com.test.app"
         val mockStatusBarNotification = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockContext.packageName } returns packageName
         every { mockNotificationManager.activeNotifications } returns notifications
@@ -3061,7 +3068,7 @@ class UtilsTest {
         val mockStatusBarNotification1 = mockk<StatusBarNotification>()
         val mockStatusBarNotification2 = mockk<StatusBarNotification>()
         val notifications = arrayOf(mockStatusBarNotification1, mockStatusBarNotification2)
-        
+
         every { mockContext.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockNotificationManager
         every { mockContext.packageName } returns packageName
         every { mockNotificationManager.activeNotifications } returns notifications
@@ -3134,7 +3141,7 @@ class UtilsTest {
     fun `getTimerThreshold should return last found value when multiple timer threshold keys exist`() {
         // Given
         val timerKey1 = PTConstants.PT_TIMER_THRESHOLD + "1"
-        val timerKey2 = PTConstants.PT_TIMER_THRESHOLD + "2" 
+        val timerKey2 = PTConstants.PT_TIMER_THRESHOLD + "2"
         val keys = setOf(timerKey1, timerKey2)
         every { mockBundle.keySet() } returns keys
         every { mockBundle.getString(timerKey1) } returns "25"
@@ -3145,7 +3152,7 @@ class UtilsTest {
 
         // Then
         // Note: Result depends on keySet iteration order, but should be one of the valid values
-        assertTrue("Result should be one of the timer threshold values", result == 25 || result == 45)
+        assertTrue(result == 25 || result == 45, "Result should be one of the timer threshold values")
     }
 
     @Test
@@ -3161,7 +3168,6 @@ class UtilsTest {
         // Then
         assertEquals(-1, result)
     }
-
 
     @Test
     fun `getTimerThreshold should return parsed value for negative numbers`() {
@@ -3204,7 +3210,6 @@ class UtilsTest {
         // Then
         assertEquals(999999, result)
     }
-
 
     @Test
     fun `getTimerThreshold should handle edge case of Integer MIN_VALUE`() {
@@ -3361,13 +3366,15 @@ class UtilsTest {
     @Test
     fun `fromJson should convert string values to bundle strings`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "title": "Test Title",
                 "message": "Test Message",
                 "id": "123"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3383,12 +3390,14 @@ class UtilsTest {
     @Test
     fun `fromJson should convert non-empty JSONArray to string array`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "images": ["image1.jpg", "image2.jpg", "image3.jpg"],
                 "tags": ["tag1", "tag2"]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3396,14 +3405,14 @@ class UtilsTest {
 
         // Then
         assertEquals(2, result.keySet().size)
-        
+
         val images = result.getStringArray("images")
         assertNotNull(images)
         assertEquals(3, images!!.size)
         assertEquals("image1.jpg", images[0])
         assertEquals("image2.jpg", images[1])
         assertEquals("image3.jpg", images[2])
-        
+
         val tags = result.getStringArray("tags")
         assertNotNull(tags)
         assertEquals(2, tags!!.size)
@@ -3414,12 +3423,14 @@ class UtilsTest {
     @Test
     fun `fromJson should convert empty JSONArray to empty string array`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "empty_array": [],
                 "another_empty": []
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3427,11 +3438,11 @@ class UtilsTest {
 
         // Then
         assertEquals(2, result.keySet().size)
-        
+
         val emptyArray1 = result.getStringArray("empty_array")
         assertNotNull(emptyArray1)
         assertEquals(0, emptyArray1!!.size)
-        
+
         val emptyArray2 = result.getStringArray("another_empty")
         assertNotNull(emptyArray2)
         assertEquals(0, emptyArray2!!.size)
@@ -3440,7 +3451,8 @@ class UtilsTest {
     @Test
     fun `fromJson should handle mixed string and array values`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "title": "Test Title",
                 "images": ["img1.jpg", "img2.jpg"],
@@ -3448,7 +3460,8 @@ class UtilsTest {
                 "tags": ["tag1"],
                 "id": "456"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3456,17 +3469,17 @@ class UtilsTest {
 
         // Then
         assertEquals(5, result.keySet().size)
-        
+
         assertEquals("Test Title", result.getString("title"))
         assertEquals("Test Description", result.getString("description"))
         assertEquals("456", result.getString("id"))
-        
+
         val images = result.getStringArray("images")
         assertNotNull(images)
         assertEquals(2, images!!.size)
         assertEquals("img1.jpg", images[0])
         assertEquals("img2.jpg", images[1])
-        
+
         val tags = result.getStringArray("tags")
         assertNotNull(tags)
         assertEquals(1, tags!!.size)
@@ -3488,7 +3501,7 @@ class UtilsTest {
 
         // Then
         assertEquals(1, result.keySet().size)
-        
+
         val mixedArray = result.getStringArray("mixed_array")
         assertNotNull(mixedArray)
         assertEquals(3, mixedArray!!.size)
@@ -3500,11 +3513,13 @@ class UtilsTest {
     @Test
     fun `fromJson should handle single element JSONArray`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "single_item": ["only_item"]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3512,7 +3527,7 @@ class UtilsTest {
 
         // Then
         assertEquals(1, result.keySet().size)
-        
+
         val singleArray = result.getStringArray("single_item")
         assertNotNull(singleArray)
         assertEquals(1, singleArray!!.size)
@@ -3522,12 +3537,14 @@ class UtilsTest {
     @Test
     fun `fromJson should handle empty string values`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "empty_string": "",
                 "normal_string": "content"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3542,13 +3559,15 @@ class UtilsTest {
     @Test
     fun `fromJson should handle numeric values as strings`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "number": 123,
                 "float": 45.67,
                 "boolean": true
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3564,12 +3583,14 @@ class UtilsTest {
     @Test
     fun `fromJson should handle JSONArray with numeric values`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "numbers": [1, 2, 3],
                 "mixed_types": ["text", 123, true, 45.67]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3577,14 +3598,14 @@ class UtilsTest {
 
         // Then
         assertEquals(2, result.keySet().size)
-        
+
         val numbers = result.getStringArray("numbers")
         assertNotNull(numbers)
         assertEquals(3, numbers!!.size)
         assertEquals("1", numbers[0])
         assertEquals("2", numbers[1])
         assertEquals("3", numbers[2])
-        
+
         val mixedTypes = result.getStringArray("mixed_types")
         assertNotNull(mixedTypes)
         assertEquals(4, mixedTypes!!.size)
@@ -3597,13 +3618,15 @@ class UtilsTest {
     @Test
     fun `fromJson should handle special characters in strings`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "special_chars": "Hello\nWorld\t!",
                 "unicode": "café\u00A9",
                 "symbols": "@#$%^&*()"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3619,12 +3642,14 @@ class UtilsTest {
     @Test
     fun `fromJson should handle nested JSONObject as string`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "nested": {"inner": "value"},
                 "normal": "string"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3654,7 +3679,7 @@ class UtilsTest {
 
         // Then
         assertEquals(1, result.keySet().size)
-        
+
         val resultArray = result.getStringArray("large_array")
         assertNotNull(resultArray)
         assertEquals(100, resultArray!!.size)
@@ -3666,14 +3691,16 @@ class UtilsTest {
     @Test
     fun `fromJson should handle keys with special characters`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "key-with-dashes": "value1",
                 "key_with_underscores": "value2",
                 "key.with.dots": "value3",
                 "key with spaces": "value4"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3690,11 +3717,13 @@ class UtilsTest {
     @Test
     fun `fromJson should handle JSONArray with empty strings`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "array_with_empty": ["", "content", "", "more_content"]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3702,7 +3731,7 @@ class UtilsTest {
 
         // Then
         assertEquals(1, result.keySet().size)
-        
+
         val arrayWithEmpty = result.getStringArray("array_with_empty")
         assertNotNull(arrayWithEmpty)
         assertEquals(4, arrayWithEmpty!!.size)
@@ -3716,11 +3745,13 @@ class UtilsTest {
     fun `fromJson should handle very long strings`() {
         // Given
         val longString = "a".repeat(10000)
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "long_string": "$longString"
             }
-        """.trimIndent()
+        """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3735,20 +3766,24 @@ class UtilsTest {
     @Test
     fun `fromJson should preserve order independence`() {
         // Given
-        val jsonString1 = """
+        val jsonString1 =
+            """
             {
                 "a": "value_a",
                 "b": ["item1", "item2"],
                 "c": "value_c"
             }
-        """.trimIndent()
-        val jsonString2 = """
+            """
+                .trimIndent()
+        val jsonString2 =
+            """
             {
                 "c": "value_c",
                 "a": "value_a",
                 "b": ["item1", "item2"]
             }
-        """.trimIndent()
+            """
+                .trimIndent()
 
         // When
         val result1 = Utils.fromJson(JSONObject(jsonString1))
@@ -3757,10 +3792,10 @@ class UtilsTest {
         // Then
         assertEquals(3, result1.keySet().size)
         assertEquals(3, result2.keySet().size)
-        
+
         assertEquals(result1.getString("a"), result2.getString("a"))
         assertEquals(result1.getString("c"), result2.getString("c"))
-        
+
         val array1 = result1.getStringArray("b")
         val array2 = result2.getStringArray("b")
         assertNotNull(array1)
@@ -3774,7 +3809,8 @@ class UtilsTest {
     @Test
     fun `fromJson should handle real-world notification payload`() {
         // Given
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "pt_id": "campaign_123",
                 "pt_title": "Special Offer",
@@ -3785,7 +3821,8 @@ class UtilsTest {
                 "pt_timer_end": "1640995200",
                 "pt_bg": "#FF0000"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // When
@@ -3793,33 +3830,34 @@ class UtilsTest {
 
         // Then
         assertEquals(8, result.keySet().size)
-        
+
         // String values
         assertEquals("campaign_123", result.getString("pt_id"))
         assertEquals("Special Offer", result.getString("pt_title"))
         assertEquals("Don't miss out on this deal!", result.getString("pt_msg"))
         assertEquals("1640995200", result.getString("pt_timer_end"))
         assertEquals("#FF0000", result.getString("pt_bg"))
-        
+
         // Array values
         val images = result.getStringArray("pt_img")
         assertNotNull(images)
         assertEquals(2, images!!.size)
         assertEquals("image1.jpg", images[0])
         assertEquals("image2.jpg", images[1])
-        
+
         val ctas = result.getStringArray("pt_cta")
         assertNotNull(ctas)
         assertEquals(2, ctas!!.size)
         assertEquals("Buy Now", ctas[0])
         assertEquals("Learn More", ctas[1])
-        
+
         val deeplinks = result.getStringArray("pt_deeplink")
         assertNotNull(deeplinks)
         assertEquals(2, deeplinks!!.size)
         assertEquals("myapp://buy", deeplinks[0])
         assertEquals("myapp://info", deeplinks[1])
     }
+
     // Tests for fromJson method end
 
     // Tests for getCTAListFromExtras method

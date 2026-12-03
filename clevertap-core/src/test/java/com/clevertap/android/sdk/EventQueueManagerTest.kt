@@ -25,18 +25,18 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.*
-import org.junit.runner.*
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.shadows.ShadowNetworkInfo
 import java.util.TimeZone
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.json.JSONObject
+import org.junit.*
+import org.junit.runner.*
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowNetworkInfo
 
 @RunWith(RobolectricTestRunner::class)
 class EventQueueManagerTest : BaseTestCase() {
@@ -51,26 +51,27 @@ class EventQueueManagerTest : BaseTestCase() {
         super.setUp()
         corestate = MockCoreStateKotlin(cleverTapInstanceConfig)
         loginInfoProvider = mockk(relaxed = true)
-        eventQueueManager = spyk(
-            EventQueueManager(
-                corestate.databaseManager,
-                application,
-                cleverTapInstanceConfig,
-                corestate.eventMediator,
-                corestate.sessionManager,
-                corestate.callbackManager,
-                corestate.mainLooperHandler,
-                corestate.deviceInfo,
-                corestate.validationResultStack,
-                corestate.networkManager,
-                corestate.coreMetaData,
-                corestate.cTLockManager,
-                corestate.localDataStore,
-                corestate.controllerManager,
-                loginInfoProvider,
-                corestate.networkMonitor
+        eventQueueManager =
+            spyk(
+                EventQueueManager(
+                    corestate.databaseManager,
+                    application,
+                    cleverTapInstanceConfig,
+                    corestate.eventMediator,
+                    corestate.sessionManager,
+                    corestate.callbackManager,
+                    corestate.mainLooperHandler,
+                    corestate.deviceInfo,
+                    corestate.validationResultStack,
+                    corestate.networkManager,
+                    corestate.coreMetaData,
+                    corestate.cTLockManager,
+                    corestate.localDataStore,
+                    corestate.controllerManager,
+                    loginInfoProvider,
+                    corestate.networkMonitor,
+                ),
             )
-        )
         json = JSONObject()
     }
 
@@ -102,20 +103,21 @@ class EventQueueManagerTest : BaseTestCase() {
 
             // Test for different event types that are not RAISED_EVENT
             listOf(
-                Constants.PROFILE_EVENT,
-                Constants.FETCH_EVENT,
-                Constants.DATA_EVENT,
-                Constants.PING_EVENT,
-                Constants.PAGE_EVENT,
-                Constants.NV_EVENT
-            ).forEach { eventType ->
+                    Constants.PROFILE_EVENT,
+                    Constants.FETCH_EVENT,
+                    Constants.DATA_EVENT,
+                    Constants.PING_EVENT,
+                    Constants.PAGE_EVENT,
+                    Constants.NV_EVENT,
+                )
+                .forEach { eventType ->
 
-                // When
-                eventQueueManager.queueEvent(application, event, eventType)
+                    // When
+                    eventQueueManager.queueEvent(application, event, eventType)
 
-                // Then
-                verify(exactly = 0) { corestate.localDataStore.persistUserEventLog(any()) }
-            }
+                    // Then
+                    verify(exactly = 0) { corestate.localDataStore.persistUserEventLog(any()) }
+                }
         }
     }
 
@@ -124,13 +126,17 @@ class EventQueueManagerTest : BaseTestCase() {
         withMockExecutors {
             every {
                 corestate.eventMediator.shouldDropEvent(
-                    json, Constants.PING_EVENT
+                    json,
+                    Constants.PING_EVENT,
                 )
             } returns true
             eventQueueManager.queueEvent(application, json, Constants.PING_EVENT, FlattenedEventData.NoData)
             verify(exactly = 0) {
                 eventQueueManager.addToQueue(
-                    application, json, Constants.PING_EVENT, any()
+                    application,
+                    json,
+                    Constants.PING_EVENT,
+                    any(),
                 )
             }
         }
@@ -141,17 +147,27 @@ class EventQueueManagerTest : BaseTestCase() {
         withMockExecutors {
             every {
                 corestate.eventMediator.shouldDropEvent(
-                    json, Constants.FETCH_EVENT
+                    json,
+                    Constants.FETCH_EVENT,
                 )
             } returns false
             every {
                 eventQueueManager.addToQueue(
-                    application, json, Constants.FETCH_EVENT, FlattenedEventData.NoData
+                    application,
+                    json,
+                    Constants.FETCH_EVENT,
+                    FlattenedEventData.NoData,
                 )
             } just runs
             eventQueueManager.queueEvent(application, json, Constants.FETCH_EVENT, FlattenedEventData.NoData)
-            verify { eventQueueManager.addToQueue(application, json, Constants.FETCH_EVENT,
-                                                  FlattenedEventData.NoData) }
+            verify {
+                eventQueueManager.addToQueue(
+                    application,
+                    json,
+                    Constants.FETCH_EVENT,
+                    FlattenedEventData.NoData,
+                )
+            }
         }
     }
 
@@ -160,12 +176,16 @@ class EventQueueManagerTest : BaseTestCase() {
         withMockExecutors {
             every {
                 corestate.eventMediator.shouldDropEvent(
-                    json, Constants.PING_EVENT
+                    json,
+                    Constants.PING_EVENT,
                 )
             } returns false
             every {
                 eventQueueManager.addToQueue(
-                    application, json, Constants.PING_EVENT, FlattenedEventData.NoData
+                    application,
+                    json,
+                    Constants.PING_EVENT,
+                    FlattenedEventData.NoData,
                 )
             } just runs
             every { eventQueueManager.pushInitialEventsAsync() } just runs
@@ -175,29 +195,39 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify { corestate.sessionManager.lazyCreateSession(application) }
             verify { eventQueueManager.pushInitialEventsAsync() }
-            verify { eventQueueManager.addToQueue(application, json, Constants.PING_EVENT,
-                                                  FlattenedEventData.NoData) }
+            verify {
+                eventQueueManager.addToQueue(
+                    application,
+                    json,
+                    Constants.PING_EVENT,
+                    FlattenedEventData.NoData,
+                )
+            }
         }
     }
 
     @Test
     fun test_queueEvent_will_delay_add_to_queue_when_event_processing_should_be_delayed() {
         withMockExecutors {
-
             every {
                 corestate.eventMediator.shouldDropEvent(
-                    json, Constants.PING_EVENT
+                    json,
+                    Constants.PING_EVENT,
                 )
             } returns false
 
             every {
                 corestate.eventMediator.shouldDeferProcessingEvent(
-                    json, Constants.PING_EVENT
+                    json,
+                    Constants.PING_EVENT,
                 )
             } returns true
             every {
                 eventQueueManager.addToQueue(
-                    application, json, Constants.PING_EVENT, any()
+                    application,
+                    json,
+                    Constants.PING_EVENT,
+                    any(),
                 )
             } just runs
             every { eventQueueManager.pushInitialEventsAsync() } just runs
@@ -222,13 +252,15 @@ class EventQueueManagerTest : BaseTestCase() {
             val mockInAppController = mockk<InAppController>(relaxed = true)
             every {
                 corestate.eventMediator.shouldDropEvent(
-                    json, Constants.PROFILE_EVENT
+                    json,
+                    Constants.PROFILE_EVENT,
                 )
             } returns false
 
             every {
                 corestate.eventMediator.shouldDropEvent(
-                    json, Constants.PROFILE_EVENT
+                    json,
+                    Constants.PROFILE_EVENT,
                 )
             } returns false
 
@@ -256,7 +288,10 @@ class EventQueueManagerTest : BaseTestCase() {
         withMockExecutors {
             every {
                 eventQueueManager.processPushNotificationViewedEvent(
-                    application, json, Constants.NV_EVENT, any()
+                    application,
+                    json,
+                    Constants.NV_EVENT,
+                    any(),
                 )
             } just runs
 
@@ -264,12 +299,18 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify {
                 eventQueueManager.processPushNotificationViewedEvent(
-                    application, json, Constants.NV_EVENT, any()
+                    application,
+                    json,
+                    Constants.NV_EVENT,
+                    any(),
                 )
             }
             verify(exactly = 0) {
                 eventQueueManager.processEvent(
-                    application, json, Constants.NV_EVENT, any()
+                    application,
+                    json,
+                    Constants.NV_EVENT,
+                    any(),
                 )
             }
         }
@@ -280,7 +321,10 @@ class EventQueueManagerTest : BaseTestCase() {
         withMockExecutors {
             every {
                 eventQueueManager.processEvent(
-                    application, json, Constants.PROFILE_EVENT, any()
+                    application,
+                    json,
+                    Constants.PROFILE_EVENT,
+                    any(),
                 )
             } just runs
 
@@ -288,7 +332,10 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify(exactly = 0) {
                 eventQueueManager.processPushNotificationViewedEvent(
-                    application, json, Constants.PROFILE_EVENT, any()
+                    application,
+                    json,
+                    Constants.PROFILE_EVENT,
+                    any(),
                 )
             }
             verify { eventQueueManager.processEvent(application, json, Constants.PROFILE_EVENT, any()) }
@@ -303,16 +350,24 @@ class EventQueueManagerTest : BaseTestCase() {
             every { eventQueueManager.now } returns 7000
             every {
                 eventQueueManager.flushQueueAsync(
-                    application, PUSH_NOTIFICATION_VIEWED
+                    application,
+                    PUSH_NOTIFICATION_VIEWED,
                 )
             } just runs
             every {
                 eventQueueManager.initEventEvaluation(
-                    application, json, Constants.PROFILE_EVENT, any()
+                    json,
+                    Constants.PROFILE_EVENT,
+                    any(),
                 )
             } just runs
 
-            eventQueueManager.processPushNotificationViewedEvent(application, json, Constants.PROFILE_EVENT, FlattenedEventData.NoData)
+            eventQueueManager.processPushNotificationViewedEvent(
+                application,
+                json,
+                Constants.PROFILE_EVENT,
+                FlattenedEventData.NoData,
+            )
 
             assertNull(json.optJSONObject(Constants.ERROR_KEY))
             assertEquals("event", json.getString("type"))
@@ -321,7 +376,8 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify {
                 corestate.databaseManager.queuePushNotificationViewedEventToDB(
-                    application, json
+                    application,
+                    json,
                 )
             }
             verify { corestate.mainLooperHandler.removeCallbacks(capture(runnableSlot)) }
@@ -349,17 +405,25 @@ class EventQueueManagerTest : BaseTestCase() {
             every { eventQueueManager.now } returns 7000
             every {
                 eventQueueManager.flushQueueAsync(
-                    application, PUSH_NOTIFICATION_VIEWED
+                    application,
+                    PUSH_NOTIFICATION_VIEWED,
                 )
             } just runs
             every {
                 eventQueueManager.initEventEvaluation(
-                    application, json, Constants.PROFILE_EVENT, any()
+                    json,
+                    Constants.PROFILE_EVENT,
+                    any(),
                 )
             } just runs
 
             // Act
-            eventQueueManager.processPushNotificationViewedEvent(application, json, Constants.PROFILE_EVENT, FlattenedEventData.NoData)
+            eventQueueManager.processPushNotificationViewedEvent(
+                application,
+                json,
+                Constants.PROFILE_EVENT,
+                FlattenedEventData.NoData,
+            )
 
             // Assert
             assertEquals(validationResult.errorCode, json.getJSONObject(Constants.ERROR_KEY)["c"])
@@ -370,7 +434,8 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify {
                 corestate.databaseManager.queuePushNotificationViewedEventToDB(
-                    application, json
+                    application,
+                    json,
                 )
             }
             verify { corestate.mainLooperHandler.removeCallbacks(capture(runnableSlot)) }
@@ -385,7 +450,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushInitialEventsAsync_does_not_pushBasicProfile_when_inCurrentSession() {
         withMockExecutors {
-
             corestate.coreMetaData.currentSessionId = 10000
             every { eventQueueManager.pushBasicProfile(null, false, any()) } just runs
 
@@ -398,7 +462,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushInitialEventsAsync_pushesBasicProfile_when_not_inCurrentSession() {
         withMockExecutors {
-
             corestate.coreMetaData.currentSessionId = -1
             every { eventQueueManager.pushBasicProfile(null, false, any()) } just runs
 
@@ -455,7 +518,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_flushOnAppBackground_withoutPendingFlush_flushesImmediately() {
         withMockExecutors {
-
             every { eventQueueManager.flushQueueSync(any(), any()) } just runs
 
             eventQueueManager.flushOnAppBackground(application)
@@ -469,7 +531,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_flush() {
         withMockExecutors {
-
             every { eventQueueManager.flushQueueAsync(application, REGULAR) } just runs
 
             eventQueueManager.flush()
@@ -481,7 +542,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_flushQueueSync_when_net_is_offline() {
         withMockExecutors {
-
             val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val shadowOfCM = shadowOf(cm)
             shadowOfCM.setActiveNetworkInfo(null) // make offline
@@ -490,7 +550,7 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify(exactly = 0) {
                 corestate.networkManager.needsHandshakeForDomain(
-                    PUSH_NOTIFICATION_VIEWED
+                    PUSH_NOTIFICATION_VIEWED,
                 )
             }
         }
@@ -499,7 +559,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_flushQueueSync_when_net_is_online_and_metadata_is_offline() {
         withMockExecutors {
-
             corestate.coreMetaData.isOffline = true
             val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val shadowOfCM = shadowOf(cm)
@@ -511,7 +570,7 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify(exactly = 0) {
                 corestate.networkManager.needsHandshakeForDomain(
-                    PUSH_NOTIFICATION_VIEWED
+                    PUSH_NOTIFICATION_VIEWED,
                 )
             }
         }
@@ -520,7 +579,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_flushQueueSync_when_HandshakeForDomain_not_needed() {
         withMockExecutors {
-
             corestate.coreMetaData.isOffline = false
             every { corestate.networkMonitor.isNetworkOnline() } returns true
             val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -534,7 +592,10 @@ class EventQueueManagerTest : BaseTestCase() {
             verify(exactly = 0) { corestate.networkManager.initHandshake(any(), any()) }
             verify {
                 corestate.networkManager.flushDBQueue(
-                    application, PUSH_NOTIFICATION_VIEWED, null, false
+                    application,
+                    PUSH_NOTIFICATION_VIEWED,
+                    null,
+                    false,
                 )
             }
         }
@@ -543,7 +604,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_flushQueueSync_when_HandshakeForDomain_is_needed() {
         withMockExecutors {
-
             val runnableSlot = slot<Runnable>()
             corestate.coreMetaData.isOffline = false
             every { corestate.networkMonitor.isNetworkOnline() } returns true
@@ -562,7 +622,10 @@ class EventQueueManagerTest : BaseTestCase() {
 
             verify {
                 corestate.networkManager.flushDBQueue(
-                    application, PUSH_NOTIFICATION_VIEWED, null, false
+                    application,
+                    PUSH_NOTIFICATION_VIEWED,
+                    null,
+                    false,
                 )
             }
         }
@@ -597,7 +660,10 @@ class EventQueueManagerTest : BaseTestCase() {
             // Assert
             verify {
                 eventQueueManager.queueEvent(
-                    any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                    any(),
+                    capture(jsonSlot),
+                    capture(eventTypeSlot),
+                    mockProfileChanges(),
                 )
             }
             val actualProfile = jsonSlot.captured["profile"] as JSONObject
@@ -629,7 +695,10 @@ class EventQueueManagerTest : BaseTestCase() {
             // Assert
             verify {
                 eventQueueManager.queueEvent(
-                    any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                    any(),
+                    capture(jsonSlot),
+                    capture(eventTypeSlot),
+                    mockProfileChanges(),
                 )
             }
             val actualProfile = jsonSlot.captured["profile"] as JSONObject
@@ -660,7 +729,10 @@ class EventQueueManagerTest : BaseTestCase() {
             // Assert
             verify {
                 eventQueueManager.queueEvent(
-                    any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                    any(),
+                    capture(jsonSlot),
+                    capture(eventTypeSlot),
+                    mockProfileChanges(),
                 )
             }
             val actualProfile = jsonSlot.captured["profile"] as JSONObject
@@ -672,14 +744,13 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushBasicProfile_when_input_is_not_null() {
         withMockExecutors {
-
             mockkStatic(IdentityRepoFactory::class) {
                 val mockIdentityRepo = mockk<IdentityRepo>(relaxed = true)
                 every {
                     IdentityRepoFactory.getRepo(
                         application,
                         corestate.config,
-                        corestate.validationResultStack
+                        corestate.validationResultStack,
                     )
                 } returns mockIdentityRepo
 
@@ -705,7 +776,10 @@ class EventQueueManagerTest : BaseTestCase() {
                 // Assert
                 verify {
                     eventQueueManager.queueEvent(
-                        any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                        any(),
+                        capture(jsonSlot),
+                        capture(eventTypeSlot),
+                        mockProfileChanges(),
                     )
                 }
                 val actualProfile = jsonSlot.captured["profile"] as JSONObject
@@ -720,14 +794,13 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushBasicProfile_when_key_is_profile_identifier() {
         withMockExecutors {
-
             mockkStatic(IdentityRepoFactory::class) {
                 val mockIdentityRepo = mockk<IdentityRepo>(relaxed = true)
                 every {
                     IdentityRepoFactory.getRepo(
                         application,
                         corestate.config,
-                        corestate.validationResultStack
+                        corestate.validationResultStack,
                     )
                 } returns mockIdentityRepo
 
@@ -756,7 +829,10 @@ class EventQueueManagerTest : BaseTestCase() {
                 verify { loginInfoProvider.cacheGUIDForIdentifier(expectedDeviceId, "name", "abc") }
                 verify {
                     eventQueueManager.queueEvent(
-                        any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                        any(),
+                        capture(jsonSlot),
+                        capture(eventTypeSlot),
+                        mockProfileChanges(),
                     )
                 }
                 val actualProfile = jsonSlot.captured["profile"] as JSONObject
@@ -771,18 +847,17 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushBasicProfile_when_key_is_profile_identifier_and_removeFromSharedPrefs_is_true() {
         withMockExecutors {
-
             mockkStatic(IdentityRepoFactory::class) {
                 val mockIdentityRepo = mockk<IdentityRepo>()
                 every {
                     IdentityRepoFactory.getRepo(
                         application,
                         corestate.config,
-                        corestate.validationResultStack
+                        corestate.validationResultStack,
                     )
                 } returns mockIdentityRepo
 
-                //Arrange
+                // Arrange
                 every { eventQueueManager.queueEvent(any(), any(), any(), any()) } returns null
 
                 val expectedDeviceID = "_12345789"
@@ -796,7 +871,7 @@ class EventQueueManagerTest : BaseTestCase() {
                 every { corestate.deviceInfo.deviceID } returns expectedDeviceID
                 every { corestate.deviceInfo.carrier } returns expectedDeviceCarrier
                 every { corestate.deviceInfo.countryCode } returns expectedDeviceCC
-                every { corestate.deviceInfo.isErrorDeviceId() } returns false
+                every { corestate.deviceInfo.isErrorDeviceId } returns false
 
                 val jsonSlot = slot<JSONObject>()
                 val eventTypeSlot = slot<Int>()
@@ -806,19 +881,22 @@ class EventQueueManagerTest : BaseTestCase() {
 
                 every { mockIdentityRepo.hasIdentity("Email") } returns true
 
-                //Act
+                // Act
                 eventQueueManager.pushBasicProfile(inputJson, true, mockProfileChanges())
 
-                //Assert
+                // Assert
                 verify {
                     loginInfoProvider.removeValueFromCachedGUIDForIdentifier(
                         expectedDeviceID,
-                        "Email"
+                        "Email",
                     )
                 }
                 verify {
                     eventQueueManager.queueEvent(
-                        any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                        any(),
+                        capture(jsonSlot),
+                        capture(eventTypeSlot),
+                        mockProfileChanges(),
                     )
                 }
 
@@ -834,18 +912,17 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushBasicProfile_when_key_is_not_profile_identifier_and_removeFromSharedPrefs_is_false() {
         withMockExecutors {
-
             mockkStatic(IdentityRepoFactory::class) {
                 val mockIdentityRepo = mockk<IdentityRepo>()
                 every {
                     IdentityRepoFactory.getRepo(
                         application,
                         corestate.config,
-                        corestate.validationResultStack
+                        corestate.validationResultStack,
                     )
                 } returns mockIdentityRepo
 
-                //Arrange
+                // Arrange
                 every { eventQueueManager.queueEvent(any(), any(), any()) } returns null
 
                 val expectedGUID = "_123456789"
@@ -868,13 +945,16 @@ class EventQueueManagerTest : BaseTestCase() {
 
                 every { mockIdentityRepo.hasIdentity("Phone") } returns false
 
-                //Act
+                // Act
                 eventQueueManager.pushBasicProfile(inputJson, false, mockProfileChanges())
 
-                //Assert
+                // Assert
                 verify {
                     eventQueueManager.queueEvent(
-                        any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                        any(),
+                        capture(jsonSlot),
+                        capture(eventTypeSlot),
+                        mockProfileChanges(),
                     )
                 }
 
@@ -890,18 +970,17 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushBasicProfile_when_key_is_profile_identifier_and_removeFromSharedPrefs_is_false() {
         withMockExecutors {
-
             mockkStatic(IdentityRepoFactory::class) {
                 val mockIdentityRepo = mockk<IdentityRepo>()
                 every {
                     IdentityRepoFactory.getRepo(
                         application,
                         corestate.config,
-                        corestate.validationResultStack
+                        corestate.validationResultStack,
                     )
                 } returns mockIdentityRepo
 
-                //Arrange
+                // Arrange
                 every { eventQueueManager.queueEvent(any(), any(), any()) } returns null
 
                 val expectedDeviceID = "_12345789"
@@ -920,22 +999,27 @@ class EventQueueManagerTest : BaseTestCase() {
                 val eventTypeSlot = slot<Int>()
 
                 val inputJson = JSONObject()
-                inputJson.put("Email","abc@xyz.com")
+                inputJson.put("Email", "abc@xyz.com")
 
                 every { mockIdentityRepo.hasIdentity("Email") } returns true
 
-                //Act
+                // Act
                 eventQueueManager.pushBasicProfile(inputJson, false, mockProfileChanges())
 
-                //Assert
+                // Assert
                 verify {
                     loginInfoProvider.cacheGUIDForIdentifier(
-                        expectedDeviceID, "Email", "abc@xyz.com"
+                        expectedDeviceID,
+                        "Email",
+                        "abc@xyz.com",
                     )
                 }
                 verify {
                     eventQueueManager.queueEvent(
-                        any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                        any(),
+                        capture(jsonSlot),
+                        capture(eventTypeSlot),
+                        mockProfileChanges(),
                     )
                 }
 
@@ -951,18 +1035,17 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_pushBasicProfile_when_key_is_not_profile_identifier_and_removeFromSharedPrefs_is_true() {
         withMockExecutors {
-
             mockkStatic(IdentityRepoFactory::class) {
                 val mockIdentityRepo = mockk<IdentityRepo>()
                 every {
                     IdentityRepoFactory.getRepo(
                         application,
                         corestate.config,
-                        corestate.validationResultStack
+                        corestate.validationResultStack,
                     )
                 } returns mockIdentityRepo
 
-                //Arrange
+                // Arrange
                 every { eventQueueManager.queueEvent(any(), any(), any()) } returns null
 
                 val expectedGUID = "_123456789"
@@ -985,13 +1068,16 @@ class EventQueueManagerTest : BaseTestCase() {
 
                 every { mockIdentityRepo.hasIdentity("Phone") } returns false
 
-                //Act
+                // Act
                 eventQueueManager.pushBasicProfile(inputJson, true, mockProfileChanges())
 
-                //Assert
+                // Assert
                 verify {
                     eventQueueManager.queueEvent(
-                        any(), capture(jsonSlot), capture(eventTypeSlot), mockProfileChanges()
+                        any(),
+                        capture(jsonSlot),
+                        capture(eventTypeSlot),
+                        mockProfileChanges(),
                     )
                 }
 
@@ -1060,12 +1146,16 @@ class EventQueueManagerTest : BaseTestCase() {
             verify { corestate.localDataStore.setDataSyncFlag(actualEvent) }
             verify {
                 corestate.databaseManager.queueEventToDB(
-                    application, actualEvent, Constants.PAGE_EVENT
+                    application,
+                    actualEvent,
+                    Constants.PAGE_EVENT,
                 )
             }
             verify(exactly = 0) {
                 corestate.localDataStore.persistEvent(
-                    application, actualEvent, Constants.PAGE_EVENT
+                    application,
+                    actualEvent,
+                    Constants.PAGE_EVENT,
                 )
             }
             verify { eventQueueManager.scheduleQueueFlush(application) }
@@ -1075,7 +1165,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_processEvent_when_type_is_ping_event() {
         withMockExecutors {
-
             mockkStatic(Utils::class) {
                 // Arrange
                 val validationResult = ValidationResult()
@@ -1109,7 +1198,12 @@ class EventQueueManagerTest : BaseTestCase() {
                 actualEvent.put("bk", 1)
 
                 // Act
-                eventQueueManager.processEvent(application, actualEvent, Constants.PING_EVENT, FlattenedEventData.NoData)
+                eventQueueManager.processEvent(
+                    application,
+                    actualEvent,
+                    Constants.PING_EVENT,
+                    FlattenedEventData.NoData,
+                )
 
                 // Assert
 
@@ -1153,12 +1247,16 @@ class EventQueueManagerTest : BaseTestCase() {
                 verify { corestate.localDataStore.setDataSyncFlag(actualEvent) }
                 verify {
                     corestate.databaseManager.queueEventToDB(
-                        application, actualEvent, Constants.PING_EVENT
+                        application,
+                        actualEvent,
+                        Constants.PING_EVENT,
                     )
                 }
                 verify(exactly = 0) {
                     corestate.localDataStore.persistEvent(
-                        application, actualEvent, Constants.PING_EVENT
+                        application,
+                        actualEvent,
+                        Constants.PING_EVENT,
                     )
                 }
                 verify { eventQueueManager.scheduleQueueFlush(application) }
@@ -1169,7 +1267,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_processEvent_when_type_is_profile_event() {
         withMockExecutors {
-
             val actualEvent = JSONObject()
 
             eventQueueManager.processEvent(application, actualEvent, Constants.PROFILE_EVENT, FlattenedEventData.NoData)
@@ -1183,7 +1280,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_processEvent_when_type_is_data_event() {
         withMockExecutors {
-
             val actualEvent = JSONObject()
 
             eventQueueManager.processEvent(application, actualEvent, Constants.DATA_EVENT, FlattenedEventData.NoData)
@@ -1197,7 +1293,6 @@ class EventQueueManagerTest : BaseTestCase() {
     @Test
     fun test_processEvent_when_type_is_normal_event() {
         withMockExecutors {
-
             val actualEvent = JSONObject()
             actualEvent.put("evtName", Constants.APP_LAUNCHED_EVENT)
 
@@ -1211,33 +1306,35 @@ class EventQueueManagerTest : BaseTestCase() {
 
     private fun withMockExecutors(block: () -> Unit) {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             block()
         }
     }
 
     private fun mockProfileChanges(): FlattenedEventData {
-        val changes = mapOf(
-            "Name" to ProfileChange(oldValue = null, newValue = "John Doe"),
-            "Email" to ProfileChange(oldValue = "old@example.com", newValue = "new@example.com"),
-            "Age" to ProfileChange(oldValue = 25, newValue = 30),
-            "City" to ProfileChange(oldValue = "New York", newValue = null),
-            "Phone" to ProfileChange(oldValue = null, newValue = "+1234567890")
-        )
+        val changes =
+            mapOf(
+                "Name" to ProfileChange(oldValue = null, newValue = "John Doe"),
+                "Email" to ProfileChange(oldValue = "old@example.com", newValue = "new@example.com"),
+                "Age" to ProfileChange(oldValue = 25, newValue = 30),
+                "City" to ProfileChange(oldValue = "New York", newValue = null),
+                "Phone" to ProfileChange(oldValue = null, newValue = "+1234567890"),
+            )
         return FlattenedEventData.ProfileChanges(changes)
     }
 
     private fun mockEventProperties(): FlattenedEventData.EventProperties {
-        val properties = mapOf(
-            "product" to "Laptop",
-            "category" to "Electronics",
-            "price" to 1299.99,
-            "quantity" to 2,
-            "inStock" to true
-        )
+        val properties =
+            mapOf(
+                "product" to "Laptop",
+                "category" to "Electronics",
+                "price" to 1299.99,
+                "quantity" to 2,
+                "inStock" to true,
+            )
         return FlattenedEventData.EventProperties(properties)
     }
-
 }

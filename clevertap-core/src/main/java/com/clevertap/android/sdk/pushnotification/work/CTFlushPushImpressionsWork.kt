@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.pushnotification.work
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.clevertap.android.sdk.CleverTapAPI
@@ -8,26 +9,29 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.flushPushImpressionsOnPostAsyncSafely
 
-class CTFlushPushImpressionsWork(context: Context, workerParams: WorkerParameters) : Worker(context, workerParams) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class CTFlushPushImpressionsWork(
+    context: Context,
+    workerParams: WorkerParameters,
+) : Worker(context, workerParams) {
 
     val tag = "CTFlushPushImpressionsWork"
 
     override fun doWork(): Result {
         Logger.d(
             tag,
-            "hello, this is FlushPushImpressionsWork from CleverTap. I am awake now and ready to flush push impressions:-)"
+            "hello, this is FlushPushImpressionsWork from CleverTap. I am awake now and ready to flush push impressions:-)",
         )
         Logger.d(tag, "initiating push impressions flush...")
 
         val context = applicationContext
         CleverTapAPI.getAvailableInstances(context)
             .filterNotNull()
-            .filter {
-                !it.coreState.config.isAnalyticsOnly
-            }
+            .filter { !it.coreState.config.isAnalyticsOnly }
             .forEach {
-                if (checkIfStopped())
+                if (checkIfStopped()) {
                     return Result.success()
+                }
 
                 it.apply {
                     Logger.d(tag, "flushing queue for push impressions on CT instance = $accountId")

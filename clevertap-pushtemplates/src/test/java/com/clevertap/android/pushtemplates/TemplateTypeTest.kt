@@ -1,12 +1,10 @@
 package com.clevertap.android.pushtemplates
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import org.junit.Test
 
-/**
- * pt_five_icons and pt_icons are separate templates.
- */
+/** pt_five_icons and pt_icons are separate templates. */
 class TemplateTypeTest {
 
     @Test

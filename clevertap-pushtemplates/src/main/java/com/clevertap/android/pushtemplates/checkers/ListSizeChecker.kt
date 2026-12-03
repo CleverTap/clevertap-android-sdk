@@ -1,9 +1,10 @@
 package com.clevertap.android.pushtemplates.checkers
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTLog
 
-class ListSizeChecker(val entity: List<Any>?, var size: Int, var errorMsg: String) :
-    SizeChecker<List<Any>>(entity, size, errorMsg) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class ListSizeChecker(val entity: List<Any>?, var size: Int, var errorMsg: String) : Checker<List<Any>> {
 
     override fun check(): Boolean {
         val b = entity == null || entity.size < size

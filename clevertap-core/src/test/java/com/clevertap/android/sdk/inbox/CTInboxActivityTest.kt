@@ -9,16 +9,15 @@ import androidx.viewpager.widget.ViewPager
 import com.clevertap.android.sdk.CTInboxStyleConfig
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.R
-import com.clevertap.android.sdk.customviews.InboxVideoStates
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -66,10 +65,11 @@ class CTInboxActivityTest : BaseTestCase() {
         every { cleverTapAPI.inboxMessageCount } returns messageCount
         every { cleverTapAPI.allInboxMessages } returns arrayListOf()
 
-        val intent = Intent(appCtx, CTInboxActivity::class.java).apply {
-            putExtra("styleConfig", CTInboxStyleConfig())
-            putExtra("configBundle", Bundle().apply { putParcelable("config", cleverTapInstanceConfig) })
-        }
+        val intent =
+            Intent(appCtx, CTInboxActivity::class.java).apply {
+                putExtra("styleConfig", CTInboxStyleConfig())
+                putExtra("configBundle", Bundle().apply { putParcelable("config", cleverTapInstanceConfig) })
+            }
         val controller = Robolectric.buildActivity(CTInboxActivity::class.java, intent)
         controller.get().setTheme(androidx.appcompat.R.style.Theme_AppCompat)
         val activity = controller.setup().get()
@@ -79,7 +79,7 @@ class CTInboxActivityTest : BaseTestCase() {
 
     @Test
     fun `no-tabs empty inbox creates the list fragment so pull-to-refresh exists`() {
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         try {
             val activity = launchNoTabsInboxActivity(messageCount = 0)
 
@@ -87,13 +87,13 @@ class CTInboxActivityTest : BaseTestCase() {
             assertTrue(fragment != null)
             assertEquals(View.GONE, activity.findViewById<TextView>(R.id.no_message_view).visibility)
         } finally {
-            unmockkStatic(CleverTapAPI::class)
+            unmockkObject(CleverTapAPI.Companion)
         }
     }
 
     @Test
     fun `activity recreation does not duplicate the list fragment`() {
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         try {
             every { CleverTapAPI.instanceWithConfig(any(), any()) } returns cleverTapAPI
             every { cleverTapAPI.inboxMessageCount } returns 1
@@ -102,10 +102,11 @@ class CTInboxActivityTest : BaseTestCase() {
             // instance resolves (per-instance setTheme would be lost on recreate()).
             application.applicationInfo.theme = androidx.appcompat.R.style.Theme_AppCompat
 
-            val intent = Intent(appCtx, CTInboxActivity::class.java).apply {
-                putExtra("styleConfig", CTInboxStyleConfig())
-                putExtra("configBundle", Bundle().apply { putParcelable("config", cleverTapInstanceConfig) })
-            }
+            val intent =
+                Intent(appCtx, CTInboxActivity::class.java).apply {
+                    putExtra("styleConfig", CTInboxStyleConfig())
+                    putExtra("configBundle", Bundle().apply { putParcelable("config", cleverTapInstanceConfig) })
+                }
             val controller = Robolectric.buildActivity(CTInboxActivity::class.java, intent).setup()
             controller.get().supportFragmentManager.executePendingTransactions()
             assertEquals(1, inboxFragmentCount(controller.get()))
@@ -118,7 +119,7 @@ class CTInboxActivityTest : BaseTestCase() {
             recreated.supportFragmentManager.executePendingTransactions()
             assertEquals(1, inboxFragmentCount(recreated))
         } finally {
-            unmockkStatic(CleverTapAPI::class)
+            unmockkObject(CleverTapAPI.Companion)
         }
     }
 
@@ -127,14 +128,14 @@ class CTInboxActivityTest : BaseTestCase() {
 
     @Test
     fun `no-tabs non-empty inbox still creates the list fragment`() {
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         try {
             val activity = launchNoTabsInboxActivity(messageCount = 3)
 
             val fragment = activity.supportFragmentManager.fragments.firstOrNull { it is CTInboxListViewFragment }
             assertTrue(fragment != null)
         } finally {
-            unmockkStatic(CleverTapAPI::class)
+            unmockkObject(CleverTapAPI.Companion)
         }
     }
 
@@ -155,7 +156,7 @@ class CTInboxActivityTest : BaseTestCase() {
     /** Page-settled listener over a tab adapter, with the pager parked on [currentItem]. */
     private fun pageSettledListener(
         vararg fragments: Fragment,
-        currentItem: Int
+        currentItem: Int,
     ): ViewPager.OnPageChangeListener {
         val activity = Robolectric.buildActivity(CTInboxActivity::class.java).setup().get()
         val adapter = CTInboxTabAdapter(activity.supportFragmentManager, fragments.size)
@@ -193,8 +194,7 @@ class CTInboxActivityTest : BaseTestCase() {
         val tabOne = RecordingInboxListFragment()
         val tabTwo = RecordingInboxListFragment()
 
-        pageSettledListener(tabOne, tabTwo, currentItem = 1)
-            .onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
+        pageSettledListener(tabOne, tabTwo, currentItem = 1).onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
 
         assertEquals(0, tabOne.onPageSettledCalls)
         assertEquals(1, tabTwo.onPageSettledCalls)
@@ -218,8 +218,7 @@ class CTInboxActivityTest : BaseTestCase() {
     fun `page settled listener does not hide the tab that came to rest`() {
         val tab = RecordingInboxListFragment()
 
-        pageSettledListener(tab, currentItem = 0)
-            .onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
+        pageSettledListener(tab, currentItem = 0).onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
 
         assertEquals(0, tab.onPageHiddenCalls)
         assertEquals(1, tab.onPageSettledCalls)
@@ -259,8 +258,7 @@ class CTInboxActivityTest : BaseTestCase() {
     fun `page settled listener tolerates a non-inbox fragment in another tab`() {
         val inboxTab = RecordingInboxListFragment()
 
-        pageSettledListener(Fragment(), inboxTab, currentItem = 1)
-            .onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
+        pageSettledListener(Fragment(), inboxTab, currentItem = 1).onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
 
         assertEquals(1, inboxTab.onPageSettledCalls)
         assertEquals(0, inboxTab.onPageHiddenCalls)
@@ -269,15 +267,20 @@ class CTInboxActivityTest : BaseTestCase() {
     @Test
     fun `page settled listener hides the other tabs before it starts the video of the current one`() {
         val order = mutableListOf<String>()
-        val hidden = object : RecordingInboxListFragment() {
-            override fun onPageHidden() { order += "hidden" }
-        }
-        val current = object : RecordingInboxListFragment() {
-            override fun onPageSettled() { order += "settled" }
-        }
+        val hidden =
+            object : RecordingInboxListFragment() {
+                override fun onPageHidden() {
+                    order += "hidden"
+                }
+            }
+        val current =
+            object : RecordingInboxListFragment() {
+                override fun onPageSettled() {
+                    order += "settled"
+                }
+            }
 
-        pageSettledListener(hidden, current, currentItem = 1)
-            .onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
+        pageSettledListener(hidden, current, currentItem = 1).onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
 
         assertEquals(listOf("hidden", "settled"), order)
     }
@@ -297,22 +300,22 @@ class CTInboxActivityTest : BaseTestCase() {
     fun `page settled listener tolerates a non-inbox fragment at the current position`() {
         val inboxTab = RecordingInboxListFragment()
 
-        pageSettledListener(Fragment(), inboxTab, currentItem = 0)
-            .onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
+        pageSettledListener(Fragment(), inboxTab, currentItem = 0).onPageScrollStateChanged(ViewPager.SCROLL_STATE_IDLE)
 
         assertEquals(0, inboxTab.onPageSettledCalls)
     }
 
-    private fun statesWith(messageId: String, positionMs: Long): Bundle = Bundle().apply {
-        putBundle(
-            messageId,
-            Bundle().apply {
-                putString("mediaUrl", "url-$messageId")
-                putLong("positionMs", positionMs)
-                putFloat("volume", 1f)
-            }
-        )
-    }
+    private fun statesWith(messageId: String, positionMs: Long): Bundle =
+        Bundle().apply {
+            putBundle(
+                messageId,
+                Bundle().apply {
+                    putString("mediaUrl", "url-$messageId")
+                    putLong("positionMs", positionMs)
+                    putFloat("volume", 1f)
+                },
+            )
+        }
 
     @Test
     fun `the screen keeps one set of video states for all its tabs`() {

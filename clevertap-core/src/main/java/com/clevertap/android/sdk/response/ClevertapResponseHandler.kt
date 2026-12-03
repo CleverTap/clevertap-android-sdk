@@ -1,8 +1,10 @@
 package com.clevertap.android.sdk.response
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import org.json.JSONObject
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ClevertapResponseHandler(
     val context: Context,
     val responses: List<CleverTapResponse>,
@@ -12,7 +14,7 @@ internal class ClevertapResponseHandler(
         isFullResponse: Boolean,
         bodyJson: JSONObject?,
         bodyString: String,
-        isUserSwitching: Boolean
+        isUserSwitching: Boolean,
     ) = handleResponse(isFullResponse, bodyJson, bodyString, isUserSwitching, source = CTResponseSource.A1)
 
     fun handleResponse(
@@ -20,7 +22,7 @@ internal class ClevertapResponseHandler(
         bodyJson: JSONObject?,
         bodyString: String,
         isUserSwitching: Boolean,
-        source: CTResponseSource
+        source: CTResponseSource,
     ) {
         // Request-scoped flags travel as an immutable argument, not shared mutable decorator fields —
         // so concurrent /a1 and /content processing can't race on them.
@@ -28,7 +30,12 @@ internal class ClevertapResponseHandler(
         responses
             .filter { decorator -> !isUserSwitching || decorator.runsDuringUserSwitch() }
             .forEach { decorator ->
-                decorator.processResponse(bodyJson, bodyString, context, responseContext)
+                decorator.processResponse(
+                    jsonBody = bodyJson,
+                    stringBody = bodyString,
+                    context = context,
+                    responseContext = responseContext,
+                )
             }
     }
 }

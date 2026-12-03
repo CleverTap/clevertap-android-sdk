@@ -14,16 +14,21 @@ import android.view.animation.AnimationSet
 import android.view.animation.TranslateAnimation
 import android.widget.Button
 import android.widget.LinearLayout
-import kotlin.math.abs
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import com.clevertap.android.sdk.inapp.CTInAppNotificationButton
+import kotlin.math.abs
 
-internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFragment(),
-    OnTouchListener, OnLongClickListener {
+@Suppress("UnnecessaryAbstractClass") // shared base of the native header/footer fragments
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal abstract class CTInAppBasePartialNativeFragment :
+    CTInAppBasePartialFragment(), OnTouchListener, OnLongClickListener {
 
     companion object {
         private const val SWIPE_MIN_DISTANCE = 120
         private const val SWIPE_THRESHOLD_VELOCITY = 200
+        private const val SWIPE_DISMISS_DISTANCE = 50
+        private const val SWIPE_DISMISS_DURATION_MS = 300L
     }
 
     private inner class GestureListener : SimpleOnGestureListener() {
@@ -33,7 +38,10 @@ internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFra
         }
 
         override fun onFling(
-            e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float
+            e1: MotionEvent?,
+            e2: MotionEvent,
+            velocityX: Float,
+            velocityY: Float,
         ): Boolean {
             if (e1 == null) {
                 return false
@@ -52,26 +60,30 @@ internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFra
             val animSet = AnimationSet(true)
             val anim: TranslateAnimation?
             if (ltr) {
-                anim = TranslateAnimation(0f, getScaledPixels(50).toFloat(), 0f, 0f)
+                anim = TranslateAnimation(0f, getScaledPixels(SWIPE_DISMISS_DISTANCE).toFloat(), 0f, 0f)
             } else {
-                anim = TranslateAnimation(0f, -getScaledPixels(50).toFloat(), 0f, 0f)
+                anim = TranslateAnimation(0f, -getScaledPixels(SWIPE_DISMISS_DISTANCE).toFloat(), 0f, 0f)
             }
             animSet.addAnimation(anim)
             animSet.addAnimation(AlphaAnimation(1f, 0f))
-            animSet.setDuration(300)
+            animSet.setDuration(SWIPE_DISMISS_DURATION_MS)
             animSet.setFillAfter(true)
             animSet.isFillEnabled = true
-            animSet.setAnimationListener(object : Animation.AnimationListener {
-                override fun onAnimationEnd(animation: Animation?) {
-                    triggerSwipeDismissAction()
-                }
+            animSet.setAnimationListener(
+                object : Animation.AnimationListener {
+                    override fun onAnimationEnd(animation: Animation?) {
+                        triggerSwipeDismissAction()
+                    }
 
-                override fun onAnimationRepeat(animation: Animation?) {
-                }
+                    override fun onAnimationRepeat(animation: Animation?) {
+                        // No-op: only the end of the dismiss animation matters.
+                    }
 
-                override fun onAnimationStart(animation: Animation?) {
-                }
-            })
+                    override fun onAnimationStart(animation: Animation?) {
+                        // No-op: only the end of the dismiss animation matters.
+                    }
+                },
+            )
             inAppView?.startAnimation(animSet)
             return true
         }
@@ -95,18 +107,26 @@ internal abstract class CTInAppBasePartialNativeFragment : CTInAppBasePartialFra
 
     fun hideSecondaryButton(mainButton: Button, secondaryButton: Button) {
         secondaryButton.visibility = View.GONE
-        val mainLayoutParams = LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 2f
-        )
+        val mainLayoutParams =
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                2f,
+            )
         mainButton.setLayoutParams(mainLayoutParams)
-        val secondaryLayoutParams = LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.MATCH_PARENT, 0f
-        )
+        val secondaryLayoutParams =
+            LinearLayout.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0f,
+            )
         secondaryButton.setLayoutParams(secondaryLayoutParams)
     }
 
     fun setupInAppButton(
-        inAppButton: Button, inAppNotificationButton: CTInAppNotificationButton?, buttonIndex: Int
+        inAppButton: Button,
+        inAppNotificationButton: CTInAppNotificationButton?,
+        buttonIndex: Int,
     ) {
         if (inAppNotificationButton != null) {
             inAppButton.tag = buttonIndex

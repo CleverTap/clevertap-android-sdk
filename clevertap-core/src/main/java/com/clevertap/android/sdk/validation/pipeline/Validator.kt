@@ -1,15 +1,16 @@
 package com.clevertap.android.sdk.validation.pipeline
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.ValidationOutcome
 
 /**
- * Base interface for all validators.
- * Validators evaluate normalized data against business rules and limits.
+ * Base interface for all validators. Validators evaluate normalized data against business rules and limits.
  *
  * @param I Input type to validate (typically a normalization result)
  */
-interface Validator<I> {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal interface Validator<I> {
     /**
      * Validates the input data.
      *
