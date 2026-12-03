@@ -1,8 +1,18 @@
 # Upgrading to CleverTap Android SDK 9.0.0
 
-CleverTap Android SDK 9.0.0 is built Kotlin-first and stays fully compatible with Java. Java and Kotlin apps, and
-apps and plugins built against 8.x, keep working with the documented API. This page lists everything that can
-affect your code, so you can check it once when you upgrade.
+CleverTap Android SDK 9.0.0 adds support for Android 17. It is also built Kotlin-first and stays fully compatible
+with Java: Java and Kotlin apps, and apps and plugins built against 8.x, keep working with the documented API. This
+page lists everything that can affect your code, so you can check it once when you upgrade.
+
+## Android 17
+9.0.0 supports Android 17 (API 37) ([what changes in Android 17](https://developer.android.com/about/versions/17/summary)).
+Your app needs nothing new to use it: the [requirements](#requirements) are the same as in 8.6.0.
+* **`@Variable` fields:** Do not declare them `final`. The SDK cannot update `final` fields on any Android version,
+  and apps that target Android 17 cannot change `static final` fields at all. See [Variables](Variables.md).
+* **Portrait-only In-Apps on tablets (apps that target Android 17):** Apps can no longer keep a portrait lock on
+  large screens (600dp and up), so they run in landscape when the tablet is held that way. In-Apps created for
+  portrait only are not shown in landscape, except header, footer and Picture-in-Picture (PIP) In-Apps. If your app
+  runs only in portrait, select both Portrait and Landscape when creating the In-App campaign.
 
 ## Requirements
 | | CleverTap Android SDK 9.0.0 |
@@ -15,16 +25,6 @@ affect your code, so you can check it once when you upgrade.
 | Video and audio | Media3 (`androidx.media3`) for video and audio In-Apps and App Inbox messages. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported. |
 
 These module versions ship with 9.0.0: Push Templates 2.8.0, Geofence 1.5.0 and Huawei Push 1.6.0.
-
-## Android 17
-9.0.0 supports Android 17 ([what changes in Android 17](https://developer.android.com/about/versions/17/summary)).
-When your app targets Android 17:
-* **`@Variable` fields:** Do not declare them `final`. Apps that target Android 17 cannot change `static final`
-  fields, so the SDK cannot update their values. See [Variables](Variables.md).
-* **Portrait-only In-Apps on tablets:** Apps can no longer keep a portrait lock on large screens (600dp and up), so
-  they run in landscape when the tablet is held that way. In-Apps created for portrait only are not shown in
-  landscape, except header, footer and Picture-in-Picture (PIP) In-Apps. If your app runs only in portrait, select
-  both Portrait and Landscape when creating the In-App campaign.
 
 ## Before you upgrade
 1. **Add Media3** if you show video or audio In-Apps or App Inbox messages. Without it, those In-Apps are not shown
@@ -184,3 +184,6 @@ SDK-internal classes below and these calls that pass an explicit `null`:
 * A custom `CTPushProvider` that calls `onNewToken(token, null)` no longer reaches the app's
   `DevicePushTokenRefreshListener` (8.x called it with a `null` type). Pass the provider's push type. FCM and
   HMS are unaffected.
+* `CleverTapAPI.getInstances()` now returns a copy of the registered instances and never returns `null` (an
+  empty map before the first instance). Changing the returned map, for example with `clear()`, `remove()` or
+  `put()`, no longer changes the SDK's own list of instances.
