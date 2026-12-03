@@ -5,7 +5,9 @@ import com.clevertap.android.geofence.interfaces.CTGeofenceTask
 import com.clevertap.android.geofence.interfaces.CTLocationAdapter
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.After
@@ -30,7 +32,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
         logger = mockk(relaxed = true)
         pendingIntent = mockk(relaxed = true)
 
-        mockkStatic(CTGeofenceAPI::class)
+        mockkObject(CTGeofenceAPI.Companion)
         mockkStatic(FileUtils::class)
         mockkStatic(Utils::class)
         mockkStatic(PendingIntentFactory::class)
@@ -43,7 +45,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
     @After
     override fun cleanUp() {
         super.cleanUp()
-        unmockkStatic(CTGeofenceAPI::class)
+        unmockkObject(CTGeofenceAPI.Companion)
         unmockkStatic(FileUtils::class)
         unmockkStatic(Utils::class)
         unmockkStatic(PendingIntentFactory::class)
@@ -53,8 +55,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
     fun testExecuteTC1() {
         // when pending intent is null and bgLocationUpdate is true
 
-        val ctGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true).build()
+        val ctGeofenceSettings = CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true).build()
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
         val task = LocationUpdateTask(application)
@@ -72,8 +73,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
     fun testExecuteTC2() {
         // when pending intent is null and bgLocationUpdate is false
 
-        val ctGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(false).build()
+        val ctGeofenceSettings = CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(false).build()
 
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
@@ -89,8 +89,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
     fun testExecuteTC3() {
         // when pending intent is not null and bgLocationUpdate is false
 
-        val ctGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(false).build()
+        val ctGeofenceSettings = CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(false).build()
 
         every { ctGeofenceAPI.geofenceSettings } returns ctGeofenceSettings
 
@@ -121,8 +120,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
     fun testIsRequestLocationTC10() {
         // when currentBgLocationUpdate is true and there is no change in settings
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true).build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent
@@ -136,7 +134,8 @@ class LocationUpdateTaskTest : BaseTestCase() {
 
         verify {
             logger.verbose(
-                CTGeofenceAPI.GEOFENCE_LOG_TAG, "Dropping duplicate location update request"
+                CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                "Dropping duplicate location update request",
             )
         }
     }
@@ -145,8 +144,7 @@ class LocationUpdateTaskTest : BaseTestCase() {
     fun testIsRequestLocationTC2() {
         // when currentBgLocationUpdate is true and pendingIntent is null
 
-        val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true).build()
+        val currentGeofenceSettings = CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true).build()
 
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns null
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
@@ -166,16 +164,17 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is current and change in accuracy
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
                 .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
-                .setLocationAccuracy(CTGeofenceSettings.ACCURACY_HIGH).build()
+                .setLocationAccuracy(CTGeofenceSettings.ACCURACY_HIGH)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent
 
         val lastGeofenceSettings =
-            CTGeofenceSettings.Builder().setLocationAccuracy(CTGeofenceSettings.ACCURACY_LOW)
-                .build()
+            CTGeofenceSettings.Builder().setLocationAccuracy(CTGeofenceSettings.ACCURACY_LOW).build()
 
         every { Utils.readSettingsFromFile(application) } returns lastGeofenceSettings
 
@@ -190,13 +189,14 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is current and change in interval
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
                 .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
-                .setInterval(2000000).build()
+                .setInterval(2000000)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent
-
 
         val lastGeofenceSettings = CTGeofenceSettings.Builder().setInterval(5000000).build()
         every { Utils.readSettingsFromFile(application) } returns lastGeofenceSettings
@@ -212,9 +212,11 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is current and change in fastest interval
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
                 .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
-                .setFastestInterval(2000000).build()
+                .setFastestInterval(2000000)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent
@@ -234,15 +236,16 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is current and change in displacement
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
                 .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
-                .setSmallestDisplacement(600f).build()
+                .setSmallestDisplacement(600f)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent
 
-        val lastGeofenceSettings =
-            CTGeofenceSettings.Builder().setSmallestDisplacement(700f).build()
+        val lastGeofenceSettings = CTGeofenceSettings.Builder().setSmallestDisplacement(700f).build()
 
         every { Utils.readSettingsFromFile(application) } returns lastGeofenceSettings
 
@@ -257,9 +260,11 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is last location and change in interval
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
                 .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC)
-                .setInterval(2000000).build()
+                .setInterval(2000000)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
@@ -279,13 +284,15 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is current location and change in fetch mode
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
-                .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC).build()
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
-        val lastGeofenceSettings = CTGeofenceSettings.Builder()
-            .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC).build()
+        val lastGeofenceSettings =
+            CTGeofenceSettings.Builder().setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC).build()
 
         every { Utils.readSettingsFromFile(application) } returns lastGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent
@@ -301,13 +308,17 @@ class LocationUpdateTaskTest : BaseTestCase() {
         // when fetch mode is last location and change in fetch mode
 
         val currentGeofenceSettings =
-            CTGeofenceSettings.Builder().enableBackgroundLocationUpdates(true)
-                .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC).build()
+            CTGeofenceSettings.Builder()
+                .enableBackgroundLocationUpdates(true)
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_LAST_LOCATION_PERIODIC)
+                .build()
 
         every { ctGeofenceAPI.geofenceSettings } returns currentGeofenceSettings
 
-        val lastGeofenceSettings = CTGeofenceSettings.Builder()
-            .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC).build()
+        val lastGeofenceSettings =
+            CTGeofenceSettings.Builder()
+                .setLocationFetchMode(CTGeofenceSettings.FETCH_CURRENT_LOCATION_PERIODIC)
+                .build()
 
         every { Utils.readSettingsFromFile(application) } returns lastGeofenceSettings
         every { PendingIntentFactory.getPendingIntent(any(), any(), any()) } returns pendingIntent

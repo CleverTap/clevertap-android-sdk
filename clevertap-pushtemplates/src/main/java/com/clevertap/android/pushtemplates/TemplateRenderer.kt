@@ -9,12 +9,21 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.media.RingtoneManager
 import android.net.Uri
-import android.os.*
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
+import android.os.Bundle
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat.Builder
 import androidx.core.net.toUri
-import com.clevertap.android.pushtemplates.PTConstants.*
+import com.clevertap.android.pushtemplates.PTConstants.PT_COLLAPSE_KEY
+import com.clevertap.android.pushtemplates.PTConstants.PT_ID
+import com.clevertap.android.pushtemplates.PTConstants.PT_JSON
+import com.clevertap.android.pushtemplates.PTConstants.PT_META_CLR_DEFAULTS
+import com.clevertap.android.pushtemplates.PTConstants.PT_MSG
+import com.clevertap.android.pushtemplates.PTConstants.PT_NOTIF_ICON
+import com.clevertap.android.pushtemplates.PTConstants.PT_SMALL_ICON_COLOUR
+import com.clevertap.android.pushtemplates.PTConstants.PT_TIMER_MIN_THRESHOLD
+import com.clevertap.android.pushtemplates.PTConstants.PT_TITLE
 import com.clevertap.android.pushtemplates.TemplateDataFactory.getActions
 import com.clevertap.android.pushtemplates.TemplateDataFactory.toBasicTemplateData
 import com.clevertap.android.pushtemplates.TemplateDataFactory.toTerminalBasicTemplateData
@@ -48,27 +57,52 @@ import com.clevertap.android.sdk.interfaces.AudibleNotification
 import com.clevertap.android.sdk.pushnotification.CTNotificationIntentService
 import com.clevertap.android.sdk.pushnotification.INotificationRenderer
 import com.clevertap.android.sdk.pushnotification.PushNotificationHandler
+import java.util.Random
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.util.*
+
 private const val TAG = "TemplateRenderer"
-class TemplateRenderer(context: Context, private val extras: Bundle, internal val config: CleverTapInstanceConfig? = null) : INotificationRenderer, AudibleNotification {
+
+/** Length of a sound file extension (".mp3", ".ogg", ".wav") stripped to get the raw resource name. */
+private const val SOUND_FILE_EXTENSION_LENGTH = 4
+
+/**
+ * The [INotificationRenderer] that builds Push Template notifications from a push payload.
+ * [PushTemplateNotificationHandler] uses it for the pushes it receives; it can also be passed to
+ * `CleverTapAPI.renderPushNotification`.
+ */
+public class TemplateRenderer
+@JvmOverloads
+constructor(
+    context: Context,
+    private val extras: Bundle,
+    internal val config: CleverTapInstanceConfig? = null,
+) : INotificationRenderer, AudibleNotification {
     internal val templateMediaManager: TemplateMediaManager by lazy {
         TemplateMediaManager(templateRepository = TemplateRepository(context, config))
     }
     internal var smallIcon = 0
-    internal var smallIconBitmap : Bitmap? = null
-    internal var smallIconColour : String? = null
+    internal var smallIconBitmap: Bitmap? = null
+    internal var smallIconColour: String? = null
 
     internal var actionButtons = emptyList<ActionButton>()
-    internal var actionButtonPendingIntents = mutableMapOf<String, PendingIntent>()
-    internal var notificationId: Int = -1//Creates a instance field for access in ContentViews->PendingIntentFactory
+    internal val actionButtonPendingIntents = mutableMapOf<String, PendingIntent>()
+    internal var notificationId: Int = -1 // Creates a instance field for access in ContentViews->PendingIntentFactory
 
-    enum class LogLevel(private val value: Int) {
-        @Suppress("unused")
-        OFF(-1), INFO(0), DEBUG(2), VERBOSE(3);
+    /** Push Templates log levels, for [debugLevel]. */
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal enum class LogLevel(private val value: Int) {
+        @Suppress("unused") OFF(-1),
+        INFO(0),
+        DEBUG(2),
+        VERBOSE(3);
 
+        /**
+         * Returns the integer value of this level: -1 ([OFF]), 0 ([INFO]), 2 ([DEBUG]) or 3 ([VERBOSE]).
+         *
+         * @return the integer value
+         */
         fun intValue(): Int {
             return value
         }
@@ -76,16 +110,18 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
 
     init {
         // Parse JSON early to ensure small_icon_colour, title and message can be accessed
-        val pt_json = extras.getString(PT_JSON)
+        val ptJson = extras.getString(PT_JSON)
         var newExtras: Bundle? = null
         try {
-            if (pt_json.isNotNullAndEmpty()) {
-                newExtras = Utils.fromJson(JSONObject(pt_json))
+            if (ptJson.isNotNullAndEmpty()) {
+                newExtras = Utils.fromJson(JSONObject(ptJson))
             }
         } catch (e: JSONException) {
             PTLog.verbose("Failed to parse push template JSON", e)
         }
-        if (newExtras != null) extras.putAll(newExtras)
+        if (newExtras != null) {
+            extras.putAll(newExtras)
+        }
     }
 
     override fun getMessage(extras: Bundle): String? {
@@ -96,11 +132,12 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
         return this.extras.getString(PT_TITLE).takeUnless { it.isNullOrEmpty() } ?: extras.getString(NOTIF_TITLE)
     }
 
-
     override fun renderNotification(
-        extras: Bundle, context: Context, nb: Builder,
+        extras: Bundle,
+        context: Context,
+        nb: Builder,
         config: CleverTapInstanceConfig,
-        notificationId: Int
+        notificationId: Int,
     ): Builder? {
         this.notificationId = notificationId
 
@@ -113,155 +150,221 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
 
         val altTextDefault = context.getString(R.string.pt_big_image_alt)
 
-        val templateData = TemplateDataFactory.createTemplateData(
-            templateType,
-            extras,
-            Utils.isDarkMode(context),
-            altTextDefault
-        ) { Utils.getNotificationIds(context) }
-
-        this.actionButtons = getActionButtons(context, extras, notificationId, templateData?.getActions())
-        val templateBuilder : Builder? = when (templateData) {
-            is BasicTemplateData -> templateData.buildIfValid {
-                BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+        val templateData =
+            TemplateDataFactory.createTemplateData(
+                templateType = templateType,
+                extras = extras,
+                isDarkMode = Utils.isDarkMode(context),
+                defaultAltText = altTextDefault,
+            ) {
+                Utils.getNotificationIds(context)
             }
 
-            is AutoCarouselTemplateData -> templateData.buildIfValid {
-                AutoCarouselStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-            }
-
-            is ManualCarouselTemplateData -> templateData.buildIfValid {
-                ManualCarouselStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
-            }
-
-            is RatingTemplateData -> templateData.buildIfValid {
-                RatingStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
-            }
-
-            is FiveIconsTemplateData -> {
-                val validator = ValidatorFactory.getValidator(templateData)
-                if (validator == null) {
-                    null
-                } else if (validator.validate()) {
-                    val fiveIconStyle = FiveIconStyle(templateData, this, extras)
-                    val fiveIconNotificationBuilder = fiveIconStyle.builderFromStyle(
-                        context,
-                        extras,
-                        notificationId,
-                        nb
-                    )
-
-                    /**
-                     * If most icon bitmaps fail to load, gracefully fall back to a basic
-                     * title/message notification instead of suppressing the notification.
-                     */
-                    if ((fiveIconStyle.fiveIconSmallContentView as FiveIconSmallContentView).getUnloadedFiveIconsCount() > 2 ||
-                        (fiveIconStyle.fiveIconBigContentView as FiveIconBigContentView).getUnloadedFiveIconsCount() > 2) {
-                        PTLog.debug("More than 2 images were not retrieved in 5CTA Notification, reverting to basic template.")
-                        buildBasicFallback(templateData.toBasicTemplateData(), context, extras, notificationId, nb)
-                    } else {
-                        fiveIconNotificationBuilder
-                    }
-                } else {
-                    PTLog.debug("Five Icons template validation failed, reverting to basic template.")
-                    buildBasicFallback(templateData.toBasicTemplateData(), context, extras, notificationId, nb)
-                }
-            }
-
-            is IconsTemplateData -> {
-                val validator = ValidatorFactory.getValidator(templateData)
-                if (validator == null) {
-                    null
-                } else if (validator.validate()) {
-                    val iconsStyle = IconsStyle(templateData, this, extras)
-                    val iconsNotificationBuilder = iconsStyle.builderFromStyle(
-                        context,
-                        extras,
-                        notificationId,
-                        nb
-                    )
-
-                    /**
-                     * If most icon bitmaps fail to load, gracefully fall back to a basic
-                     * title/message notification instead of suppressing the notification.
-                     */
-                    if (iconsStyle.iconsSmallContentView.unloadedIconsCount > 2 ||
-                        iconsStyle.iconsBigContentView.unloadedIconsCount > 2) {
-                        PTLog.debug("More than 2 images were not retrieved in Icons Template Notification, reverting to basic template.")
-                        buildBasicFallback(templateData.toBasicTemplateData(), context, extras, notificationId, nb)
-                    } else {
-                        iconsNotificationBuilder
-                    }
-                } else {
-                    PTLog.debug("Icons template validation failed, reverting to basic template.")
-                    buildBasicFallback(templateData.toBasicTemplateData(), context, extras, notificationId, nb)
-                }
-            }
-
-            is ProductTemplateData -> templateData.buildIfValid {
-                ProductDisplayStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
-            }
-
-            is ZeroBezelTemplateData -> templateData.buildIfValid {
-                ZeroBezelStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-            }
-
-            is TimerTemplateData -> when {
-                VERSION.SDK_INT < VERSION_CODES.O -> {
-                    PTLog.debug("Push Templates SDK supports Timer Notifications only on or above Android Oreo, reverting to basic template")
-                    templateData.toBasicTemplateData().buildIfValid {
-                        BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-                    }
-                }
-                templateData.baseContent.notificationBehavior.dismissAfter == null && !templateData.renderTerminal -> {
-                    PTLog.debug("Timer already expired and renderTerminal is configured as false. Skipping notification")
-                    null
-                }
-                templateData.baseContent.notificationBehavior.dismissAfter == null -> {
-                    PTLog.debug("Timer end value lesser than threshold (${PT_TIMER_MIN_THRESHOLD} seconds), rendering basic template with terminal content")
-                    templateData.toTerminalBasicTemplateData().buildIfValid {
-                        BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-                    }
-                }
-                else -> {
+        this.actionButtons =
+            getActionButtons(
+                context = context,
+                extras = extras,
+                notificationId = notificationId,
+                actions = templateData?.getActions(),
+            )
+        val templateBuilder: Builder? =
+            when (templateData) {
+                is BasicTemplateData ->
                     templateData.buildIfValid {
-                        if (it.renderTerminal) {
-                            TimerTemplateHandler.scheduleTimer(
-                                context, extras, notificationId,
-                                it.baseContent.notificationBehavior.dismissAfter, it, config
+                        BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is AutoCarouselTemplateData ->
+                    templateData.buildIfValid {
+                        AutoCarouselStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is ManualCarouselTemplateData ->
+                    templateData.buildIfValid {
+                        ManualCarouselStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is RatingTemplateData ->
+                    templateData.buildIfValid {
+                        RatingStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is FiveIconsTemplateData -> {
+                    ValidatorFactory.getValidator(templateData)?.let { validator ->
+                        if (validator.validate()) {
+                            val fiveIconStyle = FiveIconStyle(templateData, this, extras)
+                            val fiveIconNotificationBuilder =
+                                fiveIconStyle.builderFromStyle(
+                                    context,
+                                    extras,
+                                    notificationId,
+                                    nb,
+                                )
+
+                            /**
+                             * If most icon bitmaps fail to load, gracefully fall back to a basic title/message
+                             * notification instead of suppressing the notification.
+                             */
+                            if (
+                                (fiveIconStyle.fiveIconSmallContentView as FiveIconSmallContentView)
+                                    .getUnloadedFiveIconsCount() > 2 ||
+                                    (fiveIconStyle.fiveIconBigContentView as FiveIconBigContentView)
+                                        .getUnloadedFiveIconsCount() > 2
+                            ) {
+                                PTLog.debug(
+                                    "More than 2 images were not retrieved in 5CTA Notification, reverting to basic template.",
+                                )
+                                buildBasicFallback(
+                                    basicTemplateData = templateData.toBasicTemplateData(),
+                                    context = context,
+                                    extras = extras,
+                                    notificationId = notificationId,
+                                    nb = nb,
+                                )
+                            } else {
+                                fiveIconNotificationBuilder
+                            }
+                        } else {
+                            PTLog.debug("Five Icons template validation failed, reverting to basic template.")
+                            buildBasicFallback(
+                                basicTemplateData = templateData.toBasicTemplateData(),
+                                context = context,
+                                extras = extras,
+                                notificationId = notificationId,
+                                nb = nb,
                             )
                         }
-                        TimerStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
                     }
                 }
-            }
 
-            is InputBoxTemplateData -> templateData.buildIfValid {
-                InputBoxStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-            }
+                is IconsTemplateData -> {
+                    ValidatorFactory.getValidator(templateData)?.let { validator ->
+                        if (validator.validate()) {
+                            val iconsStyle = IconsStyle(templateData, this, extras)
+                            val iconsNotificationBuilder =
+                                iconsStyle.builderFromStyle(
+                                    context,
+                                    extras,
+                                    notificationId,
+                                    nb,
+                                )
 
-            is VerticalImageTemplateData -> templateData.buildIfValid {
-                VerticalImageStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
-            }
+                            /**
+                             * If most icon bitmaps fail to load, gracefully fall back to a basic title/message
+                             * notification instead of suppressing the notification.
+                             */
+                            if (
+                                iconsStyle.iconsSmallContentView.unloadedIconsCount > 2 ||
+                                    iconsStyle.iconsBigContentView.unloadedIconsCount > 2
+                            ) {
+                                PTLog.debug(
+                                    "More than 2 images were not retrieved in Icons Template Notification, " +
+                                        "reverting to basic template.",
+                                )
+                                buildBasicFallback(
+                                    basicTemplateData = templateData.toBasicTemplateData(),
+                                    context = context,
+                                    extras = extras,
+                                    notificationId = notificationId,
+                                    nb = nb,
+                                )
+                            } else {
+                                iconsNotificationBuilder
+                            }
+                        } else {
+                            PTLog.debug("Icons template validation failed, reverting to basic template.")
+                            buildBasicFallback(
+                                basicTemplateData = templateData.toBasicTemplateData(),
+                                context = context,
+                                extras = extras,
+                                notificationId = notificationId,
+                                nb = nb,
+                            )
+                        }
+                    }
+                }
 
-            is ProgressTemplateData -> templateData.buildIfValid {
-                // Progress-centric Live Update. Rendered by the specialized ProgressStyle (native
-                // NotificationCompat.ProgressStyle on 16+, segmented RemoteViews fallback below) — the
-                // one style that does NOT extend the RemoteViews-based Style base, because its native
-                // tier is a base style with no custom RemoteViews (which is what allows promotion).
-                ProgressStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-            }
+                is ProductTemplateData ->
+                    templateData.buildIfValid {
+                        ProductDisplayStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
+                    }
 
-            is CancelTemplateData -> {
-                CancelTemplateHandler.renderCancelNotification(context, templateData)
-                null
-            }
+                is ZeroBezelTemplateData ->
+                    templateData.buildIfValid {
+                        ZeroBezelStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                    }
 
-            else -> {
-                PTLog.verbose("operation not defined!")
-                null
+                is TimerTemplateData ->
+                    when {
+                        VERSION.SDK_INT < VERSION_CODES.O -> {
+                            PTLog.debug(
+                                "Push Templates SDK supports Timer Notifications only on or above Android Oreo, reverting to basic template",
+                            )
+                            templateData.toBasicTemplateData().buildIfValid {
+                                BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                            }
+                        }
+                        templateData.baseContent.notificationBehavior.dismissAfter == null &&
+                            !templateData.renderTerminal -> {
+                            PTLog.debug(
+                                "Timer already expired and renderTerminal is configured as false. Skipping notification",
+                            )
+                            null
+                        }
+                        templateData.baseContent.notificationBehavior.dismissAfter == null -> {
+                            PTLog.debug(
+                                "Timer end value lesser than threshold (${PT_TIMER_MIN_THRESHOLD} seconds), rendering basic template with terminal content",
+                            )
+                            templateData.toTerminalBasicTemplateData().buildIfValid {
+                                BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                            }
+                        }
+                        else -> {
+                            templateData.buildIfValid {
+                                if (it.renderTerminal) {
+                                    TimerTemplateHandler.scheduleTimer(
+                                        context = context,
+                                        extras = extras,
+                                        notificationId = notificationId,
+                                        delay = it.baseContent.notificationBehavior.dismissAfter,
+                                        data = it,
+                                        config = config,
+                                    )
+                                }
+                                TimerStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                            }
+                        }
+                    }
+
+                is InputBoxTemplateData ->
+                    templateData.buildIfValid {
+                        InputBoxStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is VerticalImageTemplateData ->
+                    templateData.buildIfValid {
+                        VerticalImageStyle(it, this, extras).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is ProgressTemplateData ->
+                    templateData.buildIfValid {
+                        // Progress-centric Live Update. Rendered by the specialized ProgressStyle (native
+                        // NotificationCompat.ProgressStyle on 16+, segmented RemoteViews fallback below) — the
+                        // one style that does NOT extend the RemoteViews-based Style base, because its native
+                        // tier is a base style with no custom RemoteViews (which is what allows promotion).
+                        ProgressStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
+                    }
+
+                is CancelTemplateData -> {
+                    CancelTemplateHandler.renderCancelNotification(context, templateData)
+                    null
+                }
+
+                else -> {
+                    PTLog.verbose("operation not defined!")
+                    null
+                }
             }
-        }
 
         templateMediaManager.clearCaches()
         return templateBuilder
@@ -275,21 +378,30 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
         context: Context,
         extras: Bundle,
         notificationId: Int,
-        nb: Builder
-    ): Builder? = basicTemplateData.buildIfValid {
-        BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb)
-    } ?: run {
-        PTLog.debug("Five Icons fallback to basic template also failed validation. Notification will be suppressed.")
-        null
-    }
-
+        nb: Builder,
+    ): Builder? =
+        basicTemplateData.buildIfValid { BasicStyle(it, this).builderFromStyle(context, extras, notificationId, nb) }
+            ?: run {
+                PTLog.debug(
+                    "Five Icons fallback to basic template also failed validation. Notification will be suppressed.",
+                )
+                null
+            }
 
     override fun setSmallIcon(smallIcon: Int, context: Context) {
         this.smallIcon = smallIcon
-        this.smallIconColour = Utils.getDarkModeAdaptiveColor(extras, Utils.isDarkMode(context), PT_SMALL_ICON_COLOUR) ?: extras.getString(WZRK_COLOR)
+        this.smallIconColour =
+            Utils.getDarkModeAdaptiveColor(extras, Utils.isDarkMode(context), PT_SMALL_ICON_COLOUR)
+                ?: extras.getString(WZRK_COLOR)
 
         try {
-            this.smallIconBitmap = Utils.setBitMapColour(context, smallIcon, this.smallIconColour, PT_META_CLR_DEFAULTS)
+            this.smallIconBitmap =
+                Utils.setBitMapColour(
+                    context = context,
+                    resourceID = smallIcon,
+                    clr = this.smallIconColour,
+                    defaultClr = PT_META_CLR_DEFAULTS,
+                )
         } catch (_: NullPointerException) {
             PTLog.debug("NPE while setting small icon color")
         }
@@ -303,8 +415,12 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
         return extras.getString(PT_COLLAPSE_KEY) ?: extras.getString(Constants.WZRK_COLLAPSE)
     }
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     override fun setSound(
-        context: Context, extras: Bundle, nb: Builder, config: CleverTapInstanceConfig
+        context: Context,
+        extras: Bundle,
+        nb: Builder,
+        config: CleverTapInstanceConfig,
     ): Builder {
         try {
             if (extras.containsKey(Constants.WZRK_SOUND)) {
@@ -319,12 +435,11 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
                         soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
                     } else if (s.isNotEmpty()) {
                         if (s.contains(".mp3") || s.contains(".ogg") || s.contains(".wav")) {
-                            s = s.substring(0, s.length - 4)
+                            s = s.substring(0, s.length - SOUND_FILE_EXTENSION_LENGTH)
                         }
-                        soundUri = Uri
-                            .parse(
-                                ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + context.packageName
-                                        + "/raw/" + s
+                        soundUri =
+                            Uri.parse(
+                                ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + context.packageName + "/raw/" + s,
                             )
                     }
                 }
@@ -343,7 +458,7 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
         extras: Bundle?,
         notificationId: Int,
         nb: Builder,
-        actions: JSONArray?
+        actions: JSONArray?,
     ): Builder {
         actionButtons.forEach { button ->
             val pendingIntent = actionButtonPendingIntents[button.id]
@@ -358,7 +473,7 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
         context: Context,
         extras: Bundle,
         notificationId: Int,
-        actions: JSONArray?
+        actions: JSONArray?,
     ): List<ActionButton> {
         val actionButtons = mutableListOf<ActionButton>()
         if (actions != null && actions.length() > 0) {
@@ -366,11 +481,11 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
                 try {
                     val action = actions.getJSONObject(i)
                     val label = action.optString("l")
-                    val ico = action.optString(actionButtonIconKey)
+                    val ico = action.optString(getActionButtonIconKey())
                     val id = action.optString("id")
 
                     if (label.isEmpty() || id.isEmpty()) {
-                        Logger.d(TAG , "not adding push notification action: action label or id missing")
+                        Logger.d(TAG, "not adding push notification action: action label or id missing")
                         continue
                     }
                     var icon = 0
@@ -378,7 +493,7 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
                         try {
                             icon = context.resources.getIdentifier(ico, "drawable", context.packageName)
                         } catch (t: Throwable) {
-                            Logger.d(TAG, "unable to add notification action icon: " ,t)
+                            Logger.d(TAG, "unable to add notification action icon: ", t)
                         }
                     }
 
@@ -392,7 +507,7 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
                         actionButtonPendingIntents[id] = pendingIntent
                     }
                 } catch (t: Throwable) {
-                    Logger.d(TAG, "error adding notification action : " ,t)
+                    Logger.d(TAG, "error adding notification action : ", t)
                 }
             }
         }
@@ -403,7 +518,7 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
         context: Context,
         action: JSONObject,
         extras: Bundle,
-        notificationId: Int
+        notificationId: Int,
     ): PendingIntent? {
         try {
             // Extract necessary properties from the action
@@ -433,54 +548,58 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
             }
             val isCTIntentServiceAvailable = com.clevertap.android.sdk.Utils.isServiceAvailable(context, clazz)
 
-            var sendToCTIntentService = (VERSION.SDK_INT < VERSION_CODES.S && autoCancel
-                    && isCTIntentServiceAvailable)
+            var sendToCTIntentService = (VERSION.SDK_INT < VERSION_CODES.S && autoCancel && isCTIntentServiceAvailable)
             val dismissOnClick = extras.getString("pt_dismiss_on_click")
 
-            /**
-             * Send to CTIntentService in case (OS >= S) and notif is for Push templates with remind action
-             */
-            if (!sendToCTIntentService && PushNotificationHandler.isForPushTemplates(extras)
-                && id.contains("remind") && dismissOnClick != null &&
-                dismissOnClick.equals("true", ignoreCase = true) && autoCancel &&
-                isCTIntentServiceAvailable
+            /** Send to CTIntentService in case (OS >= S) and notif is for Push templates with remind action */
+            if (
+                !sendToCTIntentService &&
+                    PushNotificationHandler.isForPushTemplates(extras) &&
+                    id.contains("remind") &&
+                    dismissOnClick != null &&
+                    dismissOnClick.equals("true", ignoreCase = true) &&
+                    autoCancel &&
+                    isCTIntentServiceAvailable
             ) {
                 sendToCTIntentService = true
             }
 
             /**
-             * Send to CTIntentService in case (OS >= S) and notif is for Push templates with pt_dismiss_on_click
-             * true
+             * Send to CTIntentService in case (OS >= S) and notif is for Push templates with pt_dismiss_on_click true
              */
-            if (!sendToCTIntentService && PushNotificationHandler.isForPushTemplates(extras)
-                && dismissOnClick != null && dismissOnClick.equals("true", ignoreCase = true)
-                && autoCancel && isCTIntentServiceAvailable
+            if (
+                !sendToCTIntentService &&
+                    PushNotificationHandler.isForPushTemplates(extras) &&
+                    dismissOnClick != null &&
+                    dismissOnClick.equals("true", ignoreCase = true) &&
+                    autoCancel &&
+                    isCTIntentServiceAvailable
             ) {
                 sendToCTIntentService = true
             }
 
             // Create the appropriate intent
-            val actionLaunchIntent = if (sendToCTIntentService) {
-                Intent(CTNotificationIntentService.MAIN_ACTION).apply {
-                    setPackage(context.packageName)
-                    putExtra(
-                    Constants.KEY_CT_TYPE,
-                    CTNotificationIntentService.TYPE_BUTTON_CLICK
-                    )
-                    if (dl.isNotEmpty()) {
-                        putExtra("dl", dl)
-                    }
-                }
-            } else {
-                if (dl.isNotEmpty()) {
-                    Intent(Intent.ACTION_VIEW, dl.toUri()).also {
-                        Utils.setPackageNameFromResolveInfoList(context, it)
+            val actionLaunchIntent =
+                if (sendToCTIntentService) {
+                    Intent(CTNotificationIntentService.MAIN_ACTION).apply {
+                        setPackage(context.packageName)
+                        putExtra(
+                            Constants.KEY_CT_TYPE,
+                            CTNotificationIntentService.TYPE_BUTTON_CLICK,
+                        )
+                        if (dl.isNotEmpty()) {
+                            putExtra("dl", dl)
+                        }
                     }
                 } else {
-                    context.packageManager
-                        .getLaunchIntentForPackage(context.packageName)
+                    if (dl.isNotEmpty()) {
+                        Intent(Intent.ACTION_VIEW, dl.toUri()).also {
+                            Utils.setPackageNameFromResolveInfoList(context, it)
+                        }
+                    } else {
+                        context.packageManager.getLaunchIntentForPackage(context.packageName)
+                    }
                 }
-            }
 
             // Configure intent extras
             if (actionLaunchIntent != null) {
@@ -498,40 +617,35 @@ class TemplateRenderer(context: Context, private val extras: Bundle, internal va
             // Create and return the PendingIntent
             val requestCode = Random().nextInt()
             var flagsActionLaunchPendingIntent = PendingIntent.FLAG_UPDATE_CURRENT
-            flagsActionLaunchPendingIntent =
-                flagsActionLaunchPendingIntent or PendingIntent.FLAG_IMMUTABLE
+            flagsActionLaunchPendingIntent = flagsActionLaunchPendingIntent or PendingIntent.FLAG_IMMUTABLE
 
             return if (sendToCTIntentService) {
                 PendingIntent.getService(
-                    context, requestCode,
-                    actionLaunchIntent, flagsActionLaunchPendingIntent
+                    context,
+                    requestCode,
+                    actionLaunchIntent,
+                    flagsActionLaunchPendingIntent,
                 )
             } else {
                 PendingIntent.getActivity(
-                    context, requestCode,
-                    actionLaunchIntent, flagsActionLaunchPendingIntent, null
+                    context,
+                    requestCode,
+                    actionLaunchIntent,
+                    flagsActionLaunchPendingIntent,
+                    null,
                 )
             }
         } catch (t: Throwable) {
-            Logger.d(TAG, "error creating pending intent for action button: ",t)
+            Logger.d(TAG, "error creating pending intent for action button: ", t)
             return null
         }
     }
 
-    companion object {
+    public companion object {
         /**
-         * Returns the log level set for PushTemplates
-         *
-         * @return The int value
+         * The log level for PushTemplates. Messages are logged to logcat under the tag `PTLog`. -1 disables logging, 0
+         * (the default) shows minimal integration logs, 2 adds debug output and 3 adds verbose output.
          */
-        /**
-         * Enables or disables debugging. If enabled, see debug messages in Android's logcat utility.
-         * Debug messages are tagged as PTLog.
-         *
-         * @param debugLevel Can be one of the following:  -1 (disables all debugging), 0 (default, shows minimal SDK integration related logging),
-         * 2(shows debug output)
-         */
-        @JvmStatic
-        var debugLevel = LogLevel.INFO.intValue()
+        @JvmStatic public var debugLevel: Int = LogLevel.INFO.intValue()
     }
 }

@@ -1,14 +1,16 @@
 [versions]
 # Project
-android_compileSdk = "36"
-android_gradle_plugin = "8.9.3"
+android_compileSdk = "37"
+android_gradle_plugin = "9.1.1"
 android_minSdk = "23"
-kotlin_plugin = "2.0.10"
+kotlin_plugin = "2.2.10"
 rules = "1.7.0"
-sonarqube_plugin = "3.3"
-detekt_gradle_plugin = "1.23.3"
+sonarqube_plugin = "7.3.1.8318"
+binary_compatibility_validator = "0.18.1"
+detekt_gradle_plugin = "1.23.4"
+ktfmt_gradle_plugin = "0.28.0"
 firebase_gradle_crashlytics = "3.0.2"
-vanniktech_maven_pulish_plugin = "0.32.0"
+vanniktech_maven_pulish_plugin = "0.36.0"
 
 # AndroidX
 annotation = "1.8.2"
@@ -50,19 +52,14 @@ lifecycleRuntimeTesting = "2.9.4"
 installreferrer = "2.2"
 
 #SDK Versions
-clevertap_android_sdk = "8.6.0"
+clevertap_android_sdk = "9.0.0"
 clevertap_rendermax_sdk = "1.0.3"
-clevertap_geofence_sdk = "1.4.0"
-clevertap_hms_sdk = "1.5.1"
-clevertap_push_templates_sdk = "2.7.0"
+clevertap_geofence_sdk = "1.5.0"
+clevertap_hms_sdk = "1.6.0"
+clevertap_push_templates_sdk = "2.8.0"
 
 # Glide
 glide = "4.12.0"
-
-# Exoplayer
-exoplayer = "2.19.1"
-exoplayer_hls = "2.19.1"
-exoplayer_ui = "2.19.1"
 
 # Media3
 media3 = "1.4.0"
@@ -88,6 +85,7 @@ android-gif-drawable = { module = "pl.droidsonroids.gif:android-gif-drawable", v
 android_gradle_plugin = { module = "com.android.tools.build:gradle", version.ref = "android_gradle_plugin" }
 kotlin_gradle_plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin_plugin" }
 detekt_gradle_plugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin" , version.ref= "detekt_gradle_plugin"}
+detekt_rules_libraries = { module = "io.gitlab.arturbosch.detekt:detekt-rules-libraries", version.ref = "detekt_gradle_plugin" }
 firebase_gradle_crashlytics = { module = "com.google.firebase:firebase-crashlytics-gradle" , version.ref= "firebase_gradle_crashlytics"}
 
 # AndroidX
@@ -142,12 +140,6 @@ version_clevertap_push_templates_sdk = { module = "com.clevertap.android:push-te
 # Glide
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 
-#Exoplayer
-exoplayer_exoplayer = { module = "com.google.android.exoplayer:exoplayer", version.ref = "exoplayer" }
-exoplayer_hls = { module = "com.google.android.exoplayer:exoplayer-hls", version.ref = "exoplayer_hls" }
-exoplayer_ui = { module = "com.google.android.exoplayer:exoplayer-ui", version.ref = "exoplayer_ui" }
-
-
 #Media3
 media3_exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3_hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
@@ -170,11 +162,12 @@ huawei_push = { module = "com.huawei.hms:push", version.ref = "push" }
 
 
 vanniktech_maven_publish = { module = "com.vanniktech.maven.publish:com.vanniktech.maven.publish.gradle.plugin", version.ref = "vanniktech_maven_pulish_plugin" }
+ktfmt_gradle_plugin = { module = "com.ncorti.ktfmt.gradle:plugin", version.ref = "ktfmt_gradle_plugin" }
 
 [bundles]
-exoplayer = ["exoplayer_exoplayer", "exoplayer_hls", "exoplayer_ui"]
 media3 = ["media3_exoplayer", "media3_hls", "media3_ui"]
 
 [plugins]
 sonarqube = { id="org.sonarqube", version.ref = "sonarqube_plugin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin_plugin" }
+binary-compatibility-validator = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "binary_compatibility_validator" }

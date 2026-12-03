@@ -1,9 +1,10 @@
 package com.clevertap.android.pushtemplates.checkers
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTLog
 
-class StringSizeChecker(var entity: String?, var size: Int, var errorMsg: String) :
-    SizeChecker<String>(entity, size, errorMsg) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class StringSizeChecker(var entity: String?, var size: Int, var errorMsg: String) : Checker<String> {
 
     override fun check(): Boolean {
         val b = entity?.trim()?.length ?: -1 <= size

@@ -1,19 +1,20 @@
 package com.clevertap.android.pushtemplates.validators
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.checkers.Checker
 
-abstract class Validator(val keys: Map<String, Checker<out Any>>) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal abstract class Validator(val keys: Map<String, Checker<out Any>>) {
 
     abstract fun loadKeys(): List<Checker<out Any>>
-    open fun validate(): Boolean {//Does AND check inside Collections.
+
+    open fun validate(): Boolean { // Does AND check inside Collections.
         return validateKeys()
     }
 
-    open fun validateOR(): Boolean {//Does OR check inside Collections.
+    open fun validateOR(): Boolean { // Does OR check inside Collections.
         return validateORKeys()
     }
-
-
 
     fun validateKeys(): Boolean {
         val keys = loadKeys()

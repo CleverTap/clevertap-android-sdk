@@ -9,10 +9,14 @@ import com.huawei.hms.push.RemoteMessage;
 
 /**
  * Clevertap's Implementation for Huawei Message service
+ * <p>
+ * Kept in Java on purpose (SDK-6434): Kotlin app subclasses written against 8.x override {@code onMessageReceived}
+ * and {@code onNewToken} with either {@code RemoteMessage}/{@code String} or {@code RemoteMessage?}/{@code String?};
+ * only a Java class accepts both. Do not convert this file to Kotlin.
  */
 public class CTHmsMessageService extends HmsMessageService {
 
-    private IHmsMessageHandler mHandler = new CTHmsMessageHandler(new HmsNotificationParser());
+    private final IHmsMessageHandler mHandler = new CTHmsMessageHandler(new HmsNotificationParser());
 
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {

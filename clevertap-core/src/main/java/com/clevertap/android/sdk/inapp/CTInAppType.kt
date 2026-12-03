@@ -1,6 +1,14 @@
 package com.clevertap.android.sdk.inapp
 
-enum class CTInAppType(private val type: String) {
+import androidx.annotation.RestrictTo
+
+/**
+ * The in-app notification templates. [toString] returns the template identifier used in the in-app payload, for example
+ * `interstitial`.
+ *
+ * @see CTInAppNotification.inAppType
+ */
+public enum class CTInAppType(private val type: String) {
     CTInAppTypeHTML("html"),
     CTInAppTypeCoverHTML("coverHtml"),
     CTInAppTypeInterstitialHTML("interstitialHtml"),
@@ -24,8 +32,16 @@ enum class CTInAppType(private val type: String) {
         return type
     }
 
-    companion object {
-        fun fromString(type: String?): CTInAppType {
+    public companion object {
+        /**
+         * Looks up a template by its payload identifier (the value of [toString]).
+         *
+         * @param type the payload identifier, for example `cover-image`
+         * @return the matching template, or [UNKNOWN] if [type] is `null` or unrecognised
+         */
+        @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+        @JvmStatic
+        internal fun fromString(type: String?): CTInAppType {
             return when (type) {
                 "html" -> CTInAppTypeHTML
                 "coverHtml" -> CTInAppTypeCoverHTML

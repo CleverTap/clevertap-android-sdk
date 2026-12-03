@@ -5,15 +5,15 @@ import android.content.Context
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.View
+import androidx.annotation.RestrictTo
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
-
-import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.DidClickForHardPermissionListener
 import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.customviews.CloseImageView
 import com.clevertap.android.sdk.inapp.CTInAppAction
 import com.clevertap.android.sdk.inapp.CTInAppNotification
@@ -26,9 +26,9 @@ import com.clevertap.android.sdk.inapp.InAppWebInteraction
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
 import com.clevertap.android.sdk.inapp.media.NoOpMediaHandler
-
 import java.lang.ref.WeakReference
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
 
     companion object {
@@ -39,17 +39,19 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
             activity: Activity,
             inAppNotification: CTInAppNotification,
             config: CleverTapInstanceConfig,
-            logTag: String
+            logTag: String,
         ): Boolean {
             try {
-                val fragmentTransaction =
-                    (activity as FragmentActivity).supportFragmentManager.beginTransaction()
+                val fragmentTransaction = (activity as FragmentActivity).supportFragmentManager.beginTransaction()
                 inAppFragment.setArguments(inAppNotification, config)
                 fragmentTransaction.setCustomAnimations(
-                    android.R.animator.fade_in, android.R.animator.fade_out
+                    android.R.animator.fade_in,
+                    android.R.animator.fade_out,
                 )
                 fragmentTransaction.add(
-                    android.R.id.content, inAppFragment, inAppNotification.type
+                    android.R.id.content,
+                    inAppFragment,
+                    inAppNotification.type,
                 )
                 Logger.v(logTag, "calling InAppFragment " + inAppNotification.campaignId)
                 fragmentTransaction.commitNow()
@@ -58,7 +60,7 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
                 Logger.v(
                     logTag,
                     "Fragment not able to render, please ensure your Activity is an instance of AppCompatActivity",
-                    e
+                    e,
                 )
                 return false
             } catch (t: Throwable) {
@@ -86,14 +88,14 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
     private var didClickForHardPermissionListener: DidClickForHardPermissionListener? = null
 
     /**
-     * True when the in-app for this fragment is no longer in memory, e.g. Android restored the
-     * fragment after the app process was killed. The fragment then removes itself and must not
-     * touch [inAppNotification] or send any events.
+     * True when the in-app for this fragment is no longer in memory, e.g. Android restored the fragment after the app
+     * process was killed. The fragment then removes itself and must not touch [inAppNotification] or send any events.
      */
     protected var isOrphan: Boolean = false
         private set
 
     protected abstract fun cleanup()
+
     protected abstract fun generateListener()
 
     protected open fun createMediaHandler(): InAppMediaHandler = NoOpMediaHandler
@@ -108,7 +110,7 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
             if (inApp == null) {
                 config.logger.verbose(
                     config.accountId,
-                    "In-app $inAppId is no longer available, removing its fragment"
+                    "In-app $inAppId is no longer available, removing its fragment",
                 )
                 isOrphan = true
                 parentFragmentManager.beginTransaction().remove(this).commitAllowingStateLoss()
@@ -116,7 +118,8 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
             }
             inAppNotification = inApp
             currentOrientation = resources.configuration.orientation
-            generateListener()/*Initialize the below listener only when in app has InAppNotification activity as their host activity
+            generateListener()
+            /*Initialize the below listener only when in app has InAppNotification activity as their host activity
             when requesting permission for notification.*/
             if (context is DidClickForHardPermissionListener) {
                 didClickForHardPermissionListener = context
@@ -126,9 +129,12 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (isOrphan) return
-        activeMediaUrl = savedInstanceState?.getString(KEY_ACTIVE_MEDIA_URL)
-            ?: InAppMediaHandler.resolveMediaUrl(inAppNotification, currentOrientation)
+        if (isOrphan) {
+            return
+        }
+        activeMediaUrl =
+            savedInstanceState?.getString(KEY_ACTIVE_MEDIA_URL)
+                ?: InAppMediaHandler.resolveMediaUrl(inAppNotification, currentOrientation)
         mediaHandler = createMediaHandler()
         lifecycle.addObserver(mediaHandler)
     }
@@ -153,10 +159,12 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
     }
 
     override fun triggerAction(
-        action: CTInAppAction, callToAction: String?, additionalData: Bundle?
+        action: CTInAppAction,
+        callToAction: String?,
+        additionalData: Bundle?,
     ) {
         val parsed = InAppActionParser.parse(action, callToAction, additionalData, config)
-        val actionData = notifyActionTriggered(parsed.action, parsed.callToAction ?: "", parsed.additionalData)
+        val actionData = notifyActionTriggered(parsed.action, parsed.callToAction.orEmpty(), parsed.additionalData)
         didDismiss(actionData)
     }
 
@@ -165,53 +173,58 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
     }
 
     /**
-     * Close (X) button dismissal, raised as a click: `wzrk_element_id = closeButton`,
-     * `wzrk_c2a = Dismiss Button`, `wzrk_action = close`, `wzrk_data = close`.
+     * Close (X) button dismissal, raised as a click: `wzrk_element_id = closeButton`, `wzrk_c2a = Dismiss Button`,
+     * `wzrk_action = close`, `wzrk_data = close`.
      */
     fun triggerCloseButtonAction() {
-        val extras = Bundle().apply {
-            putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE)
-        }
+        val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_CLOSE) }
         triggerAction(
-            CTInAppAction.CREATOR.createCloseAction(), Constants.INAPP_CTA_DISMISS_BUTTON, extras
+            CTInAppAction.CREATOR.createCloseAction(),
+            Constants.INAPP_CTA_DISMISS_BUTTON,
+            extras,
         )
     }
 
     /**
-     * Swipe-to-dismiss, raised as a click: `wzrk_c2a = Swipe to Dismiss`, `wzrk_action = close`,
-     * `wzrk_data = close`. No `wzrk_element_id` (gesture, not an element).
+     * Swipe-to-dismiss, raised as a click: `wzrk_c2a = Swipe to Dismiss`, `wzrk_action = close`, `wzrk_data = close`.
+     * No `wzrk_element_id` (gesture, not an element).
      */
     fun triggerSwipeDismissAction() {
         triggerAction(
-            CTInAppAction.CREATOR.createCloseAction(), Constants.INAPP_CTA_SWIPE_DISMISS, null
+            CTInAppAction.CREATOR.createCloseAction(),
+            Constants.INAPP_CTA_SWIPE_DISMISS,
+            null,
         )
     }
 
     /**
-     * The swipe/pan dismiss gesture is enabled only when there is no close button and the campaign
-     * allows swipe-to-dismiss. When disabled, the gesture must not be attached at all.
+     * The swipe/pan dismiss gesture is enabled only when there is no close button and the campaign allows
+     * swipe-to-dismiss. When disabled, the gesture must not be attached at all.
      */
     protected fun isSwipeToDismissEnabled(): Boolean =
         !inAppNotification.isShowClose && inAppNotification.swipeToDismiss
 
     override fun didDismiss(data: Bundle?) {
-        if (isOrphan) return
+        if (isOrphan) {
+            return
+        }
         cleanup()
         getListener()?.inAppNotificationDidDismiss(inAppNotification, data)
     }
 
     fun didShow(data: Bundle?) {
-        if (isOrphan) return
+        if (isOrphan) {
+            return
+        }
         getListener()?.inAppNotificationDidShow(inAppNotification, data)
     }
-
 
     fun getListener(): InAppListener? {
         val listener = listenerWeakReference?.get()
         if (listener == null) {
             config.logger.verbose(
                 config.accountId,
-                "InAppListener is null for notification: ${inAppNotification.jsonDescription}"
+                "InAppListener is null for notification: ${inAppNotification.jsonDescription}",
             )
         }
         return listener
@@ -223,8 +236,11 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
 
     fun getScaledPixels(raw: Int): Int {
         return TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, raw.toFloat(), resources.displayMetrics
-        ).toInt()
+                TypedValue.COMPLEX_UNIT_DIP,
+                raw.toFloat(),
+                resources.displayMetrics,
+            )
+            .toInt()
     }
 
     fun handleButtonClickAtIndex(index: Int) {
@@ -232,24 +248,22 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
             val button = inAppNotification.buttons[index]
             val clickData = didClick(button, index)
 
-            if (inAppNotification.isLocalInApp && didClickForHardPermissionListener != null) {
-                when (index) {
-                    0 -> {
-                        didClickForHardPermissionListener?.didClickForHardPermissionWithFallbackSettings(
-                            inAppNotification.fallBackToNotificationSettings
-                        )
-                        return
-                    }
-                    1 -> {
-                        didClickForHardPermissionListener?.didCancelPermissionRequest()
-                    }
-                }
+            val handledAsLocalPermissionButton =
+                inAppNotification.isLocalInApp &&
+                    didClickForHardPermissionListener != null &&
+                    notifyLocalInAppPermissionButton(index)
+            if (handledAsLocalPermissionButton) {
+                return
             }
 
             val action = button.action
-            if (action != null && InAppActionType.REQUEST_FOR_PERMISSIONS == action.type && didClickForHardPermissionListener != null) {
+            if (
+                action != null &&
+                    InAppActionType.REQUEST_FOR_PERMISSIONS == action.type &&
+                    didClickForHardPermissionListener != null
+            ) {
                 didClickForHardPermissionListener?.didClickForHardPermissionWithFallbackSettings(
-                    action.shouldFallbackToSettings
+                    action.shouldFallbackToSettings,
                 )
                 return
             }
@@ -258,6 +272,26 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
         } catch (t: Throwable) {
             config.logger.debug("Error handling notification button click", t)
             didDismiss(null)
+        }
+    }
+
+    /**
+     * Push-primer (local in-app) buttons: index 0 asks for the permission and fully handles the click (returns true);
+     * index 1 cancels the request and the click then dismisses as usual (returns false).
+     */
+    private fun notifyLocalInAppPermissionButton(index: Int): Boolean {
+        return when (index) {
+            0 -> {
+                didClickForHardPermissionListener?.didClickForHardPermissionWithFallbackSettings(
+                    inAppNotification.fallBackToNotificationSettings,
+                )
+                true
+            }
+            1 -> {
+                didClickForHardPermissionListener?.didCancelPermissionRequest()
+                false
+            }
+            else -> false
         }
     }
 
@@ -272,22 +306,35 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
         }
         // Whole-image tap on image-only templates is tagged image-1; otherwise it is a 1-based CTA button.
         val isImageTap = inAppNotification.isImageOnlyInApp()
-        val elementId = if (isImageTap) {
-            Constants.INAPP_ELEMENT_ID_IMAGE
-        } else {
-            Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX + (index + 1)
-        }
+        val elementId =
+            if (isImageTap) {
+                Constants.INAPP_ELEMENT_ID_IMAGE
+            } else {
+                Constants.INAPP_ELEMENT_ID_BUTTON_PREFIX + (index + 1)
+            }
         val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, elementId) }
         // wzrk_c2a: for a whole-image tap use the element id ("image-1"); for a CTA button use its text.
-        val callToAction = if (isImageTap) elementId else button.text
+        val callToAction =
+            if (isImageTap) {
+                elementId
+            } else {
+                button.text
+            }
         return notifyActionTriggered(action, callToAction, extras)
     }
 
     private fun notifyActionTriggered(
-        action: CTInAppAction, callToAction: String, additionalData: Bundle?
+        action: CTInAppAction,
+        callToAction: String,
+        additionalData: Bundle?,
     ): Bundle? {
-        return getListener()?.inAppNotificationActionTriggered(
-            inAppNotification, action, callToAction, additionalData, activity
-        )
+        return getListener()
+            ?.inAppNotificationActionTriggered(
+                inAppNotification = inAppNotification,
+                action = action,
+                callToAction = callToAction,
+                additionalData = additionalData,
+                activityContext = activity,
+            )
     }
 }

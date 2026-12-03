@@ -9,14 +9,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
-import org.junit.*
-import org.junit.runner.*
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.Future
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.*
+import org.junit.runner.*
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class LocationManagerTest : BaseTestCase() {
@@ -32,24 +32,26 @@ class LocationManagerTest : BaseTestCase() {
         super.setUp()
         coreMetaData = CoreMetaData()
         eventQueueManager = mockk<EventQueueManager>(relaxed = true)
-        locationManager = spyk(
-            LocationManager(
-                application,
-                cleverTapInstanceConfig,
-                coreMetaData,
-                eventQueueManager
+        locationManager =
+            spyk(
+                LocationManager(
+                    application,
+                    cleverTapInstanceConfig,
+                    coreMetaData,
+                    eventQueueManager,
+                ),
             )
-        )
-        location = Location("").apply {
-            latitude = 17.355
-            longitude = 7.355
-            accuracy = 50f
-        }
+        location =
+            Location("").apply {
+                latitude = 17.355
+                longitude = 7.355
+                accuracy = 50f
+            }
     }
 
     @Test
     fun test_setLocation_returns_null_when_Location_is_null() {
-        val future = locationManager._setLocation(null)
+        val future = locationManager.updateLocation(null)
 
         assertNull(future)
     }
@@ -59,7 +61,7 @@ class LocationManagerTest : BaseTestCase() {
         CoreMetaData.setAppForeground(false)
         coreMetaData.isLocationForGeofence = false
 
-        val future = locationManager._setLocation(location)
+        val future = locationManager.updateLocation(location)
 
         assertNull(future)
     }
@@ -71,7 +73,7 @@ class LocationManagerTest : BaseTestCase() {
         coreMetaData.isLocationForGeofence = true
         locationManager.lastLocationPingTimeForGeofence = 100
 
-        val future = locationManager._setLocation(location)
+        val future = locationManager.updateLocation(location)
 
         assertNull(future)
         assertEquals(locationManager.lastLocationPingTimeForGeofence, 100)
@@ -88,7 +90,7 @@ class LocationManagerTest : BaseTestCase() {
         coreMetaData.isLocationForGeofence = true
         locationManager.lastLocationPingTimeForGeofence = 100
 
-        val futureActual = locationManager._setLocation(location)
+        val futureActual = locationManager.updateLocation(location)
 
         verify { eventQueueManager.queueEvent(any(), any(), any()) }
         assertNotNull(futureActual)
@@ -102,7 +104,7 @@ class LocationManagerTest : BaseTestCase() {
         coreMetaData.isLocationForGeofence = false
         locationManager.lastLocationPingTime = 100
 
-        val future = locationManager._setLocation(location)
+        val future = locationManager.updateLocation(location)
 
         assertNull(future)
         assertEquals(locationManager.lastLocationPingTime, 100)
@@ -119,7 +121,7 @@ class LocationManagerTest : BaseTestCase() {
         coreMetaData.isLocationForGeofence = false
         locationManager.lastLocationPingTime = 100
 
-        val futureActual = locationManager._setLocation(location)
+        val futureActual = locationManager.updateLocation(location)
 
         verify { eventQueueManager.queueEvent(any(), any(), any()) }
         assertNotNull(futureActual)
@@ -128,7 +130,7 @@ class LocationManagerTest : BaseTestCase() {
 
     @Test
     fun test_getLocation_returns_null_when_location_manager_dont_have_providers_enabled() {
-        val actualLocation = locationManager._getLocation()
+        val actualLocation = locationManager.findBestLocation()
         assertNull(actualLocation)
     }
 
@@ -139,7 +141,7 @@ class LocationManagerTest : BaseTestCase() {
         shadowOf.setProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER, true)
         shadowOf.setLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER, location)
 
-        val actualLocation = locationManager._getLocation()
+        val actualLocation = locationManager.findBestLocation()
 
         assertEquals(location, actualLocation)
     }
@@ -151,7 +153,7 @@ class LocationManagerTest : BaseTestCase() {
         shadowOf.setProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER, true)
         shadowOf.setLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER, null)
 
-        val actualLocation = locationManager._getLocation()
+        val actualLocation = locationManager.findBestLocation()
 
         assertNull(actualLocation)
     }
@@ -164,14 +166,15 @@ class LocationManagerTest : BaseTestCase() {
         shadowOf.setProviderEnabled(android.location.LocationManager.GPS_PROVIDER, true)
         shadowOf.setLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER, location)
 
-        val gpsLocation = Location("").apply {
-            latitude = 17.355
-            longitude = 7.355
-            accuracy = 10f
-        }
+        val gpsLocation =
+            Location("").apply {
+                latitude = 17.355
+                longitude = 7.355
+                accuracy = 10f
+            }
         shadowOf.setLastKnownLocation(android.location.LocationManager.GPS_PROVIDER, gpsLocation)
 
-        val actualLocation = locationManager._getLocation()
+        val actualLocation = locationManager.findBestLocation()
 
         assertEquals(gpsLocation, actualLocation)
     }

@@ -2,14 +2,16 @@ package com.clevertap.android.sdk.network
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.annotation.RestrictTo
+import androidx.core.content.edit
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.StorageHelper
-import androidx.core.content.edit
 
 private const val NAMESPACE_IJ = "IJ"
 private const val KEY_I = "comms_i"
 private const val KEY_J = "comms_j"
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class IJRepo(private val config: CleverTapInstanceConfig) {
 
     @SuppressLint("CommitPrefEdits")
@@ -18,7 +20,7 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
             context = context,
             namespace = NAMESPACE_IJ,
             key = "$KEY_I:${config.accountId}",
-            value = i
+            value = i,
         )
     }
 
@@ -28,27 +30,27 @@ internal class IJRepo(private val config: CleverTapInstanceConfig) {
             context = context,
             namespace = NAMESPACE_IJ,
             key = "$KEY_J:${config.accountId}",
-            value = j
+            value = j,
         )
     }
 
     fun getI(context: Context): Long {
         return StorageHelper.getLongFromPrefs(
-            context,
-            config.accountId,
-            KEY_I,
-            0,
-            NAMESPACE_IJ
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_I,
+            defaultValue = 0,
+            nameSpace = NAMESPACE_IJ,
         )
     }
 
     fun getJ(context: Context): Long {
         return StorageHelper.getLongFromPrefs(
-            context,
-            config.accountId,
-            KEY_J,
-            0,
-            NAMESPACE_IJ
+            context = context,
+            accountId = config.accountId,
+            rawKey = KEY_J,
+            defaultValue = 0,
+            nameSpace = NAMESPACE_IJ,
         )
     }
 

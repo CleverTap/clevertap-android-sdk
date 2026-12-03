@@ -1,4 +1,21 @@
 ## CleverTap Push Templates SDK CHANGE LOG
+### Version 2.8.0 (December 3, 2026)
+
+#### New Features
+* Adds support for Android 17, making it compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
+* Supports CleverTap Android SDK v9.0.0.
+* Reports its version to the CleverTap Android SDK through manifest meta-data.
+
+#### Enhancements
+* Applies the image corner radius and border to the collapsed image of the `Image with CTA` template on Android 12 (API 31) and above.
+
+#### Bug Fixes
+* Fixes the `pt_imgN_name` and `pt_imgN_alt` payload keys being read as images, which logged `Invalid IMAGE URL` and `Skipping Image in Auto Carousel` for carousel templates.
+
+#### API Changes
+* `PTConstants` is now a Kotlin `object`. `PTConstants.PT_ID` and `import com.clevertap.android.pushtemplates.PTConstants.PT_ID` work as before for every `pt_*` payload key, but the class can no longer be instantiated or subclassed.
+* Undocumented internals are no longer public API: the non-payload `PTConstants` members (log tag, intent extras, colours, timings; every `pt_*` payload key stays public), `TemplateRenderer.LogLevel` (`TemplateRenderer.debugLevel` still takes -1, 0, 2 or 3), and the SDK callbacks `TemplateRenderer.setSound` and `PushTemplateNotificationHandler.onActionButtonClick`. Kotlin code that uses them no longer compiles; Java code still compiles (the constants are inlined) but lint reports `RestrictedApi`.
+
 ### Version 2.7.0 (October 15, 2026)
 
 #### New Features

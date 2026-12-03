@@ -1,6 +1,5 @@
 package com.clevertap.android.sdk.inapp.fragment
 
-
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
@@ -14,38 +13,43 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.customviews.CloseImageView
 import com.clevertap.android.sdk.inapp.media.InAppMediaConfig
 import com.clevertap.android.sdk.inapp.media.InAppMediaHandler
-import com.clevertap.android.sdk.customviews.CloseImageView
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppNativeInterstitialFragment : CTInAppBaseFullNativeFragment() {
 
     private var relativeLayout: RelativeLayout? = null
 
-    override fun createMediaHandler() = InAppMediaHandler.create(
-        fragment = this,
-        inAppNotification = inAppNotification,
-        currentOrientation = currentOrientation,
-        isTablet = inAppNotification.isTablet && isTablet(),
-        resourceProvider = resourceProvider(),
-        supportsStreamMedia = true,
-        lockedMediaUrl = activeMediaUrl
-    )
+    override fun createMediaHandler() =
+        InAppMediaHandler.create(
+            fragment = this,
+            inAppNotification = inAppNotification,
+            currentOrientation = currentOrientation,
+            isTablet = inAppNotification.isTablet && isTablet(),
+            resourceProvider = resourceProvider(),
+            supportsStreamMedia = true,
+            lockedMediaUrl = activeMediaUrl,
+        )
 
     @SuppressLint("ResourceType")
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View? {
 
-        val inAppView = if (inAppNotification.isTablet && isTablet()) {
-            inflater.inflate(R.layout.tab_inapp_interstitial, container, false)
-        }
-        else {
-            inflater.inflate(R.layout.inapp_interstitial, container, false)
-        }
+        val inAppView =
+            if (inAppNotification.isTablet && isTablet()) {
+                inflater.inflate(R.layout.tab_inapp_interstitial, container, false)
+            } else {
+                inflater.inflate(R.layout.inapp_interstitial, container, false)
+            }
 
         // Find views
         val fl = inAppView.findViewById<FrameLayout>(R.id.inapp_interstitial_frame_layout)
@@ -67,7 +71,7 @@ internal class CTInAppNativeInterstitialFragment : CTInAppBaseFullNativeFragment
                 clickableMedia = false,
                 videoFrameId = R.id.video_frame,
                 gifImageId = R.id.gifImage,
-            )
+            ),
         )
 
         relativeLayout?.findViewById<View>(R.id.backgroundImage)?.let { ViewCompat.setScreenReaderFocusable(it, true) }
@@ -76,28 +80,14 @@ internal class CTInAppNativeInterstitialFragment : CTInAppBaseFullNativeFragment
 
         setTitleAndMessage()
         setButtons()
-        handleCloseButton()
+        setupCloseButton(closeImageView!!)
 
         return inAppView
     }
 
-    private fun handleCloseButton() {
-        if (!inAppNotification.isHideCloseButton) {
-            closeImageView?.setOnClickListener(null)
-            closeImageView?.setVisibility(View.GONE)
-        } else {
-            closeImageView?.setVisibility(View.VISIBLE)
-            closeImageView?.setOnClickListener {
-                triggerCloseButtonAction()
-                activity?.finish()
-            }
-        }
-    }
-
     private fun setButtons() {
         val buttonViews = mutableListOf<Button>()
-        val linearLayout =
-            relativeLayout?.findViewById<LinearLayout>(R.id.interstitial_linear_layout)
+        val linearLayout = relativeLayout?.findViewById<LinearLayout>(R.id.interstitial_linear_layout)
         val mainButton = linearLayout?.findViewById<Button>(R.id.interstitial_button1)
         mainButton?.let { buttonViews.add(it) }
         val secondaryButton = linearLayout?.findViewById<Button>(R.id.interstitial_button2)
@@ -137,62 +127,86 @@ internal class CTInAppNativeInterstitialFragment : CTInAppBaseFullNativeFragment
 
     private fun resizeContainer(fl: FrameLayout, closeImageView: CloseImageView) {
         when (currentOrientation) {
-            Configuration.ORIENTATION_PORTRAIT -> relativeLayout?.getViewTreeObserver()
-                ?.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-                    override fun onGlobalLayout() {
-                        val relativeLayout = relativeLayout ?: return
-                        val layoutParams = relativeLayout.layoutParams as FrameLayout.LayoutParams
-                        if (inAppNotification.isTablet && isTablet()) {
-                            // tablet layout on tablet
-                            redrawInterstitialTabletInApp(
-                                relativeLayout, layoutParams, fl, closeImageView
-                            )
-                        } else {
-                            // mobile layout
-                            if (isTablet()) {
-                                // mobile layout on tablet
-                                redrawInterstitialMobileInAppOnTablet(
-                                    relativeLayout, layoutParams, fl, closeImageView
-                                )
-                            } else {
-                                // mobile layout on mobile
-                                redrawInterstitialInApp(
-                                    relativeLayout, layoutParams, closeImageView
-                                )
-                            }
-                        }
+            Configuration.ORIENTATION_PORTRAIT ->
+                relativeLayout
+                    ?.getViewTreeObserver()
+                    ?.addOnGlobalLayoutListener(
+                        object : ViewTreeObserver.OnGlobalLayoutListener {
+                            override fun onGlobalLayout() {
+                                val relativeLayout = relativeLayout ?: return
+                                val layoutParams = relativeLayout.layoutParams as FrameLayout.LayoutParams
+                                if (inAppNotification.isTablet && isTablet()) {
+                                    // tablet layout on tablet
+                                    redrawInterstitialTabletInApp(
+                                        relativeLayout,
+                                        layoutParams,
+                                        fl,
+                                        closeImageView,
+                                    )
+                                } else {
+                                    // mobile layout
+                                    if (isTablet()) {
+                                        // mobile layout on tablet
+                                        redrawInterstitialMobileInAppOnTablet(
+                                            relativeLayout,
+                                            layoutParams,
+                                            fl,
+                                            closeImageView,
+                                        )
+                                    } else {
+                                        // mobile layout on mobile
+                                        redrawInterstitialInApp(
+                                            relativeLayout,
+                                            layoutParams,
+                                            closeImageView,
+                                        )
+                                    }
+                                }
 
-                        relativeLayout.getViewTreeObserver().removeOnGlobalLayoutListener(this)
-                    }
-                })
-
-            Configuration.ORIENTATION_LANDSCAPE -> relativeLayout?.getViewTreeObserver()
-                ?.addOnGlobalLayoutListener(object : ViewTreeObserver.OnGlobalLayoutListener {
-                    override fun onGlobalLayout() {
-                        val relativeLayout = relativeLayout ?: return
-                        val layoutParams = relativeLayout.layoutParams as FrameLayout.LayoutParams
-                        if (inAppNotification.isTablet && isTablet()) {
-                            // tablet layout on tablet
-                            redrawLandscapeInterstitialTabletInApp(
-                                relativeLayout, layoutParams, fl, closeImageView
-                            )
-                        } else {
-                            // mobile layout
-                            if (isTablet()) {
-                                // mobile layout on tablet
-                                redrawLandscapeInterstitialMobileInAppOnTablet(
-                                    relativeLayout, layoutParams, fl, closeImageView
-                                )
-                            } else {
-                                // mobile layout on mobile
-                                redrawLandscapeInterstitialInApp(
-                                    relativeLayout, layoutParams, closeImageView
-                                )
+                                relativeLayout.getViewTreeObserver().removeOnGlobalLayoutListener(this)
                             }
-                        }
-                        relativeLayout.getViewTreeObserver().removeOnGlobalLayoutListener(this)
-                    }
-                })
+                        },
+                    )
+
+            Configuration.ORIENTATION_LANDSCAPE ->
+                relativeLayout
+                    ?.getViewTreeObserver()
+                    ?.addOnGlobalLayoutListener(
+                        object : ViewTreeObserver.OnGlobalLayoutListener {
+                            override fun onGlobalLayout() {
+                                val relativeLayout = relativeLayout ?: return
+                                val layoutParams = relativeLayout.layoutParams as FrameLayout.LayoutParams
+                                if (inAppNotification.isTablet && isTablet()) {
+                                    // tablet layout on tablet
+                                    redrawLandscapeInterstitialTabletInApp(
+                                        relativeLayout,
+                                        layoutParams,
+                                        fl,
+                                        closeImageView,
+                                    )
+                                } else {
+                                    // mobile layout
+                                    if (isTablet()) {
+                                        // mobile layout on tablet
+                                        redrawLandscapeInterstitialMobileInAppOnTablet(
+                                            relativeLayout,
+                                            layoutParams,
+                                            fl,
+                                            closeImageView,
+                                        )
+                                    } else {
+                                        // mobile layout on mobile
+                                        redrawLandscapeInterstitialInApp(
+                                            relativeLayout,
+                                            layoutParams,
+                                            closeImageView,
+                                        )
+                                    }
+                                }
+                                relativeLayout.getViewTreeObserver().removeOnGlobalLayoutListener(this)
+                            }
+                        },
+                    )
         }
     }
 }

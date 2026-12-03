@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.pipsdk.internal.renderer
 
 import android.view.ViewGroup
+import androidx.annotation.RestrictTo
 import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.HttpDataSource
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
@@ -14,13 +15,13 @@ import java.util.concurrent.ExecutorService
 /**
  * Renderer for [com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType.VIDEO].
  *
- * Delegates playback to [PIPVideoPlayerWrapper] which owns the player directly.
- * Uses [FileResourceProvider] for fallback image loading on video error.
+ * Delegates playback to [PIPVideoPlayerWrapper] which owns the player directly. Uses [FileResourceProvider] for
+ * fallback image loading on video error.
  *
- * Reports state changes upward via [stateListener] instead of writing to
- * [PIPSession] directly — the coordinator wires the listener and handles
- * session updates.
+ * Reports state changes upward via [stateListener] instead of writing to [PIPSession] directly — the coordinator wires
+ * the listener and handles session updates.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class VideoRenderer(
     private val resourceProvider: FileResourceProvider,
     private val mediaExecutor: ExecutorService,
@@ -31,9 +32,11 @@ internal class VideoRenderer(
     private var _isMuted = true
     private var _isPlaying = true
 
-    /** Called when video playback fails and a static fallback image is shown instead.
-     *  Used by [com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPMediaView] to notify
-     *  parent views to hide video-specific controls. */
+    /**
+     * Called when video playback fails and a static fallback image is shown instead. Used by
+     * [com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPMediaView] to notify parent views to hide video-specific
+     * controls.
+     */
     var onFallbackToImage: (() -> Unit)? = null
 
     /** Listener for reporting state changes upward (player created/released, playback state). */
@@ -42,7 +45,9 @@ internal class VideoRenderer(
     override var onMediaReady: (() -> Unit)? = null
     override var onAllMediaFailed: (() -> Unit)? = null
 
-    //The flag is written on main thread (`release()`) and read on main thread (`view.post {}` callback), but the write could happen between the executor submitting the `post` and the `post` actually running. `@Volatile` ensures visibility across the handler message queue boundary.
+    // The flag is written on main thread (`release()`) and read on main thread (`view.post {}` callback), but the write
+    // could happen between the executor submitting the `post` and the `post` actually running. `@Volatile` ensures
+    // visibility across the handler message queue boundary.
     @Volatile private var released = false
 
     override fun attach(container: ViewGroup, config: PIPConfig, session: PIPSession) {
@@ -51,7 +56,7 @@ internal class VideoRenderer(
         _isMuted = session.isMuted
         _isPlaying = session.isPlaying
 
-        // PIPVideoPlayerWrapper uses Media3 APIs exclusively — old ExoPlayer is not supported.
+        // PIPVideoPlayerWrapper uses Media3 APIs exclusively.
         if (VideoLibChecker.mediaLibType != VideoLibraryIntegrated.MEDIA3) {
             loadFallbackAsImage(container, config, "Media3 video library not available")
             return
@@ -172,9 +177,14 @@ internal class VideoRenderer(
         stateListener?.onMuteToggled(_isMuted)
     }
 
-    override val currentPositionMs: Long get() = wrapper?.currentPositionMs ?: 0L
-    override val isMuted: Boolean get() = _isMuted
-    override val isPlaying: Boolean get() = wrapper?.isPlaying ?: _isPlaying
+    override val currentPositionMs: Long
+        get() = wrapper?.currentPositionMs ?: 0L
+
+    override val isMuted: Boolean
+        get() = _isMuted
+
+    override val isPlaying: Boolean
+        get() = wrapper?.isPlaying ?: _isPlaying
 
     private fun setupErrorListener(container: ViewGroup, config: PIPConfig) {
         wrapper?.setErrorListener { error ->
@@ -208,16 +218,15 @@ internal class VideoRenderer(
     }
 
     /**
-     * Returns true if the error is caused by a network connectivity issue
-     * (DNS failure, timeout, connection refused, etc.).
+     * Returns true if the error is caused by a network connectivity issue (DNS failure, timeout, connection refused,
+     * etc.).
      *
-     * Returns false for HTTP status errors (404, 500) since those are permanent
-     * server-side errors that won't be fixed by retrying.
+     * Returns false for HTTP status errors (404, 500) since those are permanent server-side errors that won't be fixed
+     * by retrying.
      */
     private fun isNetworkError(error: PlaybackException): Boolean {
         val cause = error.cause
-        return cause is HttpDataSource.HttpDataSourceException
-                && cause !is HttpDataSource.InvalidResponseCodeException
+        return cause is HttpDataSource.HttpDataSourceException && cause !is HttpDataSource.InvalidResponseCodeException
     }
 
     private fun loadFallbackAsImage(container: ViewGroup, config: PIPConfig, errorMsg: String) {
@@ -241,7 +250,7 @@ internal class VideoRenderer(
                 errorContext = errorMsg,
                 onSuccess = { onMediaReady?.invoke() },
                 onTotalFailure = { onAllMediaFailed?.invoke() },
-            )
+            ),
         )
     }
 }

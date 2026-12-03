@@ -5,16 +5,18 @@ import android.os.Build
 import android.os.Bundle
 import android.text.Html
 import android.view.View
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import com.clevertap.android.pushtemplates.VerticalImageTemplateData
 import com.clevertap.android.pushtemplates.isNotNullAndEmpty
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class VerticalImageBigContentView(
     context: Context,
     renderer: TemplateRenderer,
     data: VerticalImageTemplateData,
-    extras: Bundle
+    extras: Bundle,
 ) : VerticalImageContentView(context, renderer, R.layout.vertical_image_big, extras) {
 
     /** This template's picture has a declared size, so the reference comes from the layout. */
@@ -32,13 +34,13 @@ internal class VerticalImageBigContentView(
         setCustomTextColour(data.baseContent.colorData.messageColor, R.id.msg)
 
         setCustomContentViewMedia(
-            R.layout.image_view_dynamic_linear,
-            data.mediaData.gif.url,
-            data.mediaData.bigImage.url,
-            data.mediaData.scaleType,
-            data.mediaData.bigImage.altText,
-            data.mediaData.gif.numberOfFrames,
-            data.mediaData.imageBorderData
+            layoutId = R.layout.image_view_dynamic_linear,
+            gifUrl = data.mediaData.gif.url,
+            bigImageUrl = data.mediaData.bigImage.url,
+            scaleType = data.mediaData.scaleType,
+            altText = data.mediaData.bigImage.altText,
+            gifFrames = data.mediaData.gif.numberOfFrames,
+            imageBorderData = data.mediaData.imageBorderData,
         )
 
         setAdditionalText(data.text1, R.id.vertical_img_text1, data.text1Color)

@@ -1,6 +1,10 @@
 package com.clevertap.android.sdk.validation
 
-import org.junit.Assert.*
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 
 class ValidationConfigTest {
@@ -28,63 +32,49 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder addKeySizeValidation sets max key length`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(50).build()
 
         assertEquals(50, config.maxKeyLength)
     }
 
     @Test
     fun `Builder addValueSizeValidation sets max value length`() {
-        val config = ValidationConfig.Builder()
-            .addValueLengthValidation(100)
-            .build()
+        val config = ValidationConfig.Builder().addValueLengthValidation(100).build()
 
         assertEquals(100, config.maxValueLength)
     }
 
     @Test
     fun `Builder addDepthValidation sets max depth`() {
-        val config = ValidationConfig.Builder()
-            .addDepthValidation(5)
-            .build()
+        val config = ValidationConfig.Builder().addDepthValidation(5).build()
 
         assertEquals(5, config.maxDepth)
     }
 
     @Test
     fun `Builder addArrayKeyCountValidation sets max array key count`() {
-        val config = ValidationConfig.Builder()
-            .addArrayKeyCountValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addArrayKeyCountValidation(10).build()
 
         assertEquals(10, config.maxArrayKeyCount)
     }
 
     @Test
     fun `Builder addObjectKeyCountValidation sets max object key count`() {
-        val config = ValidationConfig.Builder()
-            .addObjectKeyCountValidation(15)
-            .build()
+        val config = ValidationConfig.Builder().addObjectKeyCountValidation(15).build()
 
         assertEquals(15, config.maxObjectKeyCount)
     }
 
     @Test
     fun `Builder addArrayLengthValidation sets max array length`() {
-        val config = ValidationConfig.Builder()
-            .addArrayLengthValidation(200)
-            .build()
+        val config = ValidationConfig.Builder().addArrayLengthValidation(200).build()
 
         assertEquals(200, config.maxArrayLength)
     }
 
     @Test
     fun `Builder addKVPairCountValidation sets max KV pair count`() {
-        val config = ValidationConfig.Builder()
-            .addKVPairCountValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addKVPairCountValidation(50).build()
 
         assertEquals(50, config.maxKVPairCount)
     }
@@ -92,9 +82,7 @@ class ValidationConfigTest {
     @Test
     fun `Builder addKeyCharacterValidation sets disallowed key chars`() {
         val disallowed = setOf('!', '@', '#')
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(disallowed)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(disallowed).build()
 
         assertEquals(disallowed, config.keyCharsNotAllowed)
     }
@@ -102,18 +90,14 @@ class ValidationConfigTest {
     @Test
     fun `Builder addValueCharacterValidation sets disallowed value chars`() {
         val disallowed = setOf('$', '%', '&')
-        val config = ValidationConfig.Builder()
-            .addValueCharacterValidation(disallowed)
-            .build()
+        val config = ValidationConfig.Builder().addValueCharacterValidation(disallowed).build()
 
         assertEquals(disallowed, config.valueCharsNotAllowed)
     }
 
     @Test
     fun `Builder addEventNameLengthValidation sets max event name length`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(75)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(75).build()
 
         assertEquals(75, config.maxEventNameLength)
     }
@@ -121,9 +105,7 @@ class ValidationConfigTest {
     @Test
     fun `Builder addEventNameCharacterValidation sets disallowed event name chars`() {
         val disallowed = setOf('.', ':')
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(disallowed)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(disallowed).build()
 
         assertEquals(disallowed, config.eventNameCharsNotAllowed)
     }
@@ -131,9 +113,7 @@ class ValidationConfigTest {
     @Test
     fun `Builder setRestrictedEventNames sets restricted event names`() {
         val restricted = setOf("Event1", "Event2", "Event3")
-        val config = ValidationConfig.Builder()
-            .setRestrictedEventNames(restricted)
-            .build()
+        val config = ValidationConfig.Builder().setRestrictedEventNames(restricted).build()
 
         assertEquals(restricted, config.restrictedEventNames)
     }
@@ -141,18 +121,14 @@ class ValidationConfigTest {
     @Test
     fun `Builder setRestrictedMultiValueFields sets restricted multi-value fields`() {
         val restricted = setOf("name", "email", "phone")
-        val config = ValidationConfig.Builder()
-            .setRestrictedMultiValueFields(restricted)
-            .build()
+        val config = ValidationConfig.Builder().setRestrictedMultiValueFields(restricted).build()
 
         assertEquals(restricted, config.restrictedMultiValueFields)
     }
 
     @Test
     fun `Builder addChargedEventItemsCountValidation sets max charged event items count`() {
-        val config = ValidationConfig.Builder()
-            .addChargedEventItemsCountValidation(25)
-            .build()
+        val config = ValidationConfig.Builder().addChargedEventItemsCountValidation(25).build()
 
         assertEquals(25, config.maxChargedEventItemsCount)
     }
@@ -160,9 +136,7 @@ class ValidationConfigTest {
     @Test
     fun `Builder setDiscardedEventNames sets discarded event names`() {
         val discarded = setOf("Discarded1", "Discarded2")
-        val config = ValidationConfig.Builder()
-            .setDiscardedEventNames(discarded)
-            .build()
+        val config = ValidationConfig.Builder().setDiscardedEventNames(discarded).build()
 
         assertEquals(discarded, config.discardedEventNames)
     }
@@ -170,9 +144,7 @@ class ValidationConfigTest {
     @Test
     fun `Builder setDeviceCountryCodeProvider sets country code provider`() {
         val provider: () -> String? = { "US" }
-        val config = ValidationConfig.Builder()
-            .setDeviceCountryCodeProvider(provider)
-            .build()
+        val config = ValidationConfig.Builder().setDeviceCountryCodeProvider(provider).build()
 
         assertEquals("US", config.deviceCountryCodeProvider())
     }
@@ -186,13 +158,14 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder chains multiple validations fluently`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .addValueLengthValidation(100)
-            .addDepthValidation(5)
-            .addArrayKeyCountValidation(10)
-            .addObjectKeyCountValidation(15)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyLengthValidation(50)
+                .addValueLengthValidation(100)
+                .addDepthValidation(5)
+                .addArrayKeyCountValidation(10)
+                .addObjectKeyCountValidation(15)
+                .build()
 
         assertEquals(50, config.maxKeyLength)
         assertEquals(100, config.maxValueLength)
@@ -203,38 +176,38 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder allows overriding values`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .addKeyLengthValidation(100) // Override
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyLengthValidation(50)
+                .addKeyLengthValidation(100) // Override
+                .build()
 
         assertEquals(100, config.maxKeyLength)
     }
 
     @Test
     fun `Builder from copies all values from existing config`() {
-        val original = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .addValueLengthValidation(100)
-            .addDepthValidation(5)
-            .addArrayKeyCountValidation(10)
-            .addObjectKeyCountValidation(15)
-            .addArrayLengthValidation(200)
-            .addKVPairCountValidation(50)
-            .addKeyCharacterValidation(setOf('!', '@'))
-            .addValueCharacterValidation(setOf('#', '$'))
-            .addEventNameLengthValidation(75)
-            .addEventNameCharacterValidation(setOf('.', ':'))
-            .setRestrictedEventNames(setOf("Event1"))
-            .setRestrictedMultiValueFields(setOf("name"))
-            .addChargedEventItemsCountValidation(25)
-            .setDiscardedEventNames(setOf("Discarded1"))
-            .setDeviceCountryCodeProvider { "US" }
-            .build()
+        val original =
+            ValidationConfig.Builder()
+                .addKeyLengthValidation(50)
+                .addValueLengthValidation(100)
+                .addDepthValidation(5)
+                .addArrayKeyCountValidation(10)
+                .addObjectKeyCountValidation(15)
+                .addArrayLengthValidation(200)
+                .addKVPairCountValidation(50)
+                .addKeyCharacterValidation(setOf('!', '@'))
+                .addValueCharacterValidation(setOf('#', '$'))
+                .addEventNameLengthValidation(75)
+                .addEventNameCharacterValidation(setOf('.', ':'))
+                .setRestrictedEventNames(setOf("Event1"))
+                .setRestrictedMultiValueFields(setOf("name"))
+                .addChargedEventItemsCountValidation(25)
+                .setDiscardedEventNames(setOf("Discarded1"))
+                .setDeviceCountryCodeProvider { "US" }
+                .build()
 
-        val copy = ValidationConfig.Builder()
-            .from(original)
-            .build()
+        val copy = ValidationConfig.Builder().from(original).build()
 
         assertEquals(original.maxKeyLength, copy.maxKeyLength)
         assertEquals(original.maxValueLength, copy.maxValueLength)
@@ -256,16 +229,14 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder from allows modifying copied config`() {
-        val original = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .addValueLengthValidation(100)
-            .build()
+        val original = ValidationConfig.Builder().addKeyLengthValidation(50).addValueLengthValidation(100).build()
 
-        val modified = ValidationConfig.Builder()
-            .from(original)
-            .addKeyLengthValidation(75) // Override
-            .addDepthValidation(5) // Add new
-            .build()
+        val modified =
+            ValidationConfig.Builder()
+                .from(original)
+                .addKeyLengthValidation(75) // Override
+                .addDepthValidation(5) // Add new
+                .build()
 
         assertEquals(75, modified.maxKeyLength)
         assertEquals(100, modified.maxValueLength)
@@ -278,9 +249,7 @@ class ValidationConfigTest {
 
     @Test
     fun `updateDiscardedEventNames updates discarded names at runtime`() {
-        val config = ValidationConfig.Builder()
-            .setDiscardedEventNames(setOf("Initial1", "Initial2"))
-            .build()
+        val config = ValidationConfig.Builder().setDiscardedEventNames(setOf("Initial1", "Initial2")).build()
 
         assertEquals(setOf("Initial1", "Initial2"), config.discardedEventNames)
 
@@ -291,9 +260,7 @@ class ValidationConfigTest {
 
     @Test
     fun `updateDiscardedEventNames can set to null`() {
-        val config = ValidationConfig.Builder()
-            .setDiscardedEventNames(setOf("Event1", "Event2"))
-            .build()
+        val config = ValidationConfig.Builder().setDiscardedEventNames(setOf("Event1", "Event2")).build()
 
         assertNotNull(config.discardedEventNames)
 
@@ -398,10 +365,11 @@ class ValidationConfigTest {
 
     @Test
     fun `default builder can be modified with additional validations`() {
-        val config = ValidationConfig.default()
-            .addKeyLengthValidation(200) // Override default
-            .setDiscardedEventNames(setOf("Custom1", "Custom2")) // Add new
-            .build()
+        val config =
+            ValidationConfig.default()
+                .addKeyLengthValidation(200) // Override default
+                .setDiscardedEventNames(setOf("Custom1", "Custom2")) // Add new
+                .build()
 
         assertEquals(200, config.maxKeyLength)
         assertEquals(setOf("Custom1", "Custom2"), config.discardedEventNames)
@@ -412,12 +380,13 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder handles empty sets`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(emptySet())
-            .addValueCharacterValidation(emptySet())
-            .setRestrictedEventNames(emptySet())
-            .setDiscardedEventNames(emptySet())
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyCharacterValidation(emptySet())
+                .addValueCharacterValidation(emptySet())
+                .setRestrictedEventNames(emptySet())
+                .setDiscardedEventNames(emptySet())
+                .build()
 
         assertEquals(emptySet<Char>(), config.keyCharsNotAllowed)
         assertEquals(emptySet<Char>(), config.valueCharsNotAllowed)
@@ -427,11 +396,12 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder handles large validation limits`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(10000)
-            .addValueLengthValidation(50000)
-            .addArrayLengthValidation(10000)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyLengthValidation(10000)
+                .addValueLengthValidation(50000)
+                .addArrayLengthValidation(10000)
+                .build()
 
         assertEquals(10000, config.maxKeyLength)
         assertEquals(50000, config.maxValueLength)
@@ -440,11 +410,12 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder handles zero validation limits`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(0)
-            .addDepthValidation(0)
-            .addArrayLengthValidation(0)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyLengthValidation(0)
+                .addDepthValidation(0)
+                .addArrayLengthValidation(0)
+                .build()
 
         assertEquals(0, config.maxKeyLength)
         assertEquals(0, config.maxDepth)
@@ -457,11 +428,12 @@ class ValidationConfigTest {
         val valueChars = setOf('\'', '"')
         val eventNameChars = setOf('.', ':')
 
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(keyChars)
-            .addValueCharacterValidation(valueChars)
-            .addEventNameCharacterValidation(eventNameChars)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyCharacterValidation(keyChars)
+                .addValueCharacterValidation(valueChars)
+                .addEventNameCharacterValidation(eventNameChars)
+                .build()
 
         assertEquals(keyChars, config.keyCharsNotAllowed)
         assertEquals(valueChars, config.valueCharsNotAllowed)
@@ -475,9 +447,7 @@ class ValidationConfigTest {
     fun `Country code provider can return different values`() {
         var country = "US"
         val provider: () -> String? = { country }
-        val config = ValidationConfig.Builder()
-            .setDeviceCountryCodeProvider(provider)
-            .build()
+        val config = ValidationConfig.Builder().setDeviceCountryCodeProvider(provider).build()
 
         assertEquals("US", config.deviceCountryCodeProvider())
 
@@ -491,9 +461,7 @@ class ValidationConfigTest {
     @Test
     fun `Country code provider can return null`() {
         val provider: () -> String? = { null }
-        val config = ValidationConfig.Builder()
-            .setDeviceCountryCodeProvider(provider)
-            .build()
+        val config = ValidationConfig.Builder().setDeviceCountryCodeProvider(provider).build()
 
         assertNull(config.deviceCountryCodeProvider())
     }
@@ -529,8 +497,7 @@ class ValidationConfigTest {
 
     @Test
     fun `Builder can build multiple independent configs`() {
-        val builder = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
+        val builder = ValidationConfig.Builder().addKeyLengthValidation(50)
 
         val config1 = builder.build()
         val config2 = builder.addValueLengthValidation(100).build()
@@ -544,8 +511,7 @@ class ValidationConfigTest {
 
     @Test
     fun `Config updateDiscardedEventNames does not affect builder`() {
-        val builder = ValidationConfig.Builder()
-            .setDiscardedEventNames(setOf("Original"))
+        val builder = ValidationConfig.Builder().setDiscardedEventNames(setOf("Original"))
 
         val config = builder.build()
         config.updateDiscardedEventNames(setOf("Modified"))

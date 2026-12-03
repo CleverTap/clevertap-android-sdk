@@ -1,8 +1,10 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Test
 
 class ProfileChangeTrackerTest {
@@ -12,7 +14,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordChange records simple value change`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("name", "oldName", "newName", changes)
 
         assertEquals(1, changes.size)
@@ -24,7 +26,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordChange records null old value`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("email", null, "[email protected]", changes)
 
         assertEquals(1, changes.size)
@@ -35,7 +37,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordChange records null new value`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("phone", "1234567890", null, changes)
 
         assertEquals(1, changes.size)
@@ -46,7 +48,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordChange processes date prefixes in old value`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("created", "\$D_1609459200", "newValue", changes)
 
         assertEquals(1, changes.size)
@@ -57,7 +59,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordChange processes date prefixes in new value`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("updated", "oldValue", "\$D_1704067200", changes)
 
         assertEquals(1, changes.size)
@@ -68,7 +70,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordChange handles multiple changes`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("name", "oldName", "newName", changes)
         tracker.recordChange("age", 25, 26, changes)
         tracker.recordChange("email", null, "[email protected]", changes)
@@ -82,7 +84,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordAddition records simple addition`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordAddition("newField", "newValue", changes)
 
         assertEquals(1, changes.size)
@@ -93,7 +95,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordAddition processes date prefixes`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordAddition("timestamp", "\$D_1609459200", changes)
 
         assertEquals(1, changes.size)
@@ -104,14 +106,16 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordAddition with JSONObject records all leaf values`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        val newObj = JSONObject().apply {
-            put("name", "John")
-            put("age", 30)
-            put("nested", JSONObject().apply {
-                put("city", "NYC")
-            })
-        }
-        
+        val newObj =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 30)
+                put(
+                    "nested",
+                    JSONObject().apply { put("city", "NYC") },
+                )
+            }
+
         tracker.recordAddition("user", newObj, changes)
 
         assertEquals(3, changes.size)
@@ -127,14 +131,19 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordAddition with deeply nested JSONObject`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        val newObj = JSONObject().apply {
-            put("level1", JSONObject().apply {
-                put("level2", JSONObject().apply {
-                    put("level3", "value")
-                })
-            })
-        }
-        
+        val newObj =
+            JSONObject().apply {
+                put(
+                    "level1",
+                    JSONObject().apply {
+                        put(
+                            "level2",
+                            JSONObject().apply { put("level3", "value") },
+                        )
+                    },
+                )
+            }
+
         tracker.recordAddition("root", newObj, changes)
 
         assertEquals(1, changes.size)
@@ -145,7 +154,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordDeletion records simple deletion`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordDeletion("oldValue", "field", changes)
 
         assertEquals(1, changes.size)
@@ -156,7 +165,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordDeletion processes date prefixes`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordDeletion("\$D_1609459200", "timestamp", changes)
 
         assertEquals(1, changes.size)
@@ -167,14 +176,16 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordDeletion with JSONObject records all leaf deletions`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        val oldObj = JSONObject().apply {
-            put("name", "John")
-            put("age", 30)
-            put("nested", JSONObject().apply {
-                put("city", "NYC")
-            })
-        }
-        
+        val oldObj =
+            JSONObject().apply {
+                put("name", "John")
+                put("age", 30)
+                put(
+                    "nested",
+                    JSONObject().apply { put("city", "NYC") },
+                )
+            }
+
         tracker.recordDeletion(oldObj, "user", changes)
 
         assertEquals(3, changes.size)
@@ -190,14 +201,19 @@ class ProfileChangeTrackerTest {
     @Test
     fun `recordDeletion with deeply nested JSONObject`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        val oldObj = JSONObject().apply {
-            put("level1", JSONObject().apply {
-                put("level2", JSONObject().apply {
-                    put("level3", "value")
-                })
-            })
-        }
-        
+        val oldObj =
+            JSONObject().apply {
+                put(
+                    "level1",
+                    JSONObject().apply {
+                        put(
+                            "level2",
+                            JSONObject().apply { put("level3", "value") },
+                        )
+                    },
+                )
+            }
+
         tracker.recordDeletion(oldObj, "root", changes)
 
         assertEquals(1, changes.size)
@@ -221,7 +237,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `handles numeric values`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("count", 10, 20, changes)
         tracker.recordChange("price", 99.99, 89.99, changes)
 
@@ -235,7 +251,7 @@ class ProfileChangeTrackerTest {
     @Test
     fun `handles boolean values`() {
         val changes = mutableMapOf<String, ProfileChange>()
-        
+
         tracker.recordChange("isActive", false, true, changes)
 
         assertEquals(1, changes.size)
@@ -247,7 +263,7 @@ class ProfileChangeTrackerTest {
     fun `recordAddition with empty JSONObject records nothing`() {
         val changes = mutableMapOf<String, ProfileChange>()
         val emptyObj = JSONObject()
-        
+
         tracker.recordAddition("empty", emptyObj, changes)
 
         assertEquals(0, changes.size)
@@ -257,7 +273,7 @@ class ProfileChangeTrackerTest {
     fun `recordDeletion with empty JSONObject records nothing`() {
         val changes = mutableMapOf<String, ProfileChange>()
         val emptyObj = JSONObject()
-        
+
         tracker.recordDeletion(emptyObj, "empty", changes)
 
         assertEquals(0, changes.size)

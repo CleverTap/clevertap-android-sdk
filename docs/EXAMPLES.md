@@ -208,20 +208,20 @@ implementation "androidx.viewpager:viewpager:1.0.0"//MANDATORY for App Inbox
 implementation "com.google.android.material:material:1.12.0"//MANDATORY for App Inbox
 implementation "com.github.bumptech.glide:glide:4.12.0"//MANDATORY for App Inbox
 
-//Optional ExoPlayer Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
-implementation "com.google.android.exoplayer:exoplayer:2.19.1"
-implementation "com.google.android.exoplayer:exoplayer-hls:2.19.1"
-implementation "com.google.android.exoplayer:exoplayer-ui:2.19.1"
+//Optional Media3 Libraries for Audio/Video Inbox Messages. Audio/Video messages will be dropped without these dependencies
+implementation "androidx.media3:media3-exoplayer:1.4.0"
+implementation "androidx.media3:media3-exoplayer-hls:1.4.0"
+implementation "androidx.media3:media3-ui:1.4.0"
 ```
 
 #### Migrating from `Exoplayer` to `AndroidX Media3`
-Clevertap supports `AndroidX Media3` from `v7.0.0+` to replace the deprecated `ExoPlayer` libraries. For migration change the following dependencies.
+Clevertap supports `AndroidX Media3` from `v7.0.0+`. ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`: without Media3, Audio/Video In-Apps are not shown and App Inbox messages with video or audio are deleted from the device. Messages that the SDK fetches again come back when Media3 is added later; messages that arrive inside event responses may not come back. Add Media3 before updating to `v9.0.0`. For migration change the following dependencies.
 
-|         Old Dependency | New Dependency      |
-|-----------------------:|:--------------------|
-|     `com.google.android.exoplayer:exoplayer:2.19.1` | `androidx.media3:media3-exoplayer:1.4.0`     |
-| `com.google.android.exoplayer:exoplayer-hls:2.19.1` | `androidx.media3:media3-exoplayer-hls:1.4.0` |
-|  `com.google.android.exoplayer:exoplayer-ui:2.19.1` | `androidx.media3:media3-ui:1.4.0`  |
+|                                         Old Dependency | New Dependency      |
+|-------------------------------------------------------:|:--------------------|
+|     `com.google.android.exoplayer:exoplayer:2.19.1`    | `androidx.media3:media3-exoplayer:1.4.0`     |
+| `com.google.android.exoplayer:exoplayer-hls:2.19.1`    | `androidx.media3:media3-exoplayer-hls:1.4.0` |
+|  `com.google.android.exoplayer:exoplayer-ui:2.19.1`    | `androidx.media3:media3-ui:1.4.0`  |
 
 #### Initializing the Inbox
 
@@ -299,6 +299,8 @@ From the Android SDK v4.6.8 onwards and below v4.7.0, the `onInboxItemClicked` c
 
 The callback returns `CTInboxMessage` object, `itemIndex` and `buttonIndex` parameters. To use this callback, check that your activity implements the `InboxMessageListener` and overrides the following method:
 
+Java
+
 ```java
 @Override
 public void onInboxItemClicked(CTInboxMessage message, int contentPageIndex, int buttonIndex){
@@ -325,12 +327,42 @@ public void onInboxItemClicked(CTInboxMessage message, int contentPageIndex, int
 }
 ```
 
+Kotlin
+
+```kotlin
+override fun onInboxItemClicked(message: CTInboxMessage, contentPageIndex: Int, buttonIndex: Int) {
+    // contentPageIndex is the carousel page (always 0 for other templates).
+    // buttonIndex is the button clicked (0, 1 or 2), or -1 when the message body was clicked.
+    val content = message.inboxMessageContents.getOrNull(contentPageIndex) ?: return
+    if (buttonIndex == -1) {
+        Log.i(TAG, "Inbox message clicked, template: ${message.type}")
+        return
+    }
+    val button = content.links?.optJSONObject(buttonIndex) ?: return
+    when (content.getLinktype(button)) {
+        "url" -> content.getLinkUrl(button)?.let { openDeepLink(it) }
+        "copy" -> content.getLinkCopyText(button)?.let { copyToClipboard(it) }
+        "kv" -> content.getLinkKeyValue(button)?.let { handleKeyValues(it) }
+    }
+}
+```
+
 Android SDK v3.6.1 and above supports an exclusive `onInboxButtonClick` callback on the click of **KV** type of buttons. It returns a Map of Key-Value pairs. To use this, make sure your activity implements the `InboxMessageButtonListener` and override the following method:
+
+Java
 
 ```java
  @Override
 public void onInboxButtonClick(HashMap<String, String> hashMap) {
     Log.i(TAG, "InboxButtonClick with payload:" + payload);
+}
+```
+
+Kotlin
+
+```kotlin
+override fun onInboxButtonClick(payload: HashMap<String, String>) {
+    payload.forEach { (key, value) -> Log.i(TAG, "Inbox button key-value: $key = $value") }
 }
 ```
 
@@ -387,6 +419,62 @@ cleverTapDefaultInstance.pushInboxNotificationClickedEvent(messageId);
 //Callback on Inbox Message update/delete/read (any activity)
 @Override
 public void inboxMessagesDidUpdate() {    }
+```
+
+#### Reading Inbox messages in Kotlin
+
+Some message fields are `null` when the message doesn't have that part, so read them with `?.`, `?:` or
+`orEmpty()`:
+* The text and media are on the content (`inboxMessageContents`). `CTInboxMessage.title` and `body` are always `null`.
+* `media`, `posterUrl` and `contentType` are `null` for a message without media, and `icon` for templates other than
+  the Icon template.
+* `actionUrl` and `links` are `null` for a message without a link or buttons, and `getLinkKeyValue` for a button
+  without key-values.
+* `getInboxMessageForId` returns `null` for an unknown or deleted message id.
+
+```kotlin
+data class InboxRow(
+    val id: String,
+    val title: String,
+    val body: String,
+    val imageUrl: String?,
+    val isRead: Boolean,
+)
+
+fun CTInboxMessage.toInboxRow(): InboxRow? {
+    val content = inboxMessageContents.firstOrNull() ?: return null
+    return InboxRow(
+        id = messageId,
+        title = content.title.orEmpty(),
+        body = content.message.orEmpty(),
+        imageUrl = content.media?.takeIf { it.isNotEmpty() && (content.mediaIsImage() || content.mediaIsGIF()) },
+        isRead = isRead,
+    )
+}
+
+class MyInbox(private val clevertap: CleverTapAPI) : CTInboxListener {
+    fun start() {
+        clevertap.ctNotificationInboxListener = this
+        clevertap.initializeInbox()
+    }
+
+    override fun inboxDidInitialize() = render()
+
+    override fun inboxMessagesDidUpdate() = render()
+
+    private fun render() {
+        val rows = clevertap.allInboxMessages.mapNotNull { it.toInboxRow() }
+        val unreadCount = clevertap.inboxMessageUnreadCount
+        // show rows and unreadCount in your UI
+    }
+
+    fun onRowClicked(messageId: String) {
+        val message = clevertap.getInboxMessageForId(messageId) ?: return
+        clevertap.markReadInboxMessage(message)
+        clevertap.pushInboxNotificationClickedEvent(messageId)
+        val customValue = message.customData.optString("my_key")
+    }
+}
 ```
 
 ### Additional AndroidManifest.xml Configuration to Support Notifications
@@ -513,6 +601,8 @@ To support in-app notifications, register the following activity in your Android
         android:name="CLEVERTAP_INAPP_EXCLUDE"
         android:value="YourSplashActivity1, YourSplashActivity2" />
    ```
+
+**Note:** Apps that target Android 17 (API 37) can no longer keep a portrait lock on large screens (600dp and up), so they run in landscape when a tablet is held that way. In-App notifications created for portrait only are not shown in landscape, except native and HTML header and footer In-Apps and Picture-in-Picture (PIP) In-Apps. Those In-Apps do not apply this check and can appear in landscape. If your app runs only in portrait, select both Portrait and Landscape when creating the In-App campaign.
 
 #### Dismissing a Picture-in-Picture (PIP) In-App Notification
 

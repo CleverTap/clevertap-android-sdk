@@ -1,8 +1,8 @@
 package com.clevertap.android.pushtemplates.styles
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -15,7 +15,8 @@ class NativeProgressApiTest {
         // Holds whichever androidx.core the test classpath ships (today < 1.17.0, so null).
         val coreHasProgressStyle = runCatching {
             Class.forName("androidx.core.app.NotificationCompat\$ProgressStyle")
-        }.isSuccess
+        }
+            .isSuccess
 
         if (coreHasProgressStyle) assertNotNull(NativeProgressApi.methods) else assertNull(NativeProgressApi.methods)
     }

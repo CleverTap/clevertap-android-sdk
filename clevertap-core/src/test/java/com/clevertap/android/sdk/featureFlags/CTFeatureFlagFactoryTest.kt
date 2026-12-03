@@ -8,6 +8,9 @@ import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.MockAnalyticsManager
 import com.clevertap.android.sdk.MockDeviceInfo
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
@@ -31,29 +34,31 @@ internal class CTFeatureFlagFactoryTest : BaseTestCase() {
 
     @Test
     fun test_getInstance_shouldNotReturnNull() {
-        val controller = CTFeatureFlagsFactory.getInstance(
-            application,
-            guid,
-            cleverTapInstanceConfig,
-            callbackManager,
-            analyticsManager
-        )
-        Assert.assertNotNull(controller)
-        Assert.assertTrue(controller is CTFeatureFlagsController)
+        val controller =
+            CTFeatureFlagsFactory.getInstance(
+                application,
+                guid,
+                cleverTapInstanceConfig,
+                callbackManager,
+                analyticsManager,
+            )
+        assertNotNull(controller)
+        assertTrue(controller is CTFeatureFlagsController)
     }
 
     @Test
     fun test_getInstance_instanceInitializedProperly() {
-        val controller = CTFeatureFlagsFactory.getInstance(
-            application,
-            guid,
-            cleverTapInstanceConfig,
-            callbackManager,
-            analyticsManager
-        )
-        Assert.assertNotNull(controller.mFileUtils)
-        Assert.assertEquals(controller.config, cleverTapInstanceConfig)
-        Assert.assertEquals(controller.mCallbackManager, callbackManager)
-        Assert.assertEquals(controller.mAnalyticsManager, analyticsManager)
+        val controller =
+            CTFeatureFlagsFactory.getInstance(
+                application,
+                guid,
+                cleverTapInstanceConfig,
+                callbackManager,
+                analyticsManager,
+            )
+        assertNotNull(controller.fileUtils)
+        assertEquals(controller.config, cleverTapInstanceConfig)
+        assertEquals(controller.callbackManager, callbackManager)
+        assertEquals(controller.analyticsManager, analyticsManager)
     }
 }

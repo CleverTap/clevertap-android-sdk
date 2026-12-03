@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.data
 
 import android.content.res.Configuration
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.CTInAppNotificationMedia
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData.CREATOR.createFromJson
@@ -14,29 +15,28 @@ import com.clevertap.android.sdk.toList
 import org.json.JSONArray
 import org.json.JSONObject
 
-object InAppDelayConstants{
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object InAppDelayConstants {
     const val INAPP_DELAY_AFTER_TRIGGER = "delayAfterTrigger"
     const val INAPP_DEFAULT_DELAY_SECONDS = 0
     const val INAPP_MIN_DELAY_SECONDS = 1
     const val INAPP_MAX_DELAY_SECONDS = 1200
 }
 
-/**
- * Constants for in-action in-apps feature
- */
-object InAppInActionConstants {
+/** Constants for in-action in-apps feature */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object InAppInActionConstants {
     const val INAPP_INACTION_DURATION = "inactionDuration"
     const val INAPP_DEFAULT_INACTION_SECONDS = 0
     const val INAPP_MIN_INACTION_SECONDS = 1
     const val INAPP_MAX_INACTION_SECONDS = 1200
 }
 
-/**
- * Class that wraps functionality for response and return relevant methods to get data
- */
+/** Class that wraps functionality for response and return relevant methods to get data */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class InAppResponseAdapter(
     responseJson: JSONObject,
-    templatesManager: TemplatesManager
+    templatesManager: TemplatesManager,
 ) {
 
     companion object {
@@ -81,6 +81,9 @@ internal class InAppResponseAdapter(
     val partitionedClientSideInApps: DurationPartitionedInApps.ImmediateAndDelayed =
         InAppDurationPartitioner.partitionClientSideInApps(clientSideInApps.second)
 
+    // True when `inapp_notifs_cs` is present, even if empty. An empty list differs from a missing key.
+    val hasClientSideInAppsKey: Boolean = clientSideInApps.first
+
     // Server-side metadata in-apps: supports unknown + inAction durations
     private val serverSideInApps: Pair<Boolean, List<JSONObject>> =
         responseJson.safeGetJSONObjectListOrEmpty(Constants.INAPP_NOTIFS_KEY_SS)
@@ -98,7 +101,7 @@ internal class InAppResponseAdapter(
         responseJson.safeGetJSONObjectListOrEmpty(Constants.INAPP_NOTIFS_APP_LAUNCHED_META_KEY)
     val partitionedAppLaunchServerSideMetaInApps: DurationPartitionedInApps.InActionOnly =
         InAppDurationPartitioner.partitionAppLaunchServerSideMetaInApps(
-            appLaunchServerSideMetaInApps.second
+            appLaunchServerSideMetaInApps.second,
         )
 
     private val preloadImages: List<String>
@@ -114,11 +117,11 @@ internal class InAppResponseAdapter(
 
         fetchMediaUrls(
             imageList = imageList,
-            gifList = gifList
+            gifList = gifList,
         )
         fetchFilesUrlsForTemplates(
             filesList = filesList,
-            templatesManager = templatesManager
+            templatesManager = templatesManager,
         )
 
         preloadImages = imageList
@@ -126,54 +129,56 @@ internal class InAppResponseAdapter(
         preloadFiles = filesList
 
         preloadAssets = imageList + gifList + filesList
-        preloadAssetsMeta = (imageList.map { Pair(it, CtCacheType.IMAGE) } +
-                gifList.map { Pair(it, CtCacheType.GIF) } +
-                filesList.map {
-                    Pair(it, CtCacheType.FILES)
-                }).distinctBy { it.first }
+        preloadAssetsMeta =
+            (imageList.map { Pair(it, CtCacheType.IMAGE) } +
+                    gifList.map { Pair(it, CtCacheType.GIF) } +
+                    filesList.map { Pair(it, CtCacheType.FILES) })
+                .distinctBy { it.first }
     }
 
     private fun fetchMediaUrls(
         imageList: MutableList<String>,
-        gifList: MutableList<String>
+        gifList: MutableList<String>,
     ) {
         if (clientSideInApps.first) {
             clientSideInApps.second.forEach { jsonObject ->
-                val portrait = jsonObject.optJSONObject(Constants.KEY_MEDIA)
-
-                if (portrait != null) {
-                    val portraitMedia = CTInAppNotificationMedia.create(
-                        portrait,
-                        Configuration.ORIENTATION_PORTRAIT
-                    )
-
-                    if (portraitMedia != null && portraitMedia.mediaUrl.isNotBlank()) {
-                        if (portraitMedia.isImage()) {
-                            imageList.add(portraitMedia.mediaUrl)
-                        } else if (portraitMedia.isGIF()) {
-                            gifList.add(portraitMedia.mediaUrl)
-                        }
-                    }
-                }
-                val landscape = jsonObject.optJSONObject(Constants.KEY_MEDIA_LANDSCAPE)
-                if (landscape != null) {
-                    val landscapeMedia = CTInAppNotificationMedia.create(landscape, Configuration.ORIENTATION_LANDSCAPE)
-
-                    if (landscapeMedia != null && landscapeMedia.mediaUrl.isNotBlank()) {
-                        if (landscapeMedia.isImage()) {
-                            imageList.add(landscapeMedia.mediaUrl)
-                        } else if (landscapeMedia.isGIF()) {
-                            gifList.add(landscapeMedia.mediaUrl)
-                        }
-                    }
-                }
+                addMediaUrl(
+                    mediaJson = jsonObject.optJSONObject(Constants.KEY_MEDIA),
+                    orientation = Configuration.ORIENTATION_PORTRAIT,
+                    imageList = imageList,
+                    gifList = gifList,
+                )
+                addMediaUrl(
+                    mediaJson = jsonObject.optJSONObject(Constants.KEY_MEDIA_LANDSCAPE),
+                    orientation = Configuration.ORIENTATION_LANDSCAPE,
+                    imageList = imageList,
+                    gifList = gifList,
+                )
             }
+        }
+    }
+
+    /** Adds the url of an image/gif [mediaJson] (if present and non-blank) to [imageList] / [gifList]. */
+    private fun addMediaUrl(
+        mediaJson: JSONObject?,
+        orientation: Int,
+        imageList: MutableList<String>,
+        gifList: MutableList<String>,
+    ) {
+        val media = mediaJson?.let { CTInAppNotificationMedia.create(it, orientation) }
+        if (media == null || media.mediaUrl.isBlank()) {
+            return
+        }
+        if (media.isImage()) {
+            imageList.add(media.mediaUrl)
+        } else if (media.isGIF()) {
+            gifList.add(media.mediaUrl)
         }
     }
 
     private fun fetchFilesUrlsForTemplates(
         filesList: MutableList<String>,
-        templatesManager: TemplatesManager
+        templatesManager: TemplatesManager,
     ) {
         if (clientSideInApps.first) {
             clientSideInApps.second.forEach { inApp ->
@@ -188,17 +193,21 @@ internal class InAppResponseAdapter(
 
     val inAppMode: String = responseJson.optString(Constants.INAPP_DELIVERY_MODE_KEY, "")
 
-    val staleInApps: Pair<Boolean, JSONArray?> = responseJson.safeGetJSONArrayOrNullIfEmpty(Constants.INAPP_NOTIFS_STALE_KEY)
+    val staleInApps: Pair<Boolean, JSONArray?> =
+        responseJson.safeGetJSONArrayOrNullIfEmpty(Constants.INAPP_NOTIFS_STALE_KEY)
 
     // content_fetch directives on this response, parsed to typed items (empty if absent). Downstream
     // (arbitration) consumes these instead of re-reading the raw JSON by key.
     val contentFetchItems: List<ContentFetchItem> =
-        responseJson.optJSONArray(Constants.CONTENT_FETCH_JSON_RESPONSE_KEY)
-            ?.let { ContentFetchItem.listFrom(it) } ?: emptyList()
+        responseJson
+            .optJSONArray(Constants.CONTENT_FETCH_JSON_RESPONSE_KEY)
+            ?.let { ContentFetchItem.listFrom(it) }
+            .orEmpty()
 }
 
-enum class CtCacheType {
-    IMAGE, GIF, FILES
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal enum class CtCacheType {
+    IMAGE,
+    GIF,
+    FILES,
 }
-
-

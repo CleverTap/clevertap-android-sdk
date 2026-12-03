@@ -11,8 +11,10 @@ import com.clevertap.android.shared.test.TestApplication
 import com.huawei.hms.push.RemoteMessage
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import org.junit.Assert
+import io.mockk.mockkObject
+import io.mockk.verify
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,55 +39,64 @@ class HmsMessageHandlerTest : BaseTestCase() {
     @Test
     fun testCreateNotification_Null_Message() {
         val isSuccess = mHandlerCT.createNotification(application, null)
-        Assert.assertFalse(isSuccess)
+        assertFalse(isSuccess)
     }
 
     @Test
     fun testCreateNotification_Invalid_Message_Throws_Exception() {
         val bundle = Bundle()
         every { parser.toBundle(any()) } returns bundle
-        mockkStatic(CleverTapAPI::class) {
+        mockkObject(CleverTapAPI.Companion) {
             every { CleverTapAPI.createNotification(application, bundle) } throws
                 RuntimeException("Something went wrong")
 
             val isSuccess = mHandlerCT.createNotification(application, RemoteMessage(bundle))
-            Assert.assertFalse(isSuccess)
+            assertFalse(isSuccess)
         }
     }
 
     @Test
     fun testCreateNotification_Valid_Message() {
         val bundle = Bundle()
-        bundle.putString(Constants.NOTIFICATION_TAG,"tag")
-        bundle.putString(Constants.NOTIF_MSG,"msg")
+        bundle.putString(Constants.NOTIFICATION_TAG, "tag")
+        bundle.putString(Constants.NOTIF_MSG, "msg")
         every { parser.toBundle(any()) } returns bundle
         val isSuccess = mHandlerCT.createNotification(application, RemoteMessage(bundle))
-        Assert.assertTrue(isSuccess)
+        assertTrue(isSuccess)
     }
 
     @Test
     fun testCreateNotification_Valid_Message_With_Account_ID() {
         val bundle = Bundle()
         bundle.putString(Constants.WZRK_ACCT_ID_KEY, "Some Value")
-        bundle.putString(Constants.NOTIFICATION_TAG,"tag")
-        bundle.putString(Constants.NOTIF_MSG,"msg")
+        bundle.putString(Constants.NOTIFICATION_TAG, "tag")
+        bundle.putString(Constants.NOTIF_MSG, "msg")
         every { parser.toBundle(any()) } returns bundle
         val isSuccess = mHandlerCT.createNotification(application, RemoteMessage(Bundle()))
-        Assert.assertTrue(isSuccess)
+        assertTrue(isSuccess)
     }
 
     @Test
     fun testOnNewToken_Success() {
-        Assert.assertTrue(mHandlerCT.onNewToken(application, HMS_TOKEN))
+        assertTrue(mHandlerCT.onNewToken(application, HMS_TOKEN))
     }
 
     @Test
     fun testOnNewToken_Failure() {
-        mockkStatic(CleverTapAPI::class) {
-            every {
-                CleverTapAPI.tokenRefresh(any(), eq(HMS_TOKEN), eq(HPS))
-            } throws RuntimeException("Something Went Wrong")
-            Assert.assertFalse(mHandlerCT.onNewToken(application, HMS_TOKEN))
+        mockkObject(CleverTapAPI.Companion) {
+            every { CleverTapAPI.tokenRefresh(any(), eq(HMS_TOKEN), eq(HPS)) } throws
+                RuntimeException("Something Went Wrong")
+            assertFalse(mHandlerCT.onNewToken(application, HMS_TOKEN))
+        }
+    }
+
+    @Test
+    fun testProcessPushAmp_Null_Message_DoesNotThrow() {
+        mockkObject(CleverTapAPI.Companion) {
+            mHandlerCT.processPushAmp(application, null)
+
+            verify(exactly = 0) { parser.toBundle(any()) }
+            verify(exactly = 0) { CleverTapAPI.processPushNotification(any(), any()) }
         }
     }
 }

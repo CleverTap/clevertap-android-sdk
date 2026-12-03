@@ -1,8 +1,10 @@
 package com.clevertap.android.pushtemplates.validators
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.checkers.Checker
 
-class VerticalImageTemplateValidator(private var validator: Validator) : TemplateValidator(validator.keys) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class VerticalImageTemplateValidator(private var validator: Validator) : TemplateValidator(validator.keys) {
 
     override fun validate(): Boolean {
         return validator.validate() && super.validateKeys()

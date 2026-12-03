@@ -2,13 +2,16 @@ package com.clevertap.android.sdk.inapp
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.CTInAppAction.CREATOR.createFromJson
 import org.json.JSONObject
 
-class CTInAppNotificationButton : Parcelable {
+/** A button of an in-app notification, as listed in [CTInAppNotification.buttons]. */
+public class CTInAppNotificationButton : Parcelable {
 
-    val text: String
+    /** The button label; an empty string if none was set. */
+    public val text: String
 
     internal val backgroundColor: String
 
@@ -18,9 +21,9 @@ class CTInAppNotificationButton : Parcelable {
 
     internal val textColor: String
 
-    @JvmField()
-    internal val action: CTInAppAction?
+    @JvmField() internal val action: CTInAppAction?
 
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
     internal constructor(jsonObject: JSONObject) {
         text = jsonObject.optString(Constants.KEY_TEXT)
         textColor = jsonObject.optString(Constants.KEY_COLOR, Constants.BLUE)
@@ -31,15 +34,21 @@ class CTInAppNotificationButton : Parcelable {
     }
 
     private constructor(parcel: Parcel) {
-        text = parcel.readString() ?: ""
+        text = parcel.readString().orEmpty()
         textColor = parcel.readString() ?: Constants.BLUE
         backgroundColor = parcel.readString() ?: Constants.WHITE
         borderColor = parcel.readString() ?: Constants.WHITE
-        borderRadius = parcel.readString() ?: ""
+        borderRadius = parcel.readString().orEmpty()
         action = parcel.readParcelable<CTInAppAction?>(CTInAppAction::class.java.getClassLoader())
     }
 
-    fun getKeyValues(): Map<String, String>? {
+    /**
+     * Returns the custom key-value pairs of the button's action.
+     *
+     * @return the key-value pairs, or `null` if the button has no action or its action carries none. May be empty when
+     *   the payload's pairs all have empty values.
+     */
+    public fun getKeyValues(): Map<String, String>? {
         return action?.keyValues
     }
 
@@ -57,17 +66,33 @@ class CTInAppNotificationButton : Parcelable {
     }
 
     override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
+        if (this === other) {
+            return true
+        }
+        if (javaClass != other?.javaClass) {
+            return false
+        }
 
         other as CTInAppNotificationButton
 
-        if (backgroundColor != other.backgroundColor) return false
-        if (borderColor != other.borderColor) return false
-        if (borderRadius != other.borderRadius) return false
-        if (text != other.text) return false
-        if (textColor != other.textColor) return false
-        if (action != other.action) return false
+        if (backgroundColor != other.backgroundColor) {
+            return false
+        }
+        if (borderColor != other.borderColor) {
+            return false
+        }
+        if (borderRadius != other.borderRadius) {
+            return false
+        }
+        if (text != other.text) {
+            return false
+        }
+        if (textColor != other.textColor) {
+            return false
+        }
+        if (action != other.action) {
+            return false
+        }
 
         return true
     }
@@ -82,18 +107,19 @@ class CTInAppNotificationButton : Parcelable {
         return result
     }
 
+    public companion object {
 
-    companion object {
-
+        /** [Parcelable.Creator] that restores a [CTInAppNotificationButton] from a [Parcel]. */
         @JvmField
-        val CREATOR = object : Parcelable.Creator<CTInAppNotificationButton> {
-            override fun createFromParcel(parcel: Parcel): CTInAppNotificationButton {
-                return CTInAppNotificationButton(parcel)
-            }
+        public val CREATOR: Parcelable.Creator<CTInAppNotificationButton> =
+            object : Parcelable.Creator<CTInAppNotificationButton> {
+                override fun createFromParcel(parcel: Parcel): CTInAppNotificationButton {
+                    return CTInAppNotificationButton(parcel)
+                }
 
-            override fun newArray(size: Int): Array<CTInAppNotificationButton?> {
-                return arrayOfNulls<CTInAppNotificationButton>(size)
+                override fun newArray(size: Int): Array<CTInAppNotificationButton?> {
+                    return arrayOfNulls<CTInAppNotificationButton>(size)
+                }
             }
-        }
     }
 }

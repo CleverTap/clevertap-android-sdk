@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.cryption.ICryptHandler
 import com.clevertap.android.sdk.db.BaseDatabaseManager
 import com.clevertap.android.sdk.events.BaseEventQueueManager
@@ -27,6 +28,7 @@ import com.clevertap.android.sdk.variables.Parser
 import com.clevertap.android.sdk.variables.VarCache
 
 @Suppress("DEPRECATION")
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class CoreState(
     val locationManager: BaseLocationManager,
     val config: CleverTapInstanceConfig,
@@ -62,45 +64,38 @@ internal open class CoreState(
     val templatesManager: TemplatesManager,
     val cTVariables: CTVariables,
     val executors: CTExecutors,
-    val inboxV2Bridge: InboxV2Bridge
+    val inboxV2Bridge: InboxV2Bridge,
 ) {
-    /**
-     *
-     *
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     *
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("")
     fun getCtProductConfigController(context: Context?): CTProductConfigController? {
         initProductConfig(context)
         return this.controllerManager.ctProductConfigController
     }
 
-    /**
-     *
-     *
-     * Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK.
-     *
-     */
+    /** Note: This method has been deprecated since v5.0.0 and will be removed in the future versions of this SDK. */
     @Deprecated("")
     private fun initProductConfig(context: Context?) {
         if (this.config.isAnalyticsOnly) {
-            this.config.getLogger()
-                .debug(
-                    this.config.accountId,
-                    "Product Config is not enabled for this instance"
-                )
+            this.config.logger.debug(
+                this.config.accountId,
+                "Product Config is not enabled for this instance",
+            )
             return
         }
         if (this.controllerManager.ctProductConfigController == null) {
-            this.config.getLogger().verbose(
+            this.config.logger.verbose(
                 config.accountId + ":async_deviceID",
-                "Initializing Product Config with device Id = " + this.deviceInfo.getDeviceID()
+                "Initializing Product Config with device Id = " + this.deviceInfo.deviceID,
             )
-            val ctProductConfigController = CTProductConfigFactory
-                .getInstance(
-                    context, this.deviceInfo,
-                    this.config, analyticsManager, coreMetaData, callbackManager
+            val ctProductConfigController =
+                CTProductConfigFactory.getInstance(
+                    context = context,
+                    deviceInfo = this.deviceInfo,
+                    config = this.config,
+                    baseAnalyticsManager = analyticsManager,
+                    coreMetaData = coreMetaData,
+                    callbackManager = callbackManager,
                 )
             this.controllerManager.ctProductConfigController = ctProductConfigController
         }

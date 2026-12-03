@@ -1,11 +1,13 @@
 package com.clevertap.android.pushtemplates.validators
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.checkers.Checker
 
-class RatingTemplateValidator(private var validator: Validator) : TemplateValidator(validator.keys) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class RatingTemplateValidator(private var validator: Validator) : TemplateValidator(validator.keys) {
 
     override fun validate(): Boolean {
-        return validator.validate() && super.validateKeys()// All check must be true
+        return validator.validate() && super.validateKeys() // All check must be true
     }
 
     override fun loadKeys(): List<Checker<out Any>> {

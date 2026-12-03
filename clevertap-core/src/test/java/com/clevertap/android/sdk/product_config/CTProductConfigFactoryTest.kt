@@ -8,6 +8,9 @@ import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.sdk.MockAnalyticsManager
 import com.clevertap.android.sdk.MockDeviceInfo
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
@@ -31,33 +34,35 @@ internal class CTProductConfigFactoryTest : BaseTestCase() {
 
     @Test
     fun test_getInstance_not_null() {
-        val controller = CTProductConfigFactory.getInstance(
-            application,
-            deviceInfo,
-            cleverTapInstanceConfig,
-            analyticsManager,
-            coreMetaData,
-            callbackManager
-        )
-        Assert.assertNotNull(controller)
-        Assert.assertTrue(controller is CTProductConfigController)
+        val controller =
+            CTProductConfigFactory.getInstance(
+                application,
+                deviceInfo,
+                cleverTapInstanceConfig,
+                analyticsManager,
+                coreMetaData,
+                callbackManager,
+            )
+        assertNotNull(controller)
+        assertTrue(controller is CTProductConfigController)
     }
 
     @Test
     fun test_getInstance_config_correct() {
-        val controller = CTProductConfigFactory.getInstance(
-            application,
-            deviceInfo,
-            cleverTapInstanceConfig,
-            analyticsManager,
-            coreMetaData,
-            callbackManager
-        )
-        Assert.assertNotNull(controller.fileUtils)
-        Assert.assertEquals(controller.settings.guid, guid)
-        Assert.assertEquals(controller.config, cleverTapInstanceConfig)
-        Assert.assertEquals(controller.coreMetaData, coreMetaData)
-        Assert.assertEquals(controller.callbackManager, callbackManager)
-        Assert.assertEquals(controller.analyticsManager, analyticsManager)
+        val controller =
+            CTProductConfigFactory.getInstance(
+                application,
+                deviceInfo,
+                cleverTapInstanceConfig,
+                analyticsManager,
+                coreMetaData,
+                callbackManager,
+            )
+        assertNotNull(controller.fileUtils)
+        assertEquals(controller.settings.guid, guid)
+        assertEquals(controller.config, cleverTapInstanceConfig)
+        assertEquals(controller.coreMetaData, coreMetaData)
+        assertEquals(controller.callbackManager, callbackManager)
+        assertEquals(controller.analyticsManager, analyticsManager)
     }
 }

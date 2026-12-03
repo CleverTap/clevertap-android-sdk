@@ -2,26 +2,25 @@ package com.clevertap.android.sdk.inapp.images.memory
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.images.hasValidBitmap
 import java.io.ByteArrayOutputStream
 import java.io.File
+
 /**
  * Represents the types of transformations that can be applied to stored data.
  *
  * @param <A> The type of the transformed data.
  */
-sealed class MemoryDataTransformationType<A> {
-    /**
-     * Transforms data into a [Bitmap] object.
-     */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal sealed class MemoryDataTransformationType<A> {
+    /** Transforms data into a [Bitmap] object. */
     object ToBitmap : MemoryDataTransformationType<Bitmap>()
-    /**
-     * Transforms data into a [ByteArray].
-     */
+
+    /** Transforms data into a [ByteArray]. */
     object ToByteArray : MemoryDataTransformationType<ByteArray>()
-    /**
-     * Transforms data into a [File] object.
-     */
+
+    /** Transforms data into a [File] object. */
     object ToFile : MemoryDataTransformationType<File>()
 }
 
@@ -30,7 +29,8 @@ sealed class MemoryDataTransformationType<A> {
  *
  * @return The converted [Bitmap], or null if the file is invalid or cannot be decoded.
  */
-val fileToBitmap: (file: File?) -> Bitmap? = { file ->
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal val fileToBitmap: (file: File?) -> Bitmap? = { file ->
     if (file != null && file.hasValidBitmap()) {
         BitmapFactory.decodeFile(file.absolutePath)
     } else {
@@ -42,19 +42,19 @@ val fileToBitmap: (file: File?) -> Bitmap? = { file ->
  *
  * @return The [ByteArray] containing the file's contents, or null if the file is null.
  */
-val fileToBytes: (file: File?) -> ByteArray? = { file ->
-    file?.readBytes()
-}
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal val fileToBytes: (file: File?) -> ByteArray? = { file -> file?.readBytes() }
 /**
  * Decodes a [ByteArray] into a [Bitmap].
  *
  * @return The decoded [Bitmap], or null if the byte array cannot be decoded.
  */
-val bytesToBitmap: (bytes: ByteArray) -> Bitmap? = {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal val bytesToBitmap: (bytes: ByteArray) -> Bitmap? = {
     BitmapFactory.decodeByteArray(
         it,
         0,
-        it.size
+        it.size,
     )
 }
 /**
@@ -62,22 +62,26 @@ val bytesToBitmap: (bytes: ByteArray) -> Bitmap? = {
  *
  * @return The compressed [ByteArray], or null if the bitmap is null.
  */
-val bitmapToBytes: (bitmap: Bitmap?) -> ByteArray? = {
-    it?.let {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal val bitmapToBytes: (bitmap: Bitmap?) -> ByteArray? = {
+    it?.let { nonNullBitmap ->
         val stream = ByteArrayOutputStream()
-        it.compress(Bitmap.CompressFormat.PNG, 100, stream)
+        nonNullBitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         stream.toByteArray()
     }
 }
+
 /**
  * An interface for accessing and managing data in memory and on disk.
  *
  * @param <T> The type of data being stored.
  */
-interface MemoryAccessObject<T> {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal interface MemoryAccessObject<T> {
 
     /**
      * Fetches a value from in-memory cache by key.
+     *
      * @param key The key to search for.
      * @return A [Pair] containing the value and file if found, or null otherwise.
      */
@@ -85,6 +89,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Fetches a value from in-memory cache by key and transforms it.
+     *
      * @param key The key to search for.
      * @param transformTo The transformation identifier.
      * @return The transformed value, or null if not found.
@@ -93,6 +98,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Fetches a value from disk memory by key and transforms it.
+     *
      * @param key The key to search for.
      * @param transformTo The transformation identifier.
      * @return The transformed value, or null if not found.
@@ -101,6 +107,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Fetches a file from disk memory by key.
+     *
      * @param key The key to search for.
      * @return The [File] if found, or null otherwise.
      */
@@ -108,6 +115,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Saves a value to in-memory cache.
+     *
      * @param key The key to save the data under.
      * @param data The data to save.
      * @return True if the save was successful, false otherwise.
@@ -116,6 +124,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Saves data to disk memory.
+     *
      * @param key The key to save the data under.
      * @param data The data to save as a byte array.
      * @return The saved [File] if successful, or null otherwise.
@@ -124,6 +133,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Removes a file from disk memory by key.
+     *
      * @param key The key to remove the data for.
      * @return True if the removal was successful, false otherwise.
      */
@@ -131,6 +141,7 @@ interface MemoryAccessObject<T> {
 
     /**
      * Removes a file from in-memory by key.
+     *
      * @param key The key to remove the data for.
      * @return True if the removal was successful, false otherwise.
      */

@@ -1,6 +1,9 @@
 package com.clevertap.android.pushtemplates.checkers
 
-interface Checker<T> {
+import androidx.annotation.RestrictTo
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal interface Checker<T> {
 
     fun check(): Boolean
 }

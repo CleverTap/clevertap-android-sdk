@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Formats the staged Kotlin files with ktfmt and re-stages them (SDK-6430).
+# Install once per clone with ./gradlew installGitHooks (sets git config core.hooksPath .githooks).
+# Skip once with `git commit --no-verify`; CI runs ktfmtCheck regardless.
+
+# Modules that apply gradle-scripts/ktfmt.gradle. Kotlin files elsewhere (e.g. test_shared) are left alone.
+MODULES=" clevertap-core clevertap-geofence clevertap-hms clevertap-pushtemplates sample "
+
+# One path per line; paths may contain spaces.
+IFS=$'\n'
+files=($(git diff --cached --name-only --diff-filter=ACMR -- '*.kt'))
+unset IFS
+[ ${#files[@]} -eq 0 ] && exit 0
+
+# A file with unstaged edits can't be re-staged without also committing those edits.
+partial=()
+for f in "${files[@]}"; do
+    git diff --quiet -- "$f" || partial+=("$f")
+done
+if [ ${#partial[@]} -gt 0 ]; then
+    echo "ktfmt pre-commit: these files also have unstaged changes; stage or stash them first:"
+    printf '  %s\n' "${partial[@]}"
+    exit 1
+fi
+
+# ktfmt's --include-only takes paths relative to the module, and only the per-source-set tasks
+# (ktfmtFormatMain, ktfmtFormatTest, ktfmtFormatDebug, ...) accept it. Group the files by module and
+# source set, taken from the path: <module>/src/<sourceSet>/...
+keys=()          # "module:SourceSet"
+lists=()         # comma-separated module-relative paths, same index as keys
+formatted=()
+for f in "${files[@]}"; do
+    module=${f%%/*}
+    case "$MODULES" in *" $module "*) ;; *) continue ;; esac
+    rel=${f#"$module"/}
+    case "$rel" in src/*/*) ;; *) continue ;; esac
+    set=${rel#src/}; set=${set%%/*}
+    key="$module:$(echo "${set:0:1}" | tr '[:lower:]' '[:upper:]')${set:1}"
+    found=-1
+    for i in "${!keys[@]}"; do [ "${keys[$i]}" = "$key" ] && found=$i; done
+    if [ $found -lt 0 ]; then
+        keys+=("$key"); lists+=("$rel")
+    else
+        lists[$found]="${lists[$found]},$rel"
+    fi
+    formatted+=("$f")
+done
+[ ${#keys[@]} -eq 0 ] && exit 0
+
+args=()
+for i in "${!keys[@]}"; do
+    args+=(":${keys[$i]%%:*}:ktfmtFormat${keys[$i]#*:}" "--include-only=${lists[$i]}")
+done
+
+if ! ./gradlew "${args[@]}" --quiet; then
+    echo "ktfmt pre-commit: formatting failed (see above)."
+    exit 1
+fi
+
+git add -- "${formatted[@]}"

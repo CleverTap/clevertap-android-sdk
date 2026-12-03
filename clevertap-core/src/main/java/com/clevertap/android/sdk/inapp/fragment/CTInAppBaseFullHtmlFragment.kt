@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
 import android.webkit.WebViewClient
 import android.widget.RelativeLayout
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Constants
@@ -18,6 +19,8 @@ import com.clevertap.android.sdk.customviews.CloseImageView
 import com.clevertap.android.sdk.inapp.CTInAppWebView
 import com.clevertap.android.sdk.inapp.InAppWebViewClient
 
+@Suppress("UnnecessaryAbstractClass") // shared base of the full-screen HTML in-app fragments; only subclasses are shown
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() {
 
     protected var webView: CTInAppWebView? = null
@@ -25,7 +28,9 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
         private set
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?,
     ): View? {
         updateFullscreenInfo()
         return displayHTMLView(inflater, container)
@@ -48,9 +53,11 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
     }
 
     protected open fun getLayoutParamsForCloseButton(webViewId: Int): RelativeLayout.LayoutParams {
-        val closeIvLp = RelativeLayout.LayoutParams(
-            RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT
-        )
+        val closeIvLp =
+            RelativeLayout.LayoutParams(
+                RelativeLayout.LayoutParams.MATCH_PARENT,
+                RelativeLayout.LayoutParams.MATCH_PARENT,
+            )
         // Position it at the top right corner
         closeIvLp.addRule(RelativeLayout.ABOVE, webViewId)
         closeIvLp.addRule(RelativeLayout.RIGHT_OF, webViewId)
@@ -66,32 +73,37 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
         try {
             inAppView = inflater.inflate(R.layout.inapp_html_full, container, false)
             val rl = inAppView.findViewById<RelativeLayout>(R.id.inapp_html_full_relative_layout)
-            val webViewLp = RelativeLayout.LayoutParams(
-                RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.MATCH_PARENT
-            )
+            val webViewLp =
+                RelativeLayout.LayoutParams(
+                    RelativeLayout.LayoutParams.MATCH_PARENT,
+                    RelativeLayout.LayoutParams.MATCH_PARENT,
+                )
             webViewLp.addRule(RelativeLayout.CENTER_IN_PARENT)
 
             initWebViewLayoutParams(webViewLp)
-            val webView = CTInAppWebView(
-                requireContext(),
-                inAppNotification.width,
-                inAppNotification.height,
-                inAppNotification.widthPercentage,
-                inAppNotification.heightPercentage
-            )
+            val webView =
+                CTInAppWebView(
+                    context = requireContext(),
+                    widthDp = inAppNotification.width,
+                    heightDp = inAppNotification.height,
+                    widthPercentage = inAppNotification.widthPercentage,
+                    heightPercentage = inAppNotification.heightPercentage,
+                )
             webView.isFullscreen = isFullscreen
             this.webView = webView
             val webViewClient = InAppWebViewClient(this)
             webView.setWebViewClient(webViewClient)
 
             if (inAppNotification.isJsEnabled) {
-                val instance = CleverTapAPI.instanceWithConfig(activity, config)
+                // Application context, not the Fragment's Activity: instanceWithConfig may retain
+                // the Context for the instance's lifetime, which would leak the Activity.
+                val instance = CleverTapAPI.instanceWithConfig(activity?.applicationContext, config)
                 val ctWebInterface = CTWebInterface(instance, this)
                 webView.setJavaScriptInterface(ctWebInterface)
             }
 
             if (isDarkenEnabled()) {
-                rl.background = ColorDrawable(-0x45000000)
+                rl.background = ColorDrawable(0xBB000000.toInt())
             } else {
                 rl.background = ColorDrawable(0x00000000)
             }
@@ -108,7 +120,7 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
                 rl.addView(closeImageView, closeIvLp)
             }
         } catch (t: Throwable) {
-            config.getLogger().verbose(config.accountId, "Fragment view not created", t)
+            config.logger.verbose(config.accountId, "Fragment view not created", t)
             return null
         }
         return inAppView
@@ -154,8 +166,8 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
             webView?.cleanup(inAppNotification.isJsEnabled)
             webView = null
         } catch (e: Exception) {
-            config.getLogger().verbose("cleanupWebView -> there was a crash in cleanup", e)
-            //no-op; we are anyway destroying everything. This is just for safety.
+            config.logger.verbose("cleanupWebView -> there was a crash in cleanup", e)
+            // no-op; we are anyway destroying everything. This is just for safety.
         }
     }
 

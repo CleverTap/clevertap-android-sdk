@@ -12,6 +12,7 @@ buildscript {
     dependencies {
         classpath(libs.firebase.gradle.crashlytics)
         classpath(libs.detekt.gradle.plugin)
+        classpath(libs.ktfmt.gradle.plugin)
         classpath(libs.android.gradle.plugin)
         classpath(libs.kotlin.gradle.plugin)
         classpath(libs.google.services)
@@ -23,6 +24,47 @@ buildscript {
 plugins {
     alias(libs.plugins.sonarqube)
     alias(libs.plugins.compose.compiler) apply false
+    alias(libs.plugins.binary.compatibility.validator)
+}
+
+// Public API guard: `./gradlew apiCheck` fails if a published module's public ABI drifts from its
+// checked-in `<module>/api/<module>.api`; run `./gradlew apiDump` to accept an intentional change.
+// @RestrictTo members/types are SDK-internal (used across our own modules) and are excluded.
+apiValidation {
+    ignoredProjects += ["sample", "instantapp", "test_shared"]
+    nonPublicMarkers += ["androidx.annotation.RestrictTo"]
+}
+// Java/Flutter/React Native interop guard over the public API dumps: ./gradlew apiInteropCheck
+apply from: "gradle-scripts/api-interop.gradle"
+
+// Opt-in: ./gradlew installGitHooks points this clone's git at the versioned hooks in .githooks/
+// (ktfmt on staged Kotlin files, SDK-6430). The build never changes git config on its own: a repo-level
+// core.hooksPath would silently replace hooks a developer installed globally or in .git/hooks.
+tasks.register("installGitHooks") {
+    group = "formatting"
+    description = "Use the versioned git hooks in .githooks/ for this clone (git config core.hooksPath .githooks)"
+    doLast {
+        def current = providers.exec {
+            commandLine "git", "config", "--get", "core.hooksPath"
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        if (current == ".githooks") {
+            logger.lifecycle("Git hooks: already using .githooks")
+            return
+        }
+        def commonDir = providers.exec {
+            commandLine "git", "rev-parse", "--path-format=absolute", "--git-common-dir"
+        }.standardOutput.asText.get().trim()
+        def ownHooks = new File(commonDir, "hooks").listFiles()?.findAll { !it.name.endsWith(".sample") } ?: []
+        if ((current || !ownHooks.isEmpty()) && !project.hasProperty("replaceHooks")) {
+            throw new GradleException("Git hooks are already configured (core.hooksPath='${current}', " +
+                    "custom hooks in .git/hooks: ${ownHooks*.name}). Installing .githooks would stop them running " +
+                    "for this repo. Re-run with -PreplaceHooks to replace them, or run .githooks/pre-commit from " +
+                    "your own hook instead.")
+        }
+        providers.exec { commandLine "git", "config", "core.hooksPath", ".githooks" }.result.get()
+        logger.lifecycle("Git hooks: core.hooksPath set to .githooks for this repo")
+    }
 }
 allprojects {
     repositories {
@@ -67,9 +109,6 @@ task copyTemplates {
     props.put("material", libs.android.material.get())
     props.put("glide", libs.glide.get())
     props.put("recyclerview", libs.androidx.recyclerview.get())
-    props.put("exoplayer", libs.exoplayer.exoplayer.get())
-    props.put("exoplayer_ui", libs.exoplayer.ui.get())
-    props.put("exoplayer_hls", libs.exoplayer.hls.get())
     props.put("media3", libs.media3.exoplayer.get())
     props.put("media3_ui", libs.media3.ui.get())
     props.put("media3_hls", libs.media3.hls.get())

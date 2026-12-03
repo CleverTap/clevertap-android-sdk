@@ -9,25 +9,23 @@ import androidx.core.app.NotificationCompat
 import com.clevertap.android.pushtemplates.BaseColorData
 import com.clevertap.android.pushtemplates.BaseContent
 import com.clevertap.android.pushtemplates.BaseTextData
-import com.clevertap.android.pushtemplates.IconsTemplateData
 import com.clevertap.android.pushtemplates.IconData
+import com.clevertap.android.pushtemplates.IconsTemplateData
 import com.clevertap.android.pushtemplates.NotificationBehavior
 import com.clevertap.android.pushtemplates.TemplateRenderer
 import io.mockk.every
 import io.mockk.spyk
 import io.mockk.unmockkAll
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/**
- * The group summary title must come from pt_title or pt_msg, never nt.
- */
+/** The group summary title must come from pt_title or pt_msg, never nt. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.P])
 class IconsStyleTest {
@@ -54,10 +52,7 @@ class IconsStyleTest {
 
         val notification = style.builderFromStyle(context, Bundle(), 1, newBuilder()).build()
 
-        assertEquals(
-            "PT message",
-            notification.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString()
-        )
+        assertEquals("PT message", notification.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
     }
 
     @Test
@@ -66,10 +61,7 @@ class IconsStyleTest {
 
         val notification = style.builderFromStyle(context, Bundle(), 1, newBuilder()).build()
 
-        assertEquals(
-            "PT title",
-            notification.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString()
-        )
+        assertEquals("PT title", notification.extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString())
     }
 
     @Test
@@ -84,24 +76,26 @@ class IconsStyleTest {
     private fun newBuilder() = NotificationCompat.Builder(context, "test_channel")
 
     private fun styleWith(baseTitle: String, ptTitle: String?, ptMsg: String? = null): IconsStyle {
-        val data = IconsTemplateData(
-            baseContent = BaseContent(
-                textData = BaseTextData(title = baseTitle, message = "base message"),
-                colorData = BaseColorData(),
-                iconData = IconData(),
-                deepLinkList = arrayListOf("dl1", "dl2", "dl3"),
-                notificationBehavior = NotificationBehavior()
-            ),
-            imageList = arrayListOf(),
-            iconTextData = BaseTextData(title = ptTitle, message = ptMsg)
-        )
-        val renderer = TemplateRenderer(context, Bundle()).apply {
-            smallIcon = android.R.drawable.ic_dialog_info
-        }
+        val data =
+            IconsTemplateData(
+                baseContent =
+                    BaseContent(
+                        textData = BaseTextData(title = baseTitle, message = "base message"),
+                        colorData = BaseColorData(),
+                        iconData = IconData(),
+                        deepLinkList = arrayListOf("dl1", "dl2", "dl3"),
+                        notificationBehavior = NotificationBehavior(),
+                    ),
+                imageList = arrayListOf(),
+                iconTextData = BaseTextData(title = ptTitle, message = ptMsg),
+            )
+        val renderer = TemplateRenderer(context, Bundle()).apply { smallIcon = android.R.drawable.ic_dialog_info }
         // Skip the content views, which download icon bitmaps.
         return spyk(IconsStyle(data, renderer, Bundle()), recordPrivateCalls = true).also { spy ->
-            every { spy["makeSmallContentRemoteView"](any<Context>(), any<TemplateRenderer>()) } returns null as RemoteViews?
-            every { spy["makeBigContentRemoteView"](any<Context>(), any<TemplateRenderer>()) } returns null as RemoteViews?
+            every { spy["makeSmallContentRemoteView"](any<Context>(), any<TemplateRenderer>()) } returns
+                null as RemoteViews?
+            every { spy["makeBigContentRemoteView"](any<Context>(), any<TemplateRenderer>()) } returns
+                null as RemoteViews?
             every { spy["makePendingIntent"](any<Context>(), any<Bundle>(), any<Int>()) } returns null as PendingIntent?
         }
     }

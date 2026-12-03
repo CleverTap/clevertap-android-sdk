@@ -8,7 +8,9 @@ import com.clevertap.android.sdk.validation.ValidationResult
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Assert.*
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -67,9 +69,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute removes disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = pipeline.execute("Event!Name@Test#", config)
 
@@ -79,9 +79,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute truncates to max length`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(10).build()
 
         val result = pipeline.execute("VeryLongEventName", config)
 
@@ -91,9 +89,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute returns Drop for restricted event name`() {
-        val config = ValidationConfig.Builder()
-            .setRestrictedEventNames(setOf("Restricted"))
-            .build()
+        val config = ValidationConfig.Builder().setRestrictedEventNames(setOf("Restricted")).build()
 
         val result = pipeline.execute("Restricted", config)
 
@@ -104,9 +100,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute returns Drop for discarded event name`() {
-        val config = ValidationConfig.Builder()
-            .setDiscardedEventNames(setOf("Discarded"))
-            .build()
+        val config = ValidationConfig.Builder().setDiscardedEventNames(setOf("Discarded")).build()
 
         val result = pipeline.execute("Discarded", config)
 
@@ -117,10 +111,11 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute normalizes then validates`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .setRestrictedEventNames(setOf("RestrictedEvent"))
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!'))
+                .setRestrictedEventNames(setOf("RestrictedEvent"))
+                .build()
 
         val result = pipeline.execute("Restricted!Event", config)
 
@@ -132,9 +127,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute returns Drop for empty cleaned name after normalization`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = pipeline.execute("!@#", config)
 
@@ -145,10 +138,11 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute handles comprehensive scenario with multiple modifications`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@'))
-            .addEventNameLengthValidation(15)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!', '@'))
+                .addEventNameLengthValidation(15)
+                .build()
 
         val result = pipeline.execute("Very!Long@EventName", config)
 
@@ -159,10 +153,11 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute reports all validation errors`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .addEventNameLengthValidation(10)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!'))
+                .addEventNameLengthValidation(10)
+                .build()
 
         pipeline.execute("VeryLong!EventName", config)
 
@@ -171,9 +166,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute returns cleaned name even for dropped events`() {
-        val config = ValidationConfig.Builder()
-            .setRestrictedEventNames(setOf("Restricted"))
-            .build()
+        val config = ValidationConfig.Builder().setRestrictedEventNames(setOf("Restricted")).build()
 
         val result = pipeline.execute("Restricted", config)
 
@@ -217,9 +210,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute with case-insensitive restricted name matching`() {
-        val config = ValidationConfig.Builder()
-            .setRestrictedEventNames(setOf("restricted"))
-            .build()
+        val config = ValidationConfig.Builder().setRestrictedEventNames(setOf("restricted")).build()
 
         val result = pipeline.execute("RESTRICTED", config)
 
@@ -230,9 +221,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute with case-insensitive discarded name matching`() {
-        val config = ValidationConfig.Builder()
-            .setDiscardedEventNames(setOf("discarded"))
-            .build()
+        val config = ValidationConfig.Builder().setDiscardedEventNames(setOf("discarded")).build()
 
         val result = pipeline.execute("DISCARDED", config)
 
@@ -253,9 +242,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute removes unicode characters if disallowed`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('事', '件'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('事', '件')).build()
 
         val result = pipeline.execute("事件名称", config)
 
@@ -265,9 +252,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute handles special characters`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('\n', '\t', '\r'))
-            .build()
+        val config = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('\n', '\t', '\r')).build()
 
         val result = pipeline.execute("Event\nName\tTest\r", config)
 
@@ -277,9 +262,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute with zero max length truncates to empty and drops`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameLengthValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addEventNameLengthValidation(0).build()
 
         val result = pipeline.execute("Event", config)
 
@@ -320,12 +303,13 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute handles complex scenario with all validations`() {
-        val config = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!', '@', '#'))
-            .addEventNameLengthValidation(20)
-            .setRestrictedEventNames(setOf("BlockedEvent"))
-            .setDiscardedEventNames(setOf("IgnoredEvent"))
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addEventNameCharacterValidation(setOf('!', '@', '#'))
+                .addEventNameLengthValidation(20)
+                .setRestrictedEventNames(setOf("BlockedEvent"))
+                .setDiscardedEventNames(setOf("IgnoredEvent"))
+                .build()
 
         // Test 1: Clean event
         val result1 = pipeline.execute("CleanEvent", config)
@@ -352,9 +336,7 @@ class EventNameValidationPipelineTest {
 
     @Test
     fun `execute outcome shouldDrop returns correct value`() {
-        val restrictedConfig = ValidationConfig.Builder()
-            .setRestrictedEventNames(setOf("Blocked"))
-            .build()
+        val restrictedConfig = ValidationConfig.Builder().setRestrictedEventNames(setOf("Blocked")).build()
 
         // Test Drop outcome
         val dropResult = pipeline.execute("Blocked", restrictedConfig)
@@ -365,9 +347,7 @@ class EventNameValidationPipelineTest {
         assertFalse(successResult.shouldDrop())
 
         // Test Warning outcome
-        val warningConfig = ValidationConfig.Builder()
-            .addEventNameCharacterValidation(setOf('!'))
-            .build()
+        val warningConfig = ValidationConfig.Builder().addEventNameCharacterValidation(setOf('!')).build()
         val warningResult = pipeline.execute("Event!", warningConfig)
         assertFalse(warningResult.shouldDrop())
     }

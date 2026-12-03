@@ -3,14 +3,15 @@ package com.clevertap.android.pushtemplates.styles
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import androidx.core.app.NotificationCompat
 import com.clevertap.android.pushtemplates.TemplateRenderer
 
 /**
- * Handles action buttons for notification styles.
- * This class implements the functionality that was previously in StyleWithActionButtons,
- * but using composition instead of inheritance.
+ * Handles action buttons for notification styles. This class implements the functionality that was previously in
+ * StyleWithActionButtons, but using composition instead of inheritance.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ActionButtonsHandler(private val renderer: TemplateRenderer) {
 
     /**
@@ -28,13 +29,19 @@ internal class ActionButtonsHandler(private val renderer: TemplateRenderer) {
         extras: Bundle,
         notificationId: Int,
         builder: NotificationCompat.Builder,
-        isInputBoxStyle: Boolean = false
+        isInputBoxStyle: Boolean = false,
     ): NotificationCompat.Builder {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || isInputBoxStyle) {
             // Make sure the notification in collapsed state doesn't take up action buttons
             // InputBox Template use Android CTAs for all API levels
             // Actions can be passed as null here since they are not used
-            renderer.setActionButtons(context, extras, notificationId, builder, null)
+            renderer.setActionButtons(
+                context = context,
+                extras = extras,
+                notificationId = notificationId,
+                nb = builder,
+                actions = null,
+            )
         }
         return builder
     }

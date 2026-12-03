@@ -1,14 +1,15 @@
 package com.clevertap.android.sdk.bitmap
 
-import com.clevertap.android.sdk.Constants
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import com.clevertap.android.sdk.network.DownloadedBitmap.Status.NO_IMAGE
 import com.clevertap.android.sdk.network.DownloadedBitmapFactory
 
-class NotificationBitmapDownloadRequestHandler(
-    private val iBitmapDownloadRequestHandler: IBitmapDownloadRequestHandler
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class NotificationBitmapDownloadRequestHandler(
+    private val iBitmapDownloadRequestHandler: IBitmapDownloadRequestHandler,
 ) : IBitmapDownloadRequestHandler {
 
     override fun handleRequest(bitmapDownloadRequest: BitmapDownloadRequest): DownloadedBitmap {
@@ -20,8 +21,9 @@ class NotificationBitmapDownloadRequestHandler(
 
         if (srcUrl.isNullOrBlank()) {
             return Utils.getDownloadedBitmapPostFallbackIconCheck(
-                fallbackToAppIcon, context,
-                DownloadedBitmapFactory.nullBitmapWithStatus(NO_IMAGE)
+                fallbackToAppIcon,
+                context,
+                DownloadedBitmapFactory.nullBitmapWithStatus(NO_IMAGE),
             )
         }
 

@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.images.repo
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.data.CtCacheType
 import com.clevertap.android.sdk.inapp.images.cleanup.FileCleanupStrategy
 import com.clevertap.android.sdk.inapp.images.preload.FilePreloaderStrategy
@@ -9,7 +10,8 @@ import com.clevertap.android.sdk.inapp.store.preference.LegacyInAppStore
 import kotlin.math.max
 import kotlin.time.Duration.Companion.days
 
-internal const val TAG_FILE_DOWNLOAD = "FileDownload"
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal const val TAG_FILE_DOWNLOAD = "FileDownload"
+
 /**
  * Implementation of [FileResourcesRepo] that manages the preloading, caching, and cleanup of file resources.
  *
@@ -19,12 +21,14 @@ internal const val TAG_FILE_DOWNLOAD = "FileDownload"
  * @param fileStore The store for managing file URLs and their expiry times.
  * @param legacyInAppsStore The store for managing legacy in-app data.
  */
-internal class FileResourcesRepoImpl constructor(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class FileResourcesRepoImpl
+constructor(
     override val cleanupStrategy: FileCleanupStrategy,
     override val preloaderStrategy: FilePreloaderStrategy,
     private val inAppAssetsStore: InAppAssetsStore,
     private val fileStore: FileStore,
-    private val legacyInAppsStore: LegacyInAppStore
+    private val legacyInAppsStore: LegacyInAppStore,
 ) : FileResourcesRepo {
 
     companion object {
@@ -36,6 +40,7 @@ internal class FileResourcesRepoImpl constructor(
 
         private val downloadInProgressUrls = HashMap<String, DownloadState>()
         private val fetchAllFilesLock = Any()
+
         /**
          * Saves the expiry time for a downloaded URL in the appropriate store.
          *
@@ -43,7 +48,7 @@ internal class FileResourcesRepoImpl constructor(
          * @param storePair The pair of [FileStore] and [InAppAssetsStore] to save the expiry time.
          */
         @JvmStatic
-        fun saveUrlExpiryToStore(urlMeta: Pair<String, CtCacheType>, storePair: Pair<FileStore, InAppAssetsStore>){
+        fun saveUrlExpiryToStore(urlMeta: Pair<String, CtCacheType>, storePair: Pair<FileStore, InAppAssetsStore>) {
             val url = urlMeta.first
             val expiry = System.currentTimeMillis() + EXPIRY_OFFSET_MILLIS
             val fileStore = storePair.first
@@ -61,11 +66,14 @@ internal class FileResourcesRepoImpl constructor(
             }
         }
     }
+
     /**
-     * Preloads and caches files associated with the given URL-cache type pairs, providing callbacks for completion, success, and failure events.
+     * Preloads and caches files associated with the given URL-cache type pairs, providing callbacks for completion,
+     * success, and failure events.
      *
      * @param urlMeta A list of pairs containing URLs and their corresponding [CtCacheType] values.
-     * @param completionCallback A function to be executed when the preloading process is complete, providing a map of URLs and their preloading status (true for success, false for failure).
+     * @param completionCallback A function to be executed when the preloading process is complete, providing a map of
+     *   URLs and their preloading status (true for success, false for failure).
      * @param successBlock A function to be executed for each URL that is successfully preloaded and cached.
      * @param failureBlock A function to be executed for each URL that fails to preload or cache.
      */
@@ -73,29 +81,29 @@ internal class FileResourcesRepoImpl constructor(
         urlMeta: List<Pair<String, CtCacheType>>,
         completionCallback: (urlStatusMap: Map<String, Boolean>) -> Unit,
         successBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit,
-        failureBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit
+        failureBlock: (urlMeta: Pair<String, CtCacheType>) -> Unit,
     ) {
 
         val successBlockk: (urlMeta: Pair<String, CtCacheType>) -> Unit = { meta ->
-            saveUrlExpiryToStore(meta,Pair(fileStore, inAppAssetsStore))
+            saveUrlExpiryToStore(meta, Pair(fileStore, inAppAssetsStore))
             updateRepoStatus(
                 meta = meta,
-                downloadState = DownloadState.SUCCESSFUL
+                downloadState = DownloadState.SUCCESSFUL,
             )
             successBlock.invoke(meta)
         }
         val failureBlockk: (urlMeta: Pair<String, CtCacheType>) -> Unit = { meta ->
             updateRepoStatus(
                 meta = meta,
-                downloadState = DownloadState.FAILED
+                downloadState = DownloadState.FAILED,
             )
             failureBlock.invoke(meta)
         }
 
-        val started : (urlMeta: Pair<String, CtCacheType>) -> Unit = { meta ->
+        val started: (urlMeta: Pair<String, CtCacheType>) -> Unit = { meta ->
             updateRepoStatus(
                 meta = meta,
-                downloadState = DownloadState.IN_PROGRESS
+                downloadState = DownloadState.IN_PROGRESS,
             )
         }
 
@@ -104,13 +112,13 @@ internal class FileResourcesRepoImpl constructor(
             successBlock = successBlockk,
             failureBlock = failureBlockk,
             startedBlock = started,
-            preloadFinished = completionCallback
+            preloadFinished = completionCallback,
         )
     }
 
     private fun updateRepoStatus(
         meta: Pair<String, CtCacheType>,
-        downloadState: DownloadState
+        downloadState: DownloadState,
     ) {
         if (urlTriggers.isEmpty()) {
             // added condition to avoid acquiring unnecessary locks
@@ -121,13 +129,14 @@ internal class FileResourcesRepoImpl constructor(
             repoUpdated()
         }
     }
+
     /**
      * Cleans up stale files based on their expiry time, limiting cleanup to once every 14 days.
      *
      * @param urls A list of valid URLs to exclude from cleanup (if empty, all stale files are cleaned up).
      */
     override fun cleanupStaleFiles(
-        urls: List<String>
+        urls: List<String>,
     ) {
         val currentTime = System.currentTimeMillis()
 
@@ -138,32 +147,38 @@ internal class FileResourcesRepoImpl constructor(
 
         cleanupStaleFilesNow(
             validUrls = urls,
-            currentTime = currentTime
+            currentTime = currentTime,
         )
         legacyInAppsStore.updateAssetCleanupTs(currentTime)
     }
+
     /**
      * Cleans up expired resources associated with the specified cache type.
      *
      * @param cacheTpe The [CtCacheType] for which expired resources should be cleaned up.
      */
     override fun cleanupExpiredResources(cacheTpe: CtCacheType) {
-        val allFileUrls = when (cacheTpe) {
-            CtCacheType.IMAGE, CtCacheType.GIF -> inAppAssetsStore.getAllAssetUrls()
-            CtCacheType.FILES -> fileStore.getAllFileUrls() + inAppAssetsStore.getAllAssetUrls()
-        }
+        val allFileUrls =
+            when (cacheTpe) {
+                CtCacheType.IMAGE,
+                CtCacheType.GIF -> inAppAssetsStore.getAllAssetUrls()
+                CtCacheType.FILES -> fileStore.getAllFileUrls() + inAppAssetsStore.getAllAssetUrls()
+            }
         cleanupStaleFilesNow(allFileUrls = allFileUrls)
     }
+
     /**
      * Cleans up all resources associated with the specified cache type.
      *
      * @param cacheTpe The [CtCacheType] for which all resources should be cleaned up.
      */
     override fun cleanupAllResources(cacheTpe: CtCacheType) {
-        val cleanupUrls = when (cacheTpe) {
-            CtCacheType.IMAGE,CtCacheType.GIF -> inAppAssetsStore.getAllAssetUrls()
-            CtCacheType.FILES -> fileStore.getAllFileUrls() + inAppAssetsStore.getAllAssetUrls()
-        }
+        val cleanupUrls =
+            when (cacheTpe) {
+                CtCacheType.IMAGE,
+                CtCacheType.GIF -> inAppAssetsStore.getAllAssetUrls()
+                CtCacheType.FILES -> fileStore.getAllFileUrls() + inAppAssetsStore.getAllAssetUrls()
+            }
         cleanupAllFiles(cleanupUrls = cleanupUrls.toList())
     }
 
@@ -173,13 +188,12 @@ internal class FileResourcesRepoImpl constructor(
         allFileUrls: Set<String> = fileStore.getAllFileUrls() + inAppAssetsStore.getAllAssetUrls(),
         expiryTs: (url: String) -> Long = { key ->
             max(fileStore.expiryForUrl(key), inAppAssetsStore.expiryForUrl(key))
-        }
+        },
     ) {
         val valid = validUrls.associateWith { it }
 
-        val cleanupFileUrls = allFileUrls
-            .toMutableSet()
-            .filter { key ->
+        val cleanupFileUrls =
+            allFileUrls.toMutableSet().filter { key ->
 
                 // check if url is still valid, if so then dont clear
                 val first = valid.contains(key).not()
@@ -194,7 +208,7 @@ internal class FileResourcesRepoImpl constructor(
     }
 
     private fun cleanupAllFiles(
-        cleanupUrls: List<String>
+        cleanupUrls: List<String>,
     ) {
         val successBlock: (url: String) -> Unit = { url ->
             fileStore.clearFileUrl(url)
@@ -206,11 +220,11 @@ internal class FileResourcesRepoImpl constructor(
 
     private fun repoUpdated() {
         urlTriggers.forEach { dt ->
-
-            val all = dt.urls.all { url ->
-                downloadInProgressUrls[url] == DownloadState.SUCCESSFUL
-                        || downloadInProgressUrls[url] == DownloadState.FAILED
-            }
+            val all =
+                dt.urls.all { url ->
+                    downloadInProgressUrls[url] == DownloadState.SUCCESSFUL ||
+                        downloadInProgressUrls[url] == DownloadState.FAILED
+                }
             if (all) {
                 // trigger callback for all downloads finished
                 dt.callback.invoke()
@@ -219,20 +233,24 @@ internal class FileResourcesRepoImpl constructor(
     }
 }
 
-enum class DownloadState {
-    QUEUED, IN_PROGRESS, SUCCESSFUL, FAILED
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal enum class DownloadState {
+    QUEUED,
+    IN_PROGRESS,
+    SUCCESSFUL,
+    FAILED,
 }
 
-/**
- * Invokes callback once the list of urls passed have finished downloading
- */
-data class DownloadTriggerForUrls(
+/** Invokes callback once the list of urls passed have finished downloading */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal data class DownloadTriggerForUrls(
     val urls: List<String>,
-    val callback: () -> Unit
+    val callback: () -> Unit,
 )
 
-data class DownloadTriggerResult(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal data class DownloadTriggerResult(
     val successfulUrls: List<String>,
     val failureUrls: List<String>,
-    val allSuccessful: Boolean
+    val allSuccessful: Boolean,
 )

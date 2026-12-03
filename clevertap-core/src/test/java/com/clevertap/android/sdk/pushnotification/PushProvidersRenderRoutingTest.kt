@@ -19,8 +19,8 @@ import com.clevertap.android.sdk.validation.ValidationResultStack
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
 import org.junit.Before
@@ -29,12 +29,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Characterization coverage for the render/routing decisions in [PushProviders._createNotification]
- * and the Live Update paths it drives (Mode A factory / Mode B SDK render, silent-push gate,
- * wzrk_pid dedupe, lifecycle-event raising).
+ * Characterization coverage for the render/routing decisions in [PushProviders._createNotification] and the Live Update
+ * paths it drives (Mode A factory / Mode B SDK render, silent-push gate, wzrk_pid dedupe, lifecycle-event raising).
  *
- * Assertions are on delegations (renderer, analyticsManager, dbAdapter) rather than the pixel-level
- * notification build, which is Android-heavy and verified at integration level.
+ * Assertions are on delegations (renderer, analyticsManager, dbAdapter) rather than the pixel-level notification build,
+ * which is Android-heavy and verified at integration level.
  */
 @RunWith(RobolectricTestRunner::class)
 class PushProvidersRenderRoutingTest : BaseTestCase() {
@@ -61,20 +60,25 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
 
     @After
     fun tearDown() {
-        unmockkStatic(CleverTapAPI::class)
+        unmockkObject(CleverTapAPI.Companion)
     }
 
     /** Builds a real PushProviders via its internal constructor (skips provider discovery in init()). */
     private fun buildSut(
         config: CleverTapInstanceConfig = cleverTapInstanceConfig,
-        theRenderer: INotificationRenderer = renderer
+        theRenderer: INotificationRenderer = renderer,
     ): PushProviders {
-        val sut = PushProviders(
-            appCtx, config, baseDatabaseManager,
-            mockk<ValidationResultStack>(relaxed = true),
-            analyticsManager, mockk<CTWorkManager>(relaxed = true), mockk<Clock>(relaxed = true),
-            pushPreviewStore
-        )
+        val sut =
+            PushProviders(
+                appCtx,
+                config,
+                baseDatabaseManager,
+                mockk<ValidationResultStack>(relaxed = true),
+                analyticsManager,
+                mockk<CTWorkManager>(relaxed = true),
+                mockk<Clock>(relaxed = true),
+                pushPreviewStore,
+            )
         sut.pushNotificationRenderer = theRenderer
         return sut
     }
@@ -84,7 +88,7 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     private fun createChannel(id: String) {
         val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(id, "Live", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(id, "Live", NotificationManager.IMPORTANCE_HIGH),
         )
     }
 
@@ -116,10 +120,11 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     // recorded before any render decision so no later gate can skip it.
     @Test
     fun `push with notification tag - is remembered by the preview store before rendering`() {
-        val extras = baseBundle().apply {
-            putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY, "custom-html")
-            putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY, "{\"type\":\"custom-html\"}")
-        }
+        val extras =
+            baseBundle().apply {
+                putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_TYPE_KEY, "custom-html")
+                putString(Constants.INAPP_PREVIEW_PUSH_PAYLOAD_KEY, "{\"type\":\"custom-html\"}")
+            }
 
         buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
 
@@ -166,17 +171,18 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     @Test
     fun `Mode A with factory - renders and raises Started`() {
         createChannel("la_ch")
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
         every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
         every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
 
-        val extras = baseBundle().apply {
-            putString(Constants.WZRK_LIVE_UPDATE, "true")
-            putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-            putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_START)
-            putString("wzrk_cid", "la_ch")
-        }
+        val extras =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE, "true")
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
+                putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_START)
+                putString("wzrk_cid", "la_ch")
+            }
 
         buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
 
@@ -190,15 +196,16 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
 
     @Test
     fun `Mode A factory returns null - does not raise lifecycle`() {
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
         every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
         every { factory.onCreateNotification(any(), any()) } returns null
 
-        val extras = baseBundle().apply {
-            putString(Constants.WZRK_LIVE_UPDATE, "true")
-            putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-        }
+        val extras =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE, "true")
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
+            }
 
         buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
 
@@ -208,17 +215,18 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     @Test
     fun `Mode A end event - raises Ended`() {
         createChannel("la_ch")
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
         every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
         every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
 
-        val extras = baseBundle().apply {
-            putString(Constants.WZRK_LIVE_UPDATE, "true")
-            putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-            putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_END)
-            putString("wzrk_cid", "la_ch")
-        }
+        val extras =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE, "true")
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
+                putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_END)
+                putString("wzrk_cid", "la_ch")
+            }
 
         buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
 
@@ -229,15 +237,16 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
 
     @Test
     fun `Mode A no factory - empty-message core renderer is silent (not blank render)`() {
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns null
 
         // Real core renderer: getMessage reads nm (absent -> empty), so the empty-message gate applies.
         val coreRenderer = CoreNotificationRenderer()
-        val extras = baseBundle().apply {
-            putString(Constants.WZRK_LIVE_UPDATE, "true")
-            putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-        }
+        val extras =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE, "true")
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
+            }
 
         buildSut(theRenderer = coreRenderer)._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
 
@@ -248,15 +257,16 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
 
     @Test
     fun `Mode B pt_id with empty message - not silent, proceeds to render`() {
-        mockkStatic(CleverTapAPI::class)
+        mockkObject(CleverTapAPI.Companion)
         every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns null
         every { renderer.getMessage(any()) } returns "" // title-only pt_progress
 
-        val extras = baseBundle().apply {
-            putString(Constants.WZRK_LIVE_UPDATE, "true")
-            putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-            putString("pt_id", "pt_progress")
-        }
+        val extras =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE, "true")
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
+                putString("pt_id", "pt_progress")
+            }
 
         buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
 

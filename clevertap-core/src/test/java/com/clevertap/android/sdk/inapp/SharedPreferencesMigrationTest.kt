@@ -4,13 +4,13 @@ import android.content.SharedPreferences
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.StorageHelper
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.Test
 import kotlin.test.assertEquals
+import org.junit.Test
 
 class SharedPreferencesMigrationTest : BaseTestCase() {
     private val prefNameV1 = Constants.KEY_COUNTS_PER_INAPP
-    private val prefNameV2 = "${Constants.KEY_COUNTS_PER_INAPP}:deviceId1"
     private val prefNameV3 = "${Constants.KEY_COUNTS_PER_INAPP}:deviceId1:acctId1"
+
     override fun setUp() {
 
         super.setUp()
@@ -19,20 +19,25 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
     @Test
     fun testMigrate() {
         // Mock old SharedPreferences data
-        val oldData = mapOf(
-            "key1" to "[1,1]", "key2" to 42, "key3" to true, "key4" to "value4",
-            "key5" to "[1]", "key6" to "[1,1,1]"
-        )
-
-        val prefsV1 = StorageHelper
-            .getPreferences(
-                appCtx,
-                prefNameV1
+        val oldData =
+            mapOf(
+                "key1" to "[1,1]",
+                "key2" to 42,
+                "key3" to true,
+                "key4" to "value4",
+                "key5" to "[1]",
+                "key6" to "[1,1,1]",
             )
-        val prefsV3 = StorageHelper
-            .getPreferences(
+
+        val prefsV1 =
+            StorageHelper.getPreferences(
                 appCtx,
-                prefNameV3
+                prefNameV1,
+            )
+        val prefsV3 =
+            StorageHelper.getPreferences(
+                appCtx,
+                prefNameV3,
             )
 
         storeMapToPreference(oldData, prefsV1.edit())
@@ -41,28 +46,28 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
         assertEquals(0, prefsV3.all.size)
 
         SharedPreferencesMigration(
-            prefsV1,
-            prefsV3,
-            String::class.java
-        ) { it.split(",").size == 2 }.migrate()
+                prefsV1,
+                prefsV3,
+                String::class.java,
+            ) {
+                it.split(",").size == 2
+            }
+            .migrate()
 
         assertEquals(0, prefsV1.all.size)
         assertEquals(1, prefsV3.all.size)
         assertEquals("[1,1]", prefsV3.getString("key1", null))
-
     }
 
     private fun storeMapToPreference(oldData: Map<String, Any>, editor: SharedPreferences.Editor) {
         oldData.forEach { (key, value) ->
             when (value) {
                 is Boolean -> editor.putBoolean(key, value)
-                is Int ->
-                    editor.putInt(key, value)
+                is Int -> editor.putInt(key, value)
 
                 is Long -> editor.putLong(key, value)
                 is Float -> editor.putFloat(key, value)
-                is String ->
-                    editor.putString(key, value)
+                is String -> editor.putString(key, value)
             }
         }
         editor.commit()
@@ -70,13 +75,14 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
 
     @Test
     fun testMigrateWithDifferentDataTypes() {
-        val oldData = mapOf(
-            "key1" to "value1",
-            "key2" to 42,
-            "key3" to true,
-            "key4" to 3.14f,
-            "key5" to 1234567890L
-        )
+        val oldData =
+            mapOf(
+                "key1" to "value1",
+                "key2" to 42,
+                "key3" to true,
+                "key4" to 3.14f,
+                "key5" to 1234567890L,
+            )
 
         val prefsV1 = StorageHelper.getPreferences(appCtx, prefNameV1)
         val prefsV3 = StorageHelper.getPreferences(appCtx, prefNameV3)
@@ -137,12 +143,13 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
 
     @Test
     fun testMigrateWithCustomCondition() {
-        val oldData = mapOf(
-            "key1" to "value1",
-            "key2" to "value2",
-            "key3" to "value3",
-            "key4" to "lue4"
-        )
+        val oldData =
+            mapOf(
+                "key1" to "value1",
+                "key2" to "value2",
+                "key3" to "value3",
+                "key4" to "lue4",
+            )
 
         val prefsV1 = StorageHelper.getPreferences(appCtx, prefNameV1)
         val prefsV3 = StorageHelper.getPreferences(appCtx, prefNameV3)
@@ -153,10 +160,13 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
 
         // Migrate only values starting with "value"
         SharedPreferencesMigration(
-            prefsV1,
-            prefsV3,
-            String::class.javaObjectType
-        ) { it.startsWith("value") }.migrate()
+                prefsV1,
+                prefsV3,
+                String::class.javaObjectType,
+            ) {
+                it.startsWith("value")
+            }
+            .migrate()
 
         assertEquals(0, prefsV1.all.size)
         assertEquals(3, prefsV3.all.size)
@@ -182,14 +192,14 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
         assertEquals(0, prefsV3.all.size)
     }
 
-
     @Test
     fun testMigrateWithInvalidData() {
-        val oldData = mapOf(
-            "key1" to "invalid_json",
-            "key2" to "42",
-            "key3" to "true"
-        )
+        val oldData =
+            mapOf(
+                "key1" to "invalid_json",
+                "key2" to "42",
+                "key3" to "true",
+            )
 
         val prefsV1 = StorageHelper.getPreferences(appCtx, prefNameV1)
         val prefsV3 = StorageHelper.getPreferences(appCtx, prefNameV3)
@@ -200,10 +210,13 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
 
         // Attempt migration with String::class.java and a condition
         SharedPreferencesMigration(
-            prefsV1,
-            prefsV3,
-            String::class.javaObjectType
-        ) { it.contains("42") }.migrate()
+                prefsV1,
+                prefsV3,
+                String::class.javaObjectType,
+            ) {
+                it.contains("42")
+            }
+            .migrate()
 
         // Verify that only valid data is migrated, and the rest is removed
         assertEquals(0, prefsV1.all.size)
@@ -213,11 +226,12 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
 
     @Test
     fun testMigrateWithNoCondition() {
-        val oldData = mapOf(
-            "key1" to "value1",
-            "key2" to "value2",
-            "key3" to 42
-        )
+        val oldData =
+            mapOf(
+                "key1" to "value1",
+                "key2" to "value2",
+                "key3" to 42,
+            )
 
         val prefsV1 = StorageHelper.getPreferences(appCtx, prefNameV1)
         val prefsV3 = StorageHelper.getPreferences(appCtx, prefNameV3)
@@ -237,12 +251,13 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
 
     @Test
     fun testMigrateWithAnyValueType() {
-        val oldData = mapOf(
-            "key1" to "value1",
-            "key2" to 42,
-            "key3" to true,
-            "key4" to 3.14f
-        )
+        val oldData =
+            mapOf(
+                "key1" to "value1",
+                "key2" to 42,
+                "key3" to true,
+                "key4" to 3.14f,
+            )
 
         val prefsV1 = StorageHelper.getPreferences(appCtx, prefNameV1)
         val prefsV3 = StorageHelper.getPreferences(appCtx, prefNameV3)
@@ -263,5 +278,4 @@ class SharedPreferencesMigrationTest : BaseTestCase() {
         assertEquals(true, prefsV3.getBoolean("key3", false))
         assertEquals(3.14f, prefsV3.getFloat("key4", 0f))
     }
-
 }

@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.bitmap
 
 import android.graphics.BitmapFactory
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.network.DownloadedBitmap
@@ -11,19 +12,23 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 
-class BitmapInputStreamReader(
+/** 16 KiB read buffer for the image stream. */
+private const val STREAM_BUFFER_SIZE = 16384
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class BitmapInputStreamReader(
     private val nextBitmapInputStreamReader: IBitmapInputStreamReader? = null,
-    private val checkDownloadCompleteness: Boolean = false
+    private val checkDownloadCompleteness: Boolean = false,
 ) : IBitmapInputStreamReader {
 
     override fun readInputStream(
         inputStream: InputStream,
         connection: HttpURLConnection,
-        downloadStartTimeInMilliseconds: Long
+        downloadStartTimeInMilliseconds: Long,
     ): DownloadedBitmap {
 
         Logger.v("reading bitmap input stream in BitmapInputStreamReader....")
-        val bufferForHttpInputStream = ByteArray(16384)
+        val bufferForHttpInputStream = ByteArray(STREAM_BUFFER_SIZE)
         val finalDataFromHttpInputStream = ByteArrayOutputStream()
 
         var totalBytesRead = 0
@@ -50,29 +55,31 @@ class BitmapInputStreamReader(
         return nextBitmapInputStreamReader?.readInputStream(
             inputStream = ByteArrayInputStream(finalDataFromHttpInputStream.toByteArray()),
             connection = connection,
-            downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds
-        ) ?: getDownloadedBitmapFromStream(
-            dataReadFromStream = finalDataFromHttpInputStream,
-            downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds
+            downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds,
         )
+            ?: getDownloadedBitmapFromStream(
+                dataReadFromStream = finalDataFromHttpInputStream,
+                downloadStartTimeInMilliseconds = downloadStartTimeInMilliseconds,
+            )
     }
 
     private fun getDownloadedBitmapFromStream(
         dataReadFromStream: ByteArrayOutputStream,
-        downloadStartTimeInMilliseconds: Long
+        downloadStartTimeInMilliseconds: Long,
     ): DownloadedBitmap {
 
         val dataReadFromStreamInByteArray = dataReadFromStream.toByteArray()
         // Decode the bitmap from decompressed data
-        val bitmap = BitmapFactory.decodeByteArray(
-            dataReadFromStreamInByteArray,
-            0,
-            dataReadFromStreamInByteArray.size
-        )
+        val bitmap =
+            BitmapFactory.decodeByteArray(
+                dataReadFromStreamInByteArray,
+                0,
+                dataReadFromStreamInByteArray.size,
+            )
 
         return DownloadedBitmapFactory.successBitmap(
             bitmap = bitmap,
-            downloadTime = Utils.getNowInMillis() - downloadStartTimeInMilliseconds
+            downloadTime = Utils.getNowInMillis() - downloadStartTimeInMilliseconds,
         )
     }
 }

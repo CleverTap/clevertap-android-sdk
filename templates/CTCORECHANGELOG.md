@@ -1,4 +1,27 @@
 ## CleverTap Android SDK CHANGE LOG
+### Version 9.0.0 (December 3, 2026)
+
+#### New Features
+* **Kotlin-First SDK:** The SDK is now built Kotlin-first and stays fully compatible with Java. Kotlin apps get a null-safe API, properties and lambdas, and methods that took an `ArrayList` or `HashMap` now take a `List` or `Map`. The SDK also ships R8 keep rules for `@Variable` fields and the In-App JavaScript bridge. See the [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md).
+
+#### Android 17 Highlights
+* **Android 17 Support:** The SDK supports Android 17 (API 37). Details [here](https://developer.android.com/about/versions/17/summary).
+* **No new requirements for your app:** compileSdk 35+, Android Gradle Plugin 8.1.1+, minSdk 23 and Kotlin 1.9+, the same as 8.6.0. The SDK itself is now built with AGP 9.1.1, Gradle 9.3.1 and compileSdk 37.
+* **If your app targets Android 17:**
+  * **Portrait-only In-Apps on tablets:** Android 17 ignores the portrait lock on large screens (600dp and up), so the app can run in landscape. Portrait-only In-Apps are not shown in landscape, except header, footer and PIP In-Apps. Select both Portrait and Landscape when you create the campaign.
+* **`@Variable` fields:** Do not declare them `final`. The SDK cannot update `final` fields on any Android version, and apps that target Android 17 cannot change `static final` fields at all. See [Variables](Variables.md).
+
+#### Breaking Changes
+* **Public API Changes:** Undocumented SDK internals are no longer public, some classes are now final, and Kotlin code sees nullable types where a value can be missing. Java and Kotlin apps that use only the documented API keep working. See the [9.0.0 upgrade guide](UPGRADING_TO_9.0.0.md).
+* **ExoPlayer Removed:** ExoPlayer (`com.google.android.exoplayer2`) is no longer supported, as announced in 8.1.0. **Add AndroidX Media3 before updating to 9.0.0.** Without Media3, video and audio In-Apps are not shown, and App Inbox messages with video or audio are removed from the device. `VideoLibraryIntegrated.EXOPLAYER` is removed. See [Migrating from ExoPlayer to Media3](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3).
+
+#### Bug Fixes
+* **Client-Side In-Apps Not Cleared:** Fixes client-side In-Apps not being removed when the server sends an empty list.
+* **Duplicate SDK Instances:** Fixes two SDK instances being created for the same account when it is first used from two threads at the same time, for example from a push receiver and the app.
+
+#### Notes
+* **Event Delivery:** The SDK now also tries to send queued events when the app moves to the background. If the device is offline, they stay queued and are sent later.
+
 ### Version 8.6.0 (November 10, 2026)
 
 #### Improvements

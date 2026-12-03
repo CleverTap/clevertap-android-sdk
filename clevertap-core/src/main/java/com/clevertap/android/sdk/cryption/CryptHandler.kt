@@ -1,10 +1,12 @@
 package com.clevertap.android.sdk.cryption
 
-import com.clevertap.android.sdk.Constants.AES_GCM_SUFFIX
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants.AES_GCM_PREFIX
-import com.clevertap.android.sdk.Constants.AES_SUFFIX
+import com.clevertap.android.sdk.Constants.AES_GCM_SUFFIX
 import com.clevertap.android.sdk.Constants.AES_PREFIX
+import com.clevertap.android.sdk.Constants.AES_SUFFIX
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface ICryptHandler {
     fun encryptSafe(plainText: String): String?
 
@@ -18,20 +20,19 @@ internal interface ICryptHandler {
 
     fun updateMigrationFailureCount(migrationSuccessful: Boolean)
 }
-/**
- * Handles encryption and decryption for various encryption algorithms
- */
-internal class CryptHandler constructor(
+
+/** Handles encryption and decryption for various encryption algorithms */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class CryptHandler
+constructor(
     private val repository: CryptRepository,
-    private val cryptFactory: CryptFactory
+    private val cryptFactory: CryptFactory,
 ) : ICryptHandler {
 
-    /**
-     * Supported encryption algorithms.
-     */
+    /** Supported encryption algorithms. */
     enum class EncryptionAlgorithm(val value: Int) {
         AES(0),
-        AES_GCM(1);
+        AES_GCM(1),
     }
 
     /**
@@ -103,9 +104,7 @@ internal class CryptHandler constructor(
 
     companion object {
 
-        /**
-         * Default Algorithm used for encryption on SDK
-         */
+        /** Default Algorithm used for encryption on SDK */
         val DEFAULT_ALGORITHM = EncryptionAlgorithm.AES_GCM
 
         /**

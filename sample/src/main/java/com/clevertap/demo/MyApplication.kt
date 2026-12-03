@@ -38,11 +38,15 @@ import com.github.anrwatchdog.ANRWatchDog
 import com.google.android.gms.security.ProviderInstaller
 import com.google.android.gms.security.ProviderInstaller.ProviderInstallListener
 import com.google.firebase.analytics.FirebaseAnalytics
-import org.json.JSONObject
 import kotlin.system.measureTimeMillis
+import org.json.JSONObject
 
-class MyApplication : MultiDexApplication(), CTPushNotificationListener, ActivityLifecycleCallbacks,
-    InboxMessageButtonListener, InboxMessageListener {
+class MyApplication :
+    MultiDexApplication(),
+    CTPushNotificationListener,
+    ActivityLifecycleCallbacks,
+    InboxMessageButtonListener,
+    InboxMessageListener {
 
     companion object {
         private const val TAG = "MyApplication"
@@ -50,12 +54,13 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
         var ctInstance: CleverTapAPI? = null
         var ctMultiInstance: CleverTapAPI? = null
 
-        private val BAIDU_PUSH_TYPE = PushType(
-            "bps",
-            "bps_token",
-            "com.clevertap.android.bps.BaiduPushProvider",
-            "com.baidu.android.pushservice.PushMessageReceiver"
-        )
+        private val BAIDU_PUSH_TYPE =
+            PushType(
+                "bps",
+                "bps_token",
+                "com.clevertap.android.bps.BaiduPushProvider",
+                "com.baidu.android.pushservice.PushMessageReceiver",
+            )
     }
 
     override fun onCreate() {
@@ -81,13 +86,13 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
             createCustomTemplates(
                 customInterPresenter = CustomInterstitialPresenter(),
                 openUrlConfirmPresenter = OpenURLConfirmPresenter(this),
-                copyToClipboardPresenter = CopyToClipboardPresenter(clipboardManager)
+                copyToClipboardPresenter = CopyToClipboardPresenter(clipboardManager),
             )
         }
 
         CleverTapAPI.setDebugLevel(VERBOSE)
-        //CleverTapAPI.changeXiaomiCredentials("your xiaomi app id","your xiaomi app key")
-        //CleverTapAPI.enableXiaomiPushOn(XIAOMI_MIUI_DEVICES)
+        // CleverTapAPI.changeXiaomiCredentials("your xiaomi app id","your xiaomi app key")
+        // CleverTapAPI.enableXiaomiPushOn(XIAOMI_MIUI_DEVICES)
         TemplateRenderer.debugLevel = 3
         CleverTapAPI.setNotificationHandler(PushTemplateNotificationHandler() as NotificationHandler)
         CleverTapAPI.setLiveUpdateNotificationFactory(CustomNotificationFactory())
@@ -96,7 +101,7 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
         val measureTimeMillis = measureTimeMillis { ActivityLifecycleCallback.register(this) }
         Log.i(
             TAG,
-            "Time taken to execute  ActivityLifecycleCallback.register = $measureTimeMillis milliseconds"
+            "Time taken to execute  ActivityLifecycleCallback.register = $measureTimeMillis milliseconds",
         )
 
         // this is for the setup for canceling notifications
@@ -104,12 +109,16 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
     }
 
     private fun cleverTapPostAppCreated() {
-        ProviderInstaller.installIfNeededAsync(this, object : ProviderInstallListener {
-            override fun onProviderInstalled() {}
-            override fun onProviderInstallFailed(i: Int, intent: Intent?) {
-                Log.i("ProviderInstaller", "Provider install failed ($i) : SSL Problems may occurs")
-            }
-        })
+        ProviderInstaller.installIfNeededAsync(
+            this,
+            object : ProviderInstallListener {
+                override fun onProviderInstalled() {}
+
+                override fun onProviderInstallFailed(i: Int, intent: Intent?) {
+                    Log.i("ProviderInstaller", "Provider install failed ($i) : SSL Problems may occurs")
+                }
+            },
+        )
 
         ctInstance = buildCtInstance(useDefaultInstance = true)
         ctInstance?.setDisplayUnitCache(SampleDisplayUnitCache())
@@ -120,16 +129,17 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
 
         // attach necessary/needed listeners
         ctInstance?.apply {
-            syncListener = object : SyncListener {
-                override fun profileDataUpdated(updates: JSONObject?) {//no op
-                }
+            syncListener =
+                object : SyncListener {
+                    override fun profileDataUpdated(updates: JSONObject?) { // no op
+                    }
 
-                override fun profileDidInitialize(CleverTapID: String?) {
-                    println(
-                        "CleverTap DeviceID from Application class= $CleverTapID"
-                    )
+                    override fun profileDidInitialize(CleverTapID: String) {
+                        println(
+                            "CleverTap DeviceID from Application class= $CleverTapID",
+                        )
+                    }
                 }
-            }
 
             setInboxMessageButtonListener(this@MyApplication)
             setCTInboxMessageListener(this@MyApplication)
@@ -138,11 +148,10 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
 
             getCleverTapID { ctId ->
                 println(
-                    "CleverTap DeviceID from Application class= $ctId"
+                    "CleverTap DeviceID from Application class= $ctId",
                 )
                 Log.i(TAG, "setting object id to firebase : $ctId")
-                FirebaseAnalytics.getInstance(this@MyApplication)
-                    .setUserProperty("ct_objectId", ctId)
+                FirebaseAnalytics.getInstance(this@MyApplication).setUserProperty("ct_objectId", ctId)
             }
 
             setInAppNotificationButtonListener { data ->
@@ -155,36 +164,37 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
         createNotificationChannels()
     }
 
-    /**
-     * Build Clevertap instance for testing and flags can be manipulated for different variations
-     */
+    /** Build Clevertap instance for testing and flags can be manipulated for different variations */
     private fun buildCtInstance(
         useDefaultInstance: Boolean = true,
         changeCredentials: Boolean = false,
-        handshakeDomain: String? = null
+        handshakeDomain: String? = null,
     ): CleverTapAPI? {
-        val ctInstance = if (useDefaultInstance) {
+        val ctInstance =
+            if (useDefaultInstance) {
 
-            // Different ways of creating default instance
-//            // Type 1
-//            val defaultConfig = CleverTapInstanceConfig.getDefaultInstance(this)
-//            CleverTapAPI.instanceWithConfig(this, defaultConfig)
-            // Type 2
-            CleverTapAPI.getDefaultInstance(this)
-        } else {
-            val config = CleverTapInstanceConfig.createInstance(
-                applicationContext,
-                "YOUR CLEVERTAP ACCOUNT ID",
-                "YOUR CLEVERTAP TOKEN",
-                "YOUR CLEVERTAP REGION",
-            ).apply {
-                customHandshakeDomain = handshakeDomain
+                // Different ways of creating default instance
+                //            // Type 1
+                //            val defaultConfig = CleverTapInstanceConfig.getDefaultInstance(this)
+                //            CleverTapAPI.instanceWithConfig(this, defaultConfig)
+                // Type 2
+                CleverTapAPI.getDefaultInstance(this)
+            } else {
+                val config =
+                    CleverTapInstanceConfig.createInstance(
+                            applicationContext,
+                            "YOUR CLEVERTAP ACCOUNT ID",
+                            "YOUR CLEVERTAP TOKEN",
+                            "YOUR CLEVERTAP REGION",
+                        )
+                        ?.apply {
+                            customHandshakeDomain = handshakeDomain
 
-                // enable push types other than FCM
-                addPushType(HmsConstants.HPS)
+                            // enable push types other than FCM
+                            addPushType(HmsConstants.HPS)
+                        }
+                CleverTapAPI.instanceWithConfig(this, config)
             }
-            CleverTapAPI.instanceWithConfig(this, config)
-        }
 
         if (changeCredentials) {
             CleverTapAPI.changeCredentials(
@@ -192,7 +202,7 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
                 "YOUR CLEVERTAP TOKEN",
                 "YOUR PROXY DOMAIN",
                 "YOUR SPIKY PROXY DOMAIN",
-                "YOUR CUSTOM HANDSHAKE DOMAIN"
+                "YOUR CUSTOM HANDSHAKE DOMAIN",
             )
         }
 
@@ -200,70 +210,76 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
     }
 
     private fun buildCustomCtInstance(): CleverTapAPI {
-        val config = CleverTapInstanceConfig.createInstance(
-            applicationContext,
-            BuildConfig.MULTI_CLEVERTAP_ACCOUNT_ID,
-            BuildConfig.MULTI_CLEVERTAP_TOKEN,
-            BuildConfig.MULTI_CLEVERTAP_REGION,
-        ).apply {
-            setEncryptionLevel(EncryptionLevel.FULL_DATA)
+        val config =
+            requireNotNull(
+                    CleverTapInstanceConfig.createInstance(
+                        applicationContext,
+                        BuildConfig.MULTI_CLEVERTAP_ACCOUNT_ID,
+                        BuildConfig.MULTI_CLEVERTAP_TOKEN,
+                        BuildConfig.MULTI_CLEVERTAP_REGION,
+                    ),
+                ) {
+                    "CleverTap account ID and token are required"
+                }
+                .apply { setEncryptionLevel(EncryptionLevel.FULL_DATA) }
+        return requireNotNull(CleverTapAPI.instanceWithConfig(this, config)) {
+            "Unable to create the CleverTap instance"
         }
-        return CleverTapAPI.instanceWithConfig(this, config)
     }
 
     private fun createNotificationChannels() {
 
         listOf(
-            Triple("BRTesting", "Core", "Core notifications"),
-            Triple("PTTesting", "Push templates", "All push templates"),
-            Triple("BlockBRTesting", "Blocked Core", "Blocked Core notifications"),
-        ).forEach {
-            CleverTapAPI.createNotificationChannel(
-                this,
-                it.first,
-                it.second,
-                it.third,
-                NotificationManager.IMPORTANCE_MAX,
-                true
+                Triple("BRTesting", "Core", "Core notifications"),
+                Triple("PTTesting", "Push templates", "All push templates"),
+                Triple("BlockBRTesting", "Blocked Core", "Blocked Core notifications"),
             )
-        }
+            .forEach {
+                CleverTapAPI.createNotificationChannel(
+                    this,
+                    it.first,
+                    it.second,
+                    it.third,
+                    NotificationManager.IMPORTANCE_MAX,
+                    true,
+                )
+            }
     }
 
     /**
-     * Configures strict mode policies for both thread and VM operations to detect potential performance
-     * and correctness issues during app development.
+     * Configures strict mode policies for both thread and VM operations to detect potential performance and correctness
+     * issues during app development.
      *
-     * - For thread policy, it detects all possible thread-related issues such as network operations or
-     *   disk I/O on the main thread. It logs the violations for debugging purposes.
+     * - For thread policy, it detects all possible thread-related issues such as network operations or disk I/O on the
+     *   main thread. It logs the violations for debugging purposes.
      *
-     * - For VM policy, it monitors potential memory-related issues such as leaks or misuse of API calls.
-     *   Violations are logged, helping developers find and fix memory management problems.
+     * - For VM policy, it monitors potential memory-related issues such as leaks or misuse of API calls. Violations are
+     *   logged, helping developers find and fix memory management problems.
      *
-     * This method is typically used during the development phase to catch bugs early. The `penaltyLog()`
-     * method ensures that violations are logged without crashing the app, but more aggressive actions
-     * like crashing can be enabled by using `penaltyDeath()` if desired.
+     * This method is typically used during the development phase to catch bugs early. The `penaltyLog()` method ensures
+     * that violations are logged without crashing the app, but more aggressive actions like crashing can be enabled by
+     * using `penaltyDeath()` if desired.
      */
     private fun setupStrictMode(enable: Boolean = false) {
         if (enable) {
             StrictMode.setThreadPolicy(
                 StrictMode.ThreadPolicy.Builder()
-                    .detectAll()   // or .detectAll() for all detectable problems
+                    .detectAll() // or .detectAll() for all detectable problems
                     .penaltyLog()
-                    //.penaltyDeath()
-                    .build()
+                    // .penaltyDeath()
+                    .build(),
             )
             StrictMode.setVmPolicy(
                 StrictMode.VmPolicy.Builder()
                     .detectAll()
                     .penaltyLog()
-                    //.penaltyDeath()
-                    .build()
+                    // .penaltyDeath()
+                    .build(),
             )
         }
     }
 
-
-    override fun onNotificationClickedPayloadReceived(payload: HashMap<String, Any>?) {
+    override fun onNotificationClickedPayloadReceived(payload: HashMap<String, Any>) {
         Log.i(TAG, "onNotificationClickedPayloadReceived = $payload")
     }
 
@@ -280,8 +296,7 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
         }
     }
 
-    override fun onActivityStarted(activity: Activity) {
-    }
+    override fun onActivityStarted(activity: Activity) {}
 
     override fun onActivityResumed(activity: Activity) {
         val payload = activity.intent?.extras
@@ -295,82 +310,79 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
         }
     }
 
-    override fun onActivityPaused(activity: Activity) {
-    }
+    override fun onActivityPaused(activity: Activity) {}
 
-    override fun onActivityStopped(activity: Activity) {
-    }
+    override fun onActivityStopped(activity: Activity) {}
 
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {
-    }
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
 
-    override fun onActivityDestroyed(activity: Activity) {
-    }
+    override fun onActivityDestroyed(activity: Activity) {}
 
-    override fun onInboxButtonClick(payload: HashMap<String, String>?) {
+    override fun onInboxButtonClick(payload: HashMap<String, String>) {
         Log.i(TAG, "InboxButtonClick with payload: $payload")
-        //dismissAppInbox()
+        // dismissAppInbox()
     }
 
     override fun onInboxItemClicked(
-        message: CTInboxMessage?,
+        message: CTInboxMessage,
         contentPageIndex: Int,
-        buttonIndex: Int
+        buttonIndex: Int,
     ) {
         Log.i(
             TAG,
-            "InboxItemClicked at $contentPageIndex page-index with button-index: $buttonIndex"
+            "InboxItemClicked at $contentPageIndex page-index with button-index: $buttonIndex",
         )
 
-        //The contentPageIndex corresponds to the page index of the content, which ranges from 0 to the total number of pages for carousel templates. For non-carousel templates, the value is always 0, as they only have one page of content.
-        val messageContentObject = message?.inboxMessageContents?.get(contentPageIndex)
+        // The contentPageIndex corresponds to the page index of the content, which ranges from 0 to the total number of
+        // pages for carousel templates. For non-carousel templates, the value is always 0, as they only have one page
+        // of content.
+        val messageContentObject = message.inboxMessageContents[contentPageIndex]
 
-        //The buttonIndex corresponds to the CTA button clicked (0, 1, or 2). A value of -1 indicates the app inbox body/message clicked.
+        // The buttonIndex corresponds to the CTA button clicked (0, 1, or 2). A value of -1 indicates the app inbox
+        // body/message clicked.
         if (buttonIndex != -1) {
-            //button is clicked
-            val buttonObject: JSONObject? =
-                messageContentObject?.links?.get(buttonIndex) as JSONObject?
+            // button is clicked
+            val buttonObject: JSONObject? = messageContentObject.links?.get(buttonIndex) as JSONObject?
             val buttonType = buttonObject?.optString("type")
             buttonType?.let {
                 when (it) {
                     "copy" -> {
-                        //this type copies the associated text to the clipboard
+                        // this type copies the associated text to the clipboard
                         val copiedText = buttonObject.optJSONObject("copyText")?.optString("text")
                         Log.i(TAG, "copied text to Clipboard: $copiedText")
-                        //dismissAppInbox()
+                        // dismissAppInbox()
                     }
 
                     "url" -> {
-                        //this type fires the deeplink
+                        // this type fires the deeplink
                         val firedDeepLinkUrl =
-                            buttonObject.optJSONObject("url")?.optJSONObject("android")
-                                ?.optString("text")
+                            buttonObject.optJSONObject("url")?.optJSONObject("android")?.optString("text")
                         Log.i(TAG, "fired deeplink url: $firedDeepLinkUrl")
-                        //dismissAppInbox()
+                        // dismissAppInbox()
                     }
 
                     "kv" -> {
-                        //this type contains the custom key-value pairs
+                        // this type contains the custom key-value pairs
                         val kvPair = buttonObject.optJSONObject("kv")
                         Log.i(TAG, "custom key-value pair: $kvPair")
-                        //dismissAppInbox()
+                        // dismissAppInbox()
                     }
 
                     "rfp" -> {
-                        //this type triggers the hard prompt of the notification permission
+                        // this type triggers the hard prompt of the notification permission
                         val rfpData = buttonObject.optString("text")
                         Log.i(TAG, "notification permission data: $rfpData")
                     }
 
                     else -> {
-                        //do nothing here
+                        // do nothing here
                     }
                 }
             }
         } else {
-            //Item's body is clicked
-            Log.i(TAG, "type/template of App Inbox item: ${message?.type}")
-            //dismissAppInbox()
+            // Item's body is clicked
+            Log.i(TAG, "type/template of App Inbox item: ${message.type}")
+            // dismissAppInbox()
         }
     }
 }
@@ -378,10 +390,9 @@ class MyApplication : MultiDexApplication(), CTPushNotificationListener, Activit
 /**
  * Sample custom [DisplayUnitCache] implementation.
  *
- * Demonstrates how the Native Display SDK (or any host) can provide its own
- * display-unit store via [CleverTapAPI.setDisplayUnitCache]. The default
- * [com.clevertap.android.sdk.displayunits.CTDisplayUnitController] is replaced
- * by this instance; all lookup and attribution calls route through it.
+ * Demonstrates how the Native Display SDK (or any host) can provide its own display-unit store via
+ * [CleverTapAPI.setDisplayUnitCache]. The default [com.clevertap.android.sdk.displayunits.CTDisplayUnitController] is
+ * replaced by this instance; all lookup and attribution calls route through it.
  */
 class SampleDisplayUnitCache : DisplayUnitCache {
 
@@ -396,7 +407,9 @@ class SampleDisplayUnitCache : DisplayUnitCache {
 
     override fun getDisplayUnitForID(unitID: String?): CleverTapDisplayUnit? {
         if (unitID.isNullOrEmpty()) return null
-        synchronized(lock) { return items[unitID] }
+        synchronized(lock) {
+            return items[unitID]
+        }
     }
 
     override fun updateDisplayUnits(displayUnits: List<CleverTapDisplayUnit>?) {

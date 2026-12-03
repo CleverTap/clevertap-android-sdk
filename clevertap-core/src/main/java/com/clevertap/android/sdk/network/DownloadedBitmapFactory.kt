@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.network
 
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.network.DownloadedBitmap.Status
 import com.clevertap.android.sdk.network.DownloadedBitmap.Status.SUCCESS
 
-/**
- * Factory class for creating instances of DownloadedBitmap.
- */
-object DownloadedBitmapFactory {
+/** Factory class for creating instances of DownloadedBitmap. */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+public object DownloadedBitmapFactory {
 
     /**
      * Creates a DownloadedBitmap instance with a null bitmap and the provided status.
@@ -17,39 +17,45 @@ object DownloadedBitmapFactory {
      * @return A DownloadedBitmap instance with a null bitmap and the provided status.
      */
     @JvmOverloads
-    fun nullBitmapWithStatus(status: Status, failureReason: String? = null): DownloadedBitmap {
-        return DownloadedBitmap(null, status, -1, null, failureReason)
+    public fun nullBitmapWithStatus(status: Status, failureReason: String? = null): DownloadedBitmap {
+        return DownloadedBitmap(
+            bitmap = null,
+            status = status,
+            downloadTime = -1,
+            bytes = null,
+            failureReason = failureReason,
+        )
     }
-
 
     /**
      * Creates a DownloadedBitmap object with the specified bitmap, success status, and download time.
      *
-     * @param bitmap      The downloaded bitmap.
+     * @param bitmap The downloaded bitmap.
      * @param downloadTime The time taken for the download operation in millis.
      * @return The DownloadedBitmap object with the specified bitmap, success status, and download time.
      */
-    fun successBitmap(
+    public fun successBitmap(
         bitmap: Bitmap,
         downloadTime: Long,
-        data: ByteArray? = null
+        data: ByteArray? = null,
     ): DownloadedBitmap {
         return DownloadedBitmap(
             bitmap = bitmap,
             status = SUCCESS,
             downloadTime = downloadTime,
-            bytes = data
+            bytes = data,
         )
     }
-    fun successBytes(
+
+    public fun successBytes(
         downloadTime: Long,
-        data: ByteArray
+        data: ByteArray,
     ): DownloadedBitmap {
         return DownloadedBitmap(
             bitmap = null,
             status = SUCCESS,
             downloadTime = downloadTime,
-            bytes = data
+            bytes = data,
         )
     }
 }

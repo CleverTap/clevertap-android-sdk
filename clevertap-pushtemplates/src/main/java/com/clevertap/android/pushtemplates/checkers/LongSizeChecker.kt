@@ -1,9 +1,10 @@
 package com.clevertap.android.pushtemplates.checkers
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTLog
 
-class LongSizeChecker(val entity: Long?, val size: Int, val errorMsg: String) :
-    SizeChecker<Long>(entity, size, errorMsg) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class LongSizeChecker(val entity: Long?, val size: Int, val errorMsg: String) : Checker<Long> {
 
     override fun check(): Boolean {
         if (entity == null || entity == Long.MIN_VALUE) {

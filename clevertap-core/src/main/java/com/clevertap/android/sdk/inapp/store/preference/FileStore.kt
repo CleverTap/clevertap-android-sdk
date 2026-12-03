@@ -1,8 +1,10 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.store.preference.ICTPreference
 
-class FileStore(private val ctPreference: ICTPreference) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class FileStore(private val ctPreference: ICTPreference) {
 
     fun saveFileUrl(url: String, expiry: Long) {
         ctPreference.writeLong(url, expiry)
@@ -13,7 +15,7 @@ class FileStore(private val ctPreference: ICTPreference) {
     }
 
     fun getAllFileUrls(): Set<String> {
-        return ctPreference.readAll()?.keys ?: emptySet()
+        return ctPreference.readAll()?.keys.orEmpty()
     }
 
     fun expiryForUrl(url: String): Long {

@@ -43,17 +43,24 @@ import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
 import android.telephony.TelephonyManager.NETWORK_TYPE_NR
 import android.telephony.TelephonyManager.NETWORK_TYPE_UMTS
 import androidx.core.content.FileProvider
+import com.clevertap.android.sdk.R as R1
 import com.clevertap.android.sdk.bitmap.BitmapDownloadRequest
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import com.clevertap.android.shared.test.BaseTestCase
+import com.google.firebase.messaging.RemoteMessage
 import io.mockk.*
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import com.google.firebase.messaging.RemoteMessage
+import java.nio.file.Path
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.*
@@ -62,13 +69,6 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 import org.robolectric.shadows.ShadowPackageManager
 import org.robolectric.util.ReflectionHelpers
-import java.nio.file.Path
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import com.clevertap.android.sdk.R as R1
 
 class UtilsTest : BaseTestCase() {
 
@@ -107,11 +107,11 @@ class UtilsTest : BaseTestCase() {
         assertTrue { Utils.containsIgnoreCase(collection, key) }
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_convertBundleObjectToHashMap_when_EmptyBundleIsPassed_should_ReturnEmptyHashMap() {
-        val bundle = Bundle().also { }
+        val bundle = Bundle().also {}
         val map = Utils.convertBundleObjectToHashMap(bundle)
         printIfDebug(map)
         assertNotNull(map)
@@ -127,7 +127,7 @@ class UtilsTest : BaseTestCase() {
         assertEquals(1, map.size)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_convertJSONArrayOfJSONObjectsToArrayListOfHashMaps_when_JsonArrayIsPassed_should_ReturnList() {
@@ -144,14 +144,15 @@ class UtilsTest : BaseTestCase() {
         printIfDebug("list is $list")
         assertEquals(0, list.size)
 
-        // when array has malformed object object, it still returns a list of 0 item // todo can't get exception to throw
-        //jsonArray = JSONArray("""[{"key1"}]""")
-        //list = Utils.convertJSONArrayOfJSONObjectsToArrayListOfHashMaps(jsonArray)
-        //printIfDebug("list is $list")
-        //assertEquals(0,list.size)
+        // when array has malformed object object, it still returns a list of 0 item // todo can't get exception to
+        // throw
+        // jsonArray = JSONArray("""[{"key1"}]""")
+        // list = Utils.convertJSONArrayOfJSONObjectsToArrayListOfHashMaps(jsonArray)
+        // printIfDebug("list is $list")
+        // assertEquals(0,list.size)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_convertJSONArrayToArrayList_when_JsonArrayIsPassed_should_ReturnListOfStrings() {
@@ -168,13 +169,13 @@ class UtilsTest : BaseTestCase() {
         assertEquals(0, list.size)
 
         // when array has malformed items, it returns a list of 0 item // todo can't get exception to throw
-        //jsonArray = JSONArray().also { it.put(false) }
-        //list = Utils.convertJSONArrayToArrayList(jsonArray)
-        //printIfDebug("list is $list")
-        //assertEquals(0, list.size)
+        // jsonArray = JSONArray().also { it.put(false) }
+        // list = Utils.convertJSONArrayToArrayList(jsonArray)
+        // printIfDebug("list is $list")
+        // assertEquals(0, list.size)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_convertJSONObjectToHashMap_when_JsonObjectIsPassed_should_ReturnAMap() {
@@ -196,7 +197,7 @@ class UtilsTest : BaseTestCase() {
         // TODO : can't get JSONException to fire
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_convertToTitleCase_when_AStringIsPassed_should_ConvertStringToTitleCase() {
@@ -205,15 +206,13 @@ class UtilsTest : BaseTestCase() {
         printIfDebug(stringConverted)
         assertEquals("This Is A String", stringConverted)
 
-
         string = null
         stringConverted = Utils.convertToTitleCase(string)
         assertNull(stringConverted)
 
-
         string = ""
         stringConverted = Utils.convertToTitleCase(string)
-        assertEquals(0, stringConverted.length)
+        assertEquals(0, stringConverted!!.length)
 
         // Camel case strings are converted to Title case
         string = "CamelCaseHasWordsWithCapitalFirstLetter"
@@ -231,7 +230,7 @@ class UtilsTest : BaseTestCase() {
         assertEquals("Upper_case-word", stringConverted)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Ignore("This test is flaky and subject to licensing + hosting of image url")
     @Test
@@ -243,7 +242,7 @@ class UtilsTest : BaseTestCase() {
         // TODO write  what remaining cases ??
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Ignore("This test is flaky and subject to licensing + hosting of image url")
     @Test
@@ -260,7 +259,6 @@ class UtilsTest : BaseTestCase() {
         image.let {
             printBitmapInfo(name = "image", bmp = it)
             assertNotNull(it)
-
         }
     }
 
@@ -281,15 +279,14 @@ class UtilsTest : BaseTestCase() {
         image.let {
             printBitmapInfo(name = "image", bmp = it)
             assertNotNull(it)
-
         }
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_getDeviceNetworkType_when_FunctionIsCalledWithContextAndTelePhonyServiceIsNotAvialable_should_ReturnUnAvailable() {
-        //if telephone service is NotAvailable it will return unknown
+        // if telephone service is NotAvailable it will return unknown
         prepareForTeleConnectTest(teleServiceAvailable = false)
         val receivedType = Utils.getDeviceNetworkType(application)
         println("receivedType = $receivedType")
@@ -298,7 +295,7 @@ class UtilsTest : BaseTestCase() {
 
     @Test
     fun test_getDeviceNetworkType_when_FunctionIsCalledWithContext_should_ReturnNetworkType() {
-        //if telephone service is available and SDK version is <R,
+        // if telephone service is available and SDK version is <R,
         // it will give the network type accordingly no matter weather we have read phone state permission or not
         var receivedType = ""
         arrayOf(M, N, O, P, Q).forEach {
@@ -307,7 +304,7 @@ class UtilsTest : BaseTestCase() {
             printIfDebug("receivedType = $receivedType")
             assertEquals("2G", receivedType)
         }
-        //but for SDK version >= 30/R we must  give permission other wise unknown will be received
+        // but for SDK version >= 30/R we must  give permission other wise unknown will be received
 
         arrayOf(R, S).forEach {
             prepareForTeleConnectTest(sdk = it, hasRPSPermission = false)
@@ -325,25 +322,32 @@ class UtilsTest : BaseTestCase() {
 
         // for other telephony types, it gives the  values as 2g,3g, 4g, 5g, or unknown accordingly
         arrayOf(
-            NETWORK_TYPE_GPRS to "2G", NETWORK_TYPE_EDGE to "2G",
-            NETWORK_TYPE_CDMA to "2G", NETWORK_TYPE_1xRTT to "2G",
-            NETWORK_TYPE_IDEN to "2G",
-            NETWORK_TYPE_UMTS to "3G", NETWORK_TYPE_EVDO_0 to "3G",
-            NETWORK_TYPE_EVDO_A to "3G", NETWORK_TYPE_HSDPA to "3G",
-            NETWORK_TYPE_HSUPA to "3G", NETWORK_TYPE_HSPA to "3G",
-            NETWORK_TYPE_EVDO_B to "3G", NETWORK_TYPE_EHRPD to "3G",
-            NETWORK_TYPE_HSPAP to "3G",
-            NETWORK_TYPE_LTE to "4G",
-            NETWORK_TYPE_NR to "5G"
-        ).forEach {
-            prepareForTeleConnectTest(networkType = it.first)
-            receivedType = Utils.getDeviceNetworkType(application)
-            printIfDebug("receivedType = $receivedType")
-            assertEquals(it.second, receivedType)
-        }
+                NETWORK_TYPE_GPRS to "2G",
+                NETWORK_TYPE_EDGE to "2G",
+                NETWORK_TYPE_CDMA to "2G",
+                NETWORK_TYPE_1xRTT to "2G",
+                NETWORK_TYPE_IDEN to "2G",
+                NETWORK_TYPE_UMTS to "3G",
+                NETWORK_TYPE_EVDO_0 to "3G",
+                NETWORK_TYPE_EVDO_A to "3G",
+                NETWORK_TYPE_HSDPA to "3G",
+                NETWORK_TYPE_HSUPA to "3G",
+                NETWORK_TYPE_HSPA to "3G",
+                NETWORK_TYPE_EVDO_B to "3G",
+                NETWORK_TYPE_EHRPD to "3G",
+                NETWORK_TYPE_HSPAP to "3G",
+                NETWORK_TYPE_LTE to "4G",
+                NETWORK_TYPE_NR to "5G",
+            )
+            .forEach {
+                prepareForTeleConnectTest(networkType = it.first)
+                receivedType = Utils.getDeviceNetworkType(application)
+                printIfDebug("receivedType = $receivedType")
+                assertEquals(it.second, receivedType)
+            }
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_getMemoryConsumption_when_FunctionIsCalled_should_ReturnANonNullMemoryValue() {
@@ -352,7 +356,7 @@ class UtilsTest : BaseTestCase() {
         assertNotNull(consumption)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_getNotificationBitmap_when_ParamsArePassed_should_ReturnBitmapOrNull() {
@@ -361,46 +365,51 @@ class UtilsTest : BaseTestCase() {
         // if context is null, result will always be null irrespective of other params
         val bitmap8 = HttpBitmapLoader.getHttpBitmap(DOWNLOAD_NOTIFICATION_BITMAP, BitmapDownloadRequest(null))
         assertNull(bitmap8.bitmap)
-        assertEquals(DownloadedBitmap.Status.NO_IMAGE,bitmap8.status)
+        assertEquals(DownloadedBitmap.Status.NO_IMAGE, bitmap8.status)
 
-        //if fallbackToAppIcon is false and path is null/empty, result will remain null since the fallback is disabled
+        // if fallbackToAppIcon is false and path is null/empty, result will remain null since the fallback is disabled
         val bitmap71 =
             HttpBitmapLoader.getHttpBitmap(DOWNLOAD_NOTIFICATION_BITMAP, BitmapDownloadRequest(null, false, context))
         val bitmap72 =
             HttpBitmapLoader.getHttpBitmap(DOWNLOAD_NOTIFICATION_BITMAP, BitmapDownloadRequest("", false, context))
         assertNull(bitmap71.bitmap)
-        assertEquals(DownloadedBitmap.Status.NO_IMAGE,bitmap71.status)
+        assertEquals(DownloadedBitmap.Status.NO_IMAGE, bitmap71.status)
 
         assertNull(bitmap72.bitmap)
-        assertEquals(DownloadedBitmap.Status.NO_IMAGE,bitmap72.status)
+        assertEquals(DownloadedBitmap.Status.NO_IMAGE, bitmap72.status)
 
-        //if fallbackToAppIcon is true and path is  null, result will  be the app icon
-        //---prerequisite-----
+        // if fallbackToAppIcon is true and path is  null, result will  be the app icon
+        // ---prerequisite-----
         val actualAppDrawable = application.getDrawable(android.R.mipmap.sym_def_app_icon)
         val actualAppIconBitmap = BitmapFactory.decodeResource(context.resources, android.R.mipmap.sym_def_app_icon)
         printBitmapInfo(name = "actualAppIconBitmap", bmp = actualAppIconBitmap)
         ShadowPackageManager().setApplicationIcon(application.packageName, actualAppDrawable)
-        //---prerequisite-----
+        // ---prerequisite-----
 
         val bitmap61 =
             HttpBitmapLoader.getHttpBitmap(DOWNLOAD_NOTIFICATION_BITMAP, BitmapDownloadRequest(null, true, context))
         assertNotNull(bitmap61.bitmap)
-        assertEquals(DownloadedBitmap.Status.SUCCESS,bitmap61.status)
+        assertEquals(DownloadedBitmap.Status.SUCCESS, bitmap61.status)
         printBitmapInfo(bitmap61, "bitmap61")
 
-        //if fallbackToAppIcon is true and path is  null, result will  be the app icon
+        // if fallbackToAppIcon is true and path is  null, result will  be the app icon
         val bitmap62 =
             HttpBitmapLoader.getHttpBitmap(DOWNLOAD_NOTIFICATION_BITMAP, BitmapDownloadRequest("", true, context))
         printBitmapInfo(bitmap62, "bitmap62")
-        assertEquals(DownloadedBitmap.Status.SUCCESS,bitmap62.status)
+        assertEquals(DownloadedBitmap.Status.SUCCESS, bitmap62.status)
         assertNotNull(bitmap62.bitmap)
 
         // Set up network capabilities so connectivity check passes
         val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val shadowCm = Shadows.shadowOf(cm)
-        val netInfo = ShadowNetworkInfo.newInstance(
-            android.net.NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true
-        )
+        val netInfo =
+            ShadowNetworkInfo.newInstance(
+                android.net.NetworkInfo.DetailedState.CONNECTED,
+                ConnectivityManager.TYPE_WIFI,
+                0,
+                true,
+                true,
+            )
         shadowCm.setActiveNetworkInfo(netInfo)
         val activeNetwork = cm.activeNetwork!!
         val caps = ShadowNetworkCapabilities.newInstance()
@@ -408,55 +417,58 @@ class UtilsTest : BaseTestCase() {
         Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         shadowCm.setNetworkCapabilities(activeNetwork, caps)
 
-
         // if path is not Null/empty, the icon will be available irrespective to the fallbackToAppIcon switch
-        val bitmap41 = HttpBitmapLoader.getHttpBitmap(
-            DOWNLOAD_NOTIFICATION_BITMAP,
-            BitmapDownloadRequest(
-                "https://www.pod.cz/ico/favicon.ico",
-                false,
-                application.applicationContext
+        val bitmap41 =
+            HttpBitmapLoader.getHttpBitmap(
+                DOWNLOAD_NOTIFICATION_BITMAP,
+                BitmapDownloadRequest(
+                    "https://www.pod.cz/ico/favicon.ico",
+                    false,
+                    application.applicationContext,
+                ),
             )
-        )
-        val bitmap42 = HttpBitmapLoader.getHttpBitmap(
-            DOWNLOAD_NOTIFICATION_BITMAP,
-            BitmapDownloadRequest(
-                "https://www.pod.cz/ico/favicon.ico",
-                true,
-                application.applicationContext
+        val bitmap42 =
+            HttpBitmapLoader.getHttpBitmap(
+                DOWNLOAD_NOTIFICATION_BITMAP,
+                BitmapDownloadRequest(
+                    "https://www.pod.cz/ico/favicon.ico",
+                    true,
+                    application.applicationContext,
+                ),
             )
-        )
         printBitmapInfo(bitmap41, "bitmap41")
         printBitmapInfo(bitmap42, "bitmap42")
 
         assertNotNull(bitmap41.bitmap)
-        assertEquals(DownloadedBitmap.Status.SUCCESS,bitmap41.status)
+        assertEquals(DownloadedBitmap.Status.SUCCESS, bitmap41.status)
         assertNotNull(bitmap42.bitmap)
-        assertEquals(DownloadedBitmap.Status.SUCCESS,bitmap42.status)
+        assertEquals(DownloadedBitmap.Status.SUCCESS, bitmap42.status)
 
-        val bitmap43 = HttpBitmapLoader.getHttpBitmap(
-            DOWNLOAD_NOTIFICATION_BITMAP,
-            BitmapDownloadRequest(
-                "https://www.abc.cz/iceeo/faviceeeeon.ico",
-                false,
-                application.applicationContext
+        val bitmap43 =
+            HttpBitmapLoader.getHttpBitmap(
+                DOWNLOAD_NOTIFICATION_BITMAP,
+                BitmapDownloadRequest(
+                    "https://www.abc.cz/iceeo/faviceeeeon.ico",
+                    false,
+                    application.applicationContext,
+                ),
             )
-        )
         printBitmapInfo(bitmap43, "bitmap43")
 
         assertNull(bitmap43.bitmap)
-        assertEquals(DownloadedBitmap.Status.DOWNLOAD_FAILED,bitmap43.status)
+        assertEquals(DownloadedBitmap.Status.DOWNLOAD_FAILED, bitmap43.status)
     }
 
     @Test
-    fun test_getNotificationBitmap_when_context_is_passed_and_network_is_unavailable_and_fallbackIsFalse_shouldReturnNull(){
+    fun test_getNotificationBitmap_when_context_is_passed_and_network_is_unavailable_and_fallbackIsFalse_shouldReturnNull() {
         val mockNetworkMonitor = mockk<com.clevertap.android.sdk.network.NetworkMonitor>(relaxed = true)
         every { mockNetworkMonitor.isNetworkOnline() } returns false
 
         val fileFetchApi = com.clevertap.android.sdk.inapp.images.FileFetchApi(mockNetworkMonitor)
-        val result = fileFetchApi.makeApiCallForFile(
-            Pair("https://www.pod.cz/ico/favicon.ico", com.clevertap.android.sdk.inapp.data.CtCacheType.IMAGE)
-        )
+        val result =
+            fileFetchApi.makeApiCallForFile(
+                Pair("https://www.pod.cz/ico/favicon.ico", com.clevertap.android.sdk.inapp.data.CtCacheType.IMAGE),
+            )
         assertNull(result.bitmap)
         assertEquals(DownloadedBitmap.Status.NO_NETWORK, result.status)
     }
@@ -466,9 +478,14 @@ class UtilsTest : BaseTestCase() {
         // Set up network capabilities so connectivity check passes
         val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val shadowCm = Shadows.shadowOf(cm)
-        val netInfo = ShadowNetworkInfo.newInstance(
-            android.net.NetworkInfo.DetailedState.CONNECTED, ConnectivityManager.TYPE_WIFI, 0, true, true
-        )
+        val netInfo =
+            ShadowNetworkInfo.newInstance(
+                android.net.NetworkInfo.DetailedState.CONNECTED,
+                ConnectivityManager.TYPE_WIFI,
+                0,
+                true,
+                true,
+            )
         shadowCm.setActiveNetworkInfo(netInfo)
         val activeNetwork = cm.activeNetwork!!
         val caps = ShadowNetworkCapabilities.newInstance()
@@ -476,47 +493,49 @@ class UtilsTest : BaseTestCase() {
         Shadows.shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         shadowCm.setNetworkCapabilities(activeNetwork, caps)
 
-
         // if path is not Null/empty, the icon will be available irrespective to the fallbackToAppIcon switch
-        val bitmap41 = HttpBitmapLoader.getHttpBitmap(
-            DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP,
-            BitmapDownloadRequest(
-                "https://www.pod.cz/ico/favicon.ico",
-                false,
-                application.applicationContext, downloadSizeLimitInBytes = 10
+        val bitmap41 =
+            HttpBitmapLoader.getHttpBitmap(
+                DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP,
+                BitmapDownloadRequest(
+                    "https://www.pod.cz/ico/favicon.ico",
+                    false,
+                    application.applicationContext,
+                    downloadSizeLimitInBytes = 10,
+                ),
             )
-        )
 
         printBitmapInfo(bitmap41, "bitmap41")
 
         assertNull(bitmap41.bitmap)
-        assertEquals(DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED,bitmap41.status)
+        assertEquals(DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED, bitmap41.status)
     }
 
     @Test
     fun test_getNotificationBitmapWithSizeConstraints_when_BitmapSizeIsSamllerThanGivenSize_should_ReturnBitmap() {
         // if path is not Null/empty, the icon will be available irrespective to the fallbackToAppIcon switch
-        val bitmap41 = HttpBitmapLoader.getHttpBitmap(
-            DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP,
-            BitmapDownloadRequest(
-                "https://www.pod.cz/ico/favicon.ico",
-                false,
-                application.applicationContext, downloadSizeLimitInBytes = 10 * 1024 * 1024
+        val bitmap41 =
+            HttpBitmapLoader.getHttpBitmap(
+                DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP,
+                BitmapDownloadRequest(
+                    "https://www.pod.cz/ico/favicon.ico",
+                    false,
+                    application.applicationContext,
+                    downloadSizeLimitInBytes = 10 * 1024 * 1024,
+                ),
             )
-        )
 
         printBitmapInfo(bitmap41, "bitmap41")
 
         assertNotNull(bitmap41)
     }
 
-    //------------------------------------------------------------------------------------
-
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_getThumbnailImage_when_ContextAndStringIsPassed_should_Return() {
 
-        //when context is null, we receive -1 as image
+        // when context is null, we receive -1 as image
         val image1 = Utils.getThumbnailImage(null, "anything")
         printIfDebug("thumbnail id  is $image1")
         assertEquals(-1, image1)
@@ -529,27 +548,27 @@ class UtilsTest : BaseTestCase() {
         assertEquals(R1.drawable.ct_image, thumb22)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_hasPermission_when_PermissionNameAndContextIsPassed_should_ReturnEitherTrueOrFalse() {
         val application = application
 
-        //assertFalse { Utils.hasPermission(null, Manifest.permission.INTERNET) } // context can't be null
-        //assertFalse { Utils.hasPermission(null, null) }// permission can't be null or empty
+        // assertFalse { Utils.hasPermission(null, Manifest.permission.INTERNET) } // context can't be null
+        // assertFalse { Utils.hasPermission(null, null) }// permission can't be null or empty
         assertFalse { Utils.hasPermission(application.applicationContext, "") } // permission can't be null or empty
         assertFalse {
             Utils.hasPermission(
                 application.applicationContext,
-                Manifest.permission.READ_EXTERNAL_STORAGE
+                Manifest.permission.READ_EXTERNAL_STORAGE,
             )
-        }// permission unavailable
+        } // permission unavailable
 
         shadowApplication.grantPermissions(Manifest.permission.LOCATION_HARDWARE)
         assertTrue { Utils.hasPermission(application.applicationContext, Manifest.permission.LOCATION_HARDWARE) }
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_isActivityDead_when_ActivityIsPassed_should_ReturnTrueOrFalse() {
@@ -561,11 +580,11 @@ class UtilsTest : BaseTestCase() {
         assertFalse(Utils.isActivityDead(activity))
 
         activity.finish()
-        //ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        // ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
         assertTrue(Utils.isActivityDead(activity))
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     /*
      * 1. given : context of a runtime activity/application, clazz instance of Class<*>
@@ -587,21 +606,23 @@ class UtilsTest : BaseTestCase() {
             var context: Context? = null
 
             // if either of clazz or context is nul, will return false
-            //assertFalse { Utils.isServiceAvailable(context, clazz) }
+            // assertFalse { Utils.isServiceAvailable(context, clazz) }
 
             // if clazz is available, will return true
-            //----pre setup-----------------------------------------------------------------
-            //todo : giving NPE // @ piyush
-            val service = ServiceInfo().also {
-                it.name = "ABCService"
-                it.packageName = application.applicationInfo.packageName
-            }
-            val packageInfo = PackageInfo().also {
-                it.applicationInfo = application.applicationInfo
-                it.services = arrayOf(service)
-            }
+            // ----pre setup-----------------------------------------------------------------
+            // todo : giving NPE // @ piyush
+            val service =
+                ServiceInfo().also {
+                    it.name = "ABCService"
+                    it.packageName = application.applicationInfo.packageName
+                }
+            val packageInfo =
+                PackageInfo().also {
+                    it.applicationInfo = application.applicationInfo
+                    it.services = arrayOf(service)
+                }
             ShadowPackageManager().installPackage(packageInfo)
-            //----pre setup-----------------------------------------------------------------
+            // ----pre setup-----------------------------------------------------------------
 
             clazz = Class.forName("ABCService")
             context = application.applicationContext
@@ -610,11 +631,10 @@ class UtilsTest : BaseTestCase() {
             // if clazz is not available, will return false
             clazz = Class.forName("NotABCService")
             assertFalse { Utils.isServiceAvailable(context, clazz) }
-
         }
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_optionalStringKey_when_JSONAndStringIsPassed_should_ReturnOptionalKey() {
@@ -643,7 +663,7 @@ class UtilsTest : BaseTestCase() {
         assertEquals(result3, "value")
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_runOnUiThread_when_BlockIsPassed_should_ExecuteTheBlockInMainThread() {
@@ -656,30 +676,33 @@ class UtilsTest : BaseTestCase() {
         assertEquals(currentThread, thread2)
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_setPackageNameFromResolveInfoList_when_ContextAndIntentIsPassed_should_SetPackageNameAccordingly() {
         // test 1: we are trying to fire an activity that is  NOT part of current application
-        //outcome 1: intent won't get the package set since the activity is not a valid part of that application
+        // outcome 1: intent won't get the package set since the activity is not a valid part of that application
         var activityComponent = ComponentName("com.abc.xyz", "com.abc.xyz.MyActivity")
-        var intent = Intent().also {
-            it.action = Intent.ACTION_VIEW
-            it.component = activityComponent
-        }
+        var intent =
+            Intent().also {
+                it.action = Intent.ACTION_VIEW
+                it.component = activityComponent
+            }
         printIfDebug("test 1")
         printIntentInfo(intent, "before setting package")
         Utils.setPackageNameFromResolveInfoList(application.applicationContext, intent)
         printIntentInfo(intent, "after setting package")
         assertNull(intent.getPackage())
 
-        // test 2: we are trying to fire an activity that is part of current application but NOT registered (similar to having an app say "com.eg.abc" with an activity: com.eg.abc.MyActivity that is NOT registerd in Manifest)
-        //outcome 2: intent won't get the package set since the activity is not a valid part of that application
+        // test 2: we are trying to fire an activity that is part of current application but NOT registered (similar to
+        // having an app say "com.eg.abc" with an activity: com.eg.abc.MyActivity that is NOT registerd in Manifest)
+        // outcome 2: intent won't get the package set since the activity is not a valid part of that application
         activityComponent = ComponentName(application.packageName, "${application.packageName}.MyActivity")
-        intent = Intent().also {
-            it.action = Intent.ACTION_VIEW
-            it.component = activityComponent
-        }
+        intent =
+            Intent().also {
+                it.action = Intent.ACTION_VIEW
+                it.component = activityComponent
+            }
         printIfDebug("test 2")
         printIntentInfo(intent, "before setting package")
         Utils.setPackageNameFromResolveInfoList(application.applicationContext, intent)
@@ -687,16 +710,17 @@ class UtilsTest : BaseTestCase() {
         assertNull(intent.getPackage())
 
         // test 3: we are trying to fire an activity that is part of current application AND IS registered
-        //outcome 3: intent will get the package set successfully
+        // outcome 3: intent will get the package set successfully
         activityComponent = ComponentName(application.packageName, "${application.packageName}.MyActivity")
         ShadowPackageManager().also { spm ->
             spm.addActivityIfNotPresent(activityComponent)
             spm.addIntentFilterForActivity(activityComponent, IntentFilter(Intent.ACTION_VIEW))
         }
-        intent = Intent().also {
-            it.action = Intent.ACTION_VIEW
-            it.component = activityComponent
-        }
+        intent =
+            Intent().also {
+                it.action = Intent.ACTION_VIEW
+                it.component = activityComponent
+            }
         printIfDebug("test 3")
         printIntentInfo(intent, "before setting package")
         Utils.setPackageNameFromResolveInfoList(application.applicationContext, intent)
@@ -704,10 +728,10 @@ class UtilsTest : BaseTestCase() {
         assertNotNull(intent.getPackage())
         assertEquals(application.packageName, intent.getPackage())
 
-        //test 4 ?? todo
+        // test 4 ?? todo
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_stringToBundle_when_JsonStringIsPassed_should_ReturnBundle() {
@@ -722,57 +746,69 @@ class UtilsTest : BaseTestCase() {
         printIfDebug(bundle.getString("a"))
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_validateCTID_when_CTIdIsPassed_should_ReturnTrueOrFalse() {
-        //invalid ids :
+        // invalid ids :
         listOf(
-            null,
-            "",
-            "   ",
-            "1111111122222222333333334444444455555555666666667777777788888888" + "___morethan64_chars",
-            "a 2 b c",
-            "//\\\\"
-        ).forEach {
-            val isValid = Utils.validateCTID(it)
-            println("following string is ${if (isValid) "valid  " else "invalid"} | '$it'")
-            assertFalse { isValid }
-        }
+                null,
+                "",
+                "   ",
+                "1111111122222222333333334444444455555555666666667777777788888888" + "___morethan64_chars",
+                "a 2 b c",
+                "//\\\\",
+            )
+            .forEach {
+                val isValid = Utils.validateCTID(it)
+                println("following string is ${if (isValid) "valid  " else "invalid"} | '$it'")
+                assertFalse { isValid }
+            }
         // valid ids :
         listOf(
-            "1111111122222222333333334444444455555555666666667777777788888888",
-            ("abcd_1234_!!_::_$" + "@@_---.|<>;+="),
-            "......",
-            "|||||||",
-            "<<<<____>>>>>",
-            ";;;;;;;;;;;;;",
-            "++++++++++++",
-            "====",
-        ).forEach {
-            val isValid = Utils.validateCTID(it)
-            println("following string is ${if (isValid) "valid  " else "invalid"} | '$it'")
-            assertTrue { isValid }
-        }
+                "1111111122222222333333334444444455555555666666667777777788888888",
+                ("abcd_1234_!!_::_$" + "@@_---.|<>;+="),
+                "......",
+                "|||||||",
+                "<<<<____>>>>>",
+                ";;;;;;;;;;;;;",
+                "++++++++++++",
+                "====",
+            )
+            .forEach {
+                val isValid = Utils.validateCTID(it)
+                println("following string is ${if (isValid) "valid  " else "invalid"} | '$it'")
+                assertTrue { isValid }
+            }
     }
 
     @Test
     fun test_isRenderFallback_when_wzrk_tsr_fbIsAbsent_and_wzrk_fallbackIsTrue_should_ReturnTrue() {
         assertTrue {
-            Utils.isRenderFallback(RemoteMessage(Bundle().let {
-                it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "true")
-                it
-            }), application)
+            Utils.isRenderFallback(
+                RemoteMessage(
+                    Bundle().let {
+                        it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "true")
+                        it
+                    },
+                ),
+                application,
+            )
         }
     }
 
     @Test
     fun test_isRenderFallback_when_wzrk_fallbackIsAbsent_and_wzrk_tsr_fbIsFalse_should_ReturnFalse() {
         assertFalse {
-            Utils.isRenderFallback(RemoteMessage(Bundle().let {
-                it.putString(Constants.WZRK_TSR_FB, "false")
-                it
-            }), application)
+            Utils.isRenderFallback(
+                RemoteMessage(
+                    Bundle().let {
+                        it.putString(Constants.WZRK_TSR_FB, "false")
+                        it
+                    },
+                ),
+                application,
+            )
         }
     }
 
@@ -784,44 +820,64 @@ class UtilsTest : BaseTestCase() {
     @Test
     fun test_isRenderFallback_when_wzrk_fallbackIsTrue_and_wzrk_tsr_fbIsFalse_should_ReturnTrue() {
         assertTrue {
-            Utils.isRenderFallback(RemoteMessage(Bundle().let {
-                it.putString(Constants.WZRK_TSR_FB, "false")
-                it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "TRUE")
-                it
-            }), application)
+            Utils.isRenderFallback(
+                RemoteMessage(
+                    Bundle().let {
+                        it.putString(Constants.WZRK_TSR_FB, "false")
+                        it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "TRUE")
+                        it
+                    },
+                ),
+                application,
+            )
         }
     }
 
     @Test
     fun test_isRenderFallback_when_wzrk_fallbackIsFalse_and_wzrk_tsr_fbIsTrue_should_ReturnFalse() {
         assertFalse {
-            Utils.isRenderFallback(RemoteMessage(Bundle().let {
-                it.putString(Constants.WZRK_TSR_FB, "true")
-                it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "FaLsE")
-                it
-            }), application)
+            Utils.isRenderFallback(
+                RemoteMessage(
+                    Bundle().let {
+                        it.putString(Constants.WZRK_TSR_FB, "true")
+                        it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "FaLsE")
+                        it
+                    },
+                ),
+                application,
+            )
         }
     }
 
     @Test
     fun test_isRenderFallback_when_wzrk_fallbackIsTrue_and_wzrk_tsr_fbIsTrue_should_ReturnFalse() {
         assertFalse {
-            Utils.isRenderFallback(RemoteMessage(Bundle().let {
-                it.putString(Constants.WZRK_TSR_FB, "true")
-                it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "TrUE")
-                it
-            }), application)
+            Utils.isRenderFallback(
+                RemoteMessage(
+                    Bundle().let {
+                        it.putString(Constants.WZRK_TSR_FB, "true")
+                        it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "TrUE")
+                        it
+                    },
+                ),
+                application,
+            )
         }
     }
 
     @Test
     fun test_isRenderFallback_when_wzrk_fallbackIsFalse_and_wzrk_tsr_fbIsFalse_should_ReturnFalse() {
         assertFalse {
-            Utils.isRenderFallback(RemoteMessage(Bundle().let {
-                it.putString(Constants.WZRK_TSR_FB, "false")
-                it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "FALSE")
-                it
-            }), application)
+            Utils.isRenderFallback(
+                RemoteMessage(
+                    Bundle().let {
+                        it.putString(Constants.WZRK_TSR_FB, "false")
+                        it.putString(Constants.NOTIFICATION_RENDER_FALLBACK, "FALSE")
+                        it
+                    },
+                ),
+                application,
+            )
         }
     }
 
@@ -837,35 +893,35 @@ class UtilsTest : BaseTestCase() {
         assertFalse(Utils.areNamesNormalizedEqual("Event 1", "Event 2"))
     }
 
-    //------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_getNotificationGifURI_when_urlIsNull_should_ReturnNull() {
         val clock = TestClock()
-        
+
         val result = Utils.getNotificationGifURI(null, application, cleverTapInstanceConfig, clock)
-        
+
         assertNull(result)
     }
 
     @Test
     fun test_getNotificationGifURI_when_urlIsNotGif_should_ReturnNull() {
         val clock = TestClock()
-        
-        val result = Utils.getNotificationGifURI("https://example.com/image.png", application, cleverTapInstanceConfig, clock)
-        
+
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.png", application, cleverTapInstanceConfig, clock)
+
         assertNull(result)
     }
 
     @Test
     fun test_getNotificationGifURI_when_urlIsEmptyString_should_ReturnNull() {
         val clock = TestClock()
-        
+
         val result = Utils.getNotificationGifURI("", application, cleverTapInstanceConfig, clock)
-        
+
         assertNull(result)
     }
-
 
     @Test
     fun test_getNotificationGifURI_when_downloadFails_should_ReturnNull() {
@@ -877,11 +933,12 @@ class UtilsTest : BaseTestCase() {
         every { failedDownload.status } returns DownloadedBitmap.Status.DOWNLOAD_FAILED
         every { failedDownload.bytes } returns null
         every { failedDownload.downloadTime } returns 1000L
-        
+
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns failedDownload
-        
-        val result = Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
-        
+
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
+
         assertNull(result)
 
         unmockkStatic(HttpBitmapLoader::class)
@@ -890,7 +947,6 @@ class UtilsTest : BaseTestCase() {
     @Test
     fun test_getNotificationGifURI_when_downloadSucceedsButBytesAreNull_should_ReturnNull() {
         val clock = TestClock()
-
 
         // Mock HttpBitmapLoader to return successful download but null bytes
         mockkStatic(HttpBitmapLoader::class)
@@ -901,7 +957,8 @@ class UtilsTest : BaseTestCase() {
 
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns successfulDownload
 
-        val result = Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
 
         assertNull(result)
 
@@ -926,7 +983,8 @@ class UtilsTest : BaseTestCase() {
 
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } returns successfulDownload
 
-        val result = Utils.getNotificationGifURI("https://example.com/image.gif", context, cleverTapInstanceConfig, clock)
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.gif", context, cleverTapInstanceConfig, clock)
 
         assertNull(result)
 
@@ -955,7 +1013,8 @@ class UtilsTest : BaseTestCase() {
         mockkStatic(Files::class)
         every { Files.write(any(Path::class), any(ByteArray::class)) } throws IOException("Write failed")
 
-        val result = Utils.getNotificationGifURI("https://example.com/image.gif", context, cleverTapInstanceConfig, clock)
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.gif", context, cleverTapInstanceConfig, clock)
 
         assertNull(result)
 
@@ -963,17 +1022,16 @@ class UtilsTest : BaseTestCase() {
         unmockkStatic(Files::class)
     }
 
-
     @Test
     fun test_getNotificationGifURI_when_exceptionOccurs_should_ReturnNull() {
         val clock = TestClock()
-
 
         // Mock HttpBitmapLoader to throw exception
         mockkStatic(HttpBitmapLoader::class)
         every { HttpBitmapLoader.getHttpBitmap(any(), any()) } throws RuntimeException("Network error")
 
-        val result = Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
 
         assertNull(result)
 
@@ -1002,41 +1060,42 @@ class UtilsTest : BaseTestCase() {
 
         // Mock FileProvider.getUriForFile to return expected URI
         mockkStatic(FileProvider::class)
-        every { 
+        every {
             FileProvider.getUriForFile(
                 application,
                 "${application.packageName}.clevertap.fileprovider",
-                any(File::class)
-            ) 
+                any(File::class),
+            )
         } returns expectedUri
 
-        val result = Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
+        val result =
+            Utils.getNotificationGifURI("https://example.com/image.gif", application, cleverTapInstanceConfig, clock)
 
         assertNotNull(result)
         assertEquals(expectedUri, result)
 
         // Verify that the correct download request was made
-        verify { 
+        verify {
             HttpBitmapLoader.getHttpBitmap(
                 HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_BYTES_WITH_TIME_LIMIT,
-                any()
+                any(),
             )
         }
 
         // Verify that Files.write was called with correct parameters
-        verify { 
+        verify {
             Files.write(
                 any(Path::class),
-                gifBytes
+                gifBytes,
             )
         }
 
         // Verify that FileProvider.getUriForFile was called with correct authority and filename
-        verify { 
+        verify {
             FileProvider.getUriForFile(
                 application,
                 "${application.packageName}.clevertap.fileprovider",
-                match<File> { file -> file.name == expectedFileName }
+                match<File> { file -> file.name == expectedFileName },
             )
         }
 
@@ -1045,8 +1104,7 @@ class UtilsTest : BaseTestCase() {
         unmockkStatic(FileProvider::class)
     }
 
-    //------------------------------------------------------------------------------------
-
+    // ------------------------------------------------------------------------------------
 
     @Test
     fun test_cleanupOldGIFs_when_cacheDirIsNull_should_ReturnEarly() {
@@ -1159,7 +1217,6 @@ class UtilsTest : BaseTestCase() {
 
         verify(exactly = 1) { oldGifFile.delete() }
     }
-
 
     @Test
     fun test_cleanupOldGIFs_when_fileNameHasInvalidFormat_should_SkipFile() {
@@ -1325,10 +1382,7 @@ class UtilsTest : BaseTestCase() {
     fun `toJSONObjectList skips string elements in JSONArray`() {
         // Arrange
         val jsonObject = JSONObject().put("id", "valid")
-        val jsonArray = JSONArray()
-            .put("string1")
-            .put(jsonObject)
-            .put("string2")
+        val jsonArray = JSONArray().put("string1").put(jsonObject).put("string2")
 
         // Act
         val result = Utils.toJSONObjectList(jsonArray)
@@ -1342,10 +1396,7 @@ class UtilsTest : BaseTestCase() {
     fun `toJSONObjectList skips integer elements in JSONArray`() {
         // Arrange
         val jsonObject = JSONObject().put("id", "valid")
-        val jsonArray = JSONArray()
-            .put(123)
-            .put(jsonObject)
-            .put(456)
+        val jsonArray = JSONArray().put(123).put(jsonObject).put(456)
 
         // Act
         val result = Utils.toJSONObjectList(jsonArray)
@@ -1361,14 +1412,8 @@ class UtilsTest : BaseTestCase() {
         val jsonObject1 = JSONObject().put("id", "first")
         val jsonObject2 = JSONObject().put("id", "second")
         val jsonObject3 = JSONObject().put("id", "third")
-        val jsonArray = JSONArray()
-            .put("string")
-            .put(jsonObject1)
-            .put(123)
-            .put(jsonObject2)
-            .put(true)
-            .put(jsonObject3)
-            .put(3.14)
+        val jsonArray =
+            JSONArray().put("string").put(jsonObject1).put(123).put(jsonObject2).put(true).put(jsonObject3).put(3.14)
 
         // Act
         val result = Utils.toJSONObjectList(jsonArray)
@@ -1383,12 +1428,7 @@ class UtilsTest : BaseTestCase() {
     @Test
     fun `toJSONObjectList returns empty list when JSONArray contains only non-JSONObject elements`() {
         // Arrange
-        val jsonArray = JSONArray()
-            .put("string")
-            .put(123)
-            .put(true)
-            .put(3.14)
-            .put(JSONArray().put("nested"))
+        val jsonArray = JSONArray().put("string").put(123).put(true).put(3.14).put(JSONArray().put("nested"))
 
         // Act
         val result = Utils.toJSONObjectList(jsonArray)
@@ -1401,10 +1441,7 @@ class UtilsTest : BaseTestCase() {
     fun `toJSONObjectList skips null elements in JSONArray`() {
         // Arrange
         val jsonObject = JSONObject().put("id", "valid")
-        val jsonArray = JSONArray()
-            .put(JSONObject.NULL)
-            .put(jsonObject)
-            .put(JSONObject.NULL)
+        val jsonArray = JSONArray().put(JSONObject.NULL).put(jsonObject).put(JSONObject.NULL)
 
         // Act
         val result = Utils.toJSONObjectList(jsonArray)
@@ -1414,31 +1451,15 @@ class UtilsTest : BaseTestCase() {
         assertEquals("valid", result[0].getString("id"))
     }
 
-    private fun prepareForWifiConnectivityTest(
-        isConnected: Boolean,
-        networkType: Int = ConnectivityManager.TYPE_WIFI
-    ) {
-        val connectivityManager = application.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val shadowConnectivityManager = Shadows.shadowOf(connectivityManager)
-        shadowConnectivityManager.also {
-            val network = ShadowNetworkInfo.newInstance(
-                if (isConnected) NetworkInfo.DetailedState.CONNECTED else NetworkInfo.DetailedState.DISCONNECTED,
-                networkType,
-                0,
-                true,
-                if (isConnected) NetworkInfo.State.CONNECTED else NetworkInfo.State.DISCONNECTED
-            )
-            it.setNetworkInfo(networkType, network)
-        }
-    }
-
     private fun prepareForTeleConnectTest(
         networkType: Int = NETWORK_TYPE_CDMA,
         teleServiceAvailable: Boolean = true,
         hasRPSPermission: Boolean = true,
-        sdk: Int = M
+        sdk: Int = M,
     ) {
-        printIfDebug("prepareForTeleConnectTest() called with: networkType = $networkType, teleServiceAvailable = $teleServiceAvailable, hasRPSPermission = $hasRPSPermission, sdk = $sdk")
+        printIfDebug(
+            "prepareForTeleConnectTest() called with: networkType = $networkType, teleServiceAvailable = $teleServiceAvailable, hasRPSPermission = $hasRPSPermission, sdk = $sdk",
+        )
         when {
             !teleServiceAvailable -> shadowApplication.setSystemService(Context.TELEPHONY_SERVICE, null)
             else -> {
@@ -1467,13 +1488,13 @@ class UtilsTest : BaseTestCase() {
             printIfDebug("$startMsg received getPackage: ${intent.getPackage()}")
             printIfDebug("$startMsg received action: ${intent.action}")
             printIfDebug("$startMsg received component: ${intent.component}")
-            //printIfDebug("$startMsg received categories: ${intent.categories}")
-            //printIfDebug("$startMsg received identifier: ${intent.identifier}")
-            //printIfDebug("$startMsg received clipData: ${intent.clipData}")
-            //printIfDebug("$startMsg received data: ${intent.data}")
-            //printIfDebug("$startMsg received dataString: ${intent.dataString}")
-            //printIfDebug("$startMsg received extras: ${intent.extras}")
-            //printIfDebug("$startMsg received flags: ${intent.flags}")
+            // printIfDebug("$startMsg received categories: ${intent.categories}")
+            // printIfDebug("$startMsg received identifier: ${intent.identifier}")
+            // printIfDebug("$startMsg received clipData: ${intent.clipData}")
+            // printIfDebug("$startMsg received data: ${intent.data}")
+            // printIfDebug("$startMsg received dataString: ${intent.dataString}")
+            // printIfDebug("$startMsg received extras: ${intent.extras}")
+            // printIfDebug("$startMsg received flags: ${intent.flags}")
         }
     }
 

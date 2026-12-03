@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.CTInAppAction
 import com.clevertap.android.sdk.inapp.CTInAppNotification
@@ -13,22 +14,23 @@ import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.FILE
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.NUMBER
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.STRING
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
+import java.lang.ref.WeakReference
 import org.json.JSONException
 import org.json.JSONObject
-import java.lang.ref.WeakReference
 
 /**
- * Representation of the context around an invocation of a [CustomTemplate]. Use the `get` methods to obtain the
- * current values of the arguments. Use [setPresented] and [setDismissed] to notify the SDK of the current state of
- * this invocation.
+ * Representation of the context around an invocation of a [CustomTemplate]. Use the `get` methods to obtain the current
+ * values of the arguments. Use [setPresented] and [setDismissed] to notify the SDK of the current state of this
+ * invocation.
  */
-sealed class CustomTemplateContext private constructor(
+public sealed class CustomTemplateContext
+private constructor(
     template: CustomTemplate,
     internal val notification: CTInAppNotification,
     inAppListener: InAppListener,
     private val resourceProvider: FileResourceProvider,
     private var dismissListener: ContextDismissListener?,
-    protected val logger: Logger
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal val logger: Logger,
 ) {
 
     internal companion object Factory {
@@ -41,32 +43,37 @@ sealed class CustomTemplateContext private constructor(
             inAppListener: InAppListener,
             resourceProvider: FileResourceProvider,
             dismissListener: ContextDismissListener?,
-            logger: Logger
+            logger: Logger,
         ): CustomTemplateContext {
             return when (template.type) {
-                TEMPLATE -> TemplateContext(
-                    template = template,
-                    notification = notification,
-                    inAppListener = inAppListener,
-                    resourceProvider = resourceProvider,
-                    dismissListener = dismissListener,
-                    logger = logger
-                )
+                TEMPLATE ->
+                    TemplateContext(
+                        template = template,
+                        notification = notification,
+                        inAppListener = inAppListener,
+                        resourceProvider = resourceProvider,
+                        dismissListener = dismissListener,
+                        logger = logger,
+                    )
 
-                FUNCTION -> FunctionContext(
-                    template = template,
-                    notification = notification,
-                    inAppListener = inAppListener,
-                    resourceProvider = resourceProvider,
-                    dismissListener = dismissListener,
-                    logger = logger
-                )
+                FUNCTION ->
+                    FunctionContext(
+                        template = template,
+                        notification = notification,
+                        inAppListener = inAppListener,
+                        resourceProvider = resourceProvider,
+                        dismissListener = dismissListener,
+                        logger = logger,
+                    )
             }
         }
     }
 
-    val templateName = template.name
-    protected val argumentValues = mergeArguments(template.args, notification.customTemplateData?.getArguments())
+    /** The name of the [CustomTemplate] this context was created for. */
+    public val templateName: String = template.name
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal val argumentValues: Map<String, Any> =
+        mergeArguments(template.args, notification.customTemplateData?.getArguments())
     internal val inAppListenerRef = WeakReference(inAppListener)
     private val isAction = notification.customTemplateData?.isAction ?: false
     private val isVisual = template.isVisual
@@ -76,7 +83,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getString(name: String): String? {
+    public fun getString(name: String): String? {
         return getValue(name)
     }
 
@@ -85,7 +92,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getBoolean(name: String): Boolean? {
+    public fun getBoolean(name: String): Boolean? {
         return getValue(name)
     }
 
@@ -94,7 +101,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getByte(name: String): Byte? {
+    public fun getByte(name: String): Byte? {
         return getValue(name)
     }
 
@@ -103,7 +110,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getShort(name: String): Short? {
+    public fun getShort(name: String): Short? {
         return getValue(name)
     }
 
@@ -112,7 +119,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getInt(name: String): Int? {
+    public fun getInt(name: String): Int? {
         return getValue(name)
     }
 
@@ -121,7 +128,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getLong(name: String): Long? {
+    public fun getLong(name: String): Long? {
         return getValue(name)
     }
 
@@ -130,7 +137,7 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getFloat(name: String): Float? {
+    public fun getFloat(name: String): Float? {
         return getValue(name)
     }
 
@@ -139,20 +146,18 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getDouble(name: String): Double? {
+    public fun getDouble(name: String): Double? {
         return getValue(name)
     }
 
     /**
      * Retrieve a map of all arguments under [name]. Map arguments will be combined with dot notation arguments. All
-     * values are converted to their defined type in the [CustomTemplate]. Action arguments are mapped to their
-     * name as [String]. Returns `null` if no arguments are found for the requested map.
+     * values are converted to their defined type in the [CustomTemplate]. Action arguments are mapped to their name as
+     * [String]. Returns `null` if no arguments are found for the requested map.
      */
-    fun getMap(name: String): Map<String, Any>? {
+    public fun getMap(name: String): Map<String, Any>? {
         val mapPrefix = "$name."
-        val mapContent = argumentValues.filterKeys { key ->
-            key.startsWith(mapPrefix)
-        }
+        val mapContent = argumentValues.filterKeys { key -> key.startsWith(mapPrefix) }
         if (mapContent.isEmpty()) {
             return null
         }
@@ -161,25 +166,21 @@ sealed class CustomTemplateContext private constructor(
         for ((key, value) in mapContent) {
             val keyParts = key.removePrefix(mapPrefix).split(".")
 
-            val keyValue: Any = if (value is CTInAppAction) {
-                getActionName(value)
-            } else {
-                value
-            }
-
-            var currentMap: MutableMap<String, Any> = map
-            for ((index, keyPart) in keyParts.withIndex()) {
-                if (index == keyParts.lastIndex) {
-                    currentMap[keyPart] = keyValue
+            val keyValue: Any =
+                if (value is CTInAppAction) {
+                    getActionName(value)
                 } else {
-                    @Suppress("UNCHECKED_CAST") var innerMap = currentMap[keyPart] as? MutableMap<String, Any>
-                    if (innerMap == null) {
-                        innerMap = mutableMapOf()
-                        currentMap[keyPart] = innerMap
-                    }
-                    currentMap = innerMap
+                    value
                 }
-            }
+
+            // Walk (and create where missing or not a map) the nested maps down to the last key part.
+            val parentMap =
+                keyParts.dropLast(1).fold(map) { currentMap, keyPart ->
+                    @Suppress("UNCHECKED_CAST")
+                    currentMap[keyPart] as? MutableMap<String, Any>
+                        ?: mutableMapOf<String, Any>().also { currentMap[keyPart] = it }
+                }
+            parentMap[keyParts.last()] = keyValue
         }
 
         return map
@@ -190,16 +191,12 @@ sealed class CustomTemplateContext private constructor(
      *
      * @return The argument value or `null` if no such argument is defined for the [CustomTemplate].
      */
-    fun getFile(name: String): String? {
-        return getValue<String?>(name)?.let {
-            resourceProvider.cachedFilePath(it)
-        }
+    public fun getFile(name: String): String? {
+        return getValue<String?>(name)?.let { resourceProvider.cachedFilePath(it) }
     }
 
-    /**
-     * Notify the SDK that the current [CustomTemplate] is presented.
-     */
-    open fun setPresented() {
+    /** Notify the SDK that the current [CustomTemplate] is presented. */
+    public open fun setPresented() {
         if (isAction) {
             return
         }
@@ -217,7 +214,7 @@ sealed class CustomTemplateContext private constructor(
      * visible to the user until this method is called. Since the SDK can show only one InApp message at a time, all
      * other messages will be queued until the current one is dismissed.
      */
-    fun setDismissed() {
+    public fun setDismissed() {
         dismissListener?.onDismissContext(this)
         dismissListener = null
 
@@ -235,7 +232,8 @@ sealed class CustomTemplateContext private constructor(
     }
 
     private fun mergeArguments(
-        defaults: List<TemplateArgument>, overrides: JSONObject?
+        defaults: List<TemplateArgument>,
+        overrides: JSONObject?,
     ): Map<String, Any> {
         val mergedArguments = mutableMapOf<String, Any>()
         for (argument in defaults) {
@@ -269,14 +267,15 @@ sealed class CustomTemplateContext private constructor(
                     }
                 }
                 FILE -> overrides.getString(argument.name)
-                ACTION -> CTInAppAction.createFromJson(
-                    overrides.optJSONObject(argument.name)?.optJSONObject(ARGS_KEY_ACTIONS)
-                )
+                ACTION ->
+                    CTInAppAction.createFromJson(
+                        overrides.optJSONObject(argument.name)?.optJSONObject(ARGS_KEY_ACTIONS),
+                    )
             }
         } catch (je: JSONException) {
             logger.debug(
                 "CustomTemplates",
-                "Received argument with invalid type. Expected type: ${argument.type} for argument: ${argument.name}"
+                "Received argument with invalid type. Expected type: ${argument.type} for argument: ${argument.name}",
             )
             null
         }
@@ -301,31 +300,32 @@ sealed class CustomTemplateContext private constructor(
     }
 
     private fun getActionName(action: CTInAppAction?): String {
-        return action?.customTemplateInAppData?.templateName ?: action?.type?.toString() ?: ""
+        return action?.customTemplateInAppData?.templateName ?: action?.type?.toString().orEmpty()
     }
 
-    /**
-     * See [CustomTemplateContext].
-     */
-    class TemplateContext internal constructor(
+    /** See [CustomTemplateContext]. */
+    public class TemplateContext
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal constructor(
         template: CustomTemplate,
         notification: CTInAppNotification,
         inAppListener: InAppListener,
         resourceProvider: FileResourceProvider,
         dismissListener: ContextDismissListener?,
-        logger: Logger
+        logger: Logger,
     ) : CustomTemplateContext(template, notification, inAppListener, resourceProvider, dismissListener, logger) {
 
         /**
-         * Trigger an action argument by name. Open url actions could require an [activityContext] to be launched
-         * from a specific activity, otherwise they would be launched with [android.content.Intent.FLAG_ACTIVITY_NEW_TASK]
+         * Trigger an action argument by name. Open url actions could require an [activityContext] to be launched from a
+         * specific activity, otherwise they would be launched with [android.content.Intent.FLAG_ACTIVITY_NEW_TASK]
          */
-        fun triggerActionArgument(actionArgumentName: String, activityContext: Context? = null) {
+        @JvmOverloads
+        public fun triggerActionArgument(actionArgumentName: String, activityContext: Context? = null) {
             val actionValue = argumentValues[actionArgumentName]
             if (actionValue !is CTInAppAction) {
                 logger.info(
                     "CustomTemplates",
-                    "No argument of type action with name $actionArgumentName exists for template $templateName"
+                    "No argument of type action with name $actionArgumentName exists for template $templateName",
                 )
                 return
             }
@@ -333,11 +333,11 @@ sealed class CustomTemplateContext private constructor(
             val listener = inAppListenerRef.get()
             if (listener != null) {
                 listener.inAppNotificationActionTriggered(
-                    notification,
-                    actionValue,
-                    actionValue.customTemplateInAppData?.templateName ?: actionArgumentName,
-                    null,
-                    activityContext
+                    inAppNotification = notification,
+                    action = actionValue,
+                    callToAction = actionValue.customTemplateInAppData?.templateName ?: actionArgumentName,
+                    additionalData = null,
+                    activityContext = activityContext,
                 )
             } else {
                 logger.debug("CustomTemplates", "Cannot trigger action")
@@ -345,19 +345,25 @@ sealed class CustomTemplateContext private constructor(
         }
     }
 
-    /**
-     * See [CustomTemplateContext].
-     */
-    class FunctionContext internal constructor(
+    /** See [CustomTemplateContext]. */
+    public class FunctionContext
+    @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+    internal constructor(
         template: CustomTemplate,
         notification: CTInAppNotification,
         inAppListener: InAppListener,
         resourceProvider: FileResourceProvider,
         dismissListener: ContextDismissListener?,
-        logger: Logger
-    ) : CustomTemplateContext(
-        template, notification, inAppListener, resourceProvider, dismissListener, logger
-    )
+        logger: Logger,
+    ) :
+        CustomTemplateContext(
+            template,
+            notification,
+            inAppListener,
+            resourceProvider,
+            dismissListener,
+            logger,
+        )
 
     internal fun interface ContextDismissListener {
 

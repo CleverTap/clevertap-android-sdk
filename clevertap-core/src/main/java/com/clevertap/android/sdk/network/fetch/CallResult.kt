@@ -3,16 +3,14 @@ package com.clevertap.android.sdk.network.fetch
 import androidx.annotation.RestrictTo
 
 /**
- * Outcome of a single network call. Exhaustive sealed hierarchy — callers
- * pattern-match with `when` and the compiler guarantees every branch is
- * handled.
+ * Outcome of a single network call. Exhaustive sealed hierarchy — callers pattern-match with `when` and the compiler
+ * guarantees every branch is handled.
  *
- * Returned by every [EndpointCall]. Never throw for expected failures — use
- * the appropriate subtype. `CancellationException` still propagates naturally
- * from coroutines; don't swallow it.
+ * Returned by every [EndpointCall]. Never throw for expected failures — use the appropriate subtype.
+ * `CancellationException` still propagates naturally from coroutines; don't swallow it.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY)
-sealed class CallResult<out T> {
+internal sealed class CallResult<out T> {
 
     /** HTTP 200 + a parseable payload (or `Unit` for action-only calls). */
     data class Success<T>(val data: T) : CallResult<T>()
@@ -21,9 +19,8 @@ sealed class CallResult<out T> {
     object Throttled : CallResult<Nothing>()
 
     /**
-     * Endpoint has been disabled for this session (e.g., a previous call
-     * returned 403 and the orchestrator flipped a session flag).
-     * Cleared on process restart.
+     * Endpoint has been disabled for this session (e.g., a previous call returned 403 and the orchestrator flipped a
+     * session flag). Cleared on process restart.
      */
     object Disabled : CallResult<Nothing>()
 

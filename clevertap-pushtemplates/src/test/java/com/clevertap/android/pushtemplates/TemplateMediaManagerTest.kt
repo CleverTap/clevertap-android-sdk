@@ -8,8 +8,14 @@ import com.clevertap.android.pushtemplates.media.TemplateMediaManager
 import com.clevertap.android.pushtemplates.media.TemplateRepository
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import io.mockk.*
+import io.mockk.mockkStatic
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.junit.After
-import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,11 +34,12 @@ class TemplateMediaManagerTest {
         mockTemplateRepository = mockk<TemplateRepository>(relaxed = true)
         mockGifDecoder = mockk<GifDecoderImpl>(relaxed = true)
         mockContext = mockk<Context>(relaxed = true)
-        
+
         templateMediaManager = TemplateMediaManager(mockTemplateRepository, mockGifDecoder)
 
         // Mock static methods
-        mockkStatic(Utils::class)
+        mockkObject(Utils)
+        mockkStatic(Utils::class) // its former-Java statics are @JvmStatic
     }
 
     @After
@@ -144,7 +151,6 @@ class TemplateMediaManagerTest {
         verify(exactly = 0) { mockGifDecoder.decode(any(), any()) }
     }
 
-
     @Test
     fun `getGifFrames should return failure when bytes are null`() {
         // Given
@@ -253,11 +259,12 @@ class TemplateMediaManagerTest {
         // Given
         val gifUrl = "https://example.com/image.gif"
         val maxFrames = 10
-        val statuses = listOf(
-            DownloadedBitmap.Status.DOWNLOAD_FAILED,
-            DownloadedBitmap.Status.NO_IMAGE,
-            DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED
-        )
+        val statuses =
+            listOf(
+                DownloadedBitmap.Status.DOWNLOAD_FAILED,
+                DownloadedBitmap.Status.NO_IMAGE,
+                DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED,
+            )
 
         statuses.forEach { status ->
             val mockDownloadedBitmap = mockk<DownloadedBitmap>()
@@ -524,16 +531,16 @@ class TemplateMediaManagerTest {
         verify(exactly = 0) { mockTemplateRepository.getBitmap(any()) }
     }
 
-
     @Test
     fun `getImageBitmap should handle various download failure statuses`() {
         // Given
         val imageUrl = "https://example.com/image.jpg"
-        val statuses = listOf(
-            DownloadedBitmap.Status.DOWNLOAD_FAILED,
-            DownloadedBitmap.Status.NO_IMAGE,
-            DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED
-        )
+        val statuses =
+            listOf(
+                DownloadedBitmap.Status.DOWNLOAD_FAILED,
+                DownloadedBitmap.Status.NO_IMAGE,
+                DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED,
+            )
 
         statuses.forEach { status ->
             val mockDownloadedBitmap = mockk<DownloadedBitmap>()
@@ -551,12 +558,13 @@ class TemplateMediaManagerTest {
     @Test
     fun `getImageBitmap should work with different image extensions`() {
         // Given
-        val imageUrls = listOf(
-            "https://example.com/image.jpg",
-            "https://example.com/image.png",
-            "https://example.com/image.webp",
-            "https://example.com/image.jpeg"
-        )
+        val imageUrls =
+            listOf(
+                "https://example.com/image.jpg",
+                "https://example.com/image.png",
+                "https://example.com/image.webp",
+                "https://example.com/image.jpeg",
+            )
         val mockBitmap = mockk<Bitmap>()
         val mockDownloadedBitmap = mockk<DownloadedBitmap>()
 
@@ -690,7 +698,7 @@ class TemplateMediaManagerTest {
     private fun stubSuccessfulDownload(url: String): Bitmap {
         val bitmap = Bitmap.createBitmap(120, 60, Bitmap.Config.ARGB_8888)
         every { mockTemplateRepository.getBitmap(url) } returns
-                DownloadedBitmap(bitmap, DownloadedBitmap.Status.SUCCESS, 1L, null)
+            DownloadedBitmap(bitmap, DownloadedBitmap.Status.SUCCESS, 1L, null)
         return bitmap
     }
 
@@ -703,10 +711,7 @@ class TemplateMediaManagerTest {
         // Then
         assertSame(raw, templateMediaManager.getStyledImageBitmap(url, null))
         assertSame(raw, templateMediaManager.getStyledImageBitmap(url, ImageBorderData()))
-        assertSame(
-            raw,
-            templateMediaManager.getStyledImageBitmap(url, ImageBorderData(borderWidthValue = 5f))
-        )
+        assertSame(raw, templateMediaManager.getStyledImageBitmap(url, ImageBorderData(borderWidthValue = 5f)))
     }
 
     @Test
@@ -746,12 +751,15 @@ class TemplateMediaManagerTest {
         val url = "https://example.com/large.png"
         val raw = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888)
         every { mockTemplateRepository.getBitmap(url) } returns
-                DownloadedBitmap(raw, DownloadedBitmap.Status.SUCCESS, 1L, null)
+            DownloadedBitmap(raw, DownloadedBitmap.Status.SUCCESS, 1L, null)
 
         // When
-        val styled = templateMediaManager.getStyledImageBitmap(
-            url, ImageBorderData(cornerRadiusPercent = 20f), maxHeightPx = 500
-        )
+        val styled =
+            templateMediaManager.getStyledImageBitmap(
+                url,
+                ImageBorderData(cornerRadiusPercent = 20f),
+                maxHeightPx = 500,
+            )
 
         // Then
         assertNotNull(styled)
@@ -767,7 +775,7 @@ class TemplateMediaManagerTest {
         val url = "https://example.com/large.png"
         val raw = Bitmap.createBitmap(2000, 1000, Bitmap.Config.ARGB_8888)
         every { mockTemplateRepository.getBitmap(url) } returns
-                DownloadedBitmap(raw, DownloadedBitmap.Status.SUCCESS, 1L, null)
+            DownloadedBitmap(raw, DownloadedBitmap.Status.SUCCESS, 1L, null)
 
         // Then
         assertSame(raw, templateMediaManager.getStyledImageBitmap(url, ImageBorderData(), maxHeightPx = 500))
@@ -778,7 +786,7 @@ class TemplateMediaManagerTest {
         // Given
         val url = "https://example.com/missing.png"
         every { mockTemplateRepository.getBitmap(url) } returns
-                DownloadedBitmap(null, DownloadedBitmap.Status.DOWNLOAD_FAILED, 1L, null)
+            DownloadedBitmap(null, DownloadedBitmap.Status.DOWNLOAD_FAILED, 1L, null)
 
         // Then
         assertNull(templateMediaManager.getStyledImageBitmap(url, ImageBorderData(cornerRadiusPercent = 20f)))

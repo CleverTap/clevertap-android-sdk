@@ -4,6 +4,7 @@ apply plugin: 'com.vanniktech.maven.publish'
 apply from: "${project.rootDir}/gradle-scripts/jacoco_root.gradle"
 apply from: "${project.rootDir}/gradle-scripts/checkstyle.gradle"
 apply from: "${project.rootDir}/gradle-scripts/detekt.gradle"
+apply from: "${project.rootDir}/gradle-scripts/ktfmt.gradle"
 
 ext {
     publishedGroupId = 'com.clevertap.android'
@@ -21,8 +22,25 @@ group = publishedGroupId
 
 def (major,minor,patch) = libraryVersion.split("\\.")
 
+kotlin {
+    // AGP 9 forces KGP 2.2.10; keep the published kotlin-stdlib dependency the same as before
+    coreLibrariesVersion = "2.0.10"
+    // Explicit API mode (SDK-6380): every public declaration needs an explicit visibility and return
+    // type, so nothing becomes public API by accident (compile error otherwise). Test sources are exempt.
+    explicitApi()
+}
+
 android {
     compileSdk libs.versions.android.compileSdk.get().toInteger()
+    // TODO(SDK-6331): move to kotlin { compilerOptions } before AGP 10
+    kotlinOptions {
+        // keep the Kotlin metadata at 2.0 so apps on older Kotlin can still use the SDK
+        languageVersion = "2.0"
+        apiVersion = "2.0"
+        // Compile interface bodies to real JVM default methods (keeping DefaultImpls for binary
+        // compatibility), so Java implementors of converted interfaces don't inherit abstract methods.
+        freeCompilerArgs += ["-jvm-default=enable"]
+    }
     buildFeatures {
         buildConfig = true
     }
@@ -37,6 +55,10 @@ android {
         buildConfigField ("String", "VERSION_NAME", "\"$versionName\"")
 
         consumerProguardFiles 'consumer-rules.pro'
+        aarMetadata {
+            // AGP 9 defaults this to compileSdk (37); 35 matches what apps already need today
+            minCompileSdk = 35
+        }
     }
 
     buildTypes {
@@ -58,7 +80,7 @@ android {
             buildConfigField "String", "SDK_VERSION_STRING",
                     "\"!SDK-VERSION-STRING!:$publishedGroupId:$artifact:$major.$minor.$patch.0\""
             minifyEnabled false// keep it false we will supply proguard through consumerProguardFiles
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
@@ -90,6 +112,7 @@ android {
     }
 
     testOptions {
+        targetSdk = 23 // AGP 9 defaults the test targetSdk to compileSdk; AGP 8 used 23
         animationsDisabled true
         unitTests {
             includeAndroidResources = true
@@ -115,7 +138,7 @@ if (project.rootProject.file('local.properties').exists()) {
 
 afterEvaluate {
     mavenPublishing {
-        publishToMavenCentral("CENTRAL_PORTAL")
+        publishToMavenCentral()
         signAllPublications()
 
         coordinates(publishedGroupId, artifact, libraryVersion)

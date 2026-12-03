@@ -5,7 +5,8 @@ import android.os.Looper
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Assert
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,7 +19,7 @@ class MainThreadExecutorTest : BaseTestCase() {
         val handler = mockk<Handler>(relaxed = true)
         val executor = MainThreadExecutor()
         executor.mainThreadHandler = handler
-        val runnable = Runnable { }
+        val runnable = Runnable {}
         executor.execute(runnable)
         verify { handler.post(runnable) }
     }
@@ -27,19 +28,17 @@ class MainThreadExecutorTest : BaseTestCase() {
     fun test_setMainThreadHandler() {
         val handler = Handler()
         val executor = MainThreadExecutor()
-        executor.setMainThreadHandler(handler)
-        Assert.assertEquals(executor.mainThreadHandler, handler)
+        executor.mainThreadHandler = handler
+        assertEquals(executor.mainThreadHandler, handler)
     }
 
     @Test
     fun test_execute_whenRunnableRuns_RunsOnMainThread() {
         val executor = MainThreadExecutor()
-        val runnable = Runnable {
-            Assert.assertTrue(Looper.myLooper() == Looper.getMainLooper())
-        }
+        val runnable = Runnable { assertTrue(Looper.myLooper() == Looper.getMainLooper()) }
         executor.execute(runnable)
 
-        //or
-        Assert.assertTrue(executor.mainThreadHandler.looper == Looper.getMainLooper())
+        // or
+        assertTrue(executor.mainThreadHandler.looper == Looper.getMainLooper())
     }
 }

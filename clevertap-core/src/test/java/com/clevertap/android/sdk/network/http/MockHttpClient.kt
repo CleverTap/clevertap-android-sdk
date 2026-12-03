@@ -2,10 +2,10 @@ package com.clevertap.android.sdk.network.http
 
 import java.net.HttpURLConnection
 
-class MockHttpClient(
+internal class MockHttpClient(
     var responseCode: Int = HttpURLConnection.HTTP_OK,
     var responseHeaders: Map<String, List<String>> = mapOf(),
-    var responseBody: String? = ""
+    var responseBody: String? = "",
 ) : CtHttpClient {
 
     var alwaysThrowOnExecute = false
@@ -20,7 +20,7 @@ class MockHttpClient(
             request = request,
             code = responseCode,
             headers = responseHeaders,
-            bodyStream = responseBody?.byteInputStream(Charsets.UTF_8)
+            bodyStream = responseBody?.byteInputStream(Charsets.UTF_8),
         ) {}
     }
 }

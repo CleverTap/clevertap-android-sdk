@@ -22,6 +22,8 @@ To get started, sign up [here](https://clevertap.com/live-product-demo/)
 ## 🎉 Installation
 [(Back to top)](#-table-of-contents)
 
+**Upgrading from 8.x?** Read the [9.0.0 upgrade guide](https://github.com/CleverTap/clevertap-android-sdk/blob/master/docs/UPGRADING_TO_9.0.0.md) first.
+
 We publish the SDK to `mavenCentral` as an `AAR` file. Just declare it as dependency in your `build.gradle` file.
 
 ```groovy
@@ -70,7 +72,7 @@ Also be sure to include the `google-services.json` classpath in your Project lev
         
          }       
          dependencies {      
-             classpath "${ext.com_android_tools_build_gradle}"
+             classpath "${ext.com_android_tools_build_gradle}" // 8.1.1 or higher
              classpath "${ext.google_services}"
         
              // NOTE: Do not place your application dependencies here; they belong       
@@ -84,12 +86,12 @@ Add your FCM generated `google-services.json` file to your project and add the f
 ```groovy
 apply plugin: 'com.google.gms.google-services'
 ```
-Interstitial InApp Notification templates support Audio and Video with the help of ExoPlayer. To enable Audio/Video in your Interstitial InApp Notifications, add the following dependencies in your `build.gradle` file :
-**Note:** Clevertap supports `AndroidX Media3` from `v7.0.0+` to replace the deprecated `ExoPlayer` libraries. While Clevertap continues to support `ExoPlayer`, migration is recommended. For migration, refer to [this](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3)
+Interstitial InApp Notification templates support Audio and Video with the help of `AndroidX Media3`. To enable Audio/Video in your Interstitial InApp Notifications, add the following dependencies in your `build.gradle` file :
+**Note:** ExoPlayer (`com.google.android.exoplayer2`) is no longer supported from `v9.0.0`. If your app still uses ExoPlayer, migrate to `AndroidX Media3`. For migration, refer to [this](EXAMPLES.md#migrating-from-exoplayer-to-androidx-media3)
 ```groovy
-    implementation "${ext.exoplayer}"
-    implementation "${ext.exoplayer_hls}"
-    implementation "${ext.exoplayer_ui}"
+    implementation "${ext.media3}"
+    implementation "${ext.media3_hls}"
+    implementation "${ext.media3_ui}"
 ```  
 
 PIP (Picture-in-Picture) In-App Notifications with video media require `AndroidX Media3`. Add the following dependencies in your `build.gradle` file:

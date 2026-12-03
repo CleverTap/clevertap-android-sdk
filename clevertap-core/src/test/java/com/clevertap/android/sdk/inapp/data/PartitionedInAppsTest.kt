@@ -1,11 +1,11 @@
 package com.clevertap.android.sdk.inapp.data
 
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,9 +25,7 @@ class PartitionedInAppsTest {
     }
 
     private fun createInAppsArray(vararg inApps: JSONObject): JSONArray {
-        return JSONArray().apply {
-            inApps.forEach { put(it) }
-        }
+        return JSONArray().apply { inApps.forEach { put(it) } }
     }
 
     // ============================================
@@ -52,13 +50,15 @@ class PartitionedInAppsTest {
     @Test
     fun `test constructor with populated arrays`() {
         // Given
-        val immediateInApps = createInAppsArray(
-            createSampleInApp("inapp1"),
-            createSampleInApp("inapp2")
-        )
-        val delayedInApps = createInAppsArray(
-            createSampleInApp("inapp3", 300)
-        )
+        val immediateInApps =
+            createInAppsArray(
+                createSampleInApp("inapp1"),
+                createSampleInApp("inapp2"),
+            )
+        val delayedInApps =
+            createInAppsArray(
+                createSampleInApp("inapp3", 300),
+            )
 
         // When
         val partitioned = PartitionedInApps(immediateInApps, delayedInApps)
@@ -94,11 +94,12 @@ class PartitionedInAppsTest {
     @Test
     fun `test hasImmediateInApps returns true when array has multiple items`() {
         // Given
-        val immediateInApps = createInAppsArray(
-            createSampleInApp("inapp1"),
-            createSampleInApp("inapp2"),
-            createSampleInApp("inapp3")
-        )
+        val immediateInApps =
+            createInAppsArray(
+                createSampleInApp("inapp1"),
+                createSampleInApp("inapp2"),
+                createSampleInApp("inapp3"),
+            )
         val partitioned = PartitionedInApps(immediateInApps, JSONArray())
 
         // When & Then
@@ -131,11 +132,12 @@ class PartitionedInAppsTest {
     @Test
     fun `test hasDelayedInApps returns true when array has multiple items`() {
         // Given
-        val delayedInApps = createInAppsArray(
-            createSampleInApp("inapp1", 300),
-            createSampleInApp("inapp2", 600),
-            createSampleInApp("inapp3", 900)
-        )
+        val delayedInApps =
+            createInAppsArray(
+                createSampleInApp("inapp1", 300),
+                createSampleInApp("inapp2", 600),
+                createSampleInApp("inapp3", 900),
+            )
         val partitioned = PartitionedInApps(JSONArray(), delayedInApps)
 
         // When & Then

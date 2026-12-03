@@ -4,14 +4,19 @@ import android.os.Parcel
 import com.clevertap.android.sdk.Constants
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.system.measureTimeMillis
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONException
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.system.measureTimeMillis
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
@@ -38,9 +43,7 @@ class CTInAppNotificationTest {
 
     @Test
     fun `dismiss-gesture flags respect explicit boolean values`() {
-        val json = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply {
-            put(Constants.KEY_SWIPE_TO_DISMISS, false)
-        }
+        val json = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply { put(Constants.KEY_SWIPE_TO_DISMISS, false) }
 
         val notification = CTInAppNotification(json, true)
 
@@ -49,12 +52,8 @@ class CTInAppNotificationTest {
 
     @Test
     fun `dismiss-gesture flags respect integer 0 and 1 values`() {
-        val disabled = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply {
-            put(Constants.KEY_SWIPE_TO_DISMISS, 0)
-        }
-        val enabled = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply {
-            put(Constants.KEY_SWIPE_TO_DISMISS, 1)
-        }
+        val disabled = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply { put(Constants.KEY_SWIPE_TO_DISMISS, 0) }
+        val enabled = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply { put(Constants.KEY_SWIPE_TO_DISMISS, 1) }
 
         val disabledNotification = CTInAppNotification(disabled, true)
         val enabledNotification = CTInAppNotification(enabled, true)
@@ -65,9 +64,10 @@ class CTInAppNotificationTest {
 
     @Test
     fun `dismiss-gesture flags fall back to true for explicit JSON null without crashing`() {
-        val json = JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply {
-            put(Constants.KEY_SWIPE_TO_DISMISS, JSONObject.NULL)
-        }
+        val json =
+            JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL).apply {
+                put(Constants.KEY_SWIPE_TO_DISMISS, JSONObject.NULL)
+            }
 
         val notification = CTInAppNotification(json, true)
 
@@ -164,7 +164,7 @@ class CTInAppNotificationTest {
         assertEquals(100, notification.widthPercentage)
         assertEquals(100, notification.heightPercentage)
         assertEquals(-1, notification.maxPerSession)
-        assertEquals(-1.0, notification.aspectRatio, Double.MIN_VALUE)
+        assertEquals(-1.0, notification.aspectRatio, absoluteTolerance = Double.MIN_VALUE)
 
         assertTrue(notification.isJsEnabled)
         assertEquals("1742969683", notification.id)
@@ -187,7 +187,7 @@ class CTInAppNotificationTest {
         assertEquals("half-interstitial", notification.type)
         assertEquals("#ffffff", notification.backgroundColor)
         assertFalse(notification.isTablet)
-        assertTrue(notification.isHideCloseButton)
+        assertTrue(notification.showCloseButton)
         assertEquals("message from half inter", notification.message)
         assertEquals("#434761", notification.messageColor)
         assertEquals("Hi from half inter", notification.title)
@@ -230,11 +230,13 @@ class CTInAppNotificationTest {
     fun `constructor should set defaults for missing json fields`() {
         // Arrange
         val type = "garbage"
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "type": $type
             }
-        """.trimIndent()
+        """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // Act
@@ -256,7 +258,7 @@ class CTInAppNotificationTest {
         assertEquals(Constants.BLACK, notification.titleColor)
         assertNull(notification.message)
         assertEquals(Constants.BLACK, notification.messageColor)
-        assertFalse(notification.isHideCloseButton)
+        assertFalse(notification.showCloseButton)
         assertNotNull(notification.mediaList)
         assertEquals(0, notification.mediaList.size)
     }
@@ -277,11 +279,13 @@ class CTInAppNotificationTest {
     @Test
     fun `constructor customHtmlType should call legacy configure`() {
         // Arrange
-        val jsonString = """
+        val jsonString =
+            """
             {
                 "type": "custom_html"
             }
-        """.trimIndent()
+            """
+                .trimIndent()
         val jsonObject = JSONObject(jsonString)
 
         // Act
@@ -300,7 +304,11 @@ class CTInAppNotificationTest {
         val notification = CTInAppNotification(jo, true)
 
         // assert it is set as default -1.0
-        assertEquals(CTInAppNotification.HTML_DEFAULT_ASPECT_RATIO, notification.aspectRatio, Double.MIN_VALUE)
+        assertEquals(
+            CTInAppNotification.HTML_DEFAULT_ASPECT_RATIO,
+            notification.aspectRatio,
+            absoluteTolerance = Double.MIN_VALUE,
+        )
     }
 
     fun parcelizeCheck(jsonObject: JSONObject): Long {
@@ -314,7 +322,7 @@ class CTInAppNotificationTest {
         val parcelizeTime = measureTimeMillis {
             notification.writeToParcel(parcel, 0)
 
-            //>>>>> Record dataPosition
+            // >>>>> Record dataPosition
             eop = parcel.dataPosition()
 
             // After you're done with writing, you need to reset the parcel for reading:
@@ -332,7 +340,7 @@ class CTInAppNotificationTest {
 
     private fun assertInAppNotificationsAreEqual(
         expected: CTInAppNotification,
-        actual: CTInAppNotification
+        actual: CTInAppNotification,
     ) {
         assertEquals(expected.actionExtras, actual.actionExtras)
         assertEquals(expected.backgroundColor, actual.backgroundColor)
@@ -349,8 +357,8 @@ class CTInAppNotificationTest {
         assertEquals(expected.width, actual.width)
         assertEquals(expected.heightPercentage, actual.heightPercentage)
         assertEquals(expected.widthPercentage, actual.widthPercentage)
-        assertEquals(expected.aspectRatio, actual.aspectRatio, Double.MIN_VALUE)
-        assertEquals(expected.isHideCloseButton, actual.isHideCloseButton)
+        assertEquals(expected.aspectRatio, actual.aspectRatio, absoluteTolerance = Double.MIN_VALUE)
+        assertEquals(expected.showCloseButton, actual.showCloseButton)
         assertEquals(expected.html, actual.html)
         assertEquals(expected.id, actual.id)
         assertEquals(expected.inAppType, actual.inAppType)
@@ -377,6 +385,5 @@ class CTInAppNotificationTest {
         assertEquals(expected.position, actual.position)
         assertEquals(expected.isShowClose, actual.isShowClose)
         assertNotEquals(expected.isVideoSupported, actual.isVideoSupported)
-
     }
 }

@@ -1,5 +1,13 @@
 ## CleverTap Geofence SDK CHANGE LOG
 
+### Version 1.5.0 (December 3, 2026)
+* Adds support for Android 17, making it compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
+* Updates Minimum Android SDK version to API 23 (Android 6.0)
+* Removes `printStackTrace` calls and logs errors through the SDK logger.
+* `CTGeofenceAPI.GEOFENCE_LOG_TAG` is now SDK-internal. It was never documented. Kotlin code that uses it no longer compiles; Java code still compiles (the constant is inlined) but lint reports `RestrictedApi`.
+* `CTGeofenceAPI` and `CTGeofenceSettings` are now final. Nothing changes at runtime; tests that mock them need Mockito 5+ or the `mockito-inline` mock maker.
+* Reports its version to the CleverTap Android SDK through manifest meta-data.
+
 ### Version 1.4.0 (January 7, 2025)
 * Adds support for Android 15, making it compliant with Android 15 requirements. Details [here](https://developer.android.com/about/versions/15/summary)
 * Updates Minimum Android SDK version to API 21 (Android 5.0)
