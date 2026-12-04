@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.utils
 
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.debugtime.SdkTimeSource
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -40,15 +41,16 @@ internal interface Clock {
     fun newDate(): Date
 
     companion object {
+        /** Real time in release builds; debug builds let tests move it (see SdkTimeSource). */
         @JvmField
         val SYSTEM: Clock =
             object : Clock {
                 override fun currentTimeMillis(): Long {
-                    return System.currentTimeMillis()
+                    return SdkTimeSource.currentTimeMillis()
                 }
 
                 override fun newDate(): Date {
-                    return Date()
+                    return Date(currentTimeMillis())
                 }
 
                 override fun currentTimeSeconds(): Long {

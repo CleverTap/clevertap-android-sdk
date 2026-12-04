@@ -836,4 +836,182 @@ class InAppTimerManagerTest {
 
         destroyApp()
     }
+
+    // ==================== SDK CLOCK CHANGE TESTS ====================
+
+    @Test
+    fun `onSdkClockChanged - forward shift past the end fires the timer now as completed`() = testScope.runTest {
+        val results = mutableListOf<InAppTimerManager.TimerResult>()
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        // 10 min timer, 1 min passes
+        timerManager.scheduleTimer("timer-1", 600_000L) { results.add(it) }
+        advanceTimeBy(60_000L)
+        testClock.advanceTime(60_000L)
+
+        // Clock moves 9 more minutes without any real time passing
+        testClock.advanceTime(540_000L)
+        timerManager.onSdkClockChanged()
+        runCurrent()
+
+        assertEquals(
+            listOf<InAppTimerManager.TimerResult>(InAppTimerManager.TimerResult.Completed("timer-1", 1000L)),
+            results,
+        )
+        assertEquals(0, timerManager.getActiveTimerCount())
+
+        // The original real-time wait is gone: nothing fires again
+        advanceUntilIdle()
+        assertEquals(1, results.size)
+
+        destroyApp()
+    }
+
+    @Test
+    fun `onSdkClockChanged - partial forward shift restarts the timer with the time left`() = testScope.runTest {
+        var callbackResult: InAppTimerManager.TimerResult? = null
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        timerManager.scheduleTimer("timer-1", 10_000L) { callbackResult = it }
+
+        testClock.advanceTime(4_000L)
+        timerManager.onSdkClockChanged()
+        runCurrent()
+
+        assertTrue(timerManager.isTimerScheduled("timer-1"))
+        advanceTimeBy(5_999L)
+        assertNull(callbackResult)
+
+        advanceTimeBy(2L)
+        assertTrue(callbackResult is InAppTimerManager.TimerResult.Completed)
+
+        destroyApp()
+    }
+
+    @Test
+    fun `onSdkClockChanged - backward shift makes the timer wait longer`() = testScope.runTest {
+        var callbackResult: InAppTimerManager.TimerResult? = null
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        // scheduled at clock 1000, 10 s timer; 3 s pass
+        timerManager.scheduleTimer("timer-1", 10_000L) { callbackResult = it }
+        advanceTimeBy(3_000L)
+        testClock.advanceTime(3_000L)
+
+        // Clock goes back 2 s -> only 1 s counts as elapsed, 9 s left
+        testClock.advanceTime(-2_000L)
+        timerManager.onSdkClockChanged()
+        runCurrent()
+
+        advanceTimeBy(8_999L)
+        assertNull(callbackResult) // 11.999 s of real time, past the original 10 s
+
+        advanceTimeBy(2L)
+        assertTrue(callbackResult is InAppTimerManager.TimerResult.Completed)
+
+        destroyApp()
+    }
+
+    @Test
+    fun `onSdkClockChanged - fires due timers and restarts the others`() = testScope.runTest {
+        val fired = mutableListOf<String>()
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        timerManager.scheduleTimer("short", 5_000L) { fired.add("short") }
+        timerManager.scheduleTimer("long", 60_000L) { fired.add("long") }
+
+        testClock.advanceTime(10_000L)
+        timerManager.onSdkClockChanged()
+        runCurrent()
+
+        assertEquals(listOf("short"), fired)
+        assertEquals(1, timerManager.getActiveTimerCount())
+
+        advanceTimeBy(50_001L)
+        assertEquals(listOf("short", "long"), fired)
+
+        destroyApp()
+    }
+
+    @Test
+    fun `onSdkClockChanged - a timer that already fired does not fire again`() = testScope.runTest {
+        var callbackCount = 0
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        timerManager.scheduleTimer("timer-1", 1_000L) { callbackCount++ }
+        advanceTimeBy(1_001L)
+        assertEquals(1, callbackCount)
+
+        testClock.advanceTime(3_600_000L)
+        timerManager.onSdkClockChanged()
+        advanceUntilIdle()
+
+        assertEquals(1, callbackCount)
+
+        destroyApp()
+    }
+
+    @Test
+    fun `onSdkClockChanged - restarted timer survives a later background and foreground exactly once`() =
+        testScope.runTest {
+            var callbackCount = 0
+            timerManager = createTimerManager()
+            moveAppToForeground()
+
+            timerManager.scheduleTimer("timer-1", 10_000L) { callbackCount++ }
+
+            testClock.advanceTime(4_000L)
+            timerManager.onSdkClockChanged()
+            runCurrent()
+
+            moveAppToBackground(runPendingCoroutines = false)
+            runCurrent()
+            moveAppToForeground(runPendingCoroutines = false)
+            runCurrent()
+
+            advanceUntilIdle()
+            assertEquals(1, callbackCount)
+            assertEquals(0, timerManager.getActiveTimerCount())
+
+            destroyApp()
+        }
+
+    @Test
+    fun `onSdkClockChanged - while in the background nothing fires and foreground discards the expired timer`() =
+        testScope.runTest {
+            var callbackResult: InAppTimerManager.TimerResult? = null
+            timerManager = createTimerManager()
+            moveAppToForeground()
+
+            timerManager.scheduleTimer("timer-1", 10_000L) { callbackResult = it }
+            moveAppToBackground()
+
+            testClock.advanceTime(20_000L)
+            timerManager.onSdkClockChanged()
+            runCurrent()
+            assertNull(callbackResult)
+
+            moveAppToForeground()
+            assertEquals(InAppTimerManager.TimerResult.Discarded("timer-1"), callbackResult)
+
+            destroyApp()
+        }
+
+    @Test
+    fun `onSdkClockChanged - no timers is a no-op`() = testScope.runTest {
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        timerManager.onSdkClockChanged()
+        advanceUntilIdle()
+
+        assertEquals(0, timerManager.getActiveTimerCount())
+
+        destroyApp()
+    }
 }

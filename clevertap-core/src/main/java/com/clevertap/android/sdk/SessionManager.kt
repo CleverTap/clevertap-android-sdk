@@ -3,6 +3,7 @@ package com.clevertap.android.sdk
 import android.content.Context
 import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
+import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.sdk.validation.ValidationConfig
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -26,7 +27,7 @@ internal open class SessionManager(
         if (appLastSeen <= 0) {
             return
         }
-        val now = System.currentTimeMillis()
+        val now = Clock.SYSTEM.currentTimeMillis()
         if ((now - appLastSeen) > Constants.SESSION_LENGTH_MINS * Constants.ONE_MIN_IN_MILLIS) {
             config.logger.verbose(config.accountId, "Session Timed Out")
             destroySession()
@@ -102,5 +103,5 @@ internal open class SessionManager(
     }
 
     val now: Int
-        get() = (System.currentTimeMillis() / 1000).toInt()
+        get() = (Clock.SYSTEM.currentTimeMillis() / 1000).toInt()
 }
