@@ -226,6 +226,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public static final fun instanceWithConfig (Landroid/content/Context;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public static final fun instanceWithConfig (Landroid/content/Context;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;Ljava/lang/String;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public static final fun isAppForeground ()Z
+	public static final fun isLiveUpdateBroadcastUnsubscribeWorkerEnabled ()Z
 	public final fun isPushPermissionGranted ()Z
 	public final synthetic fun ktGetAccountId ()Ljava/lang/String;
 	public final synthetic fun ktGetAllDisplayUnits ()Ljava/util/ArrayList;
@@ -332,6 +333,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI {
 	public final fun setInboxMessageButtonListener (Lcom/clevertap/android/sdk/InboxMessageButtonListener;)V
 	public static final fun setInstances (Ljava/util/HashMap;)V
 	public final fun setLibrary (Ljava/lang/String;)V
+	public static final fun setLiveUpdateBroadcastUnsubscribeWorkerEnabled (Z)V
 	public static final fun setLiveUpdateNotificationFactory (Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;)V
 	public final fun setLocale (Ljava/lang/String;)V
 	public final fun setLocation (Landroid/location/Location;)V
@@ -382,6 +384,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI$Companion {
 	public final fun instanceWithConfig (Landroid/content/Context;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public final fun instanceWithConfig (Landroid/content/Context;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;Ljava/lang/String;)Lcom/clevertap/android/sdk/CleverTapAPI;
 	public final fun isAppForeground ()Z
+	public final fun isLiveUpdateBroadcastUnsubscribeWorkerEnabled ()Z
 	public final fun onActivityPaused ()V
 	public final fun onActivityResumed (Landroid/app/Activity;)V
 	public final fun onActivityResumed (Landroid/app/Activity;Ljava/lang/String;)V
@@ -392,6 +395,7 @@ public final class com/clevertap/android/sdk/CleverTapAPI$Companion {
 	public final fun setDebugLevel (I)V
 	public final fun setDebugLevel (Lcom/clevertap/android/sdk/CleverTapAPI$LogLevel;)V
 	public final fun setInstances (Ljava/util/HashMap;)V
+	public final fun setLiveUpdateBroadcastUnsubscribeWorkerEnabled (Z)V
 	public final fun setLiveUpdateNotificationFactory (Lcom/clevertap/android/sdk/pushnotification/ICleverTapLiveUpdateNotificationFactory;)V
 	public final fun setNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V
 	public final fun setSignedCallNotificationHandler (Lcom/clevertap/android/sdk/interfaces/NotificationHandler;)V

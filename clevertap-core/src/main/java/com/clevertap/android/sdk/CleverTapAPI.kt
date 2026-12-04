@@ -2683,6 +2683,8 @@ internal constructor(
 
         @Volatile private var liveUpdateNotificationFactory: ICleverTapLiveUpdateNotificationFactory? = null
 
+        @Volatile private var liveUpdateBroadcastUnsubscribeWorkerEnabled = false
+
         private val notificationRenderedListeners = HashMap<String?, NotificationRenderedListener?>()
 
         private var clevertapClock: Clock = Clock.SYSTEM
@@ -3922,6 +3924,26 @@ internal constructor(
         @JvmStatic
         public fun getLiveUpdateNotificationFactory(): ICleverTapLiveUpdateNotificationFactory? =
             liveUpdateNotificationFactory
+
+        /**
+         * Opt-in: when enabled, each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes
+         * this install from the run's FCM topic at its `dismissal_date`, even if the app is not running. Disabled by
+         * default: the topic is then unsubscribed by its `unsubscribe` message, or when a push for the expired run (or
+         * the next broadcast `subscribe`) arrives. No effect on SDK init.
+         *
+         * Call this in [Application.onCreate].
+         *
+         * @param enabled `true` to schedule the unsubscribe job
+         */
+        @JvmStatic
+        public fun setLiveUpdateBroadcastUnsubscribeWorkerEnabled(enabled: Boolean) {
+            liveUpdateBroadcastUnsubscribeWorkerEnabled = enabled
+        }
+
+        /** Returns the value set with [setLiveUpdateBroadcastUnsubscribeWorkerEnabled]; `false` by default. */
+        @JvmStatic
+        public fun isLiveUpdateBroadcastUnsubscribeWorkerEnabled(): Boolean =
+            liveUpdateBroadcastUnsubscribeWorkerEnabled
 
         /**
          * Sets the handler that receives Signed Call push payloads. Used by the Signed Call SDK.
