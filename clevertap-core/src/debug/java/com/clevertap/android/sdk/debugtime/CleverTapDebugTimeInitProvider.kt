@@ -4,6 +4,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
+import android.widget.Toast
 
 /**
  * Debug-only. Restores the saved debug time state before Application.onCreate, so the SDK reads the controlled clock
@@ -12,7 +13,16 @@ import android.net.Uri
 internal class CleverTapDebugTimeInitProvider : ContentProvider() {
 
     override fun onCreate(): Boolean {
-        context?.let { DebugTime.init(it) }
+        val context = context ?: return true
+        if (DebugTime.init(context) && DebugTime.state.isActive) {
+            // A clock shift saved by an earlier test is still in force: say so on screen, not just in logcat.
+            Toast.makeText(
+                    context,
+                    "CleverTap SDK clock is NOT real time (debug build). Reset: clevertap-debug://time/reset",
+                    Toast.LENGTH_LONG,
+                )
+                .show()
+        }
         return true
     }
 

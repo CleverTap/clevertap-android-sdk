@@ -1,10 +1,12 @@
 package com.clevertap.android.sdk.debugtime
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.After
 import org.junit.Before
@@ -23,15 +25,38 @@ class DebugTimeTest {
         return DebugTime.handle(context = context, name = name, param = { map[it] })
     }
 
+    private fun setDebuggable(debuggable: Boolean) {
+        val info = context.applicationInfo
+        info.flags =
+            if (debuggable) {
+                info.flags or ApplicationInfo.FLAG_DEBUGGABLE
+            } else {
+                info.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
+            }
+    }
+
     @Before
     fun setUp() {
+        setDebuggable(true)
         handle("reset")
         DebugTime.addClockChangeListener(listener)
     }
 
     @After
     fun tearDown() {
+        setDebuggable(true)
         handle("reset")
+    }
+
+    @Test
+    fun `a non-debuggable app refuses every command and keeps real time`() {
+        setDebuggable(false)
+
+        val result = handle("shift", "days" to "1")
+
+        assertTrue(result.contains("not debuggable"), result)
+        assertFalse(DebugTime.state.isActive)
+        verify(exactly = 0) { listener.onSdkClockChanged() }
     }
 
     @Test

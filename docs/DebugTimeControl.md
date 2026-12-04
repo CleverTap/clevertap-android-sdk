@@ -3,11 +3,22 @@
 Debug builds of `clevertap-core` let a test move the SDK's clock. Moving it also re-checks running in-app **delay** (`delayAfterTrigger`) and **in-action** (`inactionDuration`) timers. A 20-minute campaign can be tested by raising the trigger and shifting the clock 20 minutes. This works on a stock BrowserStack device: no root, no adb shell, no proxy.
 
 **Not in the published SDK.** The controls live in `clevertap-core/src/debug`. Maven Central gets only the release variant, which contains two things: an `SdkTimeSource` that returns real time and never reports a clock change, and the small `SdkClockChangeListener` interface.
-- `verifyReleaseHasNoDebugTimeControl` fails the build if anything else from the controls, or their Activity or provider, appears in the release AAR.
-- It runs before every `publish*` task and as part of `check`.
+
+## Shipping protections
+Five layers stop this from reaching users. Any one of them is enough.
+
+| Layer | What it does |
+|---|---|
+| Separate source sets | The controls exist only in `src/debug`. The release AAR is compiled from `src/release`, which has no control code at all. |
+| Release AAR check | `verifyReleaseHasNoDebugTimeControl` opens the release AAR and fails if any control class, the Activity, the provider or the `clevertap-debug` link is inside. It runs after every `assembleRelease`, before every `publish*` task, in `check`, and as its own step in the CI release build (every PR to develop and master, and every master merge). |
+| Publish guard | Any publish run that would also build the **debug** AAR stops before uploading, for example after someone switches to multi-variant publishing. |
+| Runtime kill switch | Even if a debug SDK ended up in an app, the controls only work when the **app is debuggable**. Store builds never are, so there the saved clock is ignored, every link is refused, and errors are logged. |
+| Loud warnings | Every debug-SDK app start logs a `!!! CleverTap SDK DEBUG BUILD ... must NEVER ship !!!` warning. While the clock is moved, each change logs an error, and the next app start shows a Toast. Building the debug AAR prints a Gradle warning. |
+
+One consequence of the publish guard: a single Gradle run can't build everything and publish at the same time. `./gradlew build publish...` is refused because `build` includes the debug AAR. Publish in its own run.
 
 ## Getting it into the test app
-Any app that depends on `project(":clevertap-core")` and is built as **debug** gets the controls automatically, through the core module's debug manifest and classes. For the sample app that means the **`localDebug`** build. Upload that APK to BrowserStack.
+Any app that depends on `project(":clevertap-core")` and is built as **debug** gets the controls automatically, through the core module's debug manifest and classes. For the sample app that means the **`localDebug`** build. Upload that APK to BrowserStack. The app must be debuggable (debug builds are), or the kill switch keeps the controls off.
 
 An app using the Maven artifact never has the controls.
 
@@ -66,11 +77,12 @@ Freezing the clock doesn't pause timers that are already running; they keep coun
 - queue `created_at` and the 5-day stale purge; mute expiry
 - inbox and fetch throttles
 
-**Deliberately unchanged:**
-- the event timestamp `ep` sent to the server
+**Deliberately unchanged:** everything sent to the backend stays on device time (`Clock.REAL`):
+- the event timestamp `ep`, on queued events and on content-fetch and inbox v2 fetch and delete requests
+- the session id `s`, and the last session epoch behind `lsl`
 - the request timestamp in the API header
 
-Changing these would send events dated in the future or past to the backend.
+So a clock shift never sends events dated in the future or past.
 
 ## Recipes
 **Delayed in-app (20 min delay)**
