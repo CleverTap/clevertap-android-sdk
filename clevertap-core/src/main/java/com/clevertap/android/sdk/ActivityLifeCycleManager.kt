@@ -37,10 +37,11 @@ internal open class ActivityLifeCycleManager(
     // Lifecycle
     fun activityPaused() {
         CoreMetaData.setAppForeground(false)
-        sessionManager.appLastSeen = System.currentTimeMillis()
+        sessionManager.appLastSeen = clock.currentTimeMillis()
         config.logger.verbose(config.accountId, "App in background")
         executors.postAsyncSafelyTask<Void?>().execute("activityPaused") {
-            val now = (System.currentTimeMillis() / 1000).toInt()
+            // LAST_SESSION_EPOCH feeds `lsl`, which is sent to the backend, so it stays on device time.
+            val now = (Clock.REAL.currentTimeMillis() / 1000).toInt()
             if (coreMetaData.inCurrentSession()) {
                 try {
                     StorageHelper.putInt(

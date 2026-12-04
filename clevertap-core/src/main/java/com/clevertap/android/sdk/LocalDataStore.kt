@@ -15,6 +15,7 @@ import com.clevertap.android.sdk.profile.ProfileStateTraverser
 import com.clevertap.android.sdk.profile.traversal.ProfileChange
 import com.clevertap.android.sdk.profile.traversal.ProfileOperation
 import com.clevertap.android.sdk.usereventlogs.UserEventLog
+import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.sdk.utils.NestedJsonBuilder
 import java.util.Collections
 import java.util.concurrent.ExecutorService
@@ -276,7 +277,7 @@ internal constructor(
             }
 
             // Default to expire in 20 minutes
-            val now = (System.currentTimeMillis() / 1000).toInt()
+            val now = (Clock.SYSTEM.currentTimeMillis() / 1000).toInt()
             val expiresIn = getIntFromPrefs("local_cache_expires_in", DEFAULT_LOCAL_CACHE_EXPIRY_SECONDS)
             val lastUpdate = getIntFromPrefs("local_cache_last_update", now)
 
@@ -410,7 +411,7 @@ internal constructor(
             val namespace = accountEventNamespace
             val prefs = StorageHelper.getPreferences(context, namespace)
 
-            val now = (System.currentTimeMillis() / 1000).toInt()
+            val now = (Clock.SYSTEM.currentTimeMillis() / 1000).toInt()
 
             val encoded = getStringFromPrefs(evtName, encodeEventDetails(now, now, 0), namespace)
             // Java dereferenced the decoded detail without a null check; that failure is caught below.

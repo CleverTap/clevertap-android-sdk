@@ -76,6 +76,71 @@ dependencies {
     testImplementation(libs.androidx.lifecycle.runtime.testing)
 }
 
+// The SDK time control for tests lives in src/debug (package com.clevertap.android.sdk.debugtime). Only
+// the release variant is published, and it must contain nothing from that control except the
+// pass-through SdkTimeSource and the SdkClockChangeListener interface. This runs before every publish
+// task and as part of `check`.
+afterEvaluate {
+    def allowedInRelease = [
+            "com/clevertap/android/sdk/debugtime/SdkTimeSource.class",
+            "com/clevertap/android/sdk/debugtime/SdkClockChangeListener.class",
+    ]
+    def bundleReleaseAar = tasks.named("bundleReleaseAar")
+    def verifyReleaseHasNoDebugTimeControl = tasks.register("verifyReleaseHasNoDebugTimeControl") {
+        group = "verification"
+        description = "Fails if the release AAR contains the debug-only SDK time control"
+        def aarFile = bundleReleaseAar.flatMap { it.archiveFile }
+        inputs.file(aarFile)
+        doLast {
+            def leaks = []
+            new java.util.zip.ZipFile(aarFile.get().asFile).withCloseable { aar ->
+                def manifest = aar.getInputStream(aar.getEntry("AndroidManifest.xml")).text
+                if (manifest.contains("debugtime") || manifest.contains("clevertap-debug")) {
+                    leaks << "AndroidManifest.xml declares the debug time Activity/provider"
+                }
+                def jarBytes = aar.getInputStream(aar.getEntry("classes.jar")).bytes
+                new java.util.zip.ZipInputStream(new ByteArrayInputStream(jarBytes)).withCloseable { jar ->
+                    def entry
+                    while ((entry = jar.nextEntry) != null) {
+                        def name = entry.name
+                        if (name.startsWith("com/clevertap/android/sdk/debugtime/") && name.endsWith(".class")
+                                && !allowedInRelease.contains(name)) {
+                            leaks << name
+                        }
+                    }
+                }
+            }
+            if (!leaks.isEmpty()) {
+                throw new GradleException("Debug-only SDK time control found in the release AAR:\n  " + leaks.join("\n  "))
+            }
+        }
+    }
+    tasks.named("check") { dependsOn(verifyReleaseHasNoDebugTimeControl) }
+    tasks.matching { it.name.startsWith("publish") }.configureEach { dependsOn(verifyReleaseHasNoDebugTimeControl) }
+    // Every local or CI release build checks itself, not just publishing.
+    tasks.named("assembleRelease") { finalizedBy(verifyReleaseHasNoDebugTimeControl) }
+
+    // Only the release variant may ever be published. If a publish run would also build the debug AAR (for example
+    // after switching to multi-variant publishing), stop before anything is uploaded.
+    gradle.taskGraph.whenReady { graph ->
+        def ours = graph.allTasks.findAll { it.project == project }
+        def publishing = ours.findAll { it.name.startsWith("publish") }
+        if (!publishing.isEmpty() && ours.any { it.name == "bundleDebugAar" }) {
+            throw new GradleException(
+                    "Refusing to publish: ${publishing*.name} would also build the DEBUG clevertap-core AAR, which " +
+                            "contains the test clock controls (src/debug/.../debugtime). Publish the release variant only.")
+        }
+    }
+
+    // Loud reminder whenever the debug AAR is built.
+    tasks.named("bundleDebugAar") {
+        doLast {
+            logger.warn("WARNING: clevertap-core DEBUG AAR built. It contains the test clock controls " +
+                    "(clevertap-debug://time). For tests only, never ship it.")
+        }
+    }
+}
+
 sonarqube {
     properties {
         property "sonar.projectKey", "CleverTap_clevertap-android-sdk"
