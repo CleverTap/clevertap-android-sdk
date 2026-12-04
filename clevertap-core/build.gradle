@@ -117,6 +117,28 @@ afterEvaluate {
     }
     tasks.named("check") { dependsOn(verifyReleaseHasNoDebugTimeControl) }
     tasks.matching { it.name.startsWith("publish") }.configureEach { dependsOn(verifyReleaseHasNoDebugTimeControl) }
+    // Every local or CI release build checks itself, not just publishing.
+    tasks.named("assembleRelease") { finalizedBy(verifyReleaseHasNoDebugTimeControl) }
+
+    // Only the release variant may ever be published. If a publish run would also build the debug AAR (for example
+    // after switching to multi-variant publishing), stop before anything is uploaded.
+    gradle.taskGraph.whenReady { graph ->
+        def ours = graph.allTasks.findAll { it.project == project }
+        def publishing = ours.findAll { it.name.startsWith("publish") }
+        if (!publishing.isEmpty() && ours.any { it.name == "bundleDebugAar" }) {
+            throw new GradleException(
+                    "Refusing to publish: ${publishing*.name} would also build the DEBUG clevertap-core AAR, which " +
+                            "contains the test clock controls (src/debug/.../debugtime). Publish the release variant only.")
+        }
+    }
+
+    // Loud reminder whenever the debug AAR is built.
+    tasks.named("bundleDebugAar") {
+        doLast {
+            logger.warn("WARNING: clevertap-core DEBUG AAR built. It contains the test clock controls " +
+                    "(clevertap-debug://time). For tests only, never ship it.")
+        }
+    }
 }
 
 sonarqube {

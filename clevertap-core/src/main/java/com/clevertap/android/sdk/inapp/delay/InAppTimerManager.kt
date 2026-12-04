@@ -121,7 +121,9 @@ internal class InAppTimerManager(
                     try {
                         delay(delayInMs)
 
-                        // Timer completed successfully
+                        // Mark before the callback: a cancel can still land while the callback runs (it has no
+                        // suspension point), and the job then ends as cancelled even though the timer did fire.
+                        timer.fired = true
                         callback(TimerResult.Completed(id, timer.scheduledAt))
                         cancelledJobs.remove(id)
                     } catch (e: CancellationException) {
@@ -176,8 +178,8 @@ internal class InAppTimerManager(
                 val job = activeJobs[id] ?: return@forEach
                 timer.restartingForClockChange = true
                 job.cancelAndJoin()
-                if (!job.isCancelled) {
-                    // It finished on its own just before the clock moved; its callback already ran.
+                if (timer.fired) {
+                    // Its delay ended before the clock moved and its callback has run; never fire it again.
                     return@forEach
                 }
                 val remainingMs = timer.delayInMs - (now - timer.scheduledAt)
@@ -318,6 +320,8 @@ internal class InAppTimerManager(
         val callback: (TimerResult) -> Unit,
     ) {
         @Volatile var restartingForClockChange: Boolean = false
+
+        @Volatile var fired: Boolean = false
     }
 
     private data class CancelledJobData(

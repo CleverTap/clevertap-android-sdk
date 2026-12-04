@@ -41,7 +41,22 @@ internal interface Clock {
     fun newDate(): Date
 
     companion object {
-        /** Real time in release builds; debug builds let tests move it (see SdkTimeSource). */
+        /**
+         * Device time that nothing ever moves. Use it for every timestamp sent to the backend (event `ep`, session id,
+         * last session epoch), so a debug-build clock shift never puts past or future dates on the wire.
+         */
+        @JvmField
+        val REAL: Clock =
+            object : Clock {
+                override fun currentTimeMillis(): Long = System.currentTimeMillis()
+
+                override fun newDate(): Date = Date()
+            }
+
+        /**
+         * The SDK's clock for on-device decisions (timeouts, TTLs, caps, timers). Real time in release builds; debug
+         * builds let tests move it (see SdkTimeSource). Don't use it for timestamps sent to the backend: use [REAL].
+         */
         @JvmField
         val SYSTEM: Clock =
             object : Clock {

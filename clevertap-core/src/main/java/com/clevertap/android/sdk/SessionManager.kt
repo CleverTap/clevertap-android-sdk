@@ -102,6 +102,7 @@ internal open class SessionManager(
         )
     }
 
+    // Becomes the session id `s` sent with every event, so it stays on device time.
     val now: Int
-        get() = (Clock.SYSTEM.currentTimeMillis() / 1000).toInt()
+        get() = (Clock.REAL.currentTimeMillis() / 1000).toInt()
 }
