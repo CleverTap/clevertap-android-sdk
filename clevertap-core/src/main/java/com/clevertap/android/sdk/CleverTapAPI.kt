@@ -52,6 +52,7 @@ import com.clevertap.android.sdk.pushnotification.CTPushNotificationListener
 import com.clevertap.android.sdk.pushnotification.CoreNotificationRenderer
 import com.clevertap.android.sdk.pushnotification.ICleverTapLiveUpdateNotificationFactory
 import com.clevertap.android.sdk.pushnotification.INotificationRenderer
+import com.clevertap.android.sdk.pushnotification.LiveUpdateBroadcast
 import com.clevertap.android.sdk.pushnotification.LiveUpdateRouter
 import com.clevertap.android.sdk.pushnotification.NotificationInfo
 import com.clevertap.android.sdk.pushnotification.PushConstants
@@ -3384,6 +3385,10 @@ internal constructor(
                     notification,
                     Constants.LIVE_UPDATE_STATE_DISMISSED,
                 )
+                // Broadcast: unsubscribe on swipe only if the run opted in (wzrk_topic_unsub_on_dismiss).
+                if (LiveUpdateBroadcast.topic(notification) != null) {
+                    instance.coreState.pushProviders.liveUpdateBroadcastManager.onDismissed(notification)
+                }
                 null
             }
         }
