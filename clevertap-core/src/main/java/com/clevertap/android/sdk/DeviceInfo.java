@@ -27,9 +27,11 @@ import android.view.WindowMetrics;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.RestrictTo;
 import androidx.annotation.RestrictTo.Scope;
+import androidx.annotation.VisibleForTesting;
 import androidx.annotation.WorkerThread;
 
 import com.clevertap.android.sdk.login.LoginInfoProvider;
@@ -51,6 +53,10 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import kotlin.jvm.functions.Function1;
 
 @RestrictTo(Scope.LIBRARY)
 public class DeviceInfo {
@@ -100,31 +106,58 @@ public class DeviceInfo {
         private final String locale;
 
         DeviceCachedInfo() {
-            versionName = getVersionName();
             osName = getOsName();
             osVersion = getOsVersion();
             manufacturer = getManufacturer();
             model = getModel();
-            carrier = getCarrier();
-            build = getBuild();
-            bluetoothVersion = getBluetoothVersion();
-            countryCode = getCountryCode();
             sdkVersion = getSdkVersion();
-
-            WindowSize result = getWindowSizeData();
-
-            width = result.width;
-            height = result.height;
-            dpi = result.localDpi;
-
-
             localInAppCount = getLocalInAppCountFromPreference();
             locale = getDeviceLocale();
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                appBucket = getAppBucket();
-            } else {
-                appBucket = null;
+
+            // One read per system service, on the calling thread as before. A failing one leaves its values out.
+            PackageValues packageValues = DeviceStateKt.catchOrNull("package info", this::readPackageValues);
+            versionName = packageValues != null ? packageValues.versionName : null;
+            build = packageValues != null ? packageValues.build : 0;
+            bluetoothVersion = packageValues != null ? packageValues.bluetoothVersion : null;
+
+            TelephonyValues telephonyValues = DeviceStateKt.catchOrNull("telephony", this::readTelephonyValues);
+            carrier = telephonyValues != null ? telephonyValues.carrier : null;
+            countryCode = telephonyValues != null && telephonyValues.countryCode != null
+                    ? telephonyValues.countryCode : "";
+
+            WindowSize windowSize = DeviceStateKt.catchOrNull("window size", this::getWindowSizeData);
+            if (windowSize == null) {
+                windowSize = new WindowSize(0, 0, 0);
             }
+            width = windowSize.width;
+            height = windowSize.height;
+            dpi = windowSize.localDpi;
+
+            appBucket = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? DeviceStateKt.catchOrNull("app standby bucket", this::getAppBucket)
+                    : null;
+        }
+
+        // One getPackageInfo for both version values, plus the feature lookups, all on PackageManager.
+        private PackageValues readPackageValues() {
+            PackageInfo packageInfo = DeviceStateKt.catchOrNull("package info", this::getPackageInfo);
+            String bluetooth = DeviceStateKt.catchOrNull("bluetooth version", this::getBluetoothVersion);
+            return new PackageValues(
+                    packageInfo != null ? packageInfo.versionName : null,
+                    packageInfo != null ? packageInfo.versionCode : 0,
+                    bluetooth
+            );
+        }
+
+        private TelephonyValues readTelephonyValues() {
+            TelephonyManager manager = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
+            if (manager == null) {
+                return null;
+            }
+            return new TelephonyValues(
+                    DeviceStateKt.catchOrNull("carrier", manager::getNetworkOperatorName),
+                    DeviceStateKt.catchOrNull("sim country", manager::getSimCountryIso)
+            );
         }
 
         @NonNull
@@ -191,41 +224,13 @@ public class DeviceInfo {
             return bluetoothVersion;
         }
 
-        private int getBuild() {
-            PackageInfo packageInfo;
+        private PackageInfo getPackageInfo() {
             try {
-                packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-                return packageInfo.versionCode;
+                return context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
             } catch (PackageManager.NameNotFoundException e) {
-                getConfigLogger().debug(config.getAccountId(), "Unable to get app build", e);
+                getConfigLogger().debug(config.getAccountId(), "Unable to get app version and build", e);
+                return null;
             }
-            return 0;
-        }
-
-        private String getCarrier() {
-            try {
-                TelephonyManager manager = (TelephonyManager) context
-                        .getSystemService(Context.TELEPHONY_SERVICE);
-                if (manager != null) {
-                    return manager.getNetworkOperatorName();
-                }
-
-            } catch (Exception e) {
-                // Failed to get network operator name from network
-            }
-            return null;
-        }
-
-        private String getCountryCode() {
-            try {
-                TelephonyManager tm = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
-                if (tm != null) {
-                    return tm.getSimCountryIso();
-                }
-            } catch (Throwable ignore) {
-                return "";
-            }
-            return "";
         }
 
         private String getManufacturer() {
@@ -282,17 +287,6 @@ public class DeviceInfo {
             return BuildConfig.VERSION_CODE;
         }
 
-        private String getVersionName() {
-            PackageInfo packageInfo;
-            try {
-                packageInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-                return packageInfo.versionName;
-            } catch (PackageManager.NameNotFoundException e) {
-                getConfigLogger().debug(config.getAccountId(), "Unable to get app version", e);
-            }
-            return null;
-        }
-
         private String getDeviceLocale() {
             String language = Locale.getDefault().getLanguage();
             if ("".equals(language)) {
@@ -326,6 +320,28 @@ public class DeviceInfo {
             this.localDpi = localDpi;
             this.width = width;
             this.height = height;
+        }
+    }
+
+    private static class PackageValues {
+        final String versionName;
+        final int build;
+        final String bluetoothVersion;
+
+        PackageValues(String versionName, int build, String bluetoothVersion) {
+            this.versionName = versionName;
+            this.build = build;
+            this.bluetoothVersion = bluetoothVersion;
+        }
+    }
+
+    private static class TelephonyValues {
+        final String carrier;
+        final String countryCode;
+
+        TelephonyValues(String carrier, String countryCode) {
+            this.carrier = carrier;
+            this.countryCode = countryCode;
         }
     }
 
@@ -403,7 +419,7 @@ public class DeviceInfo {
 
     private boolean adIdRun = false;
 
-    private DeviceCachedInfo cachedInfo;
+    private volatile DeviceCachedInfo cachedInfo;
 
     private final CleverTapInstanceConfig config;
 
@@ -427,6 +443,51 @@ public class DeviceInfo {
 
     private final  NetworkMonitor networkMonitor;
 
+    // The af values fall into buckets by how often they can change. A new value goes in the slowest one that fits.
+    // - Per launch: cachedInfo and deviceSpecs, read once.
+    // - Per resume: deviceState, metered and lowData, read at init and on each resume.
+    // - Live: push status per request header, wifi, radio and bluetooth per af build, metered on network change.
+
+    // Per launch. Can't change while the app runs, so read once in the background.
+    private volatile DeviceSpecs deviceSpecs = DeviceSpecs.unread();
+
+    private final AtomicBoolean deviceSpecsRequested = new AtomicBoolean();
+
+    private final BackgroundRead activitySpecsRead;
+
+    private final BackgroundRead installerRead;
+
+    // Per resume. Background reads store into it, the request header stores the push status.
+    // Callers only take what is here, they never wait for a read.
+    private volatile DeviceState deviceState;
+
+    // Guards writes to deviceState, deviceSpecs and the two fields below.
+    private final Object deviceStateLock = new Object();
+
+    // Bumped on each header push status, guarded by deviceStateLock. A background read that overlaps one is dropped.
+    private long pushStatusGeneration = 0;
+
+    // Last resumed activity's configuration, guarded by deviceStateLock. Its display values win.
+    private Configuration activityConfiguration;
+
+    private final BackgroundRead powerRead;
+
+    private final BackgroundRead batteryRead;
+
+    private final BackgroundRead reduceMotionRead;
+
+    private final BackgroundRead pushStatusRead;
+
+    // Per resume and on network change. Only sent when network info reporting is on, so not part of deviceState.
+    private volatile Boolean metered;
+
+    private volatile Boolean lowData;
+
+    private final BackgroundRead networkPolicyRead;
+
+    // Device id the launch fields (CTJsonConverter.LAUNCH_AF_KEYS) were delivered for, null if not yet.
+    private volatile String launchFieldsSentFor;
+
     /**
      * Returns the integer identifier for the default app icon.
      *
@@ -449,37 +510,63 @@ public class DeviceInfo {
 
         if (sDeviceType == NULL) {
 
-            try {
+            Boolean isTv = DeviceStateKt.catchOrNull("ui mode", () -> {
                 UiModeManager uiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
-                if (uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
-                    sDeviceType = TV;
-                    return sDeviceType;
-                }
-            } catch (Exception e) {
-                //uiModeManager or context is null
-                Logger.d(TAG, "Failed to decide whether device is a TV!", e);
+                return uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+            });
+            if (Boolean.TRUE.equals(isTv)) {
+                sDeviceType = TV;
+                return sDeviceType;
             }
 
+            @DeviceType int type;
             try {
-                sDeviceType = context.getResources().getBoolean(R.bool.ctIsTablet) ? TABLET : SMART_PHONE;
+                type = context.getResources().getBoolean(R.bool.ctIsTablet) ? TABLET : SMART_PHONE;
             } catch (Exception e) {
                 // resource not found or context is null
                 Logger.d(TAG, "Failed to decide whether device is a smart phone or tablet!", e);
-                sDeviceType = UNKNOWN;
+                type = UNKNOWN;
             }
+            // Not cached when the TV check failed, so a TV isn't reported as a phone for the session.
+            if (isTv == null) {
+                return type;
+            }
+            sDeviceType = type;
         }
         return sDeviceType;
     }
 
     DeviceInfo(Context context, CleverTapInstanceConfig config, String cleverTapID,
                CoreMetaData coreMetaData, NetworkMonitor networkMonitor) {
+        this(context, config, cleverTapID, coreMetaData, networkMonitor, DeviceStateKt.getReadExecutor());
+    }
+
+    @VisibleForTesting
+    DeviceInfo(Context context, CleverTapInstanceConfig config, String cleverTapID,
+               CoreMetaData coreMetaData, NetworkMonitor networkMonitor, Executor readExecutor) {
         this.context = context;
         this.config = config;
         this.library = null;
         this.customLocale = null;
         this.networkMonitor = networkMonitor;
         mCoreMetaData = coreMetaData;
-
+        // One read per system service, since a stuck service stalls every call to it.
+        powerRead = new BackgroundRead("power state",
+                () -> storeDeviceState(DeviceState.readPower(context)), readExecutor);
+        batteryRead = new BackgroundRead("battery state",
+                () -> storeDeviceState(DeviceState.readBattery(context)), readExecutor);
+        reduceMotionRead = new BackgroundRead("animator duration scale",
+                () -> storeDeviceState(DeviceState.readReduceMotion(context)), readExecutor);
+        pushStatusRead = new BackgroundRead("notification permission", this::readPushStatus, readExecutor);
+        networkPolicyRead = new BackgroundRead("metered and data saver", this::readNetworkPolicy, readExecutor);
+        activitySpecsRead = new BackgroundRead("activity manager",
+                () -> storeDeviceSpecs(DeviceSpecs.readActivity(context)), readExecutor);
+        installerRead = new BackgroundRead("install source",
+                () -> storeDeviceSpecs(DeviceSpecs.readInstaller(context)), readExecutor);
+        // Metered changes when the phone moves between wifi and mobile data, without a resume.
+        if (networkMonitor != null) {
+            networkMonitor.setOnNetworkChanged(this::requestNetworkPolicyRead);
+        }
     }
 
     public void forceNewDeviceID() {
@@ -595,8 +682,48 @@ public class DeviceInfo {
     }
 
     public String getNetworkType() {
+        return DeviceStateKt.catchOrNull("radio", this::readNetworkType);
+    }
+
+    private String readNetworkType() {
         if (networkMonitor == null) return null;
         return networkMonitor.getNetworkTypeString();
+    }
+
+    /**
+     * Network values for one af build. Wifi, radio and bluetooth are read on the calling thread as before.
+     * Metered and data saver come from the last background read, so neither waits.
+     */
+    @NonNull
+    public LiveNetworkInfo getLiveNetworkInfo() {
+        return new LiveNetworkInfo(
+                DeviceStateKt.catchOrNull("wifi", this::readWifiConnected),
+                DeviceStateKt.catchOrNull("radio", this::readNetworkType),
+                DeviceStateKt.catchOrNull("bluetooth state", this::readBluetoothEnabled),
+                metered,
+                lowData);
+    }
+
+    public static class LiveNetworkInfo {
+        @Nullable
+        public final Boolean wifi;
+        @Nullable
+        public final String radio;
+        @Nullable
+        public final Boolean bluetoothEnabled;
+        @Nullable
+        public final Boolean metered;
+        @Nullable
+        public final Boolean lowData;
+
+        LiveNetworkInfo(@Nullable Boolean wifi, @Nullable String radio, @Nullable Boolean bluetoothEnabled,
+                @Nullable Boolean metered, @Nullable Boolean lowData) {
+            this.wifi = wifi;
+            this.radio = radio;
+            this.bluetoothEnabled = bluetoothEnabled;
+            this.metered = metered;
+            this.lowData = lowData;
+        }
     }
 
     public String getOsName() {
@@ -654,20 +781,18 @@ public class DeviceInfo {
     @SuppressLint("MissingPermission")
     @SuppressWarnings("MissingPermission")
     public Boolean isBluetoothEnabled() {
-        Boolean isBluetoothEnabled = null;
-        try {
-            PackageManager pm = context.getPackageManager();
-            int hasBluetoothPermission = pm.checkPermission(Manifest.permission.BLUETOOTH, context.getPackageName());
-            if (hasBluetoothPermission == PackageManager.PERMISSION_GRANTED) {
-                BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-                if (bluetoothAdapter != null) {
-                    isBluetoothEnabled = bluetoothAdapter.isEnabled();
-                }
-            }
-        } catch (Throwable e) {
-            // do nothing since we don't have permissions
+        return DeviceStateKt.catchOrNull("bluetooth state", this::readBluetoothEnabled);
+    }
+
+    @SuppressLint("MissingPermission")
+    private Boolean readBluetoothEnabled() {
+        PackageManager pm = context.getPackageManager();
+        int hasBluetoothPermission = pm.checkPermission(Manifest.permission.BLUETOOTH, context.getPackageName());
+        if (hasBluetoothPermission != PackageManager.PERMISSION_GRANTED) {
+            return null;
         }
-        return isBluetoothEnabled;
+        BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+        return bluetoothAdapter != null ? bluetoothAdapter.isEnabled() : null;
     }
 
     public boolean isErrorDeviceId() {
@@ -682,6 +807,10 @@ public class DeviceInfo {
     }
 
     public Boolean isWifiConnected() {
+        return DeviceStateKt.catchOrNull("wifi", this::readWifiConnected);
+    }
+
+    private Boolean readWifiConnected() {
         if (PackageManager.PERMISSION_GRANTED != context
                 .checkCallingOrSelfPermission(Manifest.permission.ACCESS_NETWORK_STATE)) {
             return null;
@@ -697,8 +826,224 @@ public class DeviceInfo {
 
 
 
+    @Nullable
+    public Boolean isLowPowerMode() {
+        return getDeviceState().getLowPower();
+    }
+
+    @Nullable
+    public Integer getThermalLevel() {
+        return getDeviceState().getThermal();
+    }
+
+    @Nullable
+    public Boolean isDarkMode() {
+        return getDeviceState().getDarkMode();
+    }
+
+    @Nullable
+    public Double getTextSize() {
+        return getDeviceState().getTextSize();
+    }
+
+    @Nullable
+    public Boolean isReduceMotion() {
+        return getDeviceState().getReduceMotion();
+    }
+
+    @Nullable
+    public Integer getPushStatus() {
+        return getDeviceState().getPushStatus();
+    }
+
+    @Nullable
+    public Integer getBatteryLevel() {
+        return getDeviceState().getBatt();
+    }
+
+    @Nullable
+    public Boolean isCharging() {
+        return getDeviceState().getChg();
+    }
+
+    @Nullable
+    public Boolean isBoldText() {
+        return getDeviceState().getBoldText();
+    }
+
+    @Nullable
+    public Integer getRamTier() {
+        return getDeviceSpecs().getRam();
+    }
+
+    @Nullable
+    public Integer getCpuCores() {
+        return getDeviceSpecs().getCpu();
+    }
+
+    @Nullable
+    public String getInstallSource() {
+        return getDeviceSpecs().getInstSrc();
+    }
+
+    /** ApplicationExitInfo reason of this process's last death, API 30 and up. Null when there is no record. */
+    @Nullable
+    public Integer getLastExitReason() {
+        DeviceSpecs.LastExit lastExit = getDeviceSpecs().getLastExit();
+        return lastExit != null ? lastExit.getReason() : null;
+    }
+
+    @Nullable
+    public Integer getLastExitStatus() {
+        DeviceSpecs.LastExit lastExit = getDeviceSpecs().getLastExit();
+        return lastExit != null ? lastExit.getStatus() : null;
+    }
+
+    @Nullable
+    public Integer getLastExitImportance() {
+        DeviceSpecs.LastExit lastExit = getDeviceSpecs().getLastExit();
+        return lastExit != null ? lastExit.getImportance() : null;
+    }
+
+    /** AnrTypes code on the last exit record, API 37 and up. Only set when that exit was an ANR. */
+    @Nullable
+    public Integer getLastAnrType() {
+        DeviceSpecs.Anr anr = getLastAnr();
+        return anr != null ? anr.getType() : null;
+    }
+
+    /** How long the system waited before declaring the ANR, in milliseconds. */
+    @Nullable
+    public Long getLastAnrTimeoutMs() {
+        DeviceSpecs.Anr anr = getLastAnr();
+        return anr != null ? anr.getTimeoutMs() : null;
+    }
+
+    @Nullable
+    public Boolean isLastAnrUserPerceptible() {
+        DeviceSpecs.Anr anr = getLastAnr();
+        return anr != null ? anr.getUserPerceptible() : null;
+    }
+
+    private DeviceSpecs.Anr getLastAnr() {
+        DeviceSpecs.LastExit lastExit = getDeviceSpecs().getLastExit();
+        return lastExit != null ? lastExit.getAnr() : null;
+    }
+
+    /** True once a request has delivered the launch fields for the current device id, so headers can drop them. */
+    public boolean isLaunchFieldsSent() {
+        String deviceId = getDeviceID();
+        return deviceId != null && deviceId.equals(launchFieldsSentFor);
+    }
+
+    /**
+     * True once the specs reads have ended. It never goes back to false, so a header built after this
+     * carries every launch field that can be read.
+     */
+    public boolean isLaunchFieldsComplete() {
+        return getDeviceSpecs().getComplete();
+    }
+
+    /** Call when a request whose header carried the complete launch fields succeeded, with that header's device id. */
+    public void onLaunchFieldsSent(@Nullable String deviceId) {
+        launchFieldsSentFor = deviceId;
+    }
+
+    private DeviceSpecs getDeviceSpecs() {
+        if (deviceSpecsRequested.compareAndSet(false, true)) {
+            activitySpecsRead.request();
+            installerRead.request();
+        }
+        return deviceSpecs;
+    }
+
+    private void storeDeviceSpecs(Function1<DeviceSpecs, DeviceSpecs> change) {
+        synchronized (deviceStateLock) {
+            deviceSpecs = change.invoke(deviceSpecs);
+        }
+    }
+
+    /**
+     * Asks for a fresh read of the device state. Returns at once and the values land in the background,
+     * so it is safe on the main thread.
+     */
+    void requestDeviceStateRefresh() {
+        synchronized (deviceStateLock) {
+            // No resumed activity yet, so take the display values from the app. No system call.
+            if (activityConfiguration == null && deviceState != null) {
+                deviceState = deviceState.withDisplay(context.getResources().getConfiguration());
+            }
+        }
+        powerRead.request();
+        batteryRead.request();
+        reduceMotionRead.request();
+        pushStatusRead.request();
+        requestNetworkPolicyRead();
+    }
+
+    private void storeDeviceState(Function1<DeviceState, DeviceState> change) {
+        synchronized (deviceStateLock) {
+            deviceState = change.invoke(currentDeviceState());
+        }
+    }
+
+    // Dropped if a header stored a newer push status during the read.
+    private void readPushStatus() {
+        final long generation;
+        synchronized (deviceStateLock) {
+            generation = pushStatusGeneration;
+        }
+        Integer pushStatus = DeviceState.readPushStatus(context);
+        synchronized (deviceStateLock) {
+            if (generation == pushStatusGeneration) {
+                deviceState = currentDeviceState().withPushStatus(pushStatus);
+            }
+        }
+    }
+
+    /** Stores a resumed activity's display values. No system calls, so safe on the main thread. */
+    void updateDisplayState(Configuration activityConfig) {
+        Configuration copy = new Configuration(activityConfig);
+        synchronized (deviceStateLock) {
+            activityConfiguration = copy;
+            deviceState = currentDeviceState().withDisplay(copy);
+        }
+    }
+
+    /** Stores the notification setting the header read for ddnd, so pushStatus matches it without a second read. */
+    public void refreshPushStatus(boolean notificationsEnabled) {
+        Integer pushStatus = DeviceState.pushStatus(notificationsEnabled);
+        synchronized (deviceStateLock) {
+            pushStatusGeneration++;
+            deviceState = currentDeviceState().withPushStatus(pushStatus);
+        }
+    }
+
+    // Callers hold deviceStateLock. Starts with the display values only, which need no system call.
+    private DeviceState currentDeviceState() {
+        if (deviceState == null) {
+            deviceState = DeviceState.displayOnly(activityConfiguration != null
+                    ? activityConfiguration : context.getResources().getConfiguration());
+        }
+        return deviceState;
+    }
+
+    /** What is known now. Never reads or waits, so values not read yet are null and left out of af. */
+    @NonNull
+    public DeviceState getDeviceState() {
+        DeviceState state = deviceState;
+        if (state != null) {
+            return state;
+        }
+        requestDeviceStateRefresh();
+        synchronized (deviceStateLock) {
+            return currentDeviceState();
+        }
+    }
+
     void enableDeviceNetworkInfoReporting(boolean value) {
         enableNetworkInfoReporting = value;
+        requestNetworkPolicyRead();
         StorageHelper.putBoolean(context, config.getAccountId(), Constants.NETWORK_INFO, enableNetworkInfoReporting);
         config.getLogger()
                 .verbose(config.getAccountId(),
@@ -727,6 +1072,10 @@ public class DeviceInfo {
                 return null;
             }
         });
+
+        // Neither waits. The reads run in the background and store their own results.
+        requestDeviceStateRefresh();
+        getDeviceSpecs();
     }
 
     public void setCurrentUserOptOutStateFromStorage() {
@@ -800,6 +1149,19 @@ public class DeviceInfo {
                 .verbose(config.getAccountId(),
                         "Setting device network info reporting state from storage to " + enabled);
         enableNetworkInfoReporting = enabled;
+        requestNetworkPolicyRead();
+    }
+
+    // Skipped while reporting is off, so it is also asked for when reporting turns on.
+    private void requestNetworkPolicyRead() {
+        if (enableNetworkInfoReporting) {
+            networkPolicyRead.request();
+        }
+    }
+
+    private void readNetworkPolicy() {
+        metered = DeviceStateKt.catchOrNull("metered network", () -> DeviceState.readMetered(context));
+        lowData = DeviceStateKt.catchOrNull("data saver", () -> DeviceState.readDataSaver(context));
     }
 
     private String _getDeviceID() {
@@ -885,10 +1247,12 @@ public class DeviceInfo {
     }
 
     private DeviceCachedInfo getDeviceCachedInfo() {
-        if (cachedInfo == null) {
-            cachedInfo = new DeviceCachedInfo();
+        DeviceCachedInfo info = cachedInfo;
+        if (info == null) {
+            info = new DeviceCachedInfo();
+            cachedInfo = info;
         }
-        return cachedInfo;
+        return info;
     }
 
     private String getDeviceIdStorageKey() {

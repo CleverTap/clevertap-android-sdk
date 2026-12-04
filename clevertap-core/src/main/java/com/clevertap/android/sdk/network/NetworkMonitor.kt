@@ -55,6 +55,10 @@ internal class NetworkMonitor constructor(
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val _stateFlow = MutableStateFlow(NetworkState.UNDETECTED)
+
+    /** Run when a network callback changes the state. Called on the callback's thread, so it must not block. */
+    @Volatile
+    var onNetworkChanged: Runnable? = null
     val networkState: Flow<NetworkState> = _stateFlow.asStateFlow()
 
     init {
@@ -117,7 +121,7 @@ internal class NetworkMonitor constructor(
 
             override fun onLost(network: Network) {
                 logger.verbose(accountId, "NetworkCallback#onLost: network=$network")
-                _stateFlow.value = NetworkState.DISCONNECTED
+                updateState(NetworkState.DISCONNECTED)
                 logger.verbose(accountId, "NetworkCallback#onLost: updated state=${_stateFlow.value}")
             }
 
@@ -129,9 +133,11 @@ internal class NetworkMonitor constructor(
                     accountId,
                     "NetworkCallback#onCapabilitiesChanged: network=$network, capabilities=$networkCapabilities"
                 )
-                _stateFlow.value = NetworkState(
-                    isAvailable = networkCapabilities.hasInternet(),
-                    networkType = getNetworkTypeFromCapabilities(networkCapabilities)
+                updateState(
+                    NetworkState(
+                        isAvailable = networkCapabilities.hasInternet(),
+                        networkType = getNetworkTypeFromCapabilities(networkCapabilities)
+                    )
                 )
                 logger.verbose(
                     accountId,
@@ -150,6 +156,15 @@ internal class NetworkMonitor constructor(
             }
         } catch (e: Exception) {
             logger.debug(accountId, "Network callback registration failed: ${e.message}")
+        }
+    }
+
+    // The callback also fires for changes that leave the state as it is, like signal strength.
+    private fun updateState(newState: NetworkState) {
+        val changed = _stateFlow.value != newState
+        _stateFlow.value = newState
+        if (changed) {
+            onNetworkChanged?.run()
         }
     }
 
