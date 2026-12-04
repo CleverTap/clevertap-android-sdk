@@ -35,6 +35,7 @@ import com.clevertap.android.sdk.interfaces.AudibleNotification
 import com.clevertap.android.sdk.isNotificationChannelEnabled
 import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpWorker
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
+import com.clevertap.android.sdk.pushnotification.work.CTLiveUpdateExpiryWork
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManagerAccessor
 import com.clevertap.android.sdk.task.CTExecutorFactory
@@ -136,8 +137,11 @@ internal constructor(
             // Broadcast topic subscription control (wzrk_topic_action), independent of the Live
             // Activity lifecycle. Acts at receipt; a pure control message stops here unrendered.
             // Only pushes carrying wzrk_topic reach the manager, so nothing else loads its store.
-            if (LiveUpdateBroadcast.topic(extras) != null && !liveUpdateBroadcastManager.onReceived(extras)) {
-                return
+            if (LiveUpdateBroadcast.topic(extras) != null) {
+                if (!liveUpdateBroadcastManager.onReceived(extras)) {
+                    return
+                }
+                scheduleBroadcastExpiryIfSubscribe(context, extras)
             }
 
             val isSilent = extras.getString(Constants.WZRK_PUSH_SILENT, "").equals("true", ignoreCase = true)
@@ -1126,6 +1130,26 @@ internal constructor(
             }
         }
         return result
+    }
+
+    /**
+     * Opt-in ([CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled]): a `subscribe` message schedules its topic
+     * unsubscription at `dismissal_date` (else START + 12h). Off by default — a late topic push is then caught at
+     * receipt instead. dismissal_date governs only the topic subscription; the notification itself is untouched.
+     */
+    private fun scheduleBroadcastExpiryIfSubscribe(context: Context, extras: Bundle) {
+        if (!CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled() || !LiveUpdateBroadcast.isSubscribe(extras)) {
+            return
+        }
+        val topic = LiveUpdateBroadcast.topic(extras) ?: return
+        val nowSeconds = clock.currentTimeSeconds()
+        val delayMillis = (LiveUpdateBroadcast.expiresAtSeconds(extras, nowSeconds) - nowSeconds) * 1000
+        CTLiveUpdateExpiryWork.schedule(
+            context = context,
+            topic = topic,
+            accountId = config.accountId,
+            delayMillis = delayMillis,
+        )
     }
 
     /**
