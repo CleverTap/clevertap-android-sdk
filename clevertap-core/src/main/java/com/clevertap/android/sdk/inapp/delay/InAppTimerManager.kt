@@ -9,10 +9,13 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.clevertap.android.sdk.ILogger
+import com.clevertap.android.sdk.debugtime.SdkClockChangeListener
+import com.clevertap.android.sdk.debugtime.SdkTimeSource
 import com.clevertap.android.sdk.utils.Clock
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -21,8 +24,11 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -41,7 +47,7 @@ internal class InAppTimerManager(
         ProcessLifecycleOwner.get().lifecycleScope + Dispatchers.Default.limitedParallelism(PARALLEL_SCHEDULERS),
     private val lifecycleOwner: LifecycleOwner = ProcessLifecycleOwner.get(),
     tagSuffix: String = "",
-) {
+) : SdkClockChangeListener {
     companion object {
         private const val PARALLEL_SCHEDULERS = 20
     }
@@ -49,10 +55,16 @@ internal class InAppTimerManager(
     private val logTag = "[InAppTimerManager:$tagSuffix]:"
 
     private val activeJobs = ConcurrentHashMap<String, Job>()
+    private val activeTimers = ConcurrentHashMap<String, ActiveTimer>()
     private val cancelledJobs = ConcurrentHashMap<String, CancelledJobData>()
     private val scheduleLock = Any()
 
+    // Keeps a clock-change restart from overlapping the background cancel / foreground reschedule.
+    private val lifecycleMutex = Mutex()
+
     init {
+        // Debug builds can move the SDK clock; release builds never call back.
+        SdkTimeSource.addClockChangeListener(this)
         scope.launch {
             logCoroutineInfo("lifeCycleOwner scope launch, $coroutineContext, ${coroutineContext[Job]?.parent}}")
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -60,7 +72,7 @@ internal class InAppTimerManager(
                     "process lifeCycleOwner: started, $coroutineContext, ${coroutineContext[Job]?.parent}}",
                 )
                 try {
-                    onAppForeground()
+                    lifecycleMutex.withLock { onAppForeground() }
                     awaitCancellation()
                 } catch (c: CancellationException) {
                     logCoroutineInfo(
@@ -101,38 +113,89 @@ internal class InAppTimerManager(
                     return it
                 }
 
+            val timer = ActiveTimer(delayInMs = delayInMs, scheduledAt = clock.currentTimeMillis(), callback = callback)
+            // Started only after both maps hold it, so even a zero delay can't finish before it is tracked.
             scope
-                .launch {
-                    val scheduledAt = clock.currentTimeMillis()
+                .launch(start = CoroutineStart.LAZY) {
+                    val self = coroutineContext.job
                     try {
                         delay(delayInMs)
 
                         // Timer completed successfully
-                        callback(TimerResult.Completed(id, scheduledAt))
+                        callback(TimerResult.Completed(id, timer.scheduledAt))
                         cancelledJobs.remove(id)
                     } catch (e: CancellationException) {
-                        logger.verbose(accountId, "$logTag Cancelled timer with id: $id")
-                        cancelledJobs.putIfAbsent(
-                            id,
-                            CancelledJobData(delayInMs, scheduledAt, callback),
-                        )
+                        if (timer.restartingForClockChange) {
+                            // Not a background cancel: onSdkClockChanged() decides what happens next.
+                            logger.verbose(accountId, "$logTag Stopped timer with id: $id after an SDK clock change")
+                        } else {
+                            logger.verbose(accountId, "$logTag Cancelled timer with id: $id")
+                            cancelledJobs.putIfAbsent(
+                                id,
+                                CancelledJobData(delayInMs, timer.scheduledAt, callback),
+                            )
+                        }
                         ensureActive() // rethrow cancellation
                     } catch (e: Exception) {
                         logger.verbose(accountId, "$logTag Error in timer with id: $id", e)
                         callback(TimerResult.Error(id, e))
                         cancelledJobs.remove(id)
                     } finally {
-                        activeJobs.remove(id)
+                        // Remove only this run's entries; a restarted timer with the same id may already be in.
+                        activeJobs.remove(id, self)
+                        activeTimers.remove(id, timer)
                     }
                 }
-                .also {
-                    activeJobs[id] = it
+                .also { job ->
+                    activeJobs[id] = job
+                    activeTimers[id] = timer
+                    job.start()
                     logger.verbose(
                         accountId,
                         "$logTag Scheduled timer with id '$id' for ${delayInMs}ms delay",
                     )
                 }
         }
+
+    /**
+     * The SDK clock moved (debug builds only). Timers wait on real elapsed time, so each running timer is stopped and
+     * checked against the new clock: one that is already due fires now as completed (the app is in the foreground, so
+     * it is not discarded); the rest restart for the time they have left. Example: a 10 min timer started 1 min ago
+     * fires at once after a 9 min forward shift, and gets 11 min instead of 9 after a 2 min backward shift.
+     */
+    override fun onSdkClockChanged() {
+        scope.launch { restartTimersForClockChange() }
+    }
+
+    internal suspend fun restartTimersForClockChange() {
+        lifecycleMutex.withLock {
+            val now = clock.currentTimeMillis()
+            var fired = 0
+            var restarted = 0
+            activeTimers.toMap().forEach { (id, timer) ->
+                val job = activeJobs[id] ?: return@forEach
+                timer.restartingForClockChange = true
+                job.cancelAndJoin()
+                if (!job.isCancelled) {
+                    // It finished on its own just before the clock moved; its callback already ran.
+                    return@forEach
+                }
+                val remainingMs = timer.delayInMs - (now - timer.scheduledAt)
+                if (remainingMs > 0) {
+                    scheduleTimer(id, remainingMs, timer.callback)
+                    restarted++
+                } else {
+                    cancelledJobs.remove(id)
+                    timer.callback(TimerResult.Completed(id, timer.scheduledAt))
+                    fired++
+                }
+            }
+            logger.verbose(
+                accountId,
+                "$logTag SDK clock changed - fired: $fired, restarted with remaining time: $restarted",
+            )
+        }
+    }
 
     /** Cancel a specific timer by ID */
     fun cancelTimer(id: String): Boolean {
@@ -158,6 +221,7 @@ internal class InAppTimerManager(
         cancelAllTimers()
 
         activeJobs.clear()
+        activeTimers.clear()
         cancelledJobs.clear()
 
         logger.verbose(accountId, "$logTag cleanup complete")
@@ -173,7 +237,7 @@ internal class InAppTimerManager(
 
     /** App went to background - cancel all timers */
     suspend fun onAppBackground() {
-        cancelAllTimers()
+        lifecycleMutex.withLock { cancelAllTimers() }
     }
 
     /** App came to foreground - reschedule cancelled timers with remaining time */
@@ -247,6 +311,14 @@ internal class InAppTimerManager(
         val remainingTimeInMs: Long,
         val callback: (TimerResult) -> Unit,
     )
+
+    private class ActiveTimer(
+        val delayInMs: Long,
+        val scheduledAt: Long,
+        val callback: (TimerResult) -> Unit,
+    ) {
+        @Volatile var restartingForClockChange: Boolean = false
+    }
 
     private data class CancelledJobData(
         val originalDelayInMs: Long,

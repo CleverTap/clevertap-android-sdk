@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug variant only: SDK time control for tests. Not part of the published (release) SDK. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <provider
+            android:name="com.clevertap.android.sdk.debugtime.CleverTapDebugTimeInitProvider"
+            android:authorities="${applicationId}.clevertap.debugtime"
+            android:exported="false" />
+
+        <!-- No BROWSABLE category: web pages can't fire this link, only explicit VIEW intents (Appium, adb). -->
+        <activity
+            android:name="com.clevertap.android.sdk.debugtime.CleverTapDebugTimeActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data
+                    android:host="time"
+                    android:scheme="clevertap-debug" />
+            </intent-filter>
+        </activity>
+
+    </application>
+</manifest>
