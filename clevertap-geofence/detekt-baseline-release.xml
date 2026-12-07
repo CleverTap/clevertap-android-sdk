@@ -1,0 +1,53 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>CanBeNonNullable:CTGeofenceAPI.kt$CTGeofenceAPI$cleverTapAPI: CleverTapAPI?</ID>
+    <ID>CanBeNonNullable:CTGeofenceBootReceiverImpl.kt$CTGeofenceBootReceiverImpl$result: PendingResult?</ID>
+    <ID>CanBeNonNullable:CTLocationUpdateReceiverImpl.kt$CTLocationUpdateReceiverImpl$result: PendingResult?</ID>
+    <ID>CanBeNonNullable:FileUtils.kt$FileUtils$context: Context?</ID>
+    <ID>CanBeNonNullable:FileUtils.kt$FileUtils$dirName: String?</ID>
+    <ID>CanBeNonNullable:FileUtils.kt$FileUtils$fileName: String?</ID>
+    <ID>CanBeNonNullable:Logger.kt$Logger$message: String?</ID>
+    <ID>CanBeNonNullable:Utils.kt$Utils$context: Context?</ID>
+    <ID>CanBeNonNullable:Utils.kt$Utils$permission: String?</ID>
+    <ID>CyclomaticComplexMethod:CTGeofenceSettings.kt$CTGeofenceSettings$override fun equals(other: Any?): Boolean</ID>
+    <ID>CyclomaticComplexMethod:LocationUpdateTask.kt$LocationUpdateTask$private fun isRequestLocation(locationPendingIntent: PendingIntent?): Boolean</ID>
+    <ID>LongMethod:CTGeofenceAPI.kt$CTGeofenceAPI$internal fun processTriggeredLocation(location: Location): Future&lt;*&gt;?</ID>
+    <ID>MagicNumber:Logger.kt$Logger$4000</ID>
+    <ID>MemberNameEqualsClassName:CTGeofenceAPI.kt$CTGeofenceAPI.Companion$private var ctGeofenceAPI: CTGeofenceAPI? = null</ID>
+    <ID>TooManyFunctions:Utils.kt$Utils</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$cleverTapAPI!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$cleverTapApi!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$ctGeofenceAdapter!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$ctGeofenceSettings!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$ctLocationAdapter!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI$this.cleverTapApi!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceAPI.kt$CTGeofenceAPI.Companion$ctGeofenceAPI!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceSettings.kt$CTGeofenceSettings$idValue!!</ID>
+    <ID>UnsafeCallOnNullableType:CTGeofenceTaskManager.kt$CTGeofenceTaskManager.Companion$taskManager!!</ID>
+    <ID>UnsafeCallOnNullableType:FileUtils.kt$FileUtils$context!!</ID>
+    <ID>UnsafeCallOnNullableType:FileUtils.kt$FileUtils$dirName!!</ID>
+    <ID>UnsafeCallOnNullableType:FileUtils.kt$FileUtils$fileName!!</ID>
+    <ID>UnsafeCallOnNullableType:GeofenceUpdateTask.kt$GeofenceUpdateTask$CTGeofenceAPI.getInstance(context) .cleverTapApi!!</ID>
+    <ID>UnsafeCallOnNullableType:GeofenceUpdateTask.kt$GeofenceUpdateTask$onCompleteListener!!</ID>
+    <ID>UnsafeCallOnNullableType:GoogleGeofenceAdapter.kt$GoogleGeofenceAdapter$geofencePendingIntent!!</ID>
+    <ID>UnsafeCallOnNullableType:GoogleLocationAdapter.kt$GoogleLocationAdapter$CTGeofenceAPI.getInstance(context) .cleverTapApi!!</ID>
+    <ID>UnsafeCallOnNullableType:GoogleLocationAdapter.kt$GoogleLocationAdapter$pendingIntent!!</ID>
+    <ID>UnsafeCallOnNullableType:LocationUpdateTask.kt$LocationUpdateTask$ctGeofenceSettings!!</ID>
+    <ID>UnsafeCallOnNullableType:LocationUpdateTask.kt$LocationUpdateTask$onCompleteListener!!</ID>
+    <ID>UnsafeCallOnNullableType:LocationUpdateTask.kt$LocationUpdateTask$this.ctGeofenceSettings!!</ID>
+    <ID>UnsafeCallOnNullableType:Logger.kt$Logger$message!!</ID>
+    <ID>UnsafeCallOnNullableType:PushGeofenceEventTask.kt$PushGeofenceEventTask$CTGeofenceAPI.getInstance(context) .cleverTapApi!!</ID>
+    <ID>UnsafeCallOnNullableType:PushGeofenceEventTask.kt$PushGeofenceEventTask$future!!</ID>
+    <ID>UnsafeCallOnNullableType:PushGeofenceEventTask.kt$PushGeofenceEventTask$geofencingEvent!!</ID>
+    <ID>UnsafeCallOnNullableType:PushGeofenceEventTask.kt$PushGeofenceEventTask$onCompleteListener!!</ID>
+    <ID>UnsafeCallOnNullableType:PushLocationEventTask.kt$PushLocationEventTask$locationResult.lastLocation!!</ID>
+    <ID>UnsafeCallOnNullableType:PushLocationEventTask.kt$PushLocationEventTask$onCompleteListener!!</ID>
+    <ID>UnsafeCallOnNullableType:Utils.kt$Utils$context!!</ID>
+    <ID>UnsafeCallOnNullableType:Utils.kt$Utils$isConcurrentFuturesDependencyAvailable!!</ID>
+    <ID>UnsafeCallOnNullableType:Utils.kt$Utils$isFusedLocationDependencyAvailable!!</ID>
+    <ID>UnsafeCallOnNullableType:Utils.kt$Utils$isPlayServicesDependencyAvailable!!</ID>
+    <ID>UnsafeCallOnNullableType:Utils.kt$Utils$permission!!</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTConstants
 import com.clevertap.android.pushtemplates.TemplateDataFactory.toBasicTemplateData
 import com.clevertap.android.pushtemplates.TemplateRenderer
@@ -18,6 +19,7 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.pushnotification.INotificationRenderer
 import com.clevertap.android.sdk.pushnotification.PushNotificationUtil
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object TimerTemplateHandler {
 
     @RequiresApi(Build.VERSION_CODES.M)
@@ -28,92 +30,98 @@ internal object TimerTemplateHandler {
         delay: Long?,
         data: TimerTemplateData,
         config: CleverTapInstanceConfig,
-        handler: Handler = Handler(Looper.getMainLooper())
+        handler: Handler = Handler(Looper.getMainLooper()),
     ) {
         if (delay == null) {
             return
         }
         handler.postDelayed(
             {
-                if (Utils.isNotificationInTray(
+                if (
+                    Utils.isNotificationInTray(
                         context,
-                        notificationId
-                    )
-                    && ValidatorFactory.getValidator(data.toBasicTemplateData())
-                        ?.validate() == true
+                        notificationId,
+                    ) && ValidatorFactory.getValidator(data.toBasicTemplateData())?.validate() == true
                 ) {
                     val applicationContext = context.applicationContext
-                    val basicTemplateBundle = extras.clone() as Bundle
-                    basicTemplateBundle.remove("wzrk_rnv")
-                    basicTemplateBundle.putString(
-                        Constants.WZRK_PUSH_ID,
-                        null
-                    ) // skip dupe check
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_ID,
-                        "pt_basic"
-                    ) // set to basic
-
-
-                    basicTemplateBundle.putString(PTConstants.PT_TITLE, data.terminalTextData.title)
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_BIG_IMG,
-                        data.terminalMediaData.bigImage.url
-                    )
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_BIG_IMG_ALT_TEXT,
-                        data.terminalMediaData.bigImage.altText
-                    )
-                    basicTemplateBundle.putString(PTConstants.PT_MSG, data.terminalTextData.message)
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_MSG_SUMMARY,
-                        data.terminalTextData.messageSummary
-                    )
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_GIF,
-                        data.terminalMediaData.gif.url
-                    )
-
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_GIF_FRAMES,
-                        data.terminalMediaData.gif.numberOfFrames.toString()
-                    )
-
-                    basicTemplateBundle.putString(
-                        PTConstants.PT_SCALE_TYPE,
-                        data.terminalMediaData.scaleType.toString()
-                    )
-
-
-                    basicTemplateBundle.remove(PTConstants.PT_JSON)
-
-                    // force random id generation
-                    basicTemplateBundle.putString(PTConstants.PT_COLLAPSE_KEY, null)
-                    basicTemplateBundle.putString(Constants.WZRK_COLLAPSE, null)
-                    basicTemplateBundle.remove(Constants.PT_NOTIF_ID)
+                    val basicTemplateBundle = terminalBasicTemplateBundle(extras, data)
                     val templateRenderer: INotificationRenderer =
                         TemplateRenderer(
                             applicationContext,
                             basicTemplateBundle,
-                            config
+                            config,
                         )
-                    val cleverTapAPI = CleverTapAPI
-                        .getGlobalInstance(
+                    val cleverTapAPI =
+                        CleverTapAPI.getGlobalInstance(
                             applicationContext,
                             PushNotificationUtil.getAccountIdFromNotificationBundle(
-                                basicTemplateBundle
-                            )
+                                basicTemplateBundle,
+                            ),
                         )
                     cleverTapAPI?.renderPushNotification(
                         templateRenderer,
                         applicationContext,
-                        basicTemplateBundle
+                        basicTemplateBundle,
                     )
                 }
-            }, (delay - 100)
+            },
+            (delay - 100),
         )
     }
 
+    /**
+     * Copy of [extras] turned into a `pt_basic` payload that shows the terminal text and media of [data], with the
+     * dedupe and collapse keys cleared so it renders as a new notification.
+     */
+    private fun terminalBasicTemplateBundle(extras: Bundle, data: TimerTemplateData): Bundle {
+        val basicTemplateBundle = extras.clone() as Bundle
+        basicTemplateBundle.remove("wzrk_rnv")
+        basicTemplateBundle.putString(
+            Constants.WZRK_PUSH_ID,
+            null,
+        ) // skip dupe check
+        basicTemplateBundle.putString(
+            PTConstants.PT_ID,
+            "pt_basic",
+        ) // set to basic
+
+        basicTemplateBundle.putString(PTConstants.PT_TITLE, data.terminalTextData.title)
+        basicTemplateBundle.putString(
+            PTConstants.PT_BIG_IMG,
+            data.terminalMediaData.bigImage.url,
+        )
+        basicTemplateBundle.putString(
+            PTConstants.PT_BIG_IMG_ALT_TEXT,
+            data.terminalMediaData.bigImage.altText,
+        )
+        basicTemplateBundle.putString(PTConstants.PT_MSG, data.terminalTextData.message)
+        basicTemplateBundle.putString(
+            PTConstants.PT_MSG_SUMMARY,
+            data.terminalTextData.messageSummary,
+        )
+        basicTemplateBundle.putString(
+            PTConstants.PT_GIF,
+            data.terminalMediaData.gif.url,
+        )
+
+        basicTemplateBundle.putString(
+            PTConstants.PT_GIF_FRAMES,
+            data.terminalMediaData.gif.numberOfFrames.toString(),
+        )
+
+        basicTemplateBundle.putString(
+            PTConstants.PT_SCALE_TYPE,
+            data.terminalMediaData.scaleType.toString(),
+        )
+
+        basicTemplateBundle.remove(PTConstants.PT_JSON)
+
+        // force random id generation
+        basicTemplateBundle.putString(PTConstants.PT_COLLAPSE_KEY, null)
+        basicTemplateBundle.putString(Constants.WZRK_COLLAPSE, null)
+        basicTemplateBundle.remove(Constants.PT_NOTIF_ID)
+        return basicTemplateBundle
+    }
 
     internal fun getDismissAfterMs(timerEnd: Int, timerThreshold: Int): Long? {
         var timer_end: Long? = null

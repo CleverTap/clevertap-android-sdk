@@ -3,8 +3,10 @@ package com.clevertap.android.sdk.inapp.evaluation
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.inapp.data.InAppDelayConstants.INAPP_DELAY_AFTER_TRIGGER
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 
@@ -147,7 +149,6 @@ class InAppSelectionStrategyTest : BaseTestCase() {
         assertEquals("delayed10", result[0].getString(Constants.INAPP_ID_IN_PAYLOAD))
     }
 
-
     // ==================== DELAYED STRATEGY TESTS ====================
 
     @Test
@@ -173,10 +174,10 @@ class InAppSelectionStrategyTest : BaseTestCase() {
         assertEquals(3, result.size)
 
         val resultIds = result.map { it.getString(Constants.INAPP_ID_IN_PAYLOAD) }
-        assertTrue(resultIds.contains("10s_high"))  // Highest priority in 10s group
+        assertTrue(resultIds.contains("10s_high")) // Highest priority in 10s group
         assertTrue(resultIds.contains("20s"))
         assertTrue(resultIds.contains("30s"))
-        assertFalse(resultIds.contains("10s_low"))  // Lower priority in 10s group, should be skipped
+        assertFalse(resultIds.contains("10s_low")) // Lower priority in 10s group, should be skipped
     }
 
     @Test
@@ -298,9 +299,9 @@ class InAppSelectionStrategyTest : BaseTestCase() {
         assertEquals(2, result.size)
 
         val resultIds = result.map { it.getString(Constants.INAPP_ID_IN_PAYLOAD) }
-        assertTrue(resultIds.contains("no_delay1"))  // Highest priority in delay=0 group
+        assertTrue(resultIds.contains("no_delay1")) // Highest priority in delay=0 group
         assertTrue(resultIds.contains("delay10"))
-        assertFalse(resultIds.contains("no_delay2"))  // Lower priority in delay=0 group
+        assertFalse(resultIds.contains("no_delay2")) // Lower priority in delay=0 group
     }
 
     @Test
@@ -408,7 +409,7 @@ class InAppSelectionStrategyTest : BaseTestCase() {
 
         // Act
         val immediateResult = InAppSelectionStrategy.Immediate.selectInApps(sortedInApps, suppressionHandler)
-        suppressedInApps.clear()  // Reset for delayed test
+        suppressedInApps.clear() // Reset for delayed test
         val delayedResult = InAppSelectionStrategy.Delayed.selectInApps(sortedInApps, suppressionHandler)
 
         // Assert
@@ -445,7 +446,7 @@ class InAppSelectionStrategyTest : BaseTestCase() {
 
         // Act
         val immediateResult = InAppSelectionStrategy.Immediate.selectInApps(sortedInApps, suppressionHandler)
-        suppressedInApps.clear()  // Reset for delayed test
+        suppressedInApps.clear() // Reset for delayed test
         val delayedResult = InAppSelectionStrategy.Delayed.selectInApps(sortedInApps, suppressionHandler)
 
         // Assert
@@ -458,7 +459,7 @@ class InAppSelectionStrategyTest : BaseTestCase() {
     private fun createInApp(
         id: String,
         priority: Int,
-        suppressed: Boolean
+        suppressed: Boolean,
     ): JSONObject {
         return JSONObject()
             .put(Constants.INAPP_ID_IN_PAYLOAD, id)
@@ -470,7 +471,7 @@ class InAppSelectionStrategyTest : BaseTestCase() {
         id: String,
         delay: Int,
         priority: Int,
-        suppressed: Boolean
+        suppressed: Boolean,
     ): JSONObject {
         return JSONObject()
             .put(Constants.INAPP_ID_IN_PAYLOAD, id)

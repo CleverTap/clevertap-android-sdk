@@ -1,7 +1,6 @@
 package com.clevertap.android.sdk.pushnotification
 
 import com.clevertap.android.sdk.AnalyticsManager
-import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.db.BaseDatabaseManager
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
@@ -9,30 +8,36 @@ import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.mockk
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 /**
- * Coverage for the pure DND-window check used by push amplification. The window is expressed as
- * HH:mm times; a stop time earlier than the start time denotes an overnight window.
+ * Coverage for the pure DND-window check used by push amplification. The window is expressed as HH:mm times; a stop
+ * time earlier than the start time denotes an overnight window.
  */
 @RunWith(RobolectricTestRunner::class)
 class PushProvidersDndTest : BaseTestCase() {
 
     private val parser = SimpleDateFormat("HH:mm", Locale.US)
+
     private fun t(hhmm: String) = parser.parse(hhmm)!!
 
-    private fun buildSut(): PushProviders = PushProviders(
-        appCtx, cleverTapInstanceConfig, mockk<BaseDatabaseManager>(relaxed = true),
-        mockk<ValidationResultStack>(relaxed = true), mockk<AnalyticsManager>(relaxed = true),
-        mockk<CTWorkManager>(relaxed = true), mockk<Clock>(relaxed = true),
-        mockk<PushPreviewStore>(relaxed = true)
-    )
+    private fun buildSut(): PushProviders =
+        PushProviders(
+            appCtx,
+            cleverTapInstanceConfig,
+            mockk<BaseDatabaseManager>(relaxed = true),
+            mockk<ValidationResultStack>(relaxed = true),
+            mockk<AnalyticsManager>(relaxed = true),
+            mockk<CTWorkManager>(relaxed = true),
+            mockk<Clock>(relaxed = true),
+            mockk<PushPreviewStore>(relaxed = true),
+        )
 
     @Test
     fun `same-day window - inside is true`() {

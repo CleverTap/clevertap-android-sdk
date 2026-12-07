@@ -1,9 +1,7 @@
 package com.clevertap.android.sdk.pushnotification
 
-import android.content.Context
 import com.clevertap.android.sdk.AnalyticsManager
 import com.clevertap.android.sdk.CleverTapAPI.DevicePushTokenRefreshListener
-import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.db.BaseDatabaseManager
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
@@ -17,19 +15,19 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Characterization coverage for the token lifecycle in [PushProviders] — caching/retrieval and the
- * onNewToken refresh notification. Executors are made synchronous via [MockCTExecutors]; token
- * storage uses the real (Robolectric) SharedPreferences.
+ * Characterization coverage for the token lifecycle in [PushProviders] — caching/retrieval and the onNewToken refresh
+ * notification. Executors are made synchronous via [MockCTExecutors]; token storage uses the real (Robolectric)
+ * SharedPreferences.
  */
 @RunWith(RobolectricTestRunner::class)
 class PushProvidersTokenTest : BaseTestCase() {
@@ -50,10 +48,14 @@ class PushProvidersTokenTest : BaseTestCase() {
 
     private fun buildSut(): PushProviders {
         return PushProviders(
-            appCtx, cleverTapInstanceConfig, mockk<BaseDatabaseManager>(relaxed = true),
-            mockk<ValidationResultStack>(relaxed = true), mockk<AnalyticsManager>(relaxed = true),
-            mockk<CTWorkManager>(relaxed = true), mockk<Clock>(relaxed = true),
-            mockk<PushPreviewStore>(relaxed = true)
+            appCtx,
+            cleverTapInstanceConfig,
+            mockk<BaseDatabaseManager>(relaxed = true),
+            mockk<ValidationResultStack>(relaxed = true),
+            mockk<AnalyticsManager>(relaxed = true),
+            mockk<CTWorkManager>(relaxed = true),
+            mockk<Clock>(relaxed = true),
+            mockk<PushPreviewStore>(relaxed = true),
         )
     }
 

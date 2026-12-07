@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.db
 
 import android.content.Context
+import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.CTLockManager
 import com.clevertap.android.sdk.Constants
@@ -12,7 +13,9 @@ import com.clevertap.android.sdk.events.EventGroup
 import com.clevertap.android.sdk.network.IJRepo
 import org.json.JSONObject
 
-internal class DBManager constructor(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class DBManager
+constructor(
     private val accountId: String,
     private val logger: ILogger,
     private val databaseName: String,
@@ -20,7 +23,7 @@ internal class DBManager constructor(
     private val ijRepo: IJRepo,
     private val dbEncryptionHandler: DBEncryptionHandler,
     private val clearFirstRequestTs: () -> Unit = {},
-    private val clearLastRequestTs: () -> Unit = {}
+    private val clearLastRequestTs: () -> Unit = {},
 ) : BaseDatabaseManager {
 
     private companion object {
@@ -35,20 +38,20 @@ internal class DBManager constructor(
     override fun loadDBAdapter(context: Context): DBAdapter {
         var dbAdapter = this.dbAdapter
         if (dbAdapter == null) {
-            dbAdapter = DBAdapter(
-                context = context,
-                databaseName = databaseName,
-                accountId = accountId,
-                logger = logger,
-                dbEncryptionHandler = dbEncryptionHandler
-            )
+            dbAdapter =
+                DBAdapter(
+                    context = context,
+                    databaseName = databaseName,
+                    accountId = accountId,
+                    logger = logger,
+                    dbEncryptionHandler = dbEncryptionHandler,
+                )
             this.dbAdapter = dbAdapter
             dbAdapter.cleanupStaleEvents(EVENTS)
             dbAdapter.cleanupStaleEvents(PROFILE_EVENTS)
             dbAdapter.cleanupStaleEvents(PUSH_NOTIFICATION_VIEWED)
             dbAdapter.cleanUpPushNotifications()
-            dbAdapter.userEventLogDAO()
-                .cleanUpExtraEvents(USER_EVENT_LOG_ROWS_THRESHOLD, USER_EVENT_LOG_ROWS_PER_USER)
+            dbAdapter.userEventLogDAO().cleanUpExtraEvents(USER_EVENT_LOG_ROWS_THRESHOLD, USER_EVENT_LOG_ROWS_PER_USER)
             dbAdapter.delayedLegacyInAppDAO().clearAll()
         }
         return dbAdapter
@@ -67,13 +70,13 @@ internal class DBManager constructor(
     }
 
     /**
-     * Main entry point for getting queued events
-     * Now returns a combined batch of events and profile events with cleanup info
+     * Main entry point for getting queued events Now returns a combined batch of events and profile events with cleanup
+     * info
      */
     override fun getQueuedEvents(
         context: Context,
         batchSize: Int,
-        eventGroup: EventGroup
+        eventGroup: EventGroup,
     ): QueueData {
         return when (eventGroup) {
             EventGroup.PUSH_NOTIFICATION_VIEWED -> {
@@ -88,8 +91,8 @@ internal class DBManager constructor(
     }
 
     /**
-     * Fetches a combined batch of events from both events and profileEvents tables
-     * Returns QueueData with events data and ids, also if there are more events to fetch
+     * Fetches a combined batch of events from both events and profileEvents tables Returns QueueData with events data
+     * and ids, also if there are more events to fetch
      */
     override fun getCombinedQueuedEvents(context: Context, batchSize: Int): QueueData {
         synchronized(ctLockManager.eventLock) {
@@ -101,8 +104,7 @@ internal class DBManager constructor(
     }
 
     /**
-     * Cleans up successfully sent events
-     * Should be called from NetworkManager after successful transmission
+     * Cleans up successfully sent events Should be called from NetworkManager after successful transmission
      *
      * @param context Android context
      * @param eventIds List of event IDs to clean up from events table
@@ -111,7 +113,7 @@ internal class DBManager constructor(
     override fun cleanupSentEvents(
         context: Context,
         eventIds: List<String>,
-        profileEventIds: List<String>
+        profileEventIds: List<String>,
     ): Boolean {
         synchronized(ctLockManager.eventLock) {
             // Return true if nothing to clean up
@@ -124,38 +126,37 @@ internal class DBManager constructor(
 
                 // Clean up events from events table
                 if (eventIds.isNotEmpty()) {
-                    //adapter.cleanupEventsByIds(EVENTS, eventIds)
-                    adapter.cleanupEventsFromLastId(eventIds[eventIds.size-1], EVENTS)
+                    // adapter.cleanupEventsByIds(EVENTS, eventIds)
+                    adapter.cleanupEventsFromLastId(eventIds[eventIds.size - 1], EVENTS)
                     logger.verbose(
                         accountId,
-                        "Cleaned ${eventIds.size} events from events table"
+                        "Cleaned ${eventIds.size} events from events table",
                     )
                 }
 
                 // Clean up events from profileEvents table
                 if (profileEventIds.isNotEmpty()) {
-                    //adapter.cleanupEventsByIds(PROFILE_EVENTS, profileEventIds)
-                    adapter.cleanupEventsFromLastId(profileEventIds[profileEventIds.size-1], PROFILE_EVENTS)
+                    // adapter.cleanupEventsByIds(PROFILE_EVENTS, profileEventIds)
+                    adapter.cleanupEventsFromLastId(profileEventIds[profileEventIds.size - 1], PROFILE_EVENTS)
                     logger.verbose(
                         accountId,
-                        "Cleaned ${profileEventIds.size} events from profileEvents table"
+                        "Cleaned ${profileEventIds.size} events from profileEvents table",
                     )
                 }
 
                 return true
-
             } catch (e: Exception) {
                 logger.verbose(
                     accountId,
                     "Error during cleanup of sent events",
-                    e
+                    e,
                 )
                 return false
             }
         }
     }
 
-    override fun cleanupPushNotificationEvents(context: Context, ids: List<String>) : Boolean {
+    override fun cleanupPushNotificationEvents(context: Context, ids: List<String>): Boolean {
         synchronized(ctLockManager.eventLock) {
             // Return true if nothing to clean up
             if (ids.isEmpty()) {
@@ -166,11 +167,11 @@ internal class DBManager constructor(
                 val adapter = loadDBAdapter(context)
                 // Clean up events from profileEvents table
                 if (ids.isNotEmpty()) {
-                    //adapter.cleanupEventsByIds(PUSH_NOTIFICATION_VIEWED, ids)
+                    // adapter.cleanupEventsByIds(PUSH_NOTIFICATION_VIEWED, ids)
                     adapter.cleanupEventsFromLastId(ids[ids.size - 1], PUSH_NOTIFICATION_VIEWED)
                     logger.verbose(
                         accountId,
-                        "Cleaned ${ids.size} events from Push impressions table"
+                        "Cleaned ${ids.size} events from Push impressions table",
                     )
                 }
                 return true
@@ -178,20 +179,17 @@ internal class DBManager constructor(
                 logger.verbose(
                     accountId,
                     "Error during cleanup of notification sent events",
-                    e
+                    e,
                 )
                 return false
             }
         }
     }
 
-    /**
-     * Handles push notification viewed events separately
-     * These remain in their own queue
-     */
+    /** Handles push notification viewed events separately These remain in their own queue */
     override fun getPushNotificationViewedQueuedEvents(
         context: Context,
-        batchSize: Int
+        batchSize: Int,
     ): QueueData {
         synchronized(ctLockManager.eventLock) {
             val adapter = loadDBAdapter(context)
@@ -201,10 +199,15 @@ internal class DBManager constructor(
         }
     }
 
-    //Event
+    // Event
     @WorkerThread
     override fun queueEventToDB(context: Context, event: JSONObject, type: Int) {
-        val table = if (type == Constants.PROFILE_EVENT) PROFILE_EVENTS else EVENTS
+        val table =
+            if (type == Constants.PROFILE_EVENT) {
+                PROFILE_EVENTS
+            } else {
+                EVENTS
+            }
         queueEventForTable(context, event, table)
     }
 
@@ -213,24 +216,24 @@ internal class DBManager constructor(
         queueEventForTable(context, event, PUSH_NOTIFICATION_VIEWED)
     }
 
-    //Session
+    // Session
     private fun clearIJ(context: Context) {
         ijRepo.clearIJ(context)
     }
 
-    //Session
+    // Session
     private fun clearLastRequestTimestamp() {
         clearLastRequestTs()
     }
 
-    //Session
+    // Session
     private fun clearUserContext(context: Context) {
         clearIJ(context)
         clearFirstRequestTimestamp()
         clearLastRequestTimestamp()
     }
 
-    //Session
+    // Session
     private fun clearFirstRequestTimestamp() {
         clearFirstRequestTs()
     }

@@ -11,13 +11,10 @@ internal fun buildInboxV2Event(
     evtData: JSONObject,
     coreMetaData: CoreMetaData,
     clock: Clock,
-    packageName: String
+    packageName: String,
 ): JSONObject {
-    val event = JSONObject()
-        .put("type", "event")
-        .put("evtName", evtName)
-        .put("evtData", evtData)
-    stampEventMetadata(event, coreMetaData, clock, packageName)
+    val event = JSONObject().put("type", "event").put("evtName", evtName).put("evtData", evtData)
+    stampEventMetadata(target = event, coreMetaData = coreMetaData, clock = clock, packageName = packageName)
     return event
 }
 
@@ -26,7 +23,7 @@ internal fun stampEventMetadata(
     target: JSONObject,
     coreMetaData: CoreMetaData,
     clock: Clock,
-    packageName: String
+    packageName: String,
 ) {
     target.put("s", coreMetaData.currentSessionId)
     target.put("pg", CoreMetaData.getActivityCount())

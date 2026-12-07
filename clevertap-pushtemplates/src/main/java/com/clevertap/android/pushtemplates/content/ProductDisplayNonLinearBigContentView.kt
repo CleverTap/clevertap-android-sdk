@@ -2,10 +2,12 @@ package com.clevertap.android.pushtemplates.content
 
 import android.content.Context
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.ProductTemplateData
 import com.clevertap.android.pushtemplates.R
 import com.clevertap.android.pushtemplates.TemplateRenderer
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class ProductDisplayNonLinearBigContentView(
     context: Context,
     renderer: TemplateRenderer,
@@ -17,7 +19,7 @@ internal class ProductDisplayNonLinearBigContentView(
         renderer,
         data,
         extras,
-        R.layout.product_display_template
+        R.layout.product_display_template,
     ) {
 
     init {

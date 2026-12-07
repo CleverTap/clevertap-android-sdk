@@ -1,14 +1,17 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import androidx.annotation.RestrictTo
+
 /**
- * Utilities for performing arithmetic operations on numbers during profile merging.
- * Preserves number types when possible (Int, Long, Float, Double).
+ * Utilities for performing arithmetic operations on numbers during profile merging. Preserves number types when
+ * possible (Int, Long, Float, Double).
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object NumberOperationUtils {
 
     /**
      * Adds two numbers, preserving type when possible.
-     * 
+     *
      * Type promotion rules (checked in order):
      * - Double: If either operand is Double, result is Double
      * - Float: If either operand is Float (and no Double), result is Float
@@ -30,7 +33,7 @@ internal object NumberOperationUtils {
 
     /**
      * Subtracts two numbers, preserving type when possible.
-     * 
+     *
      * Type promotion rules (checked in order):
      * - Double: If either operand is Double, result is Double
      * - Float: If either operand is Float (and no Double), result is Float
@@ -50,9 +53,7 @@ internal object NumberOperationUtils {
         }
     }
 
-    /**
-     * Negates a number, preserving its type.
-     */
+    /** Negates a number, preserving its type. */
     fun negateNumber(n: Number): Number {
         return when (n) {
             is Int -> -n

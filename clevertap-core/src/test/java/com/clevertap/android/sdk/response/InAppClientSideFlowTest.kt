@@ -22,17 +22,17 @@ import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertEquals
 
 /**
- * SDK-6376: the client-side in-app flow from the server response to what is shown, with the real stores,
- * the real EvaluationManager with its limits, and the real InAppResponse. Only the network and the UI are left out.
+ * SDK-6376: the client-side in-app flow from the server response to what is shown, with the real stores, the real
+ * EvaluationManager with its limits, and the real InAppResponse. Only the network and the UI are left out.
  *
- * The SDK processes a response first and evaluates the event after it, and so does every test here.
- * The store and the response handling have their own, more detailed tests. These tests keep the
- * parts that only show up when everything runs together.
+ * The SDK processes a response first and evaluates the event after it, and so does every test here. The store and the
+ * response handling have their own, more detailed tests. These tests keep the parts that only show up when everything
+ * runs together.
  */
 class InAppClientSideFlowTest : BaseTestCase() {
 
@@ -54,13 +54,14 @@ class InAppClientSideFlowTest : BaseTestCase() {
         inAppStore = provider.provideInAppStore(appCtx, crypt, "dev1", "acc")
         val impressionStore = provider.provideImpressionStore(appCtx, "dev1", "acc")
 
-        val storeRegistry = StoreRegistry(
-            inAppStore = inAppStore,
-            impressionStore = impressionStore,
-            legacyInAppStore = mockk<LegacyInAppStore>(relaxed = true),
-            inAppAssetsStore = mockk<InAppAssetsStore>(relaxed = true),
-            filesStore = mockk<FileStore>(relaxed = true)
-        )
+        val storeRegistry =
+            StoreRegistry(
+                inAppStore = inAppStore,
+                impressionStore = impressionStore,
+                legacyInAppStore = mockk<LegacyInAppStore>(relaxed = true),
+                inAppAssetsStore = mockk<InAppAssetsStore>(relaxed = true),
+                filesStore = mockk<FileStore>(relaxed = true),
+            )
 
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.deviceID } returns "dev1"
@@ -68,28 +69,30 @@ class InAppClientSideFlowTest : BaseTestCase() {
         impressionManager = ImpressionManager(impressionStoreProvider = { storeRegistry.impressionStore })
         val templatesManager = mockk<TemplatesManager>(relaxed = true)
 
-        evaluationManager = EvaluationManager(
-            triggersMatcher = TriggersMatcher(mockk<LocalDataStore>(relaxed = true)),
-            triggersManager = triggerManager,
-            limitsMatcher = LimitsMatcher(impressionManager, triggerManager),
-            storeRegistry = storeRegistry,
-            templatesManager = templatesManager
-        )
+        evaluationManager =
+            EvaluationManager(
+                triggersMatcher = TriggersMatcher(mockk<LocalDataStore>(relaxed = true)),
+                triggersManager = triggerManager,
+                limitsMatcher = LimitsMatcher(impressionManager, triggerManager),
+                storeRegistry = storeRegistry,
+                templatesManager = templatesManager,
+            )
 
         val config = mockk<CleverTapInstanceConfig>(relaxed = true)
         every { config.isAnalyticsOnly } returns false
         every { config.logger } returns mockk<Logger>(relaxed = true)
         every { config.accountId } returns "acc"
 
-        response = InAppResponse(
-            config,
-            mockk<ControllerManager>(relaxed = true),
-            false,
-            storeRegistry,
-            triggerManager,
-            templatesManager,
-            mockk<CoreMetaData>(relaxed = true)
-        )
+        response =
+            InAppResponse(
+                config,
+                mockk<ControllerManager>(relaxed = true),
+                false,
+                storeRegistry,
+                triggerManager,
+                templatesManager,
+                mockk<CoreMetaData>(relaxed = true),
+            )
     }
 
     // ---------- helpers ----------
@@ -101,8 +104,10 @@ class InAppClientSideFlowTest : BaseTestCase() {
 
     private fun serverResponds(body: String) {
         response.processResponse(
-            JSONObject(body), body, appCtx,
-            ResponseContext(isFullResponse = false, isUserSwitching = false, source = CTResponseSource.A1)
+            JSONObject(body),
+            body,
+            appCtx,
+            ResponseContext(isFullResponse = false, isUserSwitching = false, source = CTResponseSource.A1),
         )
     }
 
@@ -141,7 +146,8 @@ class InAppClientSideFlowTest : BaseTestCase() {
 
     @Test
     fun `an ended event campaign is not shown again when the stale id comes without the cs key`() {
-        // The server attaches inapp_stale to any request that reports counts, also when the response has no inapp_notifs_cs.
+        // The server attaches inapp_stale to any request that reports counts, also when the response has no
+        // inapp_notifs_cs.
         serverResponds("""{"inapp_notifs_cs":[${campaign(campaignB, trigger = "Product Viewed")}]}""")
         assertEquals(listOf(campaignB), eventShows("Product Viewed"), "the first event shows the campaign")
         assertEquals(emptyList(), eventShows("Product Viewed"), "the limit holds while it is running")

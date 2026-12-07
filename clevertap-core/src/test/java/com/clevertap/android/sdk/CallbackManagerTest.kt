@@ -10,16 +10,16 @@ import com.clevertap.android.sdk.pushnotification.CTPushNotificationListener
 import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpListener
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.*
+import java.util.concurrent.CyclicBarrier
+import kotlin.random.Random
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import org.json.JSONObject
 import org.junit.*
-import org.junit.Assert.assertFalse
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowLooper
-import java.util.concurrent.CyclicBarrier
-import kotlin.random.Random
-import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class CallbackManagerTest : BaseTestCase() {
@@ -27,86 +27,98 @@ class CallbackManagerTest : BaseTestCase() {
     private lateinit var config: CleverTapInstanceConfig
     private lateinit var deviceInfo: DeviceInfo
     private lateinit var coreMetaData: CoreMetaData
+
     override fun setUp() {
         super.setUp()
 
-        config = CleverTapInstanceConfig.createDefaultInstance(application, "id", "token", "region")
+        config =
+            CleverTapInstanceConfig.createInstanceWithManifest(
+                ManifestInfo.getInstance(application),
+                "id",
+                "token",
+                "region",
+                true,
+            )
         coreMetaData = CoreMetaData()
         deviceInfo = DeviceInfo(application, config, "clevertapId", coreMetaData, null)
         callbackManager = CallbackManager(config, deviceInfo)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-
     }
 
     @Test
     fun test__notifyInboxMessagesDidUpdate_when_FunctionIsCalled_should_CallInboxMessagesDidUpdateOnListener() {
-        val ib = object : CTInboxListener {
-            override fun inboxDidInitialize() {}
-            override fun inboxMessagesDidUpdate() {}
-        }
+        val ib =
+            object : CTInboxListener {
+                override fun inboxDidInitialize() {}
+
+                override fun inboxMessagesDidUpdate() {}
+            }
         val ibSpy = spyk<CTInboxListener>(ib)
         callbackManager.inboxListener = ibSpy
-        callbackManager._notifyInboxMessagesDidUpdate()
+        callbackManager.notifyInboxMessagesDidUpdate()
 
-        verify(atLeast = 1) {
-            ibSpy.inboxMessagesDidUpdate()
-        }
+        verify(atLeast = 1) { ibSpy.inboxMessagesDidUpdate() }
     }
 
     @Test
     fun test_SetterGetterForFailureFlushListener() {
-        val failureListener = FailureFlushListener { }
+        val failureListener = FailureFlushListener {}
         callbackManager.failureFlushListener = failureListener
         assertEquals(failureListener, callbackManager.failureFlushListener)
     }
 
     @Test
     fun test_SetterGetterForFeatureFlagListener() {
-        val listener = CTFeatureFlagsListener { }
+        val listener = CTFeatureFlagsListener {}
         callbackManager.featureFlagListener = listener
         assertEquals(listener, callbackManager.featureFlagListener)
     }
 
     @Test
     fun test_SetterGetterGeofenceCallback() {
-        val listener = object : GeofenceCallback {
-            override fun handleGeoFences(jsonObject: JSONObject?) {}
-            override fun triggerLocation() {}
-        }
+        val listener =
+            object : GeofenceCallback {
+                override fun handleGeoFences(jsonObject: JSONObject) {}
+
+                override fun triggerLocation() {}
+            }
         callbackManager.geofenceCallback = listener
         assertEquals(listener, callbackManager.geofenceCallback)
     }
 
     @Test
     fun test_SetterGetterInAppNotificationButtonListener() {
-        val listener = InAppNotificationButtonListener { }
+        val listener = InAppNotificationButtonListener {}
         callbackManager.inAppNotificationButtonListener = listener
         assertEquals(listener, callbackManager.inAppNotificationButtonListener)
     }
 
     @Test
     fun test_SetterGetterInAppNotificationListener() {
-        val listener = object : InAppNotificationListener {
-            override fun beforeShow(extras: MutableMap<String, Any>?): Boolean {
-                return true
-            }
+        val listener =
+            object : InAppNotificationListener {
+                override fun beforeShow(extras: MutableMap<String, Any>): Boolean {
+                    return true
+                }
 
-            override fun onShow(ctInAppNotification: CTInAppNotification?) {
-                TODO("Not yet implemented")
-            }
+                override fun onShow(ctInAppNotification: CTInAppNotification) {
+                    TODO("Not yet implemented")
+                }
 
-            override fun onDismissed(extras: MutableMap<String, Any>?, actionExtras: MutableMap<String, Any>?) {}
-        }
+                override fun onDismissed(extras: MutableMap<String, Any>, actionExtras: MutableMap<String, Any>?) {}
+            }
         callbackManager.inAppNotificationListener = listener
         assertEquals(listener, callbackManager.inAppNotificationListener)
     }
 
     @Test
     fun test_SetterGetterInboxListener() {
-        val listener = object : CTInboxListener {
-            override fun inboxDidInitialize() {}
-            override fun inboxMessagesDidUpdate() {}
-        }
+        val listener =
+            object : CTInboxListener {
+                override fun inboxDidInitialize() {}
+
+                override fun inboxMessagesDidUpdate() {}
+            }
 
         callbackManager.inboxListener = listener
         assertEquals(listener, callbackManager.inboxListener)
@@ -114,36 +126,40 @@ class CallbackManagerTest : BaseTestCase() {
 
     @Test
     fun test_SetterGetterProductConfigListener() {
-        val listener = object : CTProductConfigListener {
-            override fun onActivated() {}
-            override fun onFetched() {}
-            override fun onInit() {}
-        }
+        val listener =
+            object : CTProductConfigListener {
+                override fun onActivated() {}
+
+                override fun onFetched() {}
+
+                override fun onInit() {}
+            }
         callbackManager.productConfigListener = listener
         assertEquals(listener, callbackManager.productConfigListener)
     }
 
     @Test
     fun test_SetterGetterPushAmpListener() {
-        val listener = CTPushAmpListener { }
+        val listener = CTPushAmpListener {}
         callbackManager.pushAmpListener = listener
         assertEquals(listener, callbackManager.pushAmpListener)
     }
 
     @Test
     fun test_SetterGetterPushNotificationListener() {
-        val listener = CTPushNotificationListener { }
+        val listener = CTPushNotificationListener {}
         callbackManager.pushNotificationListener = listener
         assertEquals(listener, callbackManager.pushNotificationListener)
     }
 
     @Test
     fun test_getterSetterSyncListener() {
-        val listener = object : SyncListener {
-            override fun profileDataUpdated(updates: JSONObject?) {}
+        val listener =
+            object : SyncListener {
+                override fun profileDataUpdated(updates: JSONObject?) {}
 
-            override fun profileDidInitialize(CleverTapID: String?) {}
-        }
+                override fun profileDidInitialize(CleverTapID: String) {}
+            }
         callbackManager.syncListener = listener
         assertEquals(listener, callbackManager.syncListener)
     }
@@ -171,6 +187,7 @@ class CallbackManagerTest : BaseTestCase() {
 
         callbackManager.removeOnInitCleverTapIDListener(listener2)
     }
+
     @Test
     fun test_OnInitListenersThreadSafety_ReproduceCME() {
 
@@ -180,9 +197,7 @@ class CallbackManagerTest : BaseTestCase() {
         var caughtException: Exception? = null
 
         // Add initial listeners
-        repeat(5) {
-            callbackManager.addOnInitCleverTapIDListener(mockk(relaxed = true))
-        }
+        repeat(5) { callbackManager.addOnInitCleverTapIDListener(mockk(relaxed = true)) }
 
         val barrier = CyclicBarrier(2)
 
@@ -208,9 +223,7 @@ class CallbackManagerTest : BaseTestCase() {
         val notificationThread = Thread {
             try {
                 barrier.await() // Synchronize start
-                repeat(5000) { index ->
-                    callbackManager.notifyCleverTapIDChanged("testId_$index")
-                }
+                repeat(5000) { index -> callbackManager.notifyCleverTapIDChanged("testId_$index") }
             } catch (e: ConcurrentModificationException) {
                 caughtException = e
                 concurrentModificationOccurred = true
@@ -232,55 +245,53 @@ class CallbackManagerTest : BaseTestCase() {
 
         // Assertions
         assertFalse(
+            concurrentModificationOccurred,
             "ConcurrentModificationException should not occur with thread-safe implementation. " +
-                    "Exception: $caughtException",
-            concurrentModificationOccurred
+                "Exception: $caughtException",
         )
 
-        assertFalse(
-            "No other exceptions should occur. Exception: $caughtException",
-            otherExceptionOccurred
-        )
+        assertFalse(otherExceptionOccurred, "No other exceptions should occur. Exception: $caughtException")
 
         println("Thread safety test completed successfully - no ConcurrentModificationException occurred")
     }
+
     @Test
     fun test_notifyUserProfileInitialized_when_FunctionIsCalledWithDeviceID_ShouldCallSyncListenerWithDeviceID() {
 
-        val syncListenrSpy = spyk(object : SyncListener {
-            override fun profileDataUpdated(updates: JSONObject?) {}
-            override fun profileDidInitialize(cleverTapID: String?) {}
-        })
+        val syncListenrSpy =
+            spyk(
+                object : SyncListener {
+                    override fun profileDataUpdated(updates: JSONObject?) {}
+
+                    override fun profileDidInitialize(cleverTapID: String) {}
+                },
+            )
         callbackManager.syncListener = syncListenrSpy
 
         // if sync listener is function is called with null string, then it will not return without any further actions
         callbackManager.notifyUserProfileInitialized(null)
-        verify(exactly = 0) {
-            syncListenrSpy.profileDidInitialize(null)
-        }
+        verify(exactly = 0) { syncListenrSpy.profileDidInitialize(any()) }
 
-        // if sync listener is set on callback manager and function is called with non-empty string, then it will call synclistener's profileDidInitialize
+        // if sync listener is set on callback manager and function is called with non-empty string, then it will call
+        // synclistener's profileDidInitialize
         callbackManager.notifyUserProfileInitialized("deviceID")
-        verify(exactly = 1) {
-            syncListenrSpy.profileDidInitialize("deviceID")
-        }
+        verify(exactly = 1) { syncListenrSpy.profileDidInitialize("deviceID") }
 
-
-        //3. this function also has a non parameter overload which will use device id from cached memory to return a device id which might be null but perform equally
+        // 3. this function also has a non parameter overload which will use device id from cached memory to return a
+        // device id which might be null but perform equally
         val deviceInfoSpy = spyk(deviceInfo)
         callbackManager = CallbackManager(config, deviceInfoSpy)
         callbackManager.syncListener = syncListenrSpy
         every { deviceInfoSpy.deviceID } returns "motorola"
         callbackManager.notifyUserProfileInitialized()
         verify(exactly = 1) { syncListenrSpy.profileDidInitialize("motorola") }
-
     }
 
     @Test
     fun test_setDisplayUnitListener_when_FunctionIsCalledWithAValidListener_ShouldAttachItselfWithAWeakReferenceOfThatListener() {
         val configSpy = spyk(config)
         callbackManager = CallbackManager(configSpy, deviceInfo)
-        var listener: DisplayUnitListener? = DisplayUnitListener { }
+        var listener: DisplayUnitListener? = DisplayUnitListener {}
 
         callbackManager.setDisplayUnitListener(listener)
         verify(exactly = 0) { configSpy.accountId }
@@ -292,22 +303,25 @@ class CallbackManagerTest : BaseTestCase() {
 
     @Test
     fun test__notifyInboxInitialized_when_FunctionIsCalled_ShouldCallInboxListnersFunctionIfAvailable() {
-        val inboxListenerSpy = spyk(object : CTInboxListener {
-            override fun inboxDidInitialize() {}
-            override fun inboxMessagesDidUpdate() {}
-        })
+        val inboxListenerSpy =
+            spyk(
+                object : CTInboxListener {
+                    override fun inboxDidInitialize() {}
+
+                    override fun inboxMessagesDidUpdate() {}
+                },
+            )
         callbackManager.inboxListener = inboxListenerSpy
-        callbackManager._notifyInboxInitialized()
+        callbackManager.notifyInboxInitialized()
         verify(exactly = 1) { inboxListenerSpy.inboxDidInitialize() }
     }
 
     @Test
     fun test_notifyDisplayUnitsLoaded_when_FunctionIsCalledWithValidUnits_should_CallDisplayUnitListenerIfAvailable() {
-        val displayUnitListener = object : DisplayUnitListener {
-            override fun onDisplayUnitsLoaded(it: ArrayList<CleverTapDisplayUnit>) {
-
+        val displayUnitListener =
+            object : DisplayUnitListener {
+                override fun onDisplayUnitsLoaded(it: ArrayList<CleverTapDisplayUnit>) {}
             }
-        }
         val listenerSpy = spyk(displayUnitListener)
         callbackManager.setDisplayUnitListener(listenerSpy)
 

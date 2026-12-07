@@ -2,7 +2,9 @@ package com.clevertap.android.pushtemplates
 
 import android.os.Build
 import com.clevertap.android.pushtemplates.validators.ValidatorFactory
-import org.junit.Assert.*
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,22 +19,24 @@ class VerticalImageTemplateValidatorTest {
     private fun makeData(
         title: String? = "Title",
         message: String? = "Message",
-        bigImageUrl: String? = "https://example.com/image.jpg"
+        bigImageUrl: String? = "https://example.com/image.jpg",
     ): VerticalImageTemplateData {
         return VerticalImageTemplateData(
-            baseContent = BaseContent(
-                textData = BaseTextData(title = title, message = message),
-                colorData = BaseColorData(),
-                iconData = IconData(),
-                deepLinkList = arrayListOf(),
-                notificationBehavior = NotificationBehavior()
-            ),
-            mediaData = MediaData(
-                bigImage = ImageData(url = bigImageUrl, altText = defaultAltText),
-                gif = GifData(url = null, numberOfFrames = 10),
-                scaleType = PTScaleType.CENTER_CROP
-            ),
-            collapsedMediaData = null
+            baseContent =
+                BaseContent(
+                    textData = BaseTextData(title = title, message = message),
+                    colorData = BaseColorData(),
+                    iconData = IconData(),
+                    deepLinkList = arrayListOf(),
+                    notificationBehavior = NotificationBehavior(),
+                ),
+            mediaData =
+                MediaData(
+                    bigImage = ImageData(url = bigImageUrl, altText = defaultAltText),
+                    gif = GifData(url = null, numberOfFrames = 10),
+                    scaleType = PTScaleType.CENTER_CROP,
+                ),
+            collapsedMediaData = null,
         )
     }
 

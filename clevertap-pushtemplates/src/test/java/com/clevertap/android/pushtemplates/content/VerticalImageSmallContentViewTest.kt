@@ -21,7 +21,7 @@ import com.clevertap.android.pushtemplates.media.TemplateMediaManager
 import com.clevertap.android.sdk.pushnotification.LaunchPendingIntentFactory
 import io.mockk.every
 import io.mockk.mockkConstructor
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkAll
 import org.junit.After
@@ -36,8 +36,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * The collapsed image of the Vertical Image template gets the same corner radius and border as the expanded one.
- * This guards the view, which the data-only factory test cannot see.
+ * The collapsed image of the Vertical Image template gets the same corner radius and border as the expanded one. This
+ * guards the view, which the data-only factory test cannot see.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.S]) // image styling is an API 31+ feature
@@ -49,15 +49,14 @@ class VerticalImageSmallContentViewTest {
     @Before
     fun setUp() {
         context.applicationInfo.nonLocalizedLabel = "Test App"
-        mockkStatic(LaunchPendingIntentFactory::class)
+        mockkObject(LaunchPendingIntentFactory.Companion)
         every { LaunchPendingIntentFactory.getLaunchPendingIntent(any(), any()) } returns
             PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
         mockkConstructor(TemplateMediaManager::class)
         every { anyConstructed<TemplateMediaManager>().getGifFrames(any(), any()) } returns GifResult.Error("no gif")
     }
 
-    @After
-    fun tearDown() = unmockkAll()
+    @After fun tearDown() = unmockkAll()
 
     @Test
     fun `fit center collapsed image is loaded with the border from the payload`() {
@@ -77,9 +76,8 @@ class VerticalImageSmallContentViewTest {
 
     @Test
     fun `center crop collapsed image draws the border colour on the frame`() {
-        every {
-            anyConstructed<TemplateMediaManager>().getStyledImageBitmap(collapsedUrl, any(), any())
-        } returns Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+        every { anyConstructed<TemplateMediaManager>().getStyledImageBitmap(collapsedUrl, any(), any()) } returns
+            Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
 
         val view = VerticalImageSmallContentView(context, renderer(), data("center_crop"), Bundle())
         val root = view.remoteView.apply(context, FrameLayout(context))
@@ -91,22 +89,29 @@ class VerticalImageSmallContentViewTest {
 
     private fun renderer() = TemplateRenderer(context, Bundle()).apply { notificationId = 1 }
 
-    private fun data(collapsedScaleType: String) = TemplateDataFactory.createTemplateData(
-        TemplateType.VERTICAL_IMAGE, payload(collapsedScaleType), false, "alt"
-    ) { arrayListOf() } as VerticalImageTemplateData
+    private fun data(collapsedScaleType: String) =
+        TemplateDataFactory.createTemplateData(
+            TemplateType.VERTICAL_IMAGE,
+            payload(collapsedScaleType),
+            false,
+            "alt",
+        ) {
+            arrayListOf()
+        } as VerticalImageTemplateData
 
-    private fun payload(collapsedScaleType: String) = Bundle().apply {
-        putString("pt_id", "pt_vertical_img")
-        putString("nt", "base title")
-        putString("nm", "base message")
-        putString("pt_title", "Title")
-        putString("pt_msg", "Message")
-        putString("pt_big_img", "https://example.com/expanded.jpg")
-        putString("pt_big_img_collapsed", collapsedUrl)
-        putString("pt_scale_type_collapsed", collapsedScaleType)
-        putString("pt_img_corner_radius", "12")
-        putString("pt_img_border_width", "6")
-        putString("pt_img_border_clr", "#FF0000")
-        putString("pt_dl1", "myapp://s1")
-    }
+    private fun payload(collapsedScaleType: String) =
+        Bundle().apply {
+            putString("pt_id", "pt_vertical_img")
+            putString("nt", "base title")
+            putString("nm", "base message")
+            putString("pt_title", "Title")
+            putString("pt_msg", "Message")
+            putString("pt_big_img", "https://example.com/expanded.jpg")
+            putString("pt_big_img_collapsed", collapsedUrl)
+            putString("pt_scale_type_collapsed", collapsedScaleType)
+            putString("pt_img_corner_radius", "12")
+            putString("pt_img_border_width", "6")
+            putString("pt_img_border_clr", "#FF0000")
+            putString("pt_dl1", "myapp://s1")
+        }
 }

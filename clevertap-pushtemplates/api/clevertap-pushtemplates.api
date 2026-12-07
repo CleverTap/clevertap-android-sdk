@@ -1,0 +1,163 @@
+public final class com/clevertap/android/pushtemplates/BuildConfig {
+	public static final field BUILD_TYPE Ljava/lang/String;
+	public static final field DEBUG Z
+	public static final field LIBRARY_PACKAGE_NAME Ljava/lang/String;
+	public static final field SDK_VERSION_STRING Ljava/lang/String;
+	public static final field VERSION_CODE I
+	public static final field VERSION_NAME Ljava/lang/String;
+	public fun <init> ()V
+}
+
+public final class com/clevertap/android/pushtemplates/PTConstants {
+	public static final field INSTANCE Lcom/clevertap/android/pushtemplates/PTConstants;
+	public static final field PT_BG Ljava/lang/String;
+	public static final field PT_BIGTEXT_LIST Ljava/lang/String;
+	public static final field PT_BIG_IMG Ljava/lang/String;
+	public static final field PT_BIG_IMG_ALT Ljava/lang/String;
+	public static final field PT_BIG_IMG_ALT_ALT_TEXT Ljava/lang/String;
+	public static final field PT_BIG_IMG_ALT_TEXT Ljava/lang/String;
+	public static final field PT_BIG_IMG_COLLAPSED Ljava/lang/String;
+	public static final field PT_BIG_IMG_COLLAPSED_ALT_TEXT Ljava/lang/String;
+	public static final field PT_BTN_BORDER_CLR Ljava/lang/String;
+	public static final field PT_BTN_BORDER_CLR_COLLAPSED Ljava/lang/String;
+	public static final field PT_BTN_BORDER_RADIUS Ljava/lang/String;
+	public static final field PT_BTN_BORDER_WIDTH Ljava/lang/String;
+	public static final field PT_BTN_CLR Ljava/lang/String;
+	public static final field PT_BTN_CLR_COLLAPSED Ljava/lang/String;
+	public static final field PT_BTN_DL Ljava/lang/String;
+	public static final field PT_BTN_GRAD_CLR1 Ljava/lang/String;
+	public static final field PT_BTN_GRAD_CLR1_COLLAPSED Ljava/lang/String;
+	public static final field PT_BTN_GRAD_CLR2 Ljava/lang/String;
+	public static final field PT_BTN_GRAD_CLR2_COLLAPSED Ljava/lang/String;
+	public static final field PT_BTN_GRAD_DIR Ljava/lang/String;
+	public static final field PT_BTN_NAME Ljava/lang/String;
+	public static final field PT_BTN_STYLE Ljava/lang/String;
+	public static final field PT_BTN_TEXT_CLR Ljava/lang/String;
+	public static final field PT_BTN_TEXT_CLR_COLLAPSED Ljava/lang/String;
+	public static final field PT_BUY_NOW_DL Ljava/lang/String;
+	public static final field PT_CANCEL_NOTIF_ID Ljava/lang/String;
+	public static final field PT_CHIP_TEXT Ljava/lang/String;
+	public static final field PT_CHIP_TYPE Ljava/lang/String;
+	public static final field PT_CHRONO_BG_CLR Ljava/lang/String;
+	public static final field PT_CHRONO_BORDER_CLR Ljava/lang/String;
+	public static final field PT_CHRONO_BORDER_RADIUS Ljava/lang/String;
+	public static final field PT_CHRONO_BORDER_WIDTH Ljava/lang/String;
+	public static final field PT_CHRONO_GRAD_CLR1 Ljava/lang/String;
+	public static final field PT_CHRONO_GRAD_CLR2 Ljava/lang/String;
+	public static final field PT_CHRONO_GRAD_DIR Ljava/lang/String;
+	public static final field PT_CHRONO_STYLE Ljava/lang/String;
+	public static final field PT_CHRONO_TITLE_COLOUR Ljava/lang/String;
+	public static final field PT_COLLAPSE_KEY Ljava/lang/String;
+	public static final field PT_COUNTDOWN Ljava/lang/String;
+	public static final field PT_CURRENT_POSITION Ljava/lang/String;
+	public static final field PT_DEEPLINK_LIST Ljava/lang/String;
+	public static final field PT_DEFAULT_DL Ljava/lang/String;
+	public static final field PT_DIR Ljava/lang/String;
+	public static final field PT_DISMISS Ljava/lang/String;
+	public static final field PT_DISMISS_INTENT Ljava/lang/String;
+	public static final field PT_DISMISS_ON_CLICK Ljava/lang/String;
+	public static final field PT_EVENT_NAME_KEY Ljava/lang/String;
+	public static final field PT_EVENT_PROPERTY_KEY Ljava/lang/String;
+	public static final field PT_EVENT_PROPERTY_SEPERATOR Ljava/lang/String;
+	public static final field PT_FLIP_INTERVAL Ljava/lang/String;
+	public static final field PT_GIF Ljava/lang/String;
+	public static final field PT_GIF_ALT Ljava/lang/String;
+	public static final field PT_GIF_COLLAPSED Ljava/lang/String;
+	public static final field PT_GIF_FRAMES Ljava/lang/String;
+	public static final field PT_GIF_FRAMES_ALT Ljava/lang/String;
+	public static final field PT_GIF_FRAMES_COLLAPSED Ljava/lang/String;
+	public static final field PT_ID Ljava/lang/String;
+	public static final field PT_IMAGE_LIST Ljava/lang/String;
+	public static final field PT_IMG_BORDER_CLR Ljava/lang/String;
+	public static final field PT_IMG_BORDER_WIDTH Ljava/lang/String;
+	public static final field PT_IMG_CORNER_RADIUS Ljava/lang/String;
+	public static final field PT_INPUT_AUTO_OPEN Ljava/lang/String;
+	public static final field PT_INPUT_FEEDBACK Ljava/lang/String;
+	public static final field PT_INPUT_KEY Ljava/lang/String;
+	public static final field PT_INPUT_LABEL Ljava/lang/String;
+	public static final field PT_JSON Ljava/lang/String;
+	public static final field PT_MANUAL_CAROUSEL_CURRENT Ljava/lang/String;
+	public static final field PT_MANUAL_CAROUSEL_TYPE Ljava/lang/String;
+	public static final field PT_META_CLR Ljava/lang/String;
+	public static final field PT_MSG Ljava/lang/String;
+	public static final field PT_MSG_ALT Ljava/lang/String;
+	public static final field PT_MSG_COLOR Ljava/lang/String;
+	public static final field PT_MSG_SUMMARY Ljava/lang/String;
+	public static final field PT_MSG_SUMMARY_ALT Ljava/lang/String;
+	public static final field PT_NOTIF_ICON Ljava/lang/String;
+	public static final field PT_PRICE_LIST Ljava/lang/String;
+	public static final field PT_PRODUCT_DISPLAY_ACTION Ljava/lang/String;
+	public static final field PT_PRODUCT_DISPLAY_ACTION_COLOUR Ljava/lang/String;
+	public static final field PT_PRODUCT_DISPLAY_ACTION_TEXT_COLOUR Ljava/lang/String;
+	public static final field PT_PRODUCT_DISPLAY_LINEAR Ljava/lang/String;
+	public static final field PT_PROGRESS Ljava/lang/String;
+	public static final field PT_PROGRESS_END_ICON Ljava/lang/String;
+	public static final field PT_PROGRESS_INDETERMINATE Ljava/lang/String;
+	public static final field PT_PROGRESS_MAX Ljava/lang/String;
+	public static final field PT_PROGRESS_POINTS Ljava/lang/String;
+	public static final field PT_PROGRESS_SEGMENTS Ljava/lang/String;
+	public static final field PT_PROGRESS_START_ICON Ljava/lang/String;
+	public static final field PT_PROGRESS_TRACKER_ICON Ljava/lang/String;
+	public static final field PT_PROMOTE Ljava/lang/String;
+	public static final field PT_RATING_TOAST Ljava/lang/String;
+	public static final field PT_RENDER_TERMINAL Ljava/lang/String;
+	public static final field PT_SCALE_TYPE Ljava/lang/String;
+	public static final field PT_SCALE_TYPE_ALT Ljava/lang/String;
+	public static final field PT_SCALE_TYPE_COLLAPSED Ljava/lang/String;
+	public static final field PT_SILENT_CHANNEL_ID Ljava/lang/String;
+	public static final field PT_SMALLTEXT_LIST Ljava/lang/String;
+	public static final field PT_SMALL_ICON_COLOUR Ljava/lang/String;
+	public static final field PT_SMALL_VIEW Ljava/lang/String;
+	public static final field PT_SOUND_FILE_NAME Ljava/lang/String;
+	public static final field PT_STICKY Ljava/lang/String;
+	public static final field PT_STYLED_BY_PROGRESS Ljava/lang/String;
+	public static final field PT_SUBTITLE Ljava/lang/String;
+	public static final field PT_TEXT1 Ljava/lang/String;
+	public static final field PT_TEXT1_COLOR Ljava/lang/String;
+	public static final field PT_TEXT2 Ljava/lang/String;
+	public static final field PT_TEXT2_COLOR Ljava/lang/String;
+	public static final field PT_TIMER_END Ljava/lang/String;
+	public static final field PT_TIMER_THRESHOLD Ljava/lang/String;
+	public static final field PT_TITLE Ljava/lang/String;
+	public static final field PT_TITLE_ALT Ljava/lang/String;
+	public static final field PT_TITLE_COLOR Ljava/lang/String;
+	public static final field PT_WHEN Ljava/lang/String;
+}
+
+public class com/clevertap/android/pushtemplates/PTPushNotificationReceiver : com/clevertap/android/sdk/pushnotification/CTPushNotificationReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
+}
+
+public class com/clevertap/android/pushtemplates/PushTemplateNotificationHandler : com/clevertap/android/sdk/interfaces/ActionButtonClickHandler {
+	public fun <init> ()V
+	public fun onMessageReceived (Landroid/content/Context;Landroid/os/Bundle;Ljava/lang/String;)Z
+	public fun onNewToken (Landroid/content/Context;Ljava/lang/String;Lcom/clevertap/android/sdk/pushnotification/PushType;)Z
+}
+
+public class com/clevertap/android/pushtemplates/PushTemplateReceiver : android/content/BroadcastReceiver {
+	public fun <init> ()V
+	public fun onReceive (Landroid/content/Context;Landroid/content/Intent;)V
+}
+
+public final class com/clevertap/android/pushtemplates/TemplateRenderer : com/clevertap/android/sdk/interfaces/AudibleNotification, com/clevertap/android/sdk/pushnotification/INotificationRenderer {
+	public static final field Companion Lcom/clevertap/android/pushtemplates/TemplateRenderer$Companion;
+	public fun <init> (Landroid/content/Context;Landroid/os/Bundle;)V
+	public fun <init> (Landroid/content/Context;Landroid/os/Bundle;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;)V
+	public synthetic fun <init> (Landroid/content/Context;Landroid/os/Bundle;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getActionButtonIconKey ()Ljava/lang/String;
+	public fun getCollapseKey (Landroid/os/Bundle;)Ljava/lang/Object;
+	public static final fun getDebugLevel ()I
+	public fun getMessage (Landroid/os/Bundle;)Ljava/lang/String;
+	public fun getTitle (Landroid/os/Bundle;Landroid/content/Context;)Ljava/lang/String;
+	public fun renderNotification (Landroid/os/Bundle;Landroid/content/Context;Landroidx/core/app/NotificationCompat$Builder;Lcom/clevertap/android/sdk/CleverTapInstanceConfig;I)Landroidx/core/app/NotificationCompat$Builder;
+	public fun setActionButtons (Landroid/content/Context;Landroid/os/Bundle;ILandroidx/core/app/NotificationCompat$Builder;Lorg/json/JSONArray;)Landroidx/core/app/NotificationCompat$Builder;
+	public static final fun setDebugLevel (I)V
+	public fun setSmallIcon (ILandroid/content/Context;)V
+}
+
+public final class com/clevertap/android/pushtemplates/TemplateRenderer$Companion {
+	public final fun getDebugLevel ()I
+	public final fun setDebugLevel (I)V
+}
+

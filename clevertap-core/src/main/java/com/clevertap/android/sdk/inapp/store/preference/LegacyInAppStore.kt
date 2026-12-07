@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.store.preference
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.concatIfNotNull
 import com.clevertap.android.sdk.store.preference.ICTPreference
@@ -7,14 +8,15 @@ import org.json.JSONArray
 import org.json.JSONException
 
 /**
- * The `LegacyInAppStore` class manages the storage and retrieval of legacy In-App messages.
- * Legacy In-App messages are stored in the shared preferences named "WizRocket" with key "inApp" concatenated
- * with the provided account identifier. This class is used for handling In-App messages in a legacy manner.
+ * The `LegacyInAppStore` class manages the storage and retrieval of legacy In-App messages. Legacy In-App messages are
+ * stored in the shared preferences named "WizRocket" with key "inApp" concatenated with the provided account
+ * identifier. This class is used for handling In-App messages in a legacy manner.
  *
  * @property ctPreference The instance of the preference manager interface (`ICTPreference`) for handling preferences.
  * @property accountId The unique account identifier used for creating a specific preference key.
  */
-class LegacyInAppStore(private val ctPreference: ICTPreference, accountId: String) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class LegacyInAppStore(private val ctPreference: ICTPreference, accountId: String) {
 
     companion object {
 
@@ -47,9 +49,7 @@ class LegacyInAppStore(private val ctPreference: ICTPreference, accountId: Strin
         }
     }
 
-    /**
-     * Removes the stored legacy In-App messages from the shared preferences.
-     */
+    /** Removes the stored legacy In-App messages from the shared preferences. */
     fun removeInApps() {
         ctPreference.remove(inAppKey!!)
     }

@@ -16,17 +16,20 @@ import com.clevertap.android.geofence.interfaces.CTLocationUpdatesListener
 import com.clevertap.android.sdk.CleverTapAPI
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
-import io.mockk.unmockkStatic
+import io.mockk.unmockkObject
 import io.mockk.verify
-import org.hamcrest.CoreMatchers
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.hamcrest.MatcherAssert
 import org.hamcrest.beans.SamePropertyValuesAs.samePropertyValuesAs
 import org.junit.After
-import org.junit.Assert
 import org.junit.Test
-import org.junit.function.ThrowingRunnable
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowApplication
 import org.robolectric.util.ReflectionHelpers
@@ -47,7 +50,7 @@ class UtilsTest : BaseTestCase() {
 
         shadowApplication = Shadows.shadowOf(application)
 
-        mockkStatic(CTGeofenceAPI::class)
+        mockkObject(CTGeofenceAPI.Companion)
 
         every { CTGeofenceAPI.getInstance(application) } returns ctGeofenceAPI
         every { CTGeofenceAPI.getLogger() } returns logger
@@ -56,18 +59,41 @@ class UtilsTest : BaseTestCase() {
     @After
     override fun cleanUp() {
         super.cleanUp()
-        unmockkStatic(CTGeofenceAPI::class)
+        unmockkObject(CTGeofenceAPI.Companion)
+    }
+
+    @Test
+    fun testIsFusedLocationApiDependencyAvailableWhenClassesOnClasspath() {
+        ReflectionHelpers.setStaticField(Utils::class.java, "isPlayServicesDependencyAvailable", null)
+        ReflectionHelpers.setStaticField(Utils::class.java, "isFusedLocationDependencyAvailable", null)
+        try {
+            assertTrue(Utils.isFusedLocationApiDependencyAvailable())
+        } finally {
+            ReflectionHelpers.setStaticField(Utils::class.java, "isFusedLocationDependencyAvailable", null)
+        }
+    }
+
+    @Test
+    fun testIsFusedLocationApiDependencyAvailableWhenPlayServicesMissing() {
+        ReflectionHelpers.setStaticField(Utils::class.java, "isPlayServicesDependencyAvailable", false)
+        ReflectionHelpers.setStaticField(Utils::class.java, "isFusedLocationDependencyAvailable", null)
+        try {
+            assertFalse(Utils.isFusedLocationApiDependencyAvailable())
+        } finally {
+            ReflectionHelpers.setStaticField(Utils::class.java, "isPlayServicesDependencyAvailable", null)
+            ReflectionHelpers.setStaticField(Utils::class.java, "isFusedLocationDependencyAvailable", null)
+        }
     }
 
     @Test
     fun testEmptyIfNull() {
-        //when string is null
+        // when string is null
         val actualWhenStringIsNull = Utils.emptyIfNull(null)
-        Assert.assertEquals("", actualWhenStringIsNull)
+        assertEquals("", actualWhenStringIsNull)
 
-        //when string is non null
+        // when string is non null
         val actualWhenStringIsNonNull = Utils.emptyIfNull("1")
-        Assert.assertEquals("1", actualWhenStringIsNonNull)
+        assertEquals("1", actualWhenStringIsNonNull)
     }
 
     @Test
@@ -76,34 +102,32 @@ class UtilsTest : BaseTestCase() {
         ReflectionHelpers.setStaticField(
             Build.VERSION::class.java,
             "SDK_INT",
-            Build.VERSION_CODES.P
+            Build.VERSION_CODES.P,
         )
 
         // when SDK Level is less than Q
         val actualWhenSdkIsP = Utils.hasBackgroundLocationPermission(application)
-        Assert.assertTrue(
-            "hasBackgroundLocationPermission must return true when sdk int is less than Q",
-            actualWhenSdkIsP
-        )
+        assertTrue(actualWhenSdkIsP, "hasBackgroundLocationPermission must return true when sdk int is less than Q")
 
         // when SDK Level is greater than P and permission denied
         ReflectionHelpers.setStaticField(
             Build.VERSION::class.java,
             "SDK_INT",
-            Build.VERSION_CODES.Q
+            Build.VERSION_CODES.Q,
         )
 
         shadowApplication.denyPermissions(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         val actualWhenPermissionDenied = Utils.hasBackgroundLocationPermission(application)
-        Assert.assertFalse(
+        assertFalse(
+            actualWhenPermissionDenied,
             "hasBackgroundLocationPermission must return false when permission " +
-                    "is denied and sdk int is greater than P", actualWhenPermissionDenied
+                "is denied and sdk int is greater than P",
         )
 
         ReflectionHelpers.setStaticField(
             Build.VERSION::class.java,
             "SDK_INT",
-            originalSdk
+            originalSdk,
         )
     }
 
@@ -111,30 +135,22 @@ class UtilsTest : BaseTestCase() {
     fun testHasPermission() {
         // when permission is null
         val actual = Utils.hasPermission(application, null)
-        Assert.assertFalse("hasPermission must return false when permission is null", actual)
+        assertFalse(actual, "hasPermission must return false when permission is null")
 
         // when permission not null and checkSelfPermission returns permission granted
         shadowApplication.grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-        val actualWhenPermissionGranted = Utils
-            .hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        Assert.assertTrue(
-            "hasPermission must return true when permission is granted",
-            actualWhenPermissionGranted
-        )
+        val actualWhenPermissionGranted = Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
+        assertTrue(actualWhenPermissionGranted, "hasPermission must return true when permission is granted")
 
         // when permission not null and checkSelfPermission returns permission denied
         shadowApplication.denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-        val actualWhenPermissionDenied = Utils
-            .hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
-        Assert.assertFalse(
-            "hasPermission must return false when permission is denied",
-            actualWhenPermissionDenied
-        )
+        val actualWhenPermissionDenied = Utils.hasPermission(application, Manifest.permission.ACCESS_FINE_LOCATION)
+        assertFalse(actualWhenPermissionDenied, "hasPermission must return false when permission is denied")
     }
 
     @Test
     fun testInitCTGeofenceApiIfRequired() {
-        //when cleverTapApi and settings is null
+        // when cleverTapApi and settings is null
 
         mockkStatic(FileUtils::class) {
             every { FileUtils.readFromFile(any(), any()) } returns ""
@@ -142,37 +158,29 @@ class UtilsTest : BaseTestCase() {
             every { ctGeofenceAPI.cleverTapApi } returns null
 
             val actualWhenSettingsAndCTApiIsNull = Utils.initCTGeofenceApiIfRequired(application)
-            Assert.assertFalse(
-                "Must be false when cleverTapApi and settings is null",
-                actualWhenSettingsAndCTApiIsNull
-            )
+            assertFalse(actualWhenSettingsAndCTApiIsNull, "Must be false when cleverTapApi and settings is null")
 
             // when cleverTapApi is null and settings is not null
             every { FileUtils.readFromFile(any(), any()) } returns settingsJsonString
 
-            val actualWhenSettingsNonNullAndCTApiIsNull =
-                Utils.initCTGeofenceApiIfRequired(application)
-            Assert.assertFalse(
+            val actualWhenSettingsNonNullAndCTApiIsNull = Utils.initCTGeofenceApiIfRequired(application)
+            assertFalse(
+                actualWhenSettingsNonNullAndCTApiIsNull,
                 "Must be false when cleverTapApi is null and settings is not null",
-                actualWhenSettingsNonNullAndCTApiIsNull
             )
 
-            mockkStatic(CleverTapAPI::class) {
+            mockkObject(CleverTapAPI.Companion) {
                 every { CleverTapAPI.getGlobalInstance(any(), any()) } returns cleverTapAPI
 
-                val actualWhenSettingsNonNullAndCTApiNonNull =
-                    Utils.initCTGeofenceApiIfRequired(application)
-                Assert.assertTrue(
+                val actualWhenSettingsNonNullAndCTApiNonNull = Utils.initCTGeofenceApiIfRequired(application)
+                assertTrue(
+                    actualWhenSettingsNonNullAndCTApiNonNull,
                     "Must be true when cleverTapApi is not null and settings is not null",
-                    actualWhenSettingsNonNullAndCTApiNonNull
                 )
 
                 // when cleverTapApi is not null
                 val actualWhenCTApiNonNull = Utils.initCTGeofenceApiIfRequired(application)
-                Assert.assertTrue(
-                    "Must be true when cleverTapApi is not null",
-                    actualWhenCTApiNonNull
-                )
+                assertTrue(actualWhenCTApiNonNull, "Must be true when cleverTapApi is not null")
             }
         }
     }
@@ -182,26 +190,17 @@ class UtilsTest : BaseTestCase() {
         val actualList = Utils.jsonToGeoFenceList(geofence)
         val expectedList = mutableListOf<String?>("310001", "310002")
 
-        MatcherAssert.assertThat<MutableList<String?>?>(
-            actualList,
-            CoreMatchers.`is`<MutableList<String?>?>(expectedList)
-        )
+        assertEquals<List<String?>?>(expectedList, actualList)
 
         val actualListWhenJsonArrayIsEmpty = Utils.jsonToGeoFenceList(emptyGeofence)
         val expectedListWhenJsonArrayIsEmpty: MutableList<String?> = ArrayList<String?>()
 
-        MatcherAssert.assertThat<MutableList<String?>?>(
-            actualListWhenJsonArrayIsEmpty,
-            CoreMatchers.`is`<MutableList<String?>?>(expectedListWhenJsonArrayIsEmpty)
-        )
+        assertEquals<List<String?>?>(expectedListWhenJsonArrayIsEmpty, actualListWhenJsonArrayIsEmpty)
 
         val actualListWhenJsonIsEmpty = Utils.jsonToGeoFenceList(emptyJson)
         val expectedListWhenJsonIsEmpty: MutableList<String?> = ArrayList<String?>()
 
-        MatcherAssert.assertThat<MutableList<String?>?>(
-            actualListWhenJsonIsEmpty,
-            CoreMatchers.`is`<MutableList<String?>?>(expectedListWhenJsonIsEmpty)
-        )
+        assertEquals<List<String?>?>(expectedListWhenJsonIsEmpty, actualListWhenJsonIsEmpty)
     }
 
     @Test
@@ -215,9 +214,7 @@ class UtilsTest : BaseTestCase() {
 
             val runnableSlot = slot<Runnable>()
 
-            verify {
-                com.clevertap.android.sdk.Utils.runOnUiThread(capture(runnableSlot))
-            }
+            verify { com.clevertap.android.sdk.Utils.runOnUiThread(capture(runnableSlot)) }
 
             runnableSlot.captured.run()
             verify { locationUpdatesListener.onLocationUpdates(any()) }
@@ -236,14 +233,14 @@ class UtilsTest : BaseTestCase() {
 
             MatcherAssert.assertThat(
                 settingsActualWhenNotEmpty,
-                samePropertyValuesAs(settingsExpectedWhenNotEmpty)
+                samePropertyValuesAs(settingsExpectedWhenNotEmpty),
             )
 
             // when settings in file is blank
             every { FileUtils.readFromFile(any(), any()) } returns ""
 
             val settingsActualWhenEmpty = Utils.readSettingsFromFile(application)
-            Assert.assertNull(settingsActualWhenEmpty)
+            assertNull(settingsActualWhenEmpty)
         }
     }
 
@@ -264,16 +261,15 @@ class UtilsTest : BaseTestCase() {
 
         JSONAssert.assertEquals(expectedSubArrayLast, actualSubArrayLast, true)
 
-        Assert.assertThrows<IllegalArgumentException?>(
+        assertFailsWith<IllegalArgumentException>(
             "IllegalArgumentException must be thrown when fromIndex is greater than lastIndex",
-            IllegalArgumentException::class.java,
-            ThrowingRunnable {
-                Utils.subArray(
-                    geofenceArray,
-                    geofenceArray.length(),
-                    0
-                )
-            })
+        ) {
+            Utils.subArray(
+                geofenceArray,
+                geofenceArray.length(),
+                0,
+            )
+        }
     }
 
     @Test
@@ -284,9 +280,10 @@ class UtilsTest : BaseTestCase() {
             // Utils.writeSettingsToFile replaces the id in the settings with the one provided by
             // CTGeofenceAPI. Make them the same so we can check the saved json for equality with the
             // provided one
-            every { ctGeofenceAPI.accountId } returns settingsJsonObject.getString(
-                CTGeofenceConstants.KEY_ID
-            )
+            every { ctGeofenceAPI.accountId } returns
+                settingsJsonObject.getString(
+                    CTGeofenceConstants.KEY_ID,
+                )
 
             Utils.writeSettingsToFile(application, getSettings(settingsJsonObject))
 
@@ -295,16 +292,14 @@ class UtilsTest : BaseTestCase() {
                     application,
                     FileUtils.getCachedDirName(application),
                     CTGeofenceConstants.SETTINGS_FILE_NAME,
-                    withArg {
-                        JSONAssert.assertEquals(settingsJsonObject, it, true)
-                    }
+                    withArg { JSONAssert.assertEquals(settingsJsonObject, it, true) },
                 )
             }
 
             verify {
                 logger.debug(
                     CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                    "Failed to write new settings to file"
+                    "Failed to write new settings to file",
                 )
             }
         }
@@ -318,9 +313,10 @@ class UtilsTest : BaseTestCase() {
             // Utils.writeSettingsToFile replaces the id in the settings with the one provided by
             // CTGeofenceAPI. Make them the same so we can check the saved json for equality with the
             // provided one
-            every { ctGeofenceAPI.accountId } returns settingsJsonObject.getString(
-                CTGeofenceConstants.KEY_ID
-            )
+            every { ctGeofenceAPI.accountId } returns
+                settingsJsonObject.getString(
+                    CTGeofenceConstants.KEY_ID,
+                )
 
             Utils.writeSettingsToFile(application, getSettings(settingsJsonObject))
             val cachedDirName = FileUtils.getCachedDirName(application)
@@ -329,16 +325,14 @@ class UtilsTest : BaseTestCase() {
                     application,
                     cachedDirName,
                     CTGeofenceConstants.SETTINGS_FILE_NAME,
-                    withArg {
-                        JSONAssert.assertEquals(settingsJsonObject, it, true)
-                    }
+                    withArg { JSONAssert.assertEquals(settingsJsonObject, it, true) },
                 )
             }
 
             verify {
                 logger.debug(
                     CTGeofenceAPI.GEOFENCE_LOG_TAG,
-                    "New settings successfully written to file"
+                    "New settings successfully written to file",
                 )
             }
         }

@@ -16,6 +16,10 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
@@ -37,9 +41,10 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
     override fun setUp() {
         super.setUp()
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             coreMetaData = CoreMetaData()
             analyticsManager = mockk(relaxed = true)
             deviceInfo = MockDeviceInfo(application, cleverTapInstanceConfig, guid, coreMetaData)
@@ -47,72 +52,82 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
             fileUtils = spyk(FileUtils(application, cleverTapInstanceConfig))
             featureFlagsListener = mockk(relaxed = true)
             callbackManager.featureFlagListener = featureFlagsListener
-            mCTFeatureFlagsController = CTFeatureFlagsController(
-                guid,
-                cleverTapInstanceConfig,
-                callbackManager,
-                analyticsManager, fileUtils
-            )
+            mCTFeatureFlagsController =
+                CTFeatureFlagsController(
+                    guid,
+                    cleverTapInstanceConfig,
+                    callbackManager,
+                    analyticsManager,
+                    fileUtils,
+                )
         }
     }
 
     @Test
     fun test_constructor_whenFeatureFlagIsNotSave_InitShouldReturnTrue() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val controller = spyk(mCTFeatureFlagsController)
-            Assert.assertTrue(controller.isInitialized)
+            assertTrue(controller.isInitialized())
         }
     }
 
     @Test
     fun when_Non_Empty_Feature_Flag_Config_Then_Init_Return_True() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
-            every { fileUtils.readFromFile(mCTFeatureFlagsController.getCachedFullPath()) } returns
-                    MockFFResponse().getResponseJSON().toString()
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
+            every { fileUtils.readFromFile(mCTFeatureFlagsController.cachedFullPath) } returns
+                MockFFResponse().getResponseJSON().toString()
 
-            val controller = CTFeatureFlagsController(
-                guid,
-                cleverTapInstanceConfig,
-                callbackManager,
-                analyticsManager, fileUtils
-            )
-            Assert.assertTrue(controller.isInitialized)
+            val controller =
+                CTFeatureFlagsController(
+                    guid,
+                    cleverTapInstanceConfig,
+                    callbackManager,
+                    analyticsManager,
+                    fileUtils,
+                )
+            assertTrue(controller.isInitialized())
         }
     }
 
     @Test
     fun when_Non_Empty_Feature_Flag_Config_Read_Exception_Then_Init_Return_True() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
-            every { fileUtils.readFromFile(mCTFeatureFlagsController.getCachedFullPath()) } throws
-                    RuntimeException("Something Went Wrong")
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
+            every { fileUtils.readFromFile(mCTFeatureFlagsController.cachedFullPath) } throws
+                RuntimeException("Something Went Wrong")
 
-            val controller = CTFeatureFlagsController(
-                guid,
-                cleverTapInstanceConfig,
-                callbackManager,
-                analyticsManager, fileUtils
-            )
-            Assert.assertFalse(controller.isInitialized)
+            val controller =
+                CTFeatureFlagsController(
+                    guid,
+                    cleverTapInstanceConfig,
+                    callbackManager,
+                    analyticsManager,
+                    fileUtils,
+                )
+            assertFalse(controller.isInitialized())
         }
     }
 
     @Test
     fun when_Feature_Flag_Response_Success() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
-            every { fileUtils.readFromFile(mCTFeatureFlagsController.getCachedFullPath()) } throws
-                    RuntimeException("Something Went Wrong")
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
+            every { fileUtils.readFromFile(mCTFeatureFlagsController.cachedFullPath) } throws
+                RuntimeException("Something Went Wrong")
 
             val jsonObject = MockFFResponse().getResponseJSON()
             mCTFeatureFlagsController.updateFeatureFlags(jsonObject)
@@ -121,38 +136,40 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
                 fileUtils.writeJsonToFile(
                     mCTFeatureFlagsController.cachedDirName,
                     mCTFeatureFlagsController.cachedFileName,
-                    jsonObject
+                    jsonObject,
                 )
             }
 
-            Assert.assertTrue(mCTFeatureFlagsController.get("feature_A", false))
-            Assert.assertFalse(mCTFeatureFlagsController.get("feature_B", true))
-            Assert.assertFalse(mCTFeatureFlagsController.get("feature_C", true))
-            Assert.assertTrue(mCTFeatureFlagsController.get("feature_D", false))
-            Assert.assertTrue(mCTFeatureFlagsController.get("feature_E", true))
-            Assert.assertFalse(mCTFeatureFlagsController.get("feature_F", false))
+            assertTrue(mCTFeatureFlagsController.get("feature_A", false)!!)
+            assertFalse(mCTFeatureFlagsController.get("feature_B", true)!!)
+            assertFalse(mCTFeatureFlagsController.get("feature_C", true)!!)
+            assertTrue(mCTFeatureFlagsController.get("feature_D", false)!!)
+            assertTrue(mCTFeatureFlagsController.get("feature_E", true)!!)
+            assertFalse(mCTFeatureFlagsController.get("feature_F", false)!!)
         }
     }
 
     @Test
     fun test_get_whenNotInitialized_shouldReturnDefaultValue() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val jsonObject = MockFFResponse().getResponseJSON()
             mCTFeatureFlagsController.updateFeatureFlags(jsonObject)
-            mCTFeatureFlagsController.isInitialized = false
-            Assert.assertFalse(mCTFeatureFlagsController.get("feature_A", false))
+            mCTFeatureFlagsController.initialized = false
+            assertFalse(mCTFeatureFlagsController.get("feature_A", false)!!)
         }
     }
 
     @Test
     fun test_Fetch_FF_Success() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             mCTFeatureFlagsController.fetchFeatureFlags()
             verify { analyticsManager.fetchFeatureFlags() }
         }
@@ -161,13 +178,14 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
     @Test
     fun test_resetWithGuid() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val guid = "121u3203u129"
             val controller = spyk(mCTFeatureFlagsController)
             controller.resetWithGuid(guid)
-            Assert.assertEquals(guid, controller.guid)
+            assertEquals(guid, controller.guid)
             verify { controller.init() }
         }
     }
@@ -175,13 +193,14 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
     @Test
     fun test_setGuidAndInit_whenInitialised_initMethodShouldNotGetCalled() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val controller = spyk(mCTFeatureFlagsController)
             val newGuid = "131"
             controller.setGuidAndInit(newGuid)
-            Assert.assertNotEquals(controller.guid, newGuid)
+            assertNotEquals(controller.guid, newGuid)
             verify(exactly = 0) { controller.init() }
         }
     }
@@ -189,14 +208,15 @@ class CTFeatureFlagsControllerTest : BaseTestCase() {
     @Test
     fun test_setGuidAndInit_whenNotInitialised_initMethodShouldGetCalled() {
         mockkStatic(CTExecutorFactory::class) {
-            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns MockCTExecutors(
-                cleverTapInstanceConfig
-            )
+            every { CTExecutorFactory.executors(cleverTapInstanceConfig) } returns
+                MockCTExecutors(
+                    cleverTapInstanceConfig,
+                )
             val controller = spyk(mCTFeatureFlagsController)
             val newGuid = "131"
-            controller.isInitialized = false
+            controller.initialized = false
             controller.setGuidAndInit(newGuid)
-            Assert.assertEquals(controller.guid, newGuid)
+            assertEquals(controller.guid, newGuid)
             verify { controller.init() }
         }
     }

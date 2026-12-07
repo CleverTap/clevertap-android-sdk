@@ -20,22 +20,21 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * SDK-6153: Push Amp scheduling in [PushProviders] gets WorkManager through
- * [CTWorkManagerAccessor] and catches Throwable.
+ * SDK-6153: Push Amp scheduling in [PushProviders] gets WorkManager through [CTWorkManagerAccessor] and catches
+ * Throwable.
  *
- * Why Throwable matters: WorkManager failures here are Errors (NoClassDefFoundError when an app pins
- * WorkManager 2.9.1 and the call needs WorkManager$Companion; NoSuchMethodError forNamespace on
- * Google's relabelled Android 13 test image). The executor Task catches only Exception, so an
- * escaped Error kills the app. [MockCTExecutors] runs the real Task synchronously, so an escaped
- * Error fails these tests.
+ * Why Throwable matters: WorkManager failures here are Errors (NoClassDefFoundError when an app pins WorkManager 2.9.1
+ * and the call needs WorkManager$Companion; NoSuchMethodError forNamespace on Google's relabelled Android 13 test
+ * image). The executor Task catches only Exception, so an escaped Error kills the app. [MockCTExecutors] runs the real
+ * Task synchronously, so an escaped Error fails these tests.
  */
 @RunWith(RobolectricTestRunner::class)
 class PushProvidersPushAmpTest : BaseTestCase() {
@@ -45,7 +44,7 @@ class PushProvidersPushAmpTest : BaseTestCase() {
     @Before
     override fun setUp() {
         super.setUp()
-        cleverTapInstanceConfig.isBackgroundSync = true
+        cleverTapInstanceConfig.setBackgroundSync(true)
         mockkStatic(CTExecutorFactory::class)
         every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(cleverTapInstanceConfig)
         mockkStatic(CTWorkManagerAccessor::class)
@@ -59,17 +58,21 @@ class PushProvidersPushAmpTest : BaseTestCase() {
     }
 
     /**
-     * The constructor already runs Push Amp set-up (initPushAmp), which schedules work with the
-     * default ping frequency. Reset the stored work name and the recorded calls afterwards, so
-     * each test sees only the call it makes.
+     * The constructor already runs Push Amp set-up (initPushAmp), which schedules work with the default ping frequency.
+     * Reset the stored work name and the recorded calls afterwards, so each test sees only the call it makes.
      */
     private fun buildSut(): PushProviders {
-        val sut = PushProviders(
-            appCtx, cleverTapInstanceConfig, mockk<BaseDatabaseManager>(relaxed = true),
-            mockk<ValidationResultStack>(relaxed = true), mockk<AnalyticsManager>(relaxed = true),
-            mockk<CTWorkManager>(relaxed = true), mockk<Clock>(relaxed = true),
-            mockk<PushPreviewStore>(relaxed = true)
-        )
+        val sut =
+            PushProviders(
+                appCtx,
+                cleverTapInstanceConfig,
+                mockk<BaseDatabaseManager>(relaxed = true),
+                mockk<ValidationResultStack>(relaxed = true),
+                mockk<AnalyticsManager>(relaxed = true),
+                mockk<CTWorkManager>(relaxed = true),
+                mockk<Clock>(relaxed = true),
+                mockk<PushPreviewStore>(relaxed = true),
+            )
         StorageHelper.putString(appCtx, PF_WORK_ID, "")
         clearMocks(workManager, answers = false)
         return sut
@@ -85,7 +88,7 @@ class PushProvidersPushAmpTest : BaseTestCase() {
             workManager.enqueueUniquePeriodicWork(
                 cleverTapInstanceConfig.accountId,
                 ExistingPeriodicWorkPolicy.UPDATE,
-                any<PeriodicWorkRequest>()
+                any<PeriodicWorkRequest>(),
             )
         }
         assertEquals(cleverTapInstanceConfig.accountId, storedWorkName())

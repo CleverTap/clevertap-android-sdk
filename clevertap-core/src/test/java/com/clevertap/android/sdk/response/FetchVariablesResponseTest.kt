@@ -35,11 +35,12 @@ class FetchVariablesResponseTest : BaseTestCase() {
         every { mockControllerManager.ctVariables } returns mockCtVariables
         every { mockCallbackManager.fetchVariablesCallback } returns mockFetchVariablesCallback
 
-        fetchVariablesResponse = FetchVariablesResponse(
-            cleverTapInstanceConfig,
-            mockControllerManager,
-            mockCallbackManager
-        )
+        fetchVariablesResponse =
+            FetchVariablesResponse(
+                cleverTapInstanceConfig,
+                mockControllerManager,
+                mockCallbackManager,
+            )
     }
 
     // ==================== Early Return Tests ====================
@@ -73,7 +74,7 @@ class FetchVariablesResponseTest : BaseTestCase() {
         fetchVariablesResponse.processResponse(jsonBody, null, mockContext)
 
         verify(exactly = 1) { mockCtVariables.handleVariableResponse(varsJson, mockFetchVariablesCallback) }
-        verify(exactly = 1) { mockCallbackManager.setFetchVariablesCallback(null) }
+        verify(exactly = 1) { mockCallbackManager.fetchVariablesCallback = null }
     }
 
     @Test

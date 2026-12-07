@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.CTInAppNotification
@@ -9,6 +10,7 @@ import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.Fun
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateContext.TemplateContext
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class TemplatesManager(templates: Collection<CustomTemplate>, private val logger: Logger) :
     ContextDismissListener {
 
@@ -24,30 +26,79 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
         @JvmStatic
         fun createInstance(
             ctInstanceConfig: CleverTapInstanceConfig,
-            systemTemplates: Set<CustomTemplate>
+            systemTemplates: Set<CustomTemplate>,
         ): TemplatesManager {
             val templates = mutableSetOf<CustomTemplate>()
 
             for (producer in templateProducers) {
-                for (producedTemplate in producer.defineTemplates(ctInstanceConfig)) {
-
-                    if (producedTemplate.isSystemDefined) {
-                        throw CustomTemplateException("Cannot define system template with a name \"${producedTemplate.name}\".")
-                    }
-                    if (systemTemplates.contains(producedTemplate)) {
-                        throw CustomTemplateException("CustomTemplate with a name \"${producedTemplate.name}\" is a system template.")
-                    }
-                    if (templates.contains(producedTemplate)) {
-                        throw CustomTemplateException("CustomTemplate with a name \"${producedTemplate.name}\" is already registered.")
-                    }
-
-                    templates.add(producedTemplate)
-                }
+                addProducedTemplates(
+                    producer = producer,
+                    ctInstanceConfig = ctInstanceConfig,
+                    systemTemplates = systemTemplates,
+                    templates = templates,
+                )
             }
 
             templates.addAll(systemTemplates)
 
             return TemplatesManager(templates, ctInstanceConfig.logger)
+        }
+
+        /**
+         * Adds every template defined by [producer] to [templates].
+         *
+         * @throws CustomTemplateException for a template that cannot be registered, see [registrationError]
+         */
+        private fun addProducedTemplates(
+            producer: TemplateProducer,
+            ctInstanceConfig: CleverTapInstanceConfig,
+            systemTemplates: Set<CustomTemplate>,
+            templates: MutableSet<CustomTemplate>,
+        ) {
+            // A Java producer can still return null; treat that as no templates instead of an NPE.
+            val producedTemplates: Set<CustomTemplate>? = producer.defineTemplates(ctInstanceConfig)
+            if (producedTemplates == null) {
+                ctInstanceConfig.logger.debug(
+                    ctInstanceConfig.accountId,
+                    "CustomTemplates: ${producer.javaClass.name}.defineTemplates returned null, skipping it",
+                )
+                return
+            }
+            for (producedTemplate in producedTemplates) {
+                val registrationError =
+                    registrationError(
+                        producedTemplate = producedTemplate,
+                        systemTemplates = systemTemplates,
+                        registeredTemplates = templates,
+                    )
+                if (registrationError != null) {
+                    throw CustomTemplateException(registrationError)
+                }
+                templates.add(producedTemplate)
+            }
+        }
+
+        /**
+         * Why [producedTemplate] cannot be registered (it is system-defined, clashes with a system template or is
+         * already in [registeredTemplates]), or null if it can.
+         */
+        private fun registrationError(
+            producedTemplate: CustomTemplate,
+            systemTemplates: Set<CustomTemplate>,
+            registeredTemplates: Set<CustomTemplate>,
+        ): String? {
+            return when {
+                producedTemplate.isSystemDefined ->
+                    "Cannot define system template with a name \"${producedTemplate.name}\"."
+
+                systemTemplates.contains(producedTemplate) ->
+                    "CustomTemplate with a name \"${producedTemplate.name}\" is a system template."
+
+                registeredTemplates.contains(producedTemplate) ->
+                    "CustomTemplate with a name \"${producedTemplate.name}\" is already registered."
+
+                else -> null
+            }
         }
 
         fun clearRegisteredProducers() {
@@ -69,9 +120,9 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
     fun presentTemplate(
         notification: CTInAppNotification,
         inAppListener: InAppListener,
-        resourceProvider: FileResourceProvider
+        resourceProvider: FileResourceProvider,
     ) {
-        val context = createContextFromInApp(notification, inAppListener,resourceProvider) ?: return
+        val context = createContextFromInApp(notification, inAppListener, resourceProvider) ?: return
         val template = customTemplates[context.templateName]
         if (template == null) {
             logger.info("CustomTemplates", "Cannot find template with name ${context.templateName}")
@@ -114,7 +165,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
             return
         }
 
-        //only TemplateContext has onClose
+        // only TemplateContext has onClose
         val presenter = template.presenter
         if (presenter is TemplatePresenter && context is TemplateContext) {
             presenter.onClose(context)
@@ -128,7 +179,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
     private fun createContextFromInApp(
         notification: CTInAppNotification,
         inAppListener: InAppListener,
-        resourceProvider: FileResourceProvider
+        resourceProvider: FileResourceProvider,
     ): CustomTemplateContext? {
         val templateName = notification.customTemplateData?.templateName
         if (templateName == null) {
@@ -140,7 +191,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
         if (template == null) {
             logger.debug(
                 "CustomTemplates",
-                "Cannot create TemplateContext for non-registered template: $templateName"
+                "Cannot create TemplateContext for non-registered template: $templateName",
             )
             return null
         }
@@ -151,7 +202,7 @@ internal class TemplatesManager(templates: Collection<CustomTemplate>, private v
             inAppListener,
             resourceProvider,
             dismissListener = this,
-            logger
+            logger,
         )
     }
 }

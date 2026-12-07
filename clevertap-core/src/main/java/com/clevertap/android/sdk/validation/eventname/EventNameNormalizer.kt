@@ -1,27 +1,28 @@
 package com.clevertap.android.sdk.validation.eventname
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.pipeline.EventNameNormalizationResult
 import com.clevertap.android.sdk.validation.pipeline.ModificationReason
 import com.clevertap.android.sdk.validation.pipeline.Normalizer
 
 /**
- * Normalizes event names according to ValidationConfig.
- * Only performs normalization - does not validate.
+ * Normalizes event names according to ValidationConfig. Only performs normalization - does not validate.
  *
  * Normalization includes:
  * - Removing disallowed characters
  * - Truncating to maximum length
  * - Trimming whitespace
  */
-class EventNameNormalizer : Normalizer<String?, EventNameNormalizationResult> {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class EventNameNormalizer : Normalizer<String?, EventNameNormalizationResult> {
 
     override fun normalize(input: String?, config: ValidationConfig): EventNameNormalizationResult {
         if (input == null) {
             return EventNameNormalizationResult(
                 originalName = null,
                 cleanedName = "",
-                modifications = emptySet()
+                modifications = emptySet(),
             )
         }
 
@@ -51,7 +52,7 @@ class EventNameNormalizer : Normalizer<String?, EventNameNormalizationResult> {
         return EventNameNormalizationResult(
             originalName = original,
             cleanedName = result,
-            modifications = modifications
+            modifications = modifications,
         )
     }
 }

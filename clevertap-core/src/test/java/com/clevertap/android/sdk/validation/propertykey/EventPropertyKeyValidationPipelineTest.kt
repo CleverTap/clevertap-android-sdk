@@ -8,7 +8,10 @@ import com.clevertap.android.sdk.validation.ValidationResult
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Assert.*
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -67,9 +70,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute removes disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = pipeline.execute("property!key@test#", config)
 
@@ -79,9 +80,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute truncates to max length`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(10).build()
 
         val result = pipeline.execute("VeryLongPropertyKey", config)
 
@@ -91,10 +90,8 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute normalizes then validates`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@'))
-            .addKeyLengthValidation(15)
-            .build()
+        val config =
+            ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@')).addKeyLengthValidation(15).build()
 
         val result = pipeline.execute("property!key@test", config)
 
@@ -105,9 +102,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute returns Drop for empty cleaned key after normalization`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = pipeline.execute("!@#", config)
 
@@ -118,10 +113,8 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute handles comprehensive scenario with multiple modifications`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@'))
-            .addKeyLengthValidation(15)
-            .build()
+        val config =
+            ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@')).addKeyLengthValidation(15).build()
 
         val result = pipeline.execute("Very!Long@PropertyKeyName", config)
 
@@ -132,10 +125,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute reports all validation errors`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .addKeyLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).addKeyLengthValidation(10).build()
 
         pipeline.execute("VeryLong!PropertyKey", config)
 
@@ -198,9 +188,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute removes unicode characters if disallowed`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('属', '性'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('属', '性')).build()
 
         val result = pipeline.execute("属性键", config)
 
@@ -210,9 +198,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute handles special characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('\n', '\t', '\r'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('\n', '\t', '\r')).build()
 
         val result = pipeline.execute("property\nkey\ttest\r", config)
 
@@ -222,9 +208,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute with zero max length truncates to empty and drops`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(0).build()
 
         val result = pipeline.execute("PropertyKey", config)
 
@@ -295,10 +279,11 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute handles complex scenario with all validations`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .addKeyLengthValidation(20)
-            .build()
+        val config =
+            ValidationConfig.Builder()
+                .addKeyCharacterValidation(setOf('!', '@', '#'))
+                .addKeyLengthValidation(20)
+                .build()
 
         // Test 1: Clean key
         val result1 = pipeline.execute("CleanPropertyKey", config)
@@ -327,19 +312,14 @@ class EventPropertyKeyValidationPipelineTest {
         assertFalse(successResult.shouldDrop())
 
         // Test Warning outcome
-        val warningConfig = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val warningConfig = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
         val warningResult = pipeline.execute("key!", warningConfig)
         assertFalse(warningResult.shouldDrop())
     }
 
     @Test
     fun `execute applies normalization before validation`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .addKeyLengthValidation(8)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).addKeyLengthValidation(8).build()
 
         val result = pipeline.execute("  test!key  ", config)
 
@@ -370,9 +350,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute with warnings pushes warnings to reporter`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         pipeline.execute("key!", config)
 
@@ -452,9 +430,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute handles very long keys with truncation`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(50).build()
 
         val longKey = "a".repeat(100)
         val result = pipeline.execute(longKey, config)
@@ -465,9 +441,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute maintains character order after cleaning`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = pipeline.execute("a!b@c#d", config)
 
@@ -477,9 +451,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute handles consecutive disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         val result = pipeline.execute("key!!!name", config)
 
@@ -489,9 +461,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute handles keys with only disallowed characters at boundaries`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         val result = pipeline.execute("!!!key!!!", config)
 
@@ -501,10 +471,7 @@ class EventPropertyKeyValidationPipelineTest {
 
     @Test
     fun `execute processes pipeline steps in correct order`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('X'))
-            .addKeyLengthValidation(5)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('X')).addKeyLengthValidation(5).build()
 
         // Input: "ABXCXDXEFX" -> after removing X: "ABCDEF" -> after truncate: "ABCDE"
         val result = pipeline.execute("ABXCXDXEFX", config)

@@ -3,6 +3,7 @@ package com.clevertap.android.sdk
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Looper
 import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
@@ -16,11 +17,13 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
-import io.mockk.mockkStatic
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Before
@@ -30,10 +33,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import android.os.Looper
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class InAppNotificationActivityTest {
@@ -42,7 +41,8 @@ class InAppNotificationActivityTest {
     private lateinit var config: CleverTapInstanceConfig
     private val mockInAppController = mockk<InAppController>(relaxed = true)
 
-    private val htmlInApp = """
+    private val htmlInApp =
+        """
         {
           "ti": 1120,
           "wzrk_id": "1120_test",
@@ -50,21 +50,23 @@ class InAppNotificationActivityTest {
           "w": { "dk": true, "sc": true, "pos": "c", "xp": 90, "yp": 85 },
           "d": { "html": "<html><body>in-app</body></html>" }
         }
-    """.trimIndent()
+        """
+            .trimIndent()
 
     @Before
     fun setUp() {
-        config = CleverTapInstanceConfig.createInstance(context, "TEST", "TEST")
-        mockkStatic(CleverTapAPI::class)
+        config = CleverTapInstanceConfig.createInstance(context, "TEST", "TEST")!!
+        mockkObject(CleverTapAPI.Companion)
         val coreState = mockk<CoreState>(relaxed = true)
         every { coreState.inAppController } returns mockInAppController
         val cleverTapAPI = mockk<CleverTapAPI>(relaxed = true)
         every { cleverTapAPI.coreState } returns coreState
         every { CleverTapAPI.instanceWithConfig(any(), any()) } returns cleverTapAPI
         // By default nothing is saved, so an in-app that is not in memory cannot be restored.
-        every { mockInAppController.restoreDisplayedInApp(any(), any()) } answers {
-            secondArg<InAppController.RestoredInAppListener>().onRestoreResult(null)
-        }
+        every { mockInAppController.restoreDisplayedInApp(any(), any()) } answers
+            {
+                secondArg<InAppController.RestoredInAppListener>().onRestoreResult(null)
+            }
         mockkObject(InAppController.Companion)
     }
 
@@ -99,8 +101,8 @@ class InAppNotificationActivityTest {
         val inApp = CTInAppNotification(JSONObject(htmlInApp), true)
         every { InAppController.getDisplayingInApp("1120_test") } returns inApp
 
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .setup().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test")).setup().get()
 
         assertFalse(activity.isFinishing)
         assertTrue(activity.supportFragmentManager.fragments.any { it is CTInAppHtmlInterstitialFragment })
@@ -110,8 +112,8 @@ class InAppNotificationActivityTest {
     fun `finishes without a fragment when the in-app is not in memory`() {
         every { InAppController.getDisplayingInApp(any()) } returns null
 
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test")).create().get()
 
         assertTrue(activity.isFinishing)
         assertTrue(activity.supportFragmentManager.fragments.isEmpty())
@@ -123,8 +125,7 @@ class InAppNotificationActivityTest {
         // state holds the full-screen fragment.
         val inApp = CTInAppNotification(JSONObject(htmlInApp), true)
         every { InAppController.getDisplayingInApp("1120_test") } returns inApp
-        val first = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .setup()
+        val first = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test")).setup()
         val savedState = Bundle()
         first.saveInstanceState(savedState)
 
@@ -139,8 +140,12 @@ class InAppNotificationActivityTest {
         // that race; this asserts the post-fix behaviour and must be paired with an on-device process
         // kill (Developer Options > Don't keep activities, or `adb shell am kill`).
         every { InAppController.getDisplayingInApp(any()) } returns null
-        val recreated = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create(savedState).start().resume().get()
+        val recreated =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
+                .create(savedState)
+                .start()
+                .resume()
+                .get()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(recreated.isFinishing)
@@ -154,9 +159,7 @@ class InAppNotificationActivityTest {
         val inApp = CTInAppNotification(JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL), true)
         val fragment = CTInAppNativeHeaderFragment().apply { setArguments(inApp, config) }
 
-        host.supportFragmentManager.beginTransaction()
-            .add(android.R.id.content, fragment)
-            .commitNow()
+        host.supportFragmentManager.beginTransaction().add(android.R.id.content, fragment).commitNow()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(host.supportFragmentManager.fragments.isEmpty())
@@ -168,8 +171,7 @@ class InAppNotificationActivityTest {
         // 1. In-app on screen, Android saves the activity state (e.g. user presses Home).
         val inApp = CTInAppNotification(JSONObject(htmlInApp), true)
         every { InAppController.getDisplayingInApp("1120_test") } returns inApp
-        val first = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .setup()
+        val first = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test")).setup()
         val savedState = Bundle()
         first.saveInstanceState(savedState)
 
@@ -177,13 +179,18 @@ class InAppNotificationActivityTest {
         every { InAppController.getDisplayingInApp(any()) } returns null
         val restoredInApp = CTInAppNotification(JSONObject(htmlInApp), true).apply { isRestored = true }
         var shown = false
-        every { mockInAppController.restoreDisplayedInApp("1120_test", any()) } answers {
-            // The controller puts the restored in-app in memory before it calls back.
-            every { InAppController.getDisplayingInApp("1120_test") } returns restoredInApp
-            shown = secondArg<InAppController.RestoredInAppListener>().onRestoreResult(restoredInApp)
-        }
-        val recreated = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create(savedState).start().resume().get()
+        every { mockInAppController.restoreDisplayedInApp("1120_test", any()) } answers
+            {
+                // The controller puts the restored in-app in memory before it calls back.
+                every { InAppController.getDisplayingInApp("1120_test") } returns restoredInApp
+                shown = secondArg<InAppController.RestoredInAppListener>().onRestoreResult(restoredInApp)
+            }
+        val recreated =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
+                .create(savedState)
+                .start()
+                .resume()
+                .get()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(shown)
@@ -196,8 +203,12 @@ class InAppNotificationActivityTest {
         every { InAppController.getDisplayingInApp(any()) } returns null
         val listener = slot<InAppController.RestoredInAppListener>()
         every { mockInAppController.restoreDisplayedInApp(any(), capture(listener)) } just runs
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create().start().resume().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
+                .create()
+                .start()
+                .resume()
+                .get()
 
         // Nothing is on the screen yet, so it must not take the user's taps.
         assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0)
@@ -215,8 +226,8 @@ class InAppNotificationActivityTest {
         val inApp = CTInAppNotification(JSONObject(htmlInApp), true)
         every { InAppController.getDisplayingInApp("1120_test") } returns inApp
 
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .setup().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test")).setup().get()
 
         assertTrue(activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE == 0)
     }
@@ -226,8 +237,12 @@ class InAppNotificationActivityTest {
         every { InAppController.getDisplayingInApp(any()) } returns null
         every { mockInAppController.restoreDisplayedInApp(any(), any()) } just runs // never calls back
 
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create().start().resume().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
+                .create()
+                .start()
+                .resume()
+                .get()
         assertFalse(activity.isFinishing)
 
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5))
@@ -239,20 +254,25 @@ class InAppNotificationActivityTest {
     @Config(qualifiers = "land")
     fun `restored portrait-only in-app in landscape closes the activity and frees the in-app slot`() {
         every { InAppController.getDisplayingInApp(any()) } returns null
-        val portraitOnly = CTInAppNotification(
-            JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL)
-                .put(Constants.KEY_PORTRAIT, true)
-                .put(Constants.KEY_LANDSCAPE, false),
-            true
-        ).apply { isRestored = true }
+        val portraitOnly =
+            CTInAppNotification(
+                    JSONObject(InAppFixtures.TYPE_HALF_INTERSTITIAL)
+                        .put(Constants.KEY_PORTRAIT, true)
+                        .put(Constants.KEY_LANDSCAPE, false),
+                    true,
+                )
+                .apply { isRestored = true }
         var shown: Boolean? = null
-        every { mockInAppController.restoreDisplayedInApp(any(), any()) } answers {
-            every { InAppController.getDisplayingInApp(any()) } returns portraitOnly
-            shown = secondArg<InAppController.RestoredInAppListener>().onRestoreResult(portraitOnly)
-        }
+        every { mockInAppController.restoreDisplayedInApp(any(), any()) } answers
+            {
+                every { InAppController.getDisplayingInApp(any()) } returns portraitOnly
+                shown = secondArg<InAppController.RestoredInAppListener>().onRestoreResult(portraitOnly)
+            }
 
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1742963524_20250326"))
-            .create().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1742963524_20250326"))
+                .create()
+                .get()
 
         // setUp dismissed it, so the controller frees the in-app slot on the dismiss path and the
         // result is true: the controller must not free it a second time.
@@ -266,8 +286,11 @@ class InAppNotificationActivityTest {
         every { InAppController.getDisplayingInApp(any()) } returns null
         val listener = slot<InAppController.RestoredInAppListener>()
         every { mockInAppController.restoreDisplayedInApp(any(), capture(listener)) } just runs
-        val controller = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create().start().resume()
+        val controller =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
+                .create()
+                .start()
+                .resume()
         // User presses Home while the restore is still running: Android saves the state.
         controller.pause().saveInstanceState(Bundle()).stop()
 
@@ -286,8 +309,12 @@ class InAppNotificationActivityTest {
         every { InAppController.getDisplayingInApp(any()) } returns null
         val listener = slot<InAppController.RestoredInAppListener>()
         every { mockInAppController.restoreDisplayedInApp(any(), capture(listener)) } just runs
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create().start().resume().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
+                .create()
+                .start()
+                .resume()
+                .get()
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(5))
 
         val late = CTInAppNotification(JSONObject(htmlInApp), true).apply { isRestored = true }
@@ -303,8 +330,8 @@ class InAppNotificationActivityTest {
         // After a process kill this call creates the SDK; a start-up error must not crash the screen.
         every { CleverTapAPI.instanceWithConfig(any(), any()) } throws RuntimeException("start-up failed")
 
-        val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test"))
-            .create().get()
+        val activity =
+            Robolectric.buildActivity(InAppNotificationActivity::class.java, inAppIntent("1120_test")).create().get()
 
         assertTrue(activity.isFinishing)
         assertTrue(activity.supportFragmentManager.fragments.isEmpty())
@@ -314,8 +341,8 @@ class InAppNotificationActivityTest {
     @Test
     fun `restore is not started and the activity closes when the intent has no config`() {
         every { InAppController.getDisplayingInApp(any()) } returns null
-        val intent = Intent(context, InAppNotificationActivity::class.java)
-            .putExtra(Constants.INAPP_ID_KEY, "1120_test")
+        val intent =
+            Intent(context, InAppNotificationActivity::class.java).putExtra(Constants.INAPP_ID_KEY, "1120_test")
 
         val activity = Robolectric.buildActivity(InAppNotificationActivity::class.java, intent).create().get()
 

@@ -3,15 +3,16 @@ package com.clevertap.android.sdk.task
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Assert
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeUnit.SECONDS
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class IOExecutorTest : BaseTestCase() {
@@ -22,19 +23,18 @@ class IOExecutorTest : BaseTestCase() {
     override fun setUp() {
         super.setUp()
         mExecutorService = mockk(relaxed = true)
-        executor = IOExecutor()
-        executor.setExecutorService(mExecutorService)
+        executor = IOExecutor(mExecutorService)
     }
 
     @Test
     fun test_executorServiceConfigs() {
         val executor = IOExecutor()
-        Assert.assertTrue(executor.executorService is ThreadPoolExecutor)
+        assertTrue(executor.executorService is ThreadPoolExecutor)
         val executorService = executor.executorService as ThreadPoolExecutor
         val noProcessors = Runtime.getRuntime().availableProcessors()
-        Assert.assertEquals(executorService.corePoolSize, 2 * noProcessors)
-        Assert.assertEquals(executorService.maximumPoolSize, 2 * noProcessors)
-        Assert.assertEquals(executorService.getKeepAliveTime(SECONDS), 60L)
+        assertEquals(executorService.corePoolSize, 2 * noProcessors)
+        assertEquals(executorService.maximumPoolSize, 2 * noProcessors)
+        assertEquals(executorService.getKeepAliveTime(SECONDS), 60L)
     }
 
     @Test
@@ -47,7 +47,7 @@ class IOExecutorTest : BaseTestCase() {
 
     @Test
     fun test_execute() {
-        val runnable = Runnable { }
+        val runnable = Runnable {}
         executor.execute(runnable)
         verify { mExecutorService.execute(runnable) }
     }
@@ -110,14 +110,14 @@ class IOExecutorTest : BaseTestCase() {
 
     @Test
     fun test_submit_Callable() {
-        val callable = Callable { }
+        val callable = Callable {}
         executor.submit(callable)
         verify { mExecutorService.submit(callable) }
     }
 
     @Test
     fun test_submit_RunnableWithResult() {
-        val callable = Runnable { }
+        val callable = Runnable {}
         val result = "121"
         executor.submit(callable, result)
         verify { mExecutorService.submit(callable, result) }
@@ -125,7 +125,7 @@ class IOExecutorTest : BaseTestCase() {
 
     @Test
     fun test_submit_RunnableOnly() {
-        val callable = Runnable { }
+        val callable = Runnable {}
         executor.submit(callable)
         verify { mExecutorService.submit(callable) }
     }

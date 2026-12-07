@@ -1,9 +1,10 @@
 package com.clevertap.android.pushtemplates.checkers
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.pushtemplates.PTLog
 
-class IntSizeChecker(val entity: Int?, val size: Int, val errorMsg: String) :
-    SizeChecker<Int>(entity, size, errorMsg) {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class IntSizeChecker(val entity: Int?, val size: Int, val errorMsg: String) : Checker<Int> {
 
     override fun check(): Boolean {
         if (entity == null || entity == Int.MIN_VALUE) {

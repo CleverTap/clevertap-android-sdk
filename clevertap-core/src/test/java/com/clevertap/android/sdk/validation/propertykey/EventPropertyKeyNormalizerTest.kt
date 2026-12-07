@@ -3,7 +3,10 @@ package com.clevertap.android.sdk.validation.propertykey
 import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.pipeline.ModificationReason
 import com.clevertap.android.sdk.validation.pipeline.RemovalReason
-import org.junit.Assert.*
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Test
 
 class EventPropertyKeyNormalizerTest {
@@ -51,9 +54,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize removes disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = normalizer.normalize("property!key@test#", config)
 
@@ -67,9 +68,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize removes multiple disallowed characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('$', '%', '&', '*'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('$', '%', '&', '*')).build()
 
         val result = normalizer.normalize("\$property%key&test*", config)
 
@@ -83,9 +82,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize does not modify when no disallowed chars present`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = normalizer.normalize("CleanPropertyKey", config)
 
@@ -97,9 +94,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize truncates to max length`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(10).build()
 
         val result = normalizer.normalize("ThisIsAVeryLongPropertyKey", config)
 
@@ -113,9 +108,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize does not truncate when under max length`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(50)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(50).build()
 
         val result = normalizer.normalize("ShortKey", config)
 
@@ -127,9 +120,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize does not truncate when exactly at max length`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(10)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(10).build()
 
         val result = normalizer.normalize("ExactlyTen", config)
 
@@ -141,10 +132,8 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize applies both character removal and truncation`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@'))
-            .addKeyLengthValidation(10)
-            .build()
+        val config =
+            ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@')).addKeyLengthValidation(10).build()
 
         val result = normalizer.normalize("property!key@testLong", config)
 
@@ -159,10 +148,8 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize removes characters then truncates in correct order`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('X', 'Y', 'Z'))
-            .addKeyLengthValidation(5)
-            .build()
+        val config =
+            ValidationConfig.Builder().addKeyCharacterValidation(setOf('X', 'Y', 'Z')).addKeyLengthValidation(5).build()
 
         val result = normalizer.normalize("ABXCYDZE", config)
 
@@ -177,10 +164,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize trims whitespace after all modifications`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .addKeyLengthValidation(15)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).addKeyLengthValidation(15).build()
 
         val result = normalizer.normalize("  property!key  ", config)
 
@@ -218,9 +202,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize returns removed when all characters are disallowed`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!', '@', '#'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!', '@', '#')).build()
 
         val result = normalizer.normalize("!@#", config)
 
@@ -257,9 +239,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize with empty disallowed chars set does not remove anything`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(emptySet())
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(emptySet()).build()
 
         val result = normalizer.normalize("property!@#key", config)
 
@@ -271,9 +251,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize handles unicode characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("property你好!世界", config)
 
@@ -285,9 +263,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize handles special characters in disallowed set`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('\n', '\t', '\r'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('\n', '\t', '\r')).build()
 
         val result = normalizer.normalize("property\nkey\ttest\r", config)
 
@@ -299,9 +275,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize with zero max length truncates to empty`() {
-        val config = ValidationConfig.Builder()
-            .addKeyLengthValidation(0)
-            .build()
+        val config = ValidationConfig.Builder().addKeyLengthValidation(0).build()
 
         val result = normalizer.normalize("PropertyKey", config)
 
@@ -314,9 +288,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize preserves spaces within property key`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("property key test", config)
 
@@ -328,9 +300,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize handles mixed case characters`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("PROPERTYkey!TEST", config)
 
@@ -342,10 +312,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize handles numbers in property key`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .addKeyLengthValidation(20)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).addKeyLengthValidation(20).build()
 
         val result = normalizer.normalize("property123!key456", config)
 
@@ -367,9 +334,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize marks removal with empty value reason after cleaning`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('a', 'b', 'c'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('a', 'b', 'c')).build()
 
         val result = normalizer.normalize("abc", config)
 
@@ -379,9 +344,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize records modification with both original and cleaned key`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).build()
 
         val result = normalizer.normalize("test!key", config)
 
@@ -393,10 +356,7 @@ class EventPropertyKeyNormalizerTest {
 
     @Test
     fun `normalize does not record modification when key unchanged`() {
-        val config = ValidationConfig.Builder()
-            .addKeyCharacterValidation(setOf('!'))
-            .addKeyLengthValidation(20)
-            .build()
+        val config = ValidationConfig.Builder().addKeyCharacterValidation(setOf('!')).addKeyLengthValidation(20).build()
 
         val result = normalizer.normalize("cleankey", config)
 

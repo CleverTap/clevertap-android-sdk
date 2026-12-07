@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Intent
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.spyk
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -44,11 +44,9 @@ class CTGeofenceReceiverTest : BaseTestCase() {
 
         val isFinished = arrayOf(false)
 
-        every { pendingResult.finish() } answers {
-            isFinished[0] = true
-        }
+        every { pendingResult.finish() } answers { isFinished[0] = true }
 
-        mockkStatic(CTGeofenceAPI::class) {
+        mockkObject(CTGeofenceAPI.Companion) {
             every { CTGeofenceAPI.getLogger() } returns logger
 
             val intent = Intent()
@@ -58,10 +56,12 @@ class CTGeofenceReceiverTest : BaseTestCase() {
 
             verifyOrder {
                 logger.debug(
-                    CTGeofenceAPI.GEOFENCE_LOG_TAG, "Geofence receiver called"
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "Geofence receiver called",
                 )
                 logger.debug(
-                    CTGeofenceAPI.GEOFENCE_LOG_TAG, "Returning from Geofence receiver"
+                    CTGeofenceAPI.GEOFENCE_LOG_TAG,
+                    "Returning from Geofence receiver",
                 )
             }
             verify { pendingResult.finish() }

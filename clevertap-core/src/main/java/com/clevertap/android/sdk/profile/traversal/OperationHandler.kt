@@ -1,17 +1,19 @@
 package com.clevertap.android.sdk.profile.traversal
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * Handles UPDATE, INCREMENT, DECREMENT, and GET operations during profile processing.
- * Manages value updates, retrieval, missing keys, and number operations.
+ * Handles UPDATE, INCREMENT, DECREMENT, and GET operations during profile processing. Manages value updates, retrieval,
+ * missing keys, and number operations.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class OperationHandler(
     private val changeTracker: ProfileChangeTracker,
-    private val arrayHandler: ArrayOperationHandler
+    private val arrayHandler: ArrayOperationHandler,
 ) {
 
     /**
@@ -33,7 +35,7 @@ internal class OperationHandler(
         currentPath: String,
         changes: MutableMap<String, ProfileChange>,
         operation: ProfileOperation,
-        recursiveApply: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit
+        recursiveApply: (JSONObject, JSONObject?, String, MutableMap<String, ProfileChange>) -> Unit,
     ) {
         if (!target.has(key)) {
             handleMissingKey(target, key, newValue, currentPath, changes, operation)
@@ -49,59 +51,81 @@ internal class OperationHandler(
             }
             oldValue is JSONArray && newValue is JSONArray -> {
                 arrayHandler.handleArrayOperation(
-                    target, key, oldValue, newValue, currentPath, changes, operation, recursiveApply
+                    parentJson = target,
+                    key = key,
+                    oldArray = oldValue,
+                    newArray = newValue,
+                    currentPath = currentPath,
+                    changes = changes,
+                    operation = operation,
+                    recursiveTraversal = recursiveApply,
                 )
             }
             operation.isNumericOperation() -> {
-                handleNumberOperation(target, key, oldValue, newValue, currentPath, changes, operation)
+                handleNumberOperation(
+                    parent = target,
+                    key = key,
+                    oldValue = oldValue,
+                    newValue = newValue,
+                    path = currentPath,
+                    changes = changes,
+                    operation = operation,
+                )
             }
             operation == ProfileOperation.GET -> {
                 handleGetOperation(oldValue, currentPath, changes)
             }
             else -> {
-                handleValueUpdate(target, key, oldValue, newValue, currentPath, changes)
+                handleValueUpdate(
+                    parent = target,
+                    key = key,
+                    oldValue = oldValue,
+                    newValue = newValue,
+                    path = currentPath,
+                    changes = changes,
+                )
             }
         }
     }
 
-    /**
-     * Handles keys that don't exist in the target.
-     * Skips arithmetic operations and GET operations on missing keys.
-     */
+    /** Handles keys that don't exist in the target. Skips arithmetic operations and GET operations on missing keys. */
     private fun handleMissingKey(
         target: JSONObject,
         key: String,
         newValue: Any,
         currentPath: String,
         changes: MutableMap<String, ProfileChange>,
-        operation: ProfileOperation
+        operation: ProfileOperation,
     ) {
         // Skip GET and ARRAY_REMOVE operations on missing keys
         if (operation == ProfileOperation.GET || operation == ProfileOperation.ARRAY_REMOVE) {
             return
         }
 
-        val updatedValue = when (operation) {
-            ProfileOperation.DECREMENT -> {
-                // For missing keys, DECREMENT means 0 - value = -value
-                if (newValue !is Number) return
-                NumberOperationUtils.negateNumber(newValue)
+        val updatedValue =
+            when (operation) {
+                ProfileOperation.DECREMENT -> {
+                    // For missing keys, DECREMENT means 0 - value = -value
+                    if (newValue !is Number) {
+                        return
+                    }
+                    NumberOperationUtils.negateNumber(newValue)
+                }
+                ProfileOperation.INCREMENT -> {
+                    // For missing keys, INCREMENT means 0 + value = value
+                    if (newValue !is Number) {
+                        return
+                    }
+                    newValue
+                }
+                else -> newValue
             }
-            ProfileOperation.INCREMENT -> {
-                // For missing keys, INCREMENT means 0 + value = value
-                if (newValue !is Number) return
-                newValue
-            }
-            else -> newValue
-        }
 
         target.put(key, updatedValue)
         changeTracker.recordAddition(currentPath, updatedValue, changes)
     }
 
-    /**
-     * Handles arithmetic operations on numbers.
-     */
+    /** Handles arithmetic operations on numbers. */
     private fun handleNumberOperation(
         parent: JSONObject,
         key: String,
@@ -109,34 +133,32 @@ internal class OperationHandler(
         newValue: Any,
         path: String,
         changes: MutableMap<String, ProfileChange>,
-        operation: ProfileOperation
+        operation: ProfileOperation,
     ) {
         if (oldValue !is Number || newValue !is Number) {
             return
         }
-        val result = when (operation) {
-            ProfileOperation.INCREMENT -> NumberOperationUtils.addNumbers(oldValue, newValue)
-            ProfileOperation.DECREMENT -> NumberOperationUtils.subtractNumbers(oldValue, newValue)
-            else -> oldValue
-        }
+        val result =
+            when (operation) {
+                ProfileOperation.INCREMENT -> NumberOperationUtils.addNumbers(oldValue, newValue)
+                ProfileOperation.DECREMENT -> NumberOperationUtils.subtractNumbers(oldValue, newValue)
+                else -> oldValue
+            }
 
         if (!JsonComparisonUtils.areEqual(oldValue, result)) {
             parent.put(key, result)
-            changeTracker.recordChange(path, oldValue, result, changes)
+            changeTracker.recordChange(path = path, oldValue = oldValue, newValue = result, changes = changes)
         }
     }
 
-    /**
-     * Handles simple value updates.
-     * Recursively processes date prefixes in strings, arrays, and objects.
-     */
+    /** Handles simple value updates. Recursively processes date prefixes in strings, arrays, and objects. */
     private fun handleValueUpdate(
         parent: JSONObject,
         key: String,
         oldValue: Any,
         newValue: Any,
         path: String,
-        changes: MutableMap<String, ProfileChange>
+        changes: MutableMap<String, ProfileChange>,
     ) {
         if (!JsonComparisonUtils.areEqual(oldValue, newValue)) {
             parent.put(key, newValue)
@@ -145,13 +167,13 @@ internal class OperationHandler(
     }
 
     /**
-     * Handles GET operation - reports the current value without modifying it.
-     * Records a ProfileChange with oldValue set to the current value and newValue set to "__CLEVERTAP_GET__".
+     * Handles GET operation - reports the current value without modifying it. Records a ProfileChange with oldValue set
+     * to the current value and newValue set to "__CLEVERTAP_GET__".
      */
     private fun handleGetOperation(
         oldValue: Any,
         path: String,
-        changes: MutableMap<String, ProfileChange>
+        changes: MutableMap<String, ProfileChange>,
     ) {
         changes[path] = ProfileChange(oldValue, Constants.GET_MARKER)
     }

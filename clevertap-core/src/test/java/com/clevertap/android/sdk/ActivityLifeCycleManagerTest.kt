@@ -1,7 +1,12 @@
 package com.clevertap.android.sdk
 
+<<<<<<< HEAD
 import android.app.Activity
 import android.content.res.Configuration
+=======
+import android.net.Uri
+import android.os.Bundle
+>>>>>>> master
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import com.android.installreferrer.api.ReferrerDetails
@@ -17,17 +22,21 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
+<<<<<<< HEAD
 import io.mockk.verifyOrder
 import junit.framework.Assert.assertEquals
+=======
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+>>>>>>> master
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class ActivityLifeCycleManagerTest : BaseTestCase() {
@@ -46,6 +55,7 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         listener = mockk()
         manifestInfo = mockk()
         inboxV2Bridge = mockk(relaxed = true)
+<<<<<<< HEAD
         activityLifeCycleManager = ActivityLifeCycleManager(
             appCtx, cleverTapInstanceConfig, coreState.analyticsManager, coreState.coreMetaData,
             coreState.sessionManager, coreState.pushProviders, coreState.callbackManager, coreState.inAppController,
@@ -55,6 +65,23 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
             inboxV2Bridge,
             coreState.deviceInfo
         )
+=======
+        activityLifeCycleManager =
+            ActivityLifeCycleManager(
+                appCtx,
+                cleverTapInstanceConfig,
+                coreState.analyticsManager,
+                coreState.coreMetaData,
+                coreState.sessionManager,
+                coreState.pushProviders,
+                coreState.callbackManager,
+                coreState.inAppController,
+                coreState.baseEventQueueManager,
+                MockCTExecutors(),
+                FakeClock(),
+                inboxV2Bridge,
+            )
+>>>>>>> master
     }
 
     @Test
@@ -68,18 +95,28 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
     fun test_activityPaused_whenInCurrentSession_LastSessionEpochMustBeSavedInPreference() {
         coreState.coreMetaData.currentSessionId = 100
         activityLifeCycleManager.activityPaused()
-        assertNotEquals(-1,StorageHelper.getInt(appCtx,
-            StorageHelper.storageKeyWithSuffix(cleverTapInstanceConfig.accountId, Constants.LAST_SESSION_EPOCH),-1))
-
+        assertNotEquals(
+            -1,
+            StorageHelper.getInt(
+                appCtx,
+                StorageHelper.storageKeyWithSuffix(cleverTapInstanceConfig.accountId, Constants.LAST_SESSION_EPOCH),
+                -1,
+            ),
+        )
     }
 
     @Test
     fun test_activityPaused_whenNotInCurrentSession_LastSessionEpochMustNotBeSavedInPreference() {
         coreState.coreMetaData.currentSessionId = 0
         activityLifeCycleManager.activityPaused()
-        assertEquals(-1,StorageHelper.getInt(appCtx,
-            StorageHelper.storageKeyWithSuffix(cleverTapInstanceConfig.accountId, Constants.LAST_SESSION_EPOCH),-1))
-
+        assertEquals(
+            -1,
+            StorageHelper.getInt(
+                appCtx,
+                StorageHelper.storageKeyWithSuffix(cleverTapInstanceConfig.accountId, Constants.LAST_SESSION_EPOCH),
+                -1,
+            ),
+        )
     }
 
     @Test
@@ -96,18 +133,16 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
 
     @Test
     fun test_activityResumed_whenAppLaunchedIsPushed() {
-        val geofenceCallback = object : GeofenceCallback{
-            override fun handleGeoFences(jsonObject: JSONObject?) {
-            }
+        val geofenceCallback =
+            object : GeofenceCallback {
+                override fun handleGeoFences(jsonObject: JSONObject) {}
 
-            override fun triggerLocation() {
+                override fun triggerLocation() {}
             }
-        }
-        val mockActivity = mockk<Activity>()
         val geofenceCallbackSpy = spyk(geofenceCallback)
         coreState.coreMetaData.isAppLaunchPushed = true
         coreState.callbackManager.geofenceCallback = geofenceCallbackSpy
-        activityLifeCycleManager.activityResumed(mockActivity)
+        activityLifeCycleManager.activityResumed()
         verify { coreState.sessionManager.checkTimeoutSession() }
         verify(exactly = 0) { coreState.analyticsManager.pushAppLaunchedEvent() }
         verify(exactly = 0) { coreState.analyticsManager.fetchFeatureFlags() }
@@ -120,14 +155,12 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
 
     @Test
     fun test_activityResumed_whenAppLaunchedIsNotPushed() {
-        val geofenceCallback = object : GeofenceCallback{
-            override fun handleGeoFences(jsonObject: JSONObject?) {
-            }
+        val geofenceCallback =
+            object : GeofenceCallback {
+                override fun handleGeoFences(jsonObject: JSONObject) {}
 
-            override fun triggerLocation() {
+                override fun triggerLocation() {}
             }
-        }
-        val mockActivity = mockk<Activity>()
         val installReferrerClient = mockk<InstallReferrerClient>()
         val installReferrerClientBuilder = mockk<InstallReferrerClient.Builder>()
         val geofenceCallbackSpy = spyk(geofenceCallback)
@@ -151,17 +184,18 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
                     Utils.cleanupOldGIFs(
                         appCtx,
                         cleverTapInstanceConfig,
-                        FakeClock()
+                        FakeClock(),
                     )
                 } returns Unit
-                activityLifeCycleManager.activityResumed(mockActivity)
+                activityLifeCycleManager.activityResumed()
                 verify { Utils.cleanupOldGIFs(any(), any(), any()) }
             }
 
             verify { installReferrerClient.startConnection(capture(listenerSlot)) }
-            val installReferrerStateListener: InstallReferrerStateListener =
-                listenerSlot.captured
-            installReferrerStateListener.onInstallReferrerSetupFinished(InstallReferrerClient.InstallReferrerResponse.OK)
+            val installReferrerStateListener: InstallReferrerStateListener = listenerSlot.captured
+            installReferrerStateListener.onInstallReferrerSetupFinished(
+                InstallReferrerClient.InstallReferrerResponse.OK,
+            )
 
             verify { installReferrerClient.installReferrer }
             verify { coreState.analyticsManager.pushInstallReferrer(installReferrer) }
@@ -210,30 +244,73 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
 
     @Test
     fun `subsequent activityResumed calls within the same launch do not re-submit V2 fetch`() {
-        val mockActivity = mockk<Activity>(relaxed = true)
         coreState.coreMetaData.isAppLaunchPushed = true
 
-        activityLifeCycleManager.activityResumed(mockActivity)
-        activityLifeCycleManager.activityResumed(mockActivity)
+        activityLifeCycleManager.activityResumed()
+        activityLifeCycleManager.activityResumed()
 
         verify(exactly = 0) { inboxV2Bridge.submit(any(), any()) }
+    }
+
+    @Test
+    fun `onActivityCreated for another account pushes nothing`() {
+        val notification = Bundle().apply { putString(Constants.NOTIFICATION_TAG, "true") }
+
+        activityLifeCycleManager.onActivityCreated(notification, Uri.parse("app://deeplink"), "other-account")
+
+        verify(exactly = 0) { coreState.analyticsManager.pushNotificationClickedEvent(any()) }
+        verify(exactly = 0) { coreState.analyticsManager.pushDeepLink(any(), any()) }
+    }
+
+    @Test
+    fun `onActivityCreated pushes notification click and deep link for this account`() {
+        val notification = Bundle().apply { putString(Constants.NOTIFICATION_TAG, "true") }
+        val deepLink = Uri.parse("app://deeplink")
+
+        activityLifeCycleManager.onActivityCreated(notification, deepLink, cleverTapInstanceConfig.accountId)
+
+        verify(exactly = 1) { coreState.analyticsManager.pushNotificationClickedEvent(notification) }
+        verify(exactly = 1) { coreState.analyticsManager.pushDeepLink(deepLink, false) }
+    }
+
+    @Test
+    fun `onActivityCreated ignores a notification bundle without the CleverTap tag`() {
+        val notification = Bundle().apply { putString("other", "value") }
+
+        activityLifeCycleManager.onActivityCreated(notification, null, cleverTapInstanceConfig.accountId)
+
+        verify(exactly = 0) { coreState.analyticsManager.pushNotificationClickedEvent(any()) }
+        verify(exactly = 0) { coreState.analyticsManager.pushDeepLink(any(), any()) }
+    }
+
+    @Test
+    fun `onActivityCreated swallows a deep link failure`() {
+        val deepLink = Uri.parse("app://deeplink")
+        every { coreState.analyticsManager.pushDeepLink(deepLink, false) } throws RuntimeException("boom")
+
+        activityLifeCycleManager.onActivityCreated(null, deepLink, cleverTapInstanceConfig.accountId)
+
+        verify(exactly = 1) { coreState.analyticsManager.pushDeepLink(deepLink, false) }
     }
 
     @Test
     fun `runResumeTasks called from two threads at once pushes App Launched only once`() {
         coreState.coreMetaData.isAppLaunchPushed = false
         // Slow down the push a little, so both threads are inside the check at the same time
-        every { coreState.analyticsManager.pushAppLaunchedEvent() } answers {
-            Thread.sleep(300)
-            coreState.coreMetaData.isAppLaunchPushed = true
-        }
+        every { coreState.analyticsManager.pushAppLaunchedEvent() } answers
+            {
+                Thread.sleep(300)
+                coreState.coreMetaData.isAppLaunchPushed = true
+            }
         val startTogether = java.util.concurrent.CountDownLatch(1)
-        val threads = (1..2).map {
-            Thread {
-                startTogether.await()
-                activityLifeCycleManager.runResumeTasks()
-            }.also { it.start() }
-        }
+        val threads =
+            (1..2).map {
+                Thread {
+                    startTogether.await()
+                    activityLifeCycleManager.runResumeTasks()
+                }
+                    .also { it.start() }
+            }
 
         startTogether.countDown()
         threads.forEach { it.join() }

@@ -5,11 +5,11 @@ import com.clevertap.android.sdk.DeviceInfo
 import com.clevertap.android.shared.test.BaseTestCase
 import com.clevertap.android.shared.test.TestApplication
 import io.mockk.mockk
-import org.junit.*
 import java.lang.ref.WeakReference
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import org.junit.*
 
 class TriggerManagerTest : BaseTestCase() {
 

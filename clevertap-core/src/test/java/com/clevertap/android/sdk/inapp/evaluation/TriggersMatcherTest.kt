@@ -9,10 +9,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONArray
 import org.json.JSONObject
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -33,9 +33,9 @@ class TriggersMatcherTest : BaseTestCase() {
         val triggerJson = JSONObject()
         triggerJson.put("eventName", "TestEvent")
         /* val triggerArray = JSONArray()
-         triggerArray.put(triggerJson)*/
+        triggerArray.put(triggerJson)*/
 
-        //`when`(eventAdapter.eventName).thenReturn("TestEvent")
+        // `when`(eventAdapter.eventName).thenReturn("TestEvent")
         val triggerAdapterList = listOf(TriggerAdapter(triggerJson))
         val eventAdapter = EventAdapter("TestEvent", emptyMap())
 
@@ -50,7 +50,7 @@ class TriggersMatcherTest : BaseTestCase() {
         /*val triggerArray = JSONArray()
         triggerArray.put(triggerJson)*/
 
-//        `when`(eventAdapter.eventName).thenReturn("AnotherEvent")
+        //        `when`(eventAdapter.eventName).thenReturn("AnotherEvent")
         val triggerAdapterList = listOf(TriggerAdapter(triggerJson))
         val eventAdapter = EventAdapter("AnotherEvent", emptyMap())
 
@@ -60,30 +60,44 @@ class TriggersMatcherTest : BaseTestCase() {
 
     @Test
     fun testMatchEvent_WhenMultipleTriggersExistAndOneEventMatches_ShouldReturnTrue() {
-        //val whenTriggers = JSONArray()
+        // val whenTriggers = JSONArray()
         val eventProperties = mapOf("Property1" to "Value1")
 
         // Adding a trigger with one condition that matches the event
-        val triggerJSON1 = JSONObject().apply {
-            put("eventName", "EventA")
-            put("eventProperties", JSONArray().put(JSONObject().apply {
-                put("propertyName", "Property2")
-                put("op", TriggerOperator.Equals.operatorValue)
-                put(KEY_PROPERTY_VALUE, "Value2")
-            }))
-        }
-        //whenTriggers.put(triggerJSON1)
+        val triggerJSON1 =
+            JSONObject().apply {
+                put("eventName", "EventA")
+                put(
+                    "eventProperties",
+                    JSONArray()
+                        .put(
+                            JSONObject().apply {
+                                put("propertyName", "Property2")
+                                put("op", TriggerOperator.Equals.operatorValue)
+                                put(KEY_PROPERTY_VALUE, "Value2")
+                            },
+                        ),
+                )
+            }
+        // whenTriggers.put(triggerJSON1)
 
         // Adding another trigger with a different event name (should not match)
-        val triggerJSON2 = JSONObject().apply {
-            put("eventName", "EventB")
-            put("eventProperties", JSONArray().put(JSONObject().apply {
-                put("propertyName", "Property1")
-                put("op", TriggerOperator.Equals.operatorValue)
-                put(KEY_PROPERTY_VALUE, "Value1")
-            }))
-        }
-        //whenTriggers.put(triggerJSON2)
+        val triggerJSON2 =
+            JSONObject().apply {
+                put("eventName", "EventB")
+                put(
+                    "eventProperties",
+                    JSONArray()
+                        .put(
+                            JSONObject().apply {
+                                put("propertyName", "Property1")
+                                put("op", TriggerOperator.Equals.operatorValue)
+                                put(KEY_PROPERTY_VALUE, "Value1")
+                            },
+                        ),
+                )
+            }
+        // whenTriggers.put(triggerJSON2)
 
         val triggerAdapterList = listOf(TriggerAdapter(triggerJSON1), TriggerAdapter(triggerJSON2))
         val eventAdapter = EventAdapter("EventB", eventProperties)
@@ -96,31 +110,44 @@ class TriggersMatcherTest : BaseTestCase() {
         val eventProperties = mapOf("Property1" to "Value1")
 
         // Adding a trigger with one condition that matches the event
-        val triggerJSON1 = JSONObject().apply {
-            put("eventName", "EventA")
-            put("eventProperties", JSONArray().put(JSONObject().apply {
-                put("propertyName", "Property2")
-                put("op", TriggerOperator.Equals.operatorValue)
-                put(KEY_PROPERTY_VALUE, "Value2")
-            }))
-        }
+        val triggerJSON1 =
+            JSONObject().apply {
+                put("eventName", "EventA")
+                put(
+                    "eventProperties",
+                    JSONArray()
+                        .put(
+                            JSONObject().apply {
+                                put("propertyName", "Property2")
+                                put("op", TriggerOperator.Equals.operatorValue)
+                                put(KEY_PROPERTY_VALUE, "Value2")
+                            },
+                        ),
+                )
+            }
 
         // Adding another trigger with a different event name (should not match)
-        val triggerJSON2 = JSONObject().apply {
-            put("eventName", "EventB")
-            put("eventProperties", JSONArray().put(JSONObject().apply {
-                put("propertyName", "Property1")
-                put("op", TriggerOperator.Equals.operatorValue)
-                put(KEY_PROPERTY_VALUE, "Value1")
-            }))
-        }
+        val triggerJSON2 =
+            JSONObject().apply {
+                put("eventName", "EventB")
+                put(
+                    "eventProperties",
+                    JSONArray()
+                        .put(
+                            JSONObject().apply {
+                                put("propertyName", "Property1")
+                                put("op", TriggerOperator.Equals.operatorValue)
+                                put(KEY_PROPERTY_VALUE, "Value1")
+                            },
+                        ),
+                )
+            }
 
         val triggerAdapterList = listOf(TriggerAdapter(triggerJSON1), TriggerAdapter(triggerJSON2))
         val eventAdapter = EventAdapter("EventX", eventProperties)
 
         assertFalse(triggersMatcher.matchEvent(triggerAdapterList, eventAdapter))
     }
-
 
     @Test
     fun testMatchEvent_WhenNoTriggerConditions_ShouldReturnFalse() {
@@ -403,7 +430,6 @@ class TriggersMatcherTest : BaseTestCase() {
         assertFalse(result)
     }
 
-
     @Test
     fun `test actualContainsExpected when actual and expected both null`() {
         // Test when both the actual and expected values are null
@@ -654,7 +680,8 @@ class TriggersMatcherTest : BaseTestCase() {
 
     @Test
     fun `test expectedValueEqualsActual when expected string equals actual number (converted)`() {
-        // Test when the expected value is a string, and the actual value is a number (converted from string) and they are equal.
+        // Test when the expected value is a string, and the actual value is a number (converted from string) and they
+        // are equal.
         // Expects a positive result, indicating that the string is equal to the number.
         val expectedValue = TriggerValue("5.0")
         val actualValue = TriggerValue(5.0)
@@ -1103,7 +1130,8 @@ class TriggersMatcherTest : BaseTestCase() {
     @Test
     fun `test evaluate with NotContains operator (strings)`() {
         // Test when the operator is NotContains, and both expected and actual values are strings.
-        // Expects a negative result, as the actual string contains the expected string, and NotContains should be false.
+        // Expects a negative result, as the actual string contains the expected string, and NotContains should be
+        // false.
         val operator = TriggerOperator.NotContains
         val expectedValue = TriggerValue("world")
         val actualValue = TriggerValue("Hello, world!")
@@ -1199,36 +1227,44 @@ class TriggersMatcherTest : BaseTestCase() {
 
     @Test
     fun testMatch_WhenEventNameMatchesAndPropertyConditionsAreMet_ShouldReturnTrue() {
-        val trigger = createTriggerAdapter(
-            "EventA", listOf(
-                TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
-                TriggerCondition("Property2", TriggerOperator.Contains, TriggerValue("Value2"))
+        val trigger =
+            createTriggerAdapter(
+                "EventA",
+                listOf(
+                    TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
+                    TriggerCondition("Property2", TriggerOperator.Contains, TriggerValue("Value2")),
+                ),
             )
-        )
-        val event = createEventAdapter(
-            "EventA", mapOf(
-                "Property1" to "Value1",
-                "Property2" to "SomeValue2"
+        val event =
+            createEventAdapter(
+                "EventA",
+                mapOf(
+                    "Property1" to "Value1",
+                    "Property2" to "SomeValue2",
+                ),
             )
-        )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenEventNameMatchesAndPropertyConditionsAreNotMet_ShouldReturnFalse() {
-        val trigger = createTriggerAdapter(
-            "EventA", listOf(
-                TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
-                TriggerCondition("Property2", TriggerOperator.Contains, TriggerValue("Value2"))
+        val trigger =
+            createTriggerAdapter(
+                "EventA",
+                listOf(
+                    TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
+                    TriggerCondition("Property2", TriggerOperator.Contains, TriggerValue("Value2")),
+                ),
             )
-        )
-        val event = createEventAdapter(
-            "EventA", mapOf(
-                "Property1" to "DifferentValue1",
-                "Property2" to "SomeValue2"
+        val event =
+            createEventAdapter(
+                "EventA",
+                mapOf(
+                    "Property1" to "DifferentValue1",
+                    "Property2" to "SomeValue2",
+                ),
             )
-        )
 
         assertFalse(triggersMatcher.match(trigger, event))
     }
@@ -1236,40 +1272,49 @@ class TriggersMatcherTest : BaseTestCase() {
     @Test
     fun `testMatch_When EventNameDoesNotMatch and TriggerProfileAttrNameMatches and PropertyConditions are NotMet _ShouldReturnFalse`() {
 
-        val trigger = createTriggerAdapter(
-            "EventA", listOf(
-                TriggerCondition("oldValue", TriggerOperator.Equals, TriggerValue("Value1")),
-                TriggerCondition("newValue", TriggerOperator.Equals, TriggerValue("Value2"))
-            ),
-            profileAttrName = "attrA"
-        )
-        val event = createEventAdapter(
-            "EventA", mapOf(
-                "oldValue" to "DifferentValue1",
-                "newValue" to "SomeValue2"
-            ), profileAttrName = "attrA"
-        )
+        val trigger =
+            createTriggerAdapter(
+                "EventA",
+                listOf(
+                    TriggerCondition("oldValue", TriggerOperator.Equals, TriggerValue("Value1")),
+                    TriggerCondition("newValue", TriggerOperator.Equals, TriggerValue("Value2")),
+                ),
+                profileAttrName = "attrA",
+            )
+        val event =
+            createEventAdapter(
+                "EventA",
+                mapOf(
+                    "oldValue" to "DifferentValue1",
+                    "newValue" to "SomeValue2",
+                ),
+                profileAttrName = "attrA",
+            )
 
         assertFalse(triggersMatcher.match(trigger, event))
     }
 
-
     @Test
     fun `testMatch_When EventNameDoesNotMatch and TriggerProfileAttrNameMatches and PropertyConditions are Met _ShouldReturnTrue`() {
 
-        val trigger = createTriggerAdapter(
-            "EventA", listOf(
-                TriggerCondition("oldValue", TriggerOperator.Equals, TriggerValue("Value1")),
-                TriggerCondition("newValue", TriggerOperator.Equals, TriggerValue("Value2"))
-            ),
-            profileAttrName = "attrA"
-        )
-        val event = createEventAdapter(
-            "EventA", mapOf(
-                "oldValue" to "Value1",
-                "newValue" to "Value2"
-            ), profileAttrName = "attrA"
-        )
+        val trigger =
+            createTriggerAdapter(
+                "EventA",
+                listOf(
+                    TriggerCondition("oldValue", TriggerOperator.Equals, TriggerValue("Value1")),
+                    TriggerCondition("newValue", TriggerOperator.Equals, TriggerValue("Value2")),
+                ),
+                profileAttrName = "attrA",
+            )
+        val event =
+            createEventAdapter(
+                "EventA",
+                mapOf(
+                    "oldValue" to "Value1",
+                    "newValue" to "Value2",
+                ),
+                profileAttrName = "attrA",
+            )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
@@ -1277,19 +1322,24 @@ class TriggersMatcherTest : BaseTestCase() {
     @Test
     fun `testMatch_When EventNameDoesNotMatch and TriggerProfileAttrNameMatches with DifferentCASE and PropertyConditions are Met _ShouldReturnTrue`() {
 
-        val trigger = createTriggerAdapter(
-            "EventA", listOf(
-                TriggerCondition("oldValue", TriggerOperator.Equals, TriggerValue("Value1")),
-                TriggerCondition("newValue", TriggerOperator.Equals, TriggerValue("Value2"))
-            ),
-            profileAttrName = "AtTrA"
-        )
-        val event = createEventAdapter(
-            "EventA", mapOf(
-                "oldValue" to "Value1",
-                "newValue" to "Value2"
-            ), profileAttrName = "attrA"
-        )
+        val trigger =
+            createTriggerAdapter(
+                "EventA",
+                listOf(
+                    TriggerCondition("oldValue", TriggerOperator.Equals, TriggerValue("Value1")),
+                    TriggerCondition("newValue", TriggerOperator.Equals, TriggerValue("Value2")),
+                ),
+                profileAttrName = "AtTrA",
+            )
+        val event =
+            createEventAdapter(
+                "EventA",
+                mapOf(
+                    "oldValue" to "Value1",
+                    "newValue" to "Value2",
+                ),
+                profileAttrName = "attrA",
+            )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
@@ -1297,10 +1347,11 @@ class TriggersMatcherTest : BaseTestCase() {
     @Test
     fun `test match when firstTimeOnly is true and event is not first time returns false`() {
         // Given
-        val trigger = createTriggerAdapter(
-            eventName = "EventA",
-            firstTimeOnly = true
-        )
+        val trigger =
+            createTriggerAdapter(
+                eventName = "EventA",
+                firstTimeOnly = true,
+            )
         val event = createEventAdapter("EventA")
         every { localDataStore.isUserEventLogFirstTime("EventA") } returns false
 
@@ -1317,11 +1368,12 @@ class TriggersMatcherTest : BaseTestCase() {
         // Given
         val eventName = "blood_sugar_first_time_event"
         val profileAttrName = "Blood Sugar"
-        val trigger = createTriggerAdapter(
-            eventName = eventName,
-            firstTimeOnly = true,
-            profileAttrName = profileAttrName
-        )
+        val trigger =
+            createTriggerAdapter(
+                eventName = eventName,
+                firstTimeOnly = true,
+                profileAttrName = profileAttrName,
+            )
         val event = createEventAdapter(eventName = eventName, profileAttrName = profileAttrName)
         every { localDataStore.isUserEventLogFirstTime(profileAttrName) } returns false
 
@@ -1336,10 +1388,11 @@ class TriggersMatcherTest : BaseTestCase() {
     @Test
     fun `test match when firstTimeOnly is true and event is first time proceeds with other checks`() {
         // Given
-        val trigger = createTriggerAdapter(
-            eventName = "EventA",
-            firstTimeOnly = true
-        )
+        val trigger =
+            createTriggerAdapter(
+                eventName = "EventA",
+                firstTimeOnly = true,
+            )
         val event = createEventAdapter("EventA")
         every { localDataStore.isUserEventLogFirstTime("EventA") } returns true
 
@@ -1356,11 +1409,12 @@ class TriggersMatcherTest : BaseTestCase() {
         // Given
         val eventName = "blood_sugar_first_time_event"
         val profileAttrName = "Blood Sugar"
-        val trigger = createTriggerAdapter(
-            eventName = eventName,
-            firstTimeOnly = true,
-            profileAttrName = profileAttrName
-        )
+        val trigger =
+            createTriggerAdapter(
+                eventName = eventName,
+                firstTimeOnly = true,
+                profileAttrName = profileAttrName,
+            )
         val event = createEventAdapter(eventName)
         every { localDataStore.isUserEventLogFirstTime(profileAttrName) } returns true
 
@@ -1375,10 +1429,11 @@ class TriggersMatcherTest : BaseTestCase() {
     @Test
     fun `test match when firstTimeOnly is false skips firstTime check`() {
         // Given
-        val trigger = createTriggerAdapter(
-            eventName = "EventA",
-            firstTimeOnly = false
-        )
+        val trigger =
+            createTriggerAdapter(
+                eventName = "EventA",
+                firstTimeOnly = false,
+            )
         val event = createEventAdapter("EventA")
 
         // When
@@ -1391,213 +1446,253 @@ class TriggersMatcherTest : BaseTestCase() {
 
     @Test
     fun testMatch_WhenChargedEventItemPropertyConditionsAreMet_ShouldReturnTrue() {
-        val trigger = createTriggerAdapter(
-            Constants.CHARGED_EVENT, listOf(), listOf(
-                TriggerCondition(
-                    "ItemProperty1",
-                    TriggerOperator.Equals,
-                    TriggerValue("ItemValue1")
+        val trigger =
+            createTriggerAdapter(
+                Constants.CHARGED_EVENT,
+                listOf(),
+                listOf(
+                    TriggerCondition(
+                        "ItemProperty1",
+                        TriggerOperator.Equals,
+                        TriggerValue("ItemValue1"),
+                    ),
+                    TriggerCondition(
+                        "ItemProperty2",
+                        TriggerOperator.Contains,
+                        TriggerValue("ItemValue2"),
+                    ),
                 ),
-                TriggerCondition(
-                    "ItemProperty2",
-                    TriggerOperator.Contains,
-                    TriggerValue("ItemValue2")
-                )
             )
-        )
-        val event = createEventAdapter(
-            Constants.CHARGED_EVENT, emptyMap(), listOf(
-                mapOf("ItemProperty1" to "ItemValue1", "ItemProperty2" to "SomeItemValue2"),
-                mapOf("ItemProperty1" to "DifferentItemValue1", "ItemProperty2" to "ItemValue2")
+        val event =
+            createEventAdapter(
+                Constants.CHARGED_EVENT,
+                emptyMap(),
+                listOf(
+                    mapOf("ItemProperty1" to "ItemValue1", "ItemProperty2" to "SomeItemValue2"),
+                    mapOf("ItemProperty1" to "DifferentItemValue1", "ItemProperty2" to "ItemValue2"),
+                ),
             )
-        )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenChargedEventItemPropertyConditionsAreNotMet_ShouldReturnFalse() {
-        val trigger = createTriggerAdapter(
-            Constants.CHARGED_EVENT, listOf(), listOf(
-                TriggerCondition(
-                    "ItemProperty1",
-                    TriggerOperator.Equals,
-                    TriggerValue("ItemValue1")
+        val trigger =
+            createTriggerAdapter(
+                Constants.CHARGED_EVENT,
+                listOf(),
+                listOf(
+                    TriggerCondition(
+                        "ItemProperty1",
+                        TriggerOperator.Equals,
+                        TriggerValue("ItemValue1"),
+                    ),
+                    TriggerCondition(
+                        "ItemProperty2",
+                        TriggerOperator.Contains,
+                        TriggerValue("ItemValue2"),
+                    ),
                 ),
-                TriggerCondition(
-                    "ItemProperty2",
-                    TriggerOperator.Contains,
-                    TriggerValue("ItemValue2")
-                )
             )
-        )
-        val event = createEventAdapter(
-            Constants.CHARGED_EVENT, emptyMap(), listOf(
-                mapOf(
-                    "ItemProperty1" to "DifferentItemValue1",
-                    "ItemProperty2" to "SomeItemValue2"
+        val event =
+            createEventAdapter(
+                Constants.CHARGED_EVENT,
+                emptyMap(),
+                listOf(
+                    mapOf(
+                        "ItemProperty1" to "DifferentItemValue1",
+                        "ItemProperty2" to "SomeItemValue2",
+                    ),
+                    mapOf(
+                        "ItemProperty1" to "AnotherItemValue1",
+                        "ItemProperty2" to "AnotherItemValue2",
+                    ),
                 ),
-                mapOf(
-                    "ItemProperty1" to "AnotherItemValue1",
-                    "ItemProperty2" to "AnotherItemValue2"
-                )
             )
-        )
 
         assertFalse(triggersMatcher.match(trigger, event))
     }
 
-
     @Test
     fun testMatch_WhenEventNameMatchesAndBothPropertyTypesAreEvaluated_ShouldReturnTrue() {
-        val trigger = createTriggerAdapter(
-            Constants.CHARGED_EVENT, listOf(
-                // Event property condition
-                TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1"))
-            ),
-            listOf(
-                // Item property condition
-                TriggerCondition(
-                    "ItemProperty1",
-                    TriggerOperator.Contains,
-                    TriggerValue("ItemValue1")
-                )
+        val trigger =
+            createTriggerAdapter(
+                Constants.CHARGED_EVENT,
+                listOf(
+                    // Event property condition
+                    TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
+                ),
+                listOf(
+                    // Item property condition
+                    TriggerCondition(
+                        "ItemProperty1",
+                        TriggerOperator.Contains,
+                        TriggerValue("ItemValue1"),
+                    ),
+                ),
             )
-        )
-        val event = createEventAdapter(
-            Constants.CHARGED_EVENT, mapOf(
-                "Property1" to "Value1"
-            ), listOf(
-                mapOf("ItemProperty1" to "ItemValue1", "ItemProperty2" to "SomeItemValue2")
+        val event =
+            createEventAdapter(
+                Constants.CHARGED_EVENT,
+                mapOf(
+                    "Property1" to "Value1",
+                ),
+                listOf(
+                    mapOf("ItemProperty1" to "ItemValue1", "ItemProperty2" to "SomeItemValue2"),
+                ),
             )
-        )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenBothPropertyTypesAreEvaluatedButConditionsAreNotMet_ShouldReturnFalse() {
-        val trigger = createTriggerAdapter(
-            Constants.CHARGED_EVENT, listOf(
-                // Event property condition
-                TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
-            ), listOf(
-                // Item property condition
-                TriggerCondition(
-                    "ItemProperty1",
-                    TriggerOperator.Contains,
-                    TriggerValue("ItemValue1")
-                )
+        val trigger =
+            createTriggerAdapter(
+                Constants.CHARGED_EVENT,
+                listOf(
+                    // Event property condition
+                    TriggerCondition("Property1", TriggerOperator.Equals, TriggerValue("Value1")),
+                ),
+                listOf(
+                    // Item property condition
+                    TriggerCondition(
+                        "ItemProperty1",
+                        TriggerOperator.Contains,
+                        TriggerValue("ItemValue1"),
+                    ),
+                ),
             )
-        )
-        val event = createEventAdapter(
-            Constants.CHARGED_EVENT, mapOf(
-                "Property1" to "DifferentValue1"
-            ), listOf(
+        val event =
+            createEventAdapter(
+                Constants.CHARGED_EVENT,
                 mapOf(
-                    "ItemProperty1" to "AnotherItemValue1",
-                    "ItemProperty2" to "AnotherItemValue2"
-                )
+                    "Property1" to "DifferentValue1",
+                ),
+                listOf(
+                    mapOf(
+                        "ItemProperty1" to "AnotherItemValue1",
+                        "ItemProperty2" to "AnotherItemValue2",
+                    ),
+                ),
             )
-        )
 
         assertFalse(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenGeoRadiusConditionsAreMet_ShouldReturnTrue() {
-        val trigger = createTriggerAdapter(
-            "EventWithGeoRadius",
-            geoRadiusConditions = listOf(
-                TriggerGeoRadius(37.7749, -122.4194, 10.0) // San Francisco
+        val trigger =
+            createTriggerAdapter(
+                "EventWithGeoRadius",
+                geoRadiusConditions =
+                    listOf(
+                        TriggerGeoRadius(37.7749, -122.4194, 10.0), // San Francisco
+                    ),
             )
-        )
 
         // User location set to Ottawa, Canada
-        val event = createEventAdapter(
-            "EventWithGeoRadius",
-            userLocation = Location("").apply {
-                latitude = 37.7750
-                longitude = -122.4195
-            }
-        )
+        val event =
+            createEventAdapter(
+                "EventWithGeoRadius",
+                userLocation =
+                    Location("").apply {
+                        latitude = 37.7750
+                        longitude = -122.4195
+                    },
+            )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenGeoRadiusConditionsAreNotMet_ShouldReturnFalse() {
-        val trigger = createTriggerAdapter(
-            "EventWithGeoRadius",
-            geoRadiusConditions = listOf(
-                TriggerGeoRadius(37.7749, -122.4194, 10.0) // San Francisco
+        val trigger =
+            createTriggerAdapter(
+                "EventWithGeoRadius",
+                geoRadiusConditions =
+                    listOf(
+                        TriggerGeoRadius(37.7749, -122.4194, 10.0), // San Francisco
+                    ),
             )
-        )
 
         // User location set to Ottawa, Canada
-        val event = createEventAdapter(
-            "EventWithGeoRadius",
-            userLocation = Location("").apply {
-                latitude = 40.7128
-                longitude = -74.0060
-            }
-        )
+        val event =
+            createEventAdapter(
+                "EventWithGeoRadius",
+                userLocation =
+                    Location("").apply {
+                        latitude = 40.7128
+                        longitude = -74.0060
+                    },
+            )
 
         assertFalse(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenMultipleGeoRadiusConditions_WithAnyMet_ShouldReturnTrue() {
-        val trigger = createTriggerAdapter(
-            "EventWithGeoRadius",
-            geoRadiusConditions = listOf(
-                TriggerGeoRadius(37.7749, -122.4194, 10.0), // San Francisco
-                TriggerGeoRadius(40.7128, -74.0060, 10.0) // New York
+        val trigger =
+            createTriggerAdapter(
+                "EventWithGeoRadius",
+                geoRadiusConditions =
+                    listOf(
+                        TriggerGeoRadius(37.7749, -122.4194, 10.0), // San Francisco
+                        TriggerGeoRadius(40.7128, -74.0060, 10.0), // New York
+                    ),
             )
-        )
 
         // User location set to Ottawa, Canada
-        val event = createEventAdapter(
-            "EventWithGeoRadius",
-            userLocation = Location("").apply {
-                latitude = 40.7128
-                longitude = -74.0060
-            }
-        )
+        val event =
+            createEventAdapter(
+                "EventWithGeoRadius",
+                userLocation =
+                    Location("").apply {
+                        latitude = 40.7128
+                        longitude = -74.0060
+                    },
+            )
 
         assertTrue(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenMultipleGeoRadiusConditions_NoneMet_ShouldReturnFalse() {
-        val trigger = createTriggerAdapter(
-            "EventWithGeoRadius",
-            geoRadiusConditions = listOf(
-                TriggerGeoRadius(37.7749, -122.4194, 10.0),  // San Francisco
-                TriggerGeoRadius(40.7128, -74.0060, 10.0)    // New York
+        val trigger =
+            createTriggerAdapter(
+                "EventWithGeoRadius",
+                geoRadiusConditions =
+                    listOf(
+                        TriggerGeoRadius(37.7749, -122.4194, 10.0), // San Francisco
+                        TriggerGeoRadius(40.7128, -74.0060, 10.0), // New York
+                    ),
             )
-        )
 
         // User location set to Ottawa, Canada
-        val event = createEventAdapter(
-            "EventWithGeoRadius",
-            userLocation = Location("").apply {
-                latitude = 45.4215
-                longitude = -75.6993
-            }
-        )
+        val event =
+            createEventAdapter(
+                "EventWithGeoRadius",
+                userLocation =
+                    Location("").apply {
+                        latitude = 45.4215
+                        longitude = -75.6993
+                    },
+            )
 
         assertFalse(triggersMatcher.match(trigger, event))
     }
 
     @Test
     fun testMatch_WhenGeoRadiusConditionsExist_ShouldCallMatchGeoRadius() {
-        val trigger = createTriggerAdapter(
-            "EventWithGeoRadius",
-            geoRadiusConditions = listOf(
-                TriggerGeoRadius(37.7749, -122.4194, 10.0)
+        val trigger =
+            createTriggerAdapter(
+                "EventWithGeoRadius",
+                geoRadiusConditions =
+                    listOf(
+                        TriggerGeoRadius(37.7749, -122.4194, 10.0),
+                    ),
             )
-        )
 
         // Event with or without geo-radius conditions
         val event = createEventAdapter("EventWithGeoRadius")
@@ -1606,7 +1701,7 @@ class TriggersMatcherTest : BaseTestCase() {
 
         every { spyTriggersMatcher.matchGeoRadius(any(), any()) } returns true
 
-        //Act
+        // Act
         spyTriggersMatcher.match(trigger, event)
 
         // Verify that matchGeoRadius is called when geoRadiusCount > 0
@@ -1619,7 +1714,7 @@ class TriggersMatcherTest : BaseTestCase() {
         eventProperties: Map<String, Any> = emptyMap(),
         items: List<Map<String, Any>> = emptyList(),
         userLocation: Location? = null,
-        profileAttrName: String? = null
+        profileAttrName: String? = null,
     ): EventAdapter {
         return EventAdapter(eventName, eventProperties, items, userLocation, profileAttrName)
     }
@@ -1630,38 +1725,40 @@ class TriggersMatcherTest : BaseTestCase() {
         itemConditions: List<TriggerCondition> = emptyList(),
         geoRadiusConditions: List<TriggerGeoRadius> = emptyList(),
         profileAttrName: String? = null,
-        firstTimeOnly: Boolean = false
+        firstTimeOnly: Boolean = false,
     ): TriggerAdapter {
-        val triggerJSON = JSONObject().apply {
-            put("eventName", eventName)
-            put(TriggerAdapter.KEY_FIRST_TIME_ONLY, firstTimeOnly)
-            if(profileAttrName != null)
-                put("profileAttrName",profileAttrName)
-            if (propertyConditions.isNotEmpty()) {
-                put(
-                    "eventProperties",
-                    JSONArray(propertyConditions.map { createPropertyConditionJSON(it) })
-                )
+        val triggerJSON =
+            JSONObject().apply {
+                put("eventName", eventName)
+                put(TriggerAdapter.KEY_FIRST_TIME_ONLY, firstTimeOnly)
+                if (profileAttrName != null) put("profileAttrName", profileAttrName)
+                if (propertyConditions.isNotEmpty()) {
+                    put(
+                        "eventProperties",
+                        JSONArray(propertyConditions.map { createPropertyConditionJSON(it) }),
+                    )
+                }
+                if (itemConditions.isNotEmpty()) {
+                    put(
+                        "itemProperties",
+                        JSONArray(itemConditions.map { createPropertyConditionJSON(it) }),
+                    )
+                }
+                if (geoRadiusConditions.isNotEmpty()) {
+                    put(
+                        "geoRadius",
+                        JSONArray(
+                            geoRadiusConditions.map { condition ->
+                                JSONObject().apply {
+                                    put("lat", condition.latitude)
+                                    put("lng", condition.longitude)
+                                    put("rad", condition.radius)
+                                }
+                            },
+                        ),
+                    )
+                }
             }
-            if (itemConditions.isNotEmpty()) {
-                put(
-                    "itemProperties",
-                    JSONArray(itemConditions.map { createPropertyConditionJSON(it) })
-                )
-            }
-            if (geoRadiusConditions.isNotEmpty()) {
-                put(
-                    "geoRadius",
-                    JSONArray(geoRadiusConditions.map { condition ->
-                         JSONObject().apply {
-                            put("lat", condition.latitude)
-                            put("lng", condition.longitude)
-                            put("rad", condition.radius)
-                        }
-                    })
-                )
-            }
-        }
         return TriggerAdapter(triggerJSON)
     }
 

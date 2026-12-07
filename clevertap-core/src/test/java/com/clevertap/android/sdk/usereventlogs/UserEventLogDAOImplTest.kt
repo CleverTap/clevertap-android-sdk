@@ -13,16 +13,16 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
 class UserEventLogDAOImplTest {
@@ -42,8 +42,8 @@ class UserEventLogDAOImplTest {
     private val testEventName2 = UserEventLogTestData.EventNames.TEST_EVENT_2
     private val testEventNameNormalized = UserEventLogTestData.EventNames.eventNameToNormalizedMap[testEventName]!!
     private val testEventNameNormalized2 = UserEventLogTestData.EventNames.eventNameToNormalizedMap[testEventName2]!!
-    private val setOfActualAndNormalizedEventNamePair = UserEventLogTestData.EventNames.setOfActualAndNormalizedEventNamePair
-
+    private val setOfActualAndNormalizedEventNamePair =
+        UserEventLogTestData.EventNames.setOfActualAndNormalizedEventNamePair
 
     companion object {
         private const val TEST_DB_NAME = "test_clevertap.db"
@@ -54,7 +54,7 @@ class UserEventLogDAOImplTest {
     fun setUp() {
         context = TestApplication.application
         logger = mockk(relaxed = true)
-        config = CleverTapInstanceConfig.createInstance(context, accID, accToken, accRegion)
+        config = CleverTapInstanceConfig.createInstance(context, accID, accToken, accRegion)!!
         table = Table.USER_EVENT_LOGS_TABLE
 
         databaseHelper = DatabaseHelper(context, config.accountId, TEST_DB_NAME, logger)
@@ -100,12 +100,14 @@ class UserEventLogDAOImplTest {
         // Given
         val dbHelper = mockk<DatabaseHelper>(relaxed = true)
         every { dbHelper.belowMemThreshold() } returns true
-        every { dbHelper.writableDatabase.insertWithOnConflict(
-            any(),
-            isNull(),
-            any(),
-            any()
-        ) } throws SQLiteException()
+        every {
+            dbHelper.writableDatabase.insertWithOnConflict(
+                any(),
+                isNull(),
+                any(),
+                any(),
+            )
+        } throws SQLiteException()
 
         val dao = UserEventLogDAOImpl(dbHelper, logger, table)
 
@@ -115,28 +117,28 @@ class UserEventLogDAOImplTest {
         // Then
         assertEquals(-1L, result) // DB_UPDATE_ERROR
 
-        verify {
-            dbHelper.deleteDatabase()
-        }
-
+        verify { dbHelper.deleteDatabase() }
     }
 
     @Test
     fun `test updateEventByDeviceIdAndNormalizedEventName success`() {
         // Given
-        val insertResult = userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        val insertResult = userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
         assertTrue(insertResult > 0)
 
         // When
-        val updateResult1 = userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
-        val updateResult2 = userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val updateResult1 =
+            userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val updateResult2 =
+            userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // Then
         assertTrue(updateResult1)
         assertTrue(updateResult2)
 
         // Verify count increased
-        val count = userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val count =
+            userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
         assertEquals(3, count)
     }
 
@@ -147,7 +149,7 @@ class UserEventLogDAOImplTest {
         every {
             dbHelper.writableDatabase.execSQL(
                 any(),
-                any()
+                any(),
             )
         } throws SQLiteException()
 
@@ -184,9 +186,7 @@ class UserEventLogDAOImplTest {
             assertEquals(updateTime, lastTs)
         }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -195,12 +195,22 @@ class UserEventLogDAOImplTest {
         userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
-        val result = userEventLogDAO.upsertEventsByDeviceIdAndNormalizedEventName(testDeviceId, setOfActualAndNormalizedEventNamePair)
+        val result =
+            userEventLogDAO.upsertEventsByDeviceIdAndNormalizedEventName(
+                testDeviceId,
+                setOfActualAndNormalizedEventNamePair,
+            )
 
         // Then
         assertTrue(result)
-        assertEquals(2, userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized))
-        assertEquals(1, userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized2))
+        assertEquals(
+            2,
+            userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized),
+        )
+        assertEquals(
+            1,
+            userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized2),
+        )
     }
 
     @Test
@@ -212,7 +222,8 @@ class UserEventLogDAOImplTest {
         val dao = UserEventLogDAOImpl(dbHelper, logger, table)
 
         // When
-        val result = dao.upsertEventsByDeviceIdAndNormalizedEventName(testDeviceId, setOfActualAndNormalizedEventNamePair)
+        val result =
+            dao.upsertEventsByDeviceIdAndNormalizedEventName(testDeviceId, setOfActualAndNormalizedEventNamePair)
 
         // Then
         assertFalse(result)
@@ -235,7 +246,7 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test readEventByDeviceIdAndNormalizedEventName returns correct event log after insert`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
         val result = userEventLogDAO.readEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
@@ -250,15 +261,13 @@ class UserEventLogDAOImplTest {
             assertEquals(MOCK_TIME, firstTs)
             assertEquals(MOCK_TIME, lastTs)
         }
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
     fun `test readEventByDeviceIdAndNormalizedEventName after multiple updates`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // Mock different time for update
         val updateTime = MOCK_TIME + 1000
@@ -279,9 +288,7 @@ class UserEventLogDAOImplTest {
             assertEquals(MOCK_TIME, firstTs) // First timestamp should remain same
             assertEquals(updateTime, lastTs) // Last timestamp should be updated
         }
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -301,7 +308,8 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test readEventCountByDeviceIdAndNormalizedEventName returns 0 when event does not exist`() {
         // When
-        val result = userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val result =
+            userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // Then
         assertEquals(0, result)
@@ -327,7 +335,8 @@ class UserEventLogDAOImplTest {
         userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
-        val result = userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val result =
+            userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // Then
         assertEquals(1, result)
@@ -336,12 +345,13 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test readEventCountByDeviceIdAndNormalizedEventName returns correct count after multiple updates`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
         userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
         userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // When
-        val result = userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val result =
+            userEventLogDAO.readEventCountByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // Then
         assertEquals(3, result)
@@ -362,7 +372,7 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test readEventByDeviceIdAndNormalizedEventName returns same timestamp after updates`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // Mock different time for update
         val updateTime = MOCK_TIME + 1000
@@ -377,15 +387,13 @@ class UserEventLogDAOImplTest {
         // Then
         assertEquals(MOCK_TIME, eventLog?.firstTs) // First timestamp should remain same after updates
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
     fun `test readEventByDeviceIdAndNormalizedEventName returns correct last timestamp after insert`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
         val eventLog = userEventLogDAO.readEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
@@ -397,7 +405,7 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test readEventByDeviceIdAndNormalizedEventName returns updated last timestamp after updates`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // Mock different time for update
         val updateTime = MOCK_TIME + 1000
@@ -411,9 +419,7 @@ class UserEventLogDAOImplTest {
         // Then
         assertEquals(updateTime, eventLog?.lastTs) // Last timestamp should be updated
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -442,7 +448,7 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test eventExistsByDeviceIdAndNormalizedEventName returns true after insert`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
         val result = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
@@ -455,11 +461,13 @@ class UserEventLogDAOImplTest {
     fun `test eventExistsByDeviceIdAndNormalizedEventName returns true for specific deviceID only`() {
         // Given
         val otherDeviceId = "other_device_id"
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
-        val resultForTestDevice = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
-        val resultForOtherDevice = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventName(otherDeviceId, testEventNameNormalized)
+        val resultForTestDevice =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
+        val resultForOtherDevice =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventName(otherDeviceId, testEventNameNormalized)
 
         // Then
         assertTrue(resultForTestDevice)
@@ -469,7 +477,12 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test eventExistsByDeviceIdAndNormalizedEventNameAndCount returns false when event does not exist`() {
         // When
-        val result = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(testDeviceId, testEventNameNormalized, 1)
+        val result =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                testDeviceId,
+                testEventNameNormalized,
+                1,
+            )
 
         // Then
         assertFalse(result)
@@ -495,7 +508,12 @@ class UserEventLogDAOImplTest {
         userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
-        val result = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(testDeviceId, testEventNameNormalized, 1)
+        val result =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                testDeviceId,
+                testEventNameNormalized,
+                1,
+            )
 
         // Then
         assertTrue(result)
@@ -504,10 +522,15 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test eventExistsByDeviceIdAndNormalizedEventNameAndCount returns false for non-matching count`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
-        val result = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(testDeviceId, testEventNameNormalized, 2)
+        val result =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                testDeviceId,
+                testEventNameNormalized,
+                2,
+            )
 
         // Then
         assertFalse(result)
@@ -520,24 +543,45 @@ class UserEventLogDAOImplTest {
         userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // When
-        val resultForCount1 = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(testDeviceId, testEventNameNormalized, 1)
-        val resultForCount2 = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(testDeviceId, testEventNameNormalized, 2)
+        val resultForCount1 =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                testDeviceId,
+                testEventNameNormalized,
+                1,
+            )
+        val resultForCount2 =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                testDeviceId,
+                testEventNameNormalized,
+                2,
+            )
 
         // Then
         assertFalse(resultForCount1)
         assertTrue(resultForCount2)
     }
 
-    @Test fun `test eventExistsByDeviceIdAndNormalizedEventNameAndCount returns true for specific deviceID and count`(){
+    @Test
+    fun `test eventExistsByDeviceIdAndNormalizedEventNameAndCount returns true for specific deviceID and count`() {
         // Given
         val otherDeviceId = "other_device_id"
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
         userEventLogDAO.insertEvent(otherDeviceId, testEventName, testEventNameNormalized)
         userEventLogDAO.updateEventByDeviceIdAndNormalizedEventName(testDeviceId, testEventNameNormalized)
 
         // When
-        val resultForTestDevice = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(testDeviceId, testEventNameNormalized, 2)
-        val resultForOtherDevice = userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(otherDeviceId, testEventNameNormalized, 1)
+        val resultForTestDevice =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                testDeviceId,
+                testEventNameNormalized,
+                2,
+            )
+        val resultForOtherDevice =
+            userEventLogDAO.eventExistsByDeviceIdAndNormalizedEventNameAndCount(
+                otherDeviceId,
+                testEventNameNormalized,
+                1,
+            )
 
         // Then
         assertTrue(resultForTestDevice)
@@ -570,9 +614,7 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test allEventsByDeviceID returns correct list after inserts`() {
         // Given
-            setOfActualAndNormalizedEventNamePair.forEach {
-                userEventLogDAO.insertEvent(testDeviceId, it.first,it.second)
-            }
+        setOfActualAndNormalizedEventNamePair.forEach { userEventLogDAO.insertEvent(testDeviceId, it.first, it.second) }
 
         // When
         val result = userEventLogDAO.allEventsByDeviceID(testDeviceId)
@@ -580,9 +622,12 @@ class UserEventLogDAOImplTest {
         // Then
         assertEquals(2, result.size)
 
-        assertTrue(result.all {
-            setOfActualAndNormalizedEventNamePair.contains(Pair(it.eventName,it.normalizedEventName)) && it.deviceID == testDeviceId
-        })
+        assertTrue(
+            result.all {
+                setOfActualAndNormalizedEventNamePair.contains(Pair(it.eventName, it.normalizedEventName)) &&
+                    it.deviceID == testDeviceId
+            },
+        )
     }
 
     @Test
@@ -590,12 +635,12 @@ class UserEventLogDAOImplTest {
         // Given
         val otherDeviceId = "other_device_id"
         listOf(testDeviceId, otherDeviceId).forEach { deviceId ->
-            userEventLogDAO.insertEvent(deviceId,testEventName, testEventNameNormalized)
+            userEventLogDAO.insertEvent(deviceId, testEventName, testEventNameNormalized)
         }
 
         // When
-        val results = listOf(testDeviceId, otherDeviceId)
-            .associateWith { deviceId ->
+        val results =
+            listOf(testDeviceId, otherDeviceId).associateWith { deviceId ->
                 userEventLogDAO.allEventsByDeviceID(deviceId)
             }
 
@@ -609,7 +654,7 @@ class UserEventLogDAOImplTest {
     @Test
     fun `test allEventsByDeviceID returns events ordered by lastTs`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // Mock different time for second event
         val laterTime = MOCK_TIME + 1000
@@ -622,13 +667,11 @@ class UserEventLogDAOImplTest {
 
         // Then
         assertEquals(2, result.size)
-        assertEquals(testEventNameNormalized, result[0].normalizedEventName)  // Earlier event first
+        assertEquals(testEventNameNormalized, result[0].normalizedEventName) // Earlier event first
         assertEquals(testEventNameNormalized2, result[1].normalizedEventName) // Later event second
         assertTrue(result[0].lastTs < result[1].lastTs)
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -671,12 +714,13 @@ class UserEventLogDAOImplTest {
         // Then
         assertEquals(4, result.size)
         result.all {
-            deviceIds.contains(it.deviceID) && setOfActualAndNormalizedEventNamePair.contains(
-                Pair(
-                    it.eventName,
-                    it.normalizedEventName
+            deviceIds.contains(it.deviceID) &&
+                setOfActualAndNormalizedEventNamePair.contains(
+                    Pair(
+                        it.eventName,
+                        it.normalizedEventName,
+                    ),
                 )
-            )
         }
     }
 
@@ -687,7 +731,7 @@ class UserEventLogDAOImplTest {
         setOfActualAndNormalizedEventNamePair.forEachIndexed { index, pair ->
             val mockTime = MOCK_TIME + (index * 1000L)
             every { Utils.getNowInMillis() } returns mockTime
-            userEventLogDAO.insertEvent(testDeviceId,pair.first, pair.second)
+            userEventLogDAO.insertEvent(testDeviceId, pair.first, pair.second)
         }
 
         // When
@@ -695,13 +739,9 @@ class UserEventLogDAOImplTest {
 
         // Then
         assertEquals(2, result.size)
-        result.zipWithNext { a, b ->
-            assertTrue(a.lastTs <= b.lastTs)
-        }
+        result.zipWithNext { a, b -> assertTrue(a.lastTs <= b.lastTs) }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -709,10 +749,11 @@ class UserEventLogDAOImplTest {
         // Given
         data class EventData(val deviceId: String, val name: String, val normalizedName: String, val count: Int)
 
-        val testData = listOf(
-            EventData(testDeviceId, testEventName, testEventNameNormalized, 2),
-            EventData("other_device_id", testEventName2, testEventNameNormalized2, 1)
-        )
+        val testData =
+            listOf(
+                EventData(testDeviceId, testEventName, testEventNameNormalized, 2),
+                EventData("other_device_id", testEventName2, testEventNameNormalized2, 1),
+            )
 
         testData.forEach { (deviceId, eventName, normalizedName, updateCount) ->
             userEventLogDAO.insertEvent(deviceId, eventName, normalizedName)
@@ -722,9 +763,11 @@ class UserEventLogDAOImplTest {
         }
 
         // When
-        val result = userEventLogDAO.allEvents()
-            .groupBy { it.deviceID }
-            .mapValues { (_, events) -> events.associateBy { it.eventName } }
+        val result =
+            userEventLogDAO
+                .allEvents()
+                .groupBy { it.deviceID }
+                .mapValues { (_, events) -> events.associateBy { it.eventName } }
 
         // Then
         testData.forEach { (deviceId, eventName, normalizedName, expectedCount) ->
@@ -774,7 +817,7 @@ class UserEventLogDAOImplTest {
         val result = userEventLogDAO.cleanUpExtraEvents(5, 0)
 
         // Then
-        assertTrue(result)  // Should pass as 0 is valid now
+        assertTrue(result) // Should pass as 0 is valid now
     }
 
     @Test
@@ -799,11 +842,9 @@ class UserEventLogDAOImplTest {
     fun `test cleanUpExtraEvents validation ensures database is not modified with invalid params`() {
         // Given
         val events = (1..5).map { "event_$it" }
-        val setOfActualAndNormalizedEventNamePair = events.map {
-            Pair(it, Utils.getNormalizedName(it))
-        }.toSet()
+        val setOfActualAndNormalizedEventNamePair = events.map { Pair(it, Utils.getNormalizedName(it)!!) }.toSet()
         setOfActualAndNormalizedEventNamePair.forEach { pair ->
-            userEventLogDAO.insertEvent(testDeviceId, pair.first,pair.second)
+            userEventLogDAO.insertEvent(testDeviceId, pair.first, pair.second)
         }
 
         // When
@@ -842,14 +883,12 @@ class UserEventLogDAOImplTest {
     fun `test cleanUpExtraEvents deletes correct number of events when above threshold`() {
         // Given
         val events = (1..10).map { "event_$it" }
-        val setOfActualAndNormalizedEventNamePair = events.map {
-            Pair(it, Utils.getNormalizedName(it))
-        }.toSet()
+        val setOfActualAndNormalizedEventNamePair = events.map { Pair(it, Utils.getNormalizedName(it)!!) }.toSet()
 
         setOfActualAndNormalizedEventNamePair.forEachIndexed { index, pair ->
             val mockTime = MOCK_TIME + (index * 1000L)
             every { Utils.getNowInMillis() } returns mockTime
-            userEventLogDAO.insertEvent(testDeviceId, pair.first,pair.second)
+            userEventLogDAO.insertEvent(testDeviceId, pair.first, pair.second)
         }
 
         val threshold = 6
@@ -869,32 +908,24 @@ class UserEventLogDAOImplTest {
             .map { it.normalizedEventName }
             .let { normalizedEventNames ->
                 // First 6 events should be deleted (10 - 4 = 6)
-                (1..6).forEach {
-                    assertFalse(normalizedEventNames.contains("event_$it"))
-                }
+                (1..6).forEach { assertFalse(normalizedEventNames.contains("event_$it")) }
                 // Last 4 events should remain
-                (7..10).forEach {
-                    assertTrue(normalizedEventNames.contains("event_$it"))
-                }
+                (7..10).forEach { assertTrue(normalizedEventNames.contains("event_$it")) }
             }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
     fun `test cleanUpExtraEvents maintains events when below threshold`() {
         // Given
         val events = (1..3).map { "event_$it" }
-        val setOfActualAndNormalizedEventNamePair = events.map {
-            Pair(it, Utils.getNormalizedName(it))
-        }.toSet()
+        val setOfActualAndNormalizedEventNamePair = events.map { Pair(it, Utils.getNormalizedName(it)!!) }.toSet()
 
         setOfActualAndNormalizedEventNamePair.forEachIndexed { index, pair ->
             val mockTime = MOCK_TIME + (index * 1000L)
             every { Utils.getNowInMillis() } returns mockTime
-            userEventLogDAO.insertEvent(testDeviceId, pair.first,pair.second)
+            userEventLogDAO.insertEvent(testDeviceId, pair.first, pair.second)
         }
 
         val threshold = 5
@@ -906,16 +937,15 @@ class UserEventLogDAOImplTest {
         // Then
         assertTrue(result)
 
-        userEventLogDAO.allEvents()
+        userEventLogDAO
+            .allEvents()
             .map { it.normalizedEventName }
             .let { normalizedEventNames ->
                 assertEquals(3, normalizedEventNames.size) // All events should remain
                 assertTrue(normalizedEventNames.containsAll(events))
             }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -923,9 +953,7 @@ class UserEventLogDAOImplTest {
         // Given
         val eventCount = 10
         val events = (1..eventCount).map { "event_$it" }
-        val setOfActualAndNormalizedEventNamePair = events.map {
-            Pair(it, Utils.getNormalizedName(it))
-        }.toSet()
+        val setOfActualAndNormalizedEventNamePair = events.map { Pair(it, Utils.getNormalizedName(it)!!) }.toSet()
 
         setOfActualAndNormalizedEventNamePair.forEachIndexed { index, pair ->
             val mockTime = MOCK_TIME + (index * 1000L)
@@ -944,20 +972,16 @@ class UserEventLogDAOImplTest {
 
         userEventLogDAO.allEvents().let { remainingEvents ->
             assertEquals(4, remainingEvents.size) // threshold - numberOfRowsToCleanup
-            remainingEvents.zipWithNext { a, b ->
-                assertTrue(a.lastTs <= b.lastTs)
-            }
+            remainingEvents.zipWithNext { a, b -> assertTrue(a.lastTs <= b.lastTs) }
         }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
     fun `test cleanUpExtraEvents with threshold 1 and numberOfRowsToCleanup 0 when single event exists`() {
         // Given
-        userEventLogDAO.insertEvent(testDeviceId,testEventName, testEventNameNormalized)
+        userEventLogDAO.insertEvent(testDeviceId, testEventName, testEventNameNormalized)
 
         // When
         val result = userEventLogDAO.cleanUpExtraEvents(1, 0)
@@ -974,9 +998,7 @@ class UserEventLogDAOImplTest {
     fun `test cleanUpExtraEvents with threshold 1 and numberOfRowsToCleanup 0 when multiple events exist`() {
         // Given
         val events = (1..3).map { "event_$it" }
-        val setOfActualAndNormalizedEventNamePair = events.map {
-            Pair(it, Utils.getNormalizedName(it))
-        }.toSet()
+        val setOfActualAndNormalizedEventNamePair = events.map { Pair(it, Utils.getNormalizedName(it)!!) }.toSet()
 
         setOfActualAndNormalizedEventNamePair.forEachIndexed { index, pair ->
             val mockTime = MOCK_TIME + (index * 1000L)
@@ -995,9 +1017,7 @@ class UserEventLogDAOImplTest {
             assertEquals(MOCK_TIME + 2000L, remainingEvents[0].lastTs)
         }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -1022,9 +1042,7 @@ class UserEventLogDAOImplTest {
             assertEquals("other_device_id", remainingEvents[0].deviceID)
         }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
 
     @Test
@@ -1034,7 +1052,7 @@ class UserEventLogDAOImplTest {
             val mockTime = MOCK_TIME + (index * 1000L)
             every { Utils.getNowInMillis() } returns mockTime
             val eventName = "EV e n t_$index"
-            userEventLogDAO.insertEvent(testDeviceId, eventName,Utils.getNormalizedName(eventName))
+            userEventLogDAO.insertEvent(testDeviceId, eventName, Utils.getNormalizedName(eventName)!!)
 
             // Add some updates to earlier events to mix up lastTs
             if (index > 1) {
@@ -1054,9 +1072,6 @@ class UserEventLogDAOImplTest {
             assertEquals("event_1", remainingEvents[0].normalizedEventName)
         }
 
-        verify {
-            Utils.getNowInMillis()
-        }
+        verify { Utils.getNowInMillis() }
     }
-
 }

@@ -11,15 +11,21 @@ import android.util.DisplayMetrics
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import androidx.annotation.RestrictTo
 import androidx.core.graphics.toColorInt
 import com.clevertap.android.sdk.inapp.CTInAppNotificationButton
 
+/** Density the server-side button radius is expressed for. */
+private const val REFERENCE_DPI = 480.0f
+
+@Suppress("UnnecessaryAbstractClass") // shared base of the full-screen native fragments
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class CTInAppBaseFullNativeFragment : CTInAppBaseFullFragment() {
 
     fun setupInAppButton(
         inAppButton: Button,
         inAppNotificationButton: CTInAppNotificationButton?,
-        buttonIndex: Int
+        buttonIndex: Int,
     ) {
         if (inAppNotificationButton != null) {
             inAppButton.visibility = View.VISIBLE
@@ -33,31 +39,53 @@ internal abstract class CTInAppBaseFullNativeFragment : CTInAppBaseFullFragment(
 
             if (inAppNotificationButton.borderRadius.isNotEmpty()) {
                 val buttonRadius = inAppNotificationButton.borderRadius.toFloatOrNull() ?: 0f
-                val radiusDp: Float = buttonRadius * (480.0f / getDPI()) * 2
-                shapeDrawable = ShapeDrawable(
-                    RoundRectShape(
-                        floatArrayOf(
-                            radiusDp, radiusDp, radiusDp, radiusDp,
-                            radiusDp, radiusDp, radiusDp, radiusDp
-                        ), null,
-                        floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
+                val radiusDp: Float = buttonRadius * (REFERENCE_DPI / getDPI()) * 2
+                shapeDrawable =
+                    ShapeDrawable(
+                        RoundRectShape(
+                            floatArrayOf(
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                            ),
+                            null,
+                            floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
+                        ),
                     )
-                )
                 shapeDrawable.paint.setColor(inAppNotificationButton.backgroundColor.toColorInt())
                 shapeDrawable.paint.style = Paint.Style.FILL
                 shapeDrawable.paint.isAntiAlias = true
-                borderDrawable = ShapeDrawable(
-                    RoundRectShape(
-                        floatArrayOf(
-                            radiusDp, radiusDp, radiusDp, radiusDp,
-                            radiusDp, radiusDp, radiusDp, radiusDp
-                        ), null,
-                        floatArrayOf(
-                            radiusDp, radiusDp, radiusDp, radiusDp,
-                            radiusDp, radiusDp, radiusDp, radiusDp
-                        )
+                borderDrawable =
+                    ShapeDrawable(
+                        RoundRectShape(
+                            floatArrayOf(
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                            ),
+                            null,
+                            floatArrayOf(
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                                radiusDp,
+                            ),
+                        ),
                     )
-                )
             }
 
             if (!inAppNotificationButton.borderColor.isEmpty()) {
@@ -69,10 +97,11 @@ internal abstract class CTInAppBaseFullNativeFragment : CTInAppBaseFullFragment(
             }
 
             if (shapeDrawable != null && borderDrawable != null) {
-                val drawables: Array<Drawable> = arrayOf<Drawable>(
-                    borderDrawable,
-                    shapeDrawable
-                )
+                val drawables: Array<Drawable> =
+                    arrayOf<Drawable>(
+                        borderDrawable,
+                        shapeDrawable,
+                    )
 
                 val layerDrawable = LayerDrawable(drawables)
                 inAppButton.background = layerDrawable
@@ -87,15 +116,16 @@ internal abstract class CTInAppBaseFullNativeFragment : CTInAppBaseFullFragment(
         if (wm == null) {
             return DisplayMetrics.DENSITY_DEFAULT
         }
-        //Returns the dpi using Device Configuration API for API30 above
-        val density = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val configuration = requireContext().resources.configuration
-            configuration.densityDpi
-        } else {
-            val dm = DisplayMetrics()
-            wm.defaultDisplay.getMetrics(dm)
-            dm.densityDpi
-        }
+        // Returns the dpi using Device Configuration API for API30 above
+        val density =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val configuration = requireContext().resources.configuration
+                configuration.densityDpi
+            } else {
+                val dm = DisplayMetrics()
+                wm.defaultDisplay.getMetrics(dm)
+                dm.densityDpi
+            }
         return if (density > 0) {
             density
         } else {

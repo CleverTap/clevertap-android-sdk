@@ -1,10 +1,12 @@
 package com.clevertap.android.sdk
 
 import android.os.Bundle
+import androidx.annotation.RestrictTo
 import org.json.JSONException
 import org.json.JSONObject
 
-object AnalyticsManagerBundler {
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal object AnalyticsManagerBundler {
 
     @Throws(JSONException::class)
     @JvmStatic
@@ -13,18 +15,22 @@ object AnalyticsManagerBundler {
         for (s in root.keySet()) {
             val o = root[s]
             if (o is Bundle) {
-                val wzrkFields = wzrkBundleToJson(o)
-                val keys = wzrkFields.keys()
-                while (keys.hasNext()) {
-                    val k = keys.next()
-                    fields.put(k, wzrkFields[k])
-                }
+                putAll(target = fields, source = wzrkBundleToJson(o))
             } else if (s.startsWith(Constants.WZRK_PREFIX)) {
                 fields.put(s, root[s])
             }
         }
 
         return fields
+    }
+
+    @Throws(JSONException::class)
+    private fun putAll(target: JSONObject, source: JSONObject) {
+        val keys = source.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            target.put(k, source[k])
+        }
     }
 
     @JvmStatic
@@ -34,7 +40,7 @@ object AnalyticsManagerBundler {
             event.put("evtName", Constants.NOTIFICATION_VIEWED_EVENT_NAME)
             event.put("evtData", root)
         } catch (ignored: Throwable) {
-            //no-op
+            // no-op
         }
         return event
     }
@@ -46,14 +52,14 @@ object AnalyticsManagerBundler {
             event.put("evtName", Constants.NOTIFICATION_CLICKED_EVENT_NAME)
             event.put("evtData", root)
         } catch (ignored: Throwable) {
-            //no-op
+            // no-op
         }
         return event
     }
 
     /**
-     * Builds the single "Live Activity" lifecycle event (mirrors iOS `recordLiveActivityEventNamed`).
-     * evtData is the wzrk payload plus a `state` field ("Started"/"Updated"/"Ended"/"Dismissed").
+     * Builds the single "Live Activity" lifecycle event (mirrors iOS `recordLiveActivityEventNamed`). evtData is the
+     * wzrk payload plus a `state` field ("Started"/"Updated"/"Ended"/"Dismissed").
      */
     @JvmStatic
     fun liveUpdateEventJson(root: JSONObject, state: String): JSONObject {
@@ -63,7 +69,7 @@ object AnalyticsManagerBundler {
             event.put("evtName", Constants.LIVE_UPDATE_EVENT_NAME)
             event.put("evtData", root)
         } catch (ignored: Throwable) {
-            //no-op
+            // no-op
         }
         return event
     }

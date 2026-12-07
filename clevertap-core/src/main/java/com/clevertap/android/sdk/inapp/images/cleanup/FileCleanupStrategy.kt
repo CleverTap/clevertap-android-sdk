@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.images.cleanup
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 
 /**
@@ -7,7 +8,8 @@ import com.clevertap.android.sdk.inapp.images.FileResourceProvider
  *
  * Implementations of this interface define the logic for clearing files based on provided URLs.
  */
-internal interface FileCleanupStrategy{
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal interface FileCleanupStrategy {
 
     val fileResourceProvider: () -> FileResourceProvider
 
@@ -18,8 +20,7 @@ internal interface FileCleanupStrategy{
      * @param successBlock A function to be executed for each URL that is successfully cleared.
      */
     fun clearFileAssets(urls: List<String>, successBlock: (url: String) -> Unit)
-    /**
-     * Stops or terminates the ongoing file cleanup process.
-     */
+
+    /** Stops or terminates the ongoing file cleanup process. */
     fun stop()
 }

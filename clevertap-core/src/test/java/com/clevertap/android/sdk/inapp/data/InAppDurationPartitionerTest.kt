@@ -2,8 +2,10 @@ package com.clevertap.android.sdk.inapp.data
 
 import com.clevertap.android.sdk.inapp.data.InAppDelayConstants.INAPP_DELAY_AFTER_TRIGGER
 import com.clevertap.android.sdk.inapp.data.InAppInActionConstants.INAPP_INACTION_DURATION
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.json.JSONObject
-import org.junit.Assert.*
 import org.junit.Test
 
 class InAppDurationPartitionerTest {
@@ -309,7 +311,7 @@ class InAppDurationPartitionerTest {
 
         // Assert
         assertEquals(2, result.immediateInApps.size) // delay 0 and 1201
-        assertEquals(2, result.delayedInApps.size)   // delay 1 and 1200
+        assertEquals(2, result.delayedInApps.size) // delay 1 and 1200
 
         val immediateIds = result.immediateInApps.map { it.getString("id") }
         assertTrue(immediateIds.contains("delay0"))
@@ -559,7 +561,7 @@ class InAppDurationPartitionerTest {
 
         // Assert
         assertEquals(2, result.immediateInApps.size) // delay 0 and 1201
-        assertEquals(2, result.delayedInApps.size)   // delay 1 and 1200
+        assertEquals(2, result.delayedInApps.size) // delay 1 and 1200
 
         val immediateIds = result.immediateInApps.map { it.getString("id") }
         assertTrue(immediateIds.contains("delay0"))
@@ -569,7 +571,6 @@ class InAppDurationPartitionerTest {
         assertTrue(delayedIds.contains("delay1"))
         assertTrue(delayedIds.contains("delay1200"))
     }
-
 
     // ==================== PARTITION APP-LAUNCH SERVER-SIDE META IN-APPS TESTS ====================
 
@@ -623,10 +624,8 @@ class InAppDurationPartitionerTest {
     @Test
     fun `partitionLegacyInApps in-app with both delay and inaction fields partitions by delay only`() {
         // Arrange - Legacy in-apps only check delay, not inaction
-        val inApp = JSONObject()
-            .put("id", "mixed")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 100)
-            .put(INAPP_INACTION_DURATION, 200)
+        val inApp =
+            JSONObject().put("id", "mixed").put(INAPP_DELAY_AFTER_TRIGGER, 100).put(INAPP_INACTION_DURATION, 200)
         val inAppsList = listOf(inApp)
 
         // Act
@@ -641,10 +640,8 @@ class InAppDurationPartitionerTest {
     @Test
     fun `partitionServerSideMetaInApps in-app with both delay and inaction fields partitions by inaction only`() {
         // Arrange - Server-side meta in-apps only check inaction, not delay
-        val inApp = JSONObject()
-            .put("id", "mixed")
-            .put(INAPP_DELAY_AFTER_TRIGGER, 100)
-            .put(INAPP_INACTION_DURATION, 200)
+        val inApp =
+            JSONObject().put("id", "mixed").put(INAPP_DELAY_AFTER_TRIGGER, 100).put(INAPP_INACTION_DURATION, 200)
         val inAppsList = listOf(inApp)
 
         // Act
@@ -663,14 +660,10 @@ class InAppDurationPartitionerTest {
     }
 
     private fun createDelayedInApp(id: String, delay: Int): JSONObject {
-        return JSONObject()
-            .put("id", id)
-            .put(INAPP_DELAY_AFTER_TRIGGER, delay)
+        return JSONObject().put("id", id).put(INAPP_DELAY_AFTER_TRIGGER, delay)
     }
 
     private fun createInActionInApp(id: String, inactionDuration: Int): JSONObject {
-        return JSONObject()
-            .put("id", id)
-            .put(INAPP_INACTION_DURATION, inactionDuration)
+        return JSONObject().put("id", id).put(INAPP_INACTION_DURATION, inactionDuration)
     }
 }

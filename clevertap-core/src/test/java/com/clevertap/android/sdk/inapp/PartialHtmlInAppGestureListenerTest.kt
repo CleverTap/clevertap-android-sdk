@@ -8,9 +8,9 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,13 +23,14 @@ class PartialHtmlInAppGestureListenerTest {
     private var swipeDismissCount = 0
 
     private fun listener(
-        webViewProvider: () -> CTInAppWebView? = { webView }
-    ) = PartialHtmlInAppGestureListener(
-        webViewProvider = webViewProvider,
-        scaledPixels = { it },
-        onSwipeStart = { swipeStartCount++ },
-        onSwipeDismiss = { swipeDismissCount++ }
-    )
+        webViewProvider: () -> CTInAppWebView? = { webView },
+    ) =
+        PartialHtmlInAppGestureListener(
+            webViewProvider = webViewProvider,
+            scaledPixels = { it },
+            onSwipeStart = { swipeStartCount++ },
+            onSwipeDismiss = { swipeDismissCount++ },
+        )
 
     private fun event(x: Float) = mockk<MotionEvent>(relaxed = true).also { every { it.x } returns x }
 
@@ -83,12 +84,13 @@ class PartialHtmlInAppGestureListenerTest {
     @Test
     fun `swipe dismiss fires at animation end, strictly after swipe start`() {
         val order = mutableListOf<String>()
-        val gestureListener = PartialHtmlInAppGestureListener(
-            webViewProvider = { webView },
-            scaledPixels = { it },
-            onSwipeStart = { order += "start" },
-            onSwipeDismiss = { order += "dismiss" }
-        )
+        val gestureListener =
+            PartialHtmlInAppGestureListener(
+                webViewProvider = { webView },
+                scaledPixels = { it },
+                onSwipeStart = { order += "start" },
+                onSwipeDismiss = { order += "dismiss" },
+            )
         val animSlot = slot<Animation>()
         every { webView.startAnimation(capture(animSlot)) } just runs
 

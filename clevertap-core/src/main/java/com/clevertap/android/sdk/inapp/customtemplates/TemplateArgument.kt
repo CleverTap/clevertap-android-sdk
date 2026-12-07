@@ -1,11 +1,16 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
-internal class TemplateArgument internal constructor(
+import androidx.annotation.RestrictTo
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class TemplateArgument
+internal constructor(
     val name: String,
     val type: TemplateArgumentType,
-    val defaultValue: Any?
+    val defaultValue: Any?,
 )
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal enum class TemplateArgumentType(private val stringName: String) {
     STRING("string"),
     BOOLEAN("boolean"),
@@ -20,6 +25,6 @@ internal enum class TemplateArgumentType(private val stringName: String) {
     }
 
     override fun toString(): String {
-        return stringName;
+        return stringName
     }
 }

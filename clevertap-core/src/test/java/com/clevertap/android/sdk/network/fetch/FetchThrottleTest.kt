@@ -2,16 +2,16 @@ package com.clevertap.android.sdk.network.fetch
 
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.TestClock
-import org.junit.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Test
 
 class FetchThrottleTest {
 
     private fun inboxThrottle(clock: TestClock = TestClock(60L * 60 * 1000)) =
         FetchThrottle(
             windowMs = Constants.INBOX_V2_THROTTLE_WINDOW_MS,
-            clock = clock
+            clock = clock,
         )
 
     @Test

@@ -1,44 +1,45 @@
 package com.clevertap.android.sdk.utils
 
 import android.graphics.Bitmap
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.images.memory.Memory
 import java.io.File
 
-/**
- * We have 3 caches in CT, image cache, gif cache, general file cache with different size configs
- */
-internal class CTCaches private constructor(
+/** We have 3 caches in CT, image cache, gif cache, general file cache with different size configs */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class CTCaches
+private constructor(
     private val inAppImageMemoryV1: Memory<Bitmap>,
     private val inAppGifMemoryV1: Memory<ByteArray>,
-    private val fileMemory: Memory<ByteArray>
+    private val fileMemory: Memory<ByteArray>,
 ) {
 
     companion object {
 
-        private var ctCaches: CTCaches? = null
+        private var cachedInstance: CTCaches? = null
+
         fun instance(
             inAppImageMemoryV1: Memory<Bitmap>,
             inAppGifMemoryV1: Memory<ByteArray>,
-            fileMemory: Memory<ByteArray>
+            fileMemory: Memory<ByteArray>,
         ): CTCaches {
-            if (ctCaches == null) {
+            if (cachedInstance == null) {
                 synchronized(this) {
-                    if (ctCaches == null) {
-                        ctCaches = CTCaches(
-                            inAppImageMemoryV1 = inAppImageMemoryV1,
-                            inAppGifMemoryV1 = inAppGifMemoryV1,
-                            fileMemory = fileMemory
-                        )
+                    if (cachedInstance == null) {
+                        cachedInstance =
+                            CTCaches(
+                                inAppImageMemoryV1 = inAppImageMemoryV1,
+                                inAppGifMemoryV1 = inAppGifMemoryV1,
+                                fileMemory = fileMemory,
+                            )
                     }
                 }
             }
-            return ctCaches!!
+            return cachedInstance!!
         }
 
         fun clear() {
-            synchronized(this) {
-                ctCaches = null
-            }
+            synchronized(this) { cachedInstance = null }
         }
     }
 

@@ -1,10 +1,12 @@
 package com.clevertap.android.sdk.inapp.customtemplates.system
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.InAppActionHandler
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplate
 import com.clevertap.android.sdk.inapp.customtemplates.function
 import com.clevertap.android.sdk.isNotNullAndBlank
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object OpenUrlTemplate {
 
     private const val NAME = "ctsystem_openurl"

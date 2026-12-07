@@ -1,14 +1,17 @@
 package com.clevertap.android.pushtemplates.media
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
 import kotlin.math.roundToInt
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal interface GifDecoder {
     fun decode(bytes: ByteArray, maxFrames: Int): GifResult
 }
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class GifDecoderImpl(
-    private val adapter: GifDrawableAdapter = GifDrawableAdapterImpl()
+    private val adapter: GifDrawableAdapter = GifDrawableAdapterImpl(),
 ) : GifDecoder {
 
     override fun decode(bytes: ByteArray, maxFrames: Int): GifResult {
@@ -30,14 +33,17 @@ internal class GifDecoderImpl(
             } else {
                 GifResult.Success(frames, adapter.getDuration(gifDrawable))
             }
-        }.getOrElse {
-            Logger.v("GIF decoding failed", it)
-            GifResult.Error("GIF decoding failed: ${it.message}")
         }
+            .getOrElse {
+                Logger.v("GIF decoding failed", it)
+                GifResult.Error("GIF decoding failed: ${it.message}")
+            }
     }
 
     private fun selectFrameIndices(totalFrames: Int, maxFrames: Int): List<Int> {
-        if (totalFrames <= 0 || maxFrames <= 0) return emptyList()
+        if (totalFrames <= 0 || maxFrames <= 0) {
+            return emptyList()
+        }
 
         return when {
             maxFrames >= totalFrames -> (0 until totalFrames).toList()
@@ -49,4 +55,3 @@ internal class GifDecoderImpl(
         }
     }
 }
-

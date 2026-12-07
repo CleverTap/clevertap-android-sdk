@@ -1,0 +1,18 @@
+// ktfmt = the one Kotlin formatter for this repo (SDK-6430). Applied to the SDK modules via commons.gradle
+// and to the sample app directly.
+//
+//   ./gradlew ktfmtFormat   formats every Kotlin source set (main, test, androidTest)
+//   ./gradlew ktfmtCheck    fails on unformatted files (runs in CI, see .github/mini_flows/codechecks_detekt)
+//
+// Style: kotlinlang (4-space indent, the Kotlin coding conventions), lines up to 120 columns. ktfmt
+// never splits string literals, so a long log message stays on one line; detekt's MaxLineLength (150)
+// still flags anything longer.
+//
+// The pre-commit hook in .githooks/ formats only the staged .kt files. Install it once per clone with
+// ./gradlew installGitHooks (opt-in; see build.gradle).
+apply plugin: 'com.ncorti.ktfmt.gradle'
+
+ktfmt {
+    kotlinLangStyle()
+    maxWidth = 120
+}

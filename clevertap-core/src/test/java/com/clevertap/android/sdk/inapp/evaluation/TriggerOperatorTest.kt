@@ -1,7 +1,7 @@
 package com.clevertap.android.sdk.inapp.evaluation
 
+import kotlin.test.assertEquals
 import org.junit.*
-import org.junit.Assert.*
 
 class TriggerOperatorTest {
 

@@ -1,10 +1,13 @@
 package com.clevertap.android.sdk.network.api
 
-internal sealed class EncryptionResult
+import androidx.annotation.RestrictTo
 
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal sealed class EncryptionResult
+
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal data class EncryptionSuccess(
     val data: String,
-    val iv: String
+    val iv: String,
 ) : EncryptionResult()
 
-internal data object EncryptionFailure : EncryptionResult()
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) internal data object EncryptionFailure : EncryptionResult()

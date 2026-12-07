@@ -1,13 +1,13 @@
 package com.clevertap.android.sdk.cryption
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.cryption.CryptHandler.EncryptionAlgorithm
 
-/**
- * This class is a factory class to generate a Crypt object based on the EncryptionAlgorithm
- */
+/** This class is a factory class to generate a Crypt object based on the EncryptionAlgorithm */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CryptFactory(
     private val accountId: String,
-    private val ctKeyGenerator: CTKeyGenerator
+    private val ctKeyGenerator: CTKeyGenerator,
 ) {
 
     // Cache to hold instances of Crypt for different encryption algorithms.
@@ -18,7 +18,7 @@ internal class CryptFactory(
         fun getCrypt(
             type: EncryptionAlgorithm,
             accountID: String,
-            ctKeyGenerator: CTKeyGenerator
+            ctKeyGenerator: CTKeyGenerator,
         ): Crypt {
             return when (type) {
                 EncryptionAlgorithm.AES -> AESCrypt(accountID)
@@ -37,7 +37,9 @@ internal class CryptFactory(
         return cryptInstances.getOrPut(algorithm) { getCrypt(algorithm, accountId, ctKeyGenerator) }
     }
 
-    fun getAesGcmCrypt() : AESGCMCrypt {
-        return cryptInstances.getOrPut(EncryptionAlgorithm.AES_GCM) { getCrypt(EncryptionAlgorithm.AES_GCM, accountId, ctKeyGenerator) } as AESGCMCrypt
+    fun getAesGcmCrypt(): AESGCMCrypt {
+        return cryptInstances.getOrPut(EncryptionAlgorithm.AES_GCM) {
+            getCrypt(EncryptionAlgorithm.AES_GCM, accountId, ctKeyGenerator)
+        } as AESGCMCrypt
     }
 }

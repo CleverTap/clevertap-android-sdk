@@ -6,16 +6,19 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.Utils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-internal class NetworkMonitor constructor(
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal class NetworkMonitor
+constructor(
     context: Context,
     private val accountId: String,
-    private val logger: ILogger
+    private val logger: ILogger,
 ) {
     private val appContext: Context = context.applicationContext
 
@@ -26,7 +29,7 @@ internal class NetworkMonitor constructor(
         VPN,
         UNKNOWN,
         DISCONNECTED,
-        UNDETECTED
+        UNDETECTED,
     }
 
     data class NetworkState(
@@ -37,22 +40,23 @@ internal class NetworkMonitor constructor(
             get() = isAvailable && networkType == NetworkType.WIFI
 
         companion object {
-            val DISCONNECTED = NetworkState(
-                isAvailable = false,
-                networkType = NetworkType.DISCONNECTED
-            )
-            val UNDETECTED = NetworkState(
-                isAvailable = false,
-                networkType = NetworkType.UNDETECTED
-            )
+            val DISCONNECTED =
+                NetworkState(
+                    isAvailable = false,
+                    networkType = NetworkType.DISCONNECTED,
+                )
+            val UNDETECTED =
+                NetworkState(
+                    isAvailable = false,
+                    networkType = NetworkType.UNDETECTED,
+                )
         }
     }
 
     private val connectivityManager: ConnectivityManager?
         get() = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
 
-    @Volatile
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    @Volatile private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val _stateFlow = MutableStateFlow(NetworkState.UNDETECTED)
 
@@ -84,24 +88,11 @@ internal class NetworkMonitor constructor(
     private fun calculateCurrentNetworkState(): NetworkState {
         return try {
             val cm: ConnectivityManager = connectivityManager ?: return NetworkState.UNDETECTED
-            val activeNetwork: Network = cm.activeNetwork ?: return NetworkState.DISCONNECTED
-            val capabilities: NetworkCapabilities = cm.getNetworkCapabilities(activeNetwork)
-                ?: return NetworkState.UNDETECTED
-            val hasInternet: Boolean = capabilities.hasInternet()
-            val networkType: NetworkType = getNetworkTypeFromCapabilities(capabilities)
-
-            if (!hasInternet) {
-                NetworkState.DISCONNECTED
-            } else {
-                NetworkState(
-                    isAvailable = true,
-                    networkType = networkType,
-                )
-            }
+            activeNetworkState(cm)
         } catch (_: SecurityException) {
             logger.debug(
                 accountId,
-                "Missing ACCESS_NETWORK_STATE permission. Add it to AndroidManifest.xml"
+                "Missing ACCESS_NETWORK_STATE permission. Add it to AndroidManifest.xml",
             )
             NetworkState.UNDETECTED
         } catch (e: Exception) {
@@ -110,15 +101,36 @@ internal class NetworkMonitor constructor(
         }
     }
 
+    // Called inside calculateCurrentNetworkState's try, which handles a missing permission
+    @SuppressLint("MissingPermission")
+    private fun activeNetworkState(cm: ConnectivityManager): NetworkState {
+        val activeNetwork: Network = cm.activeNetwork ?: return NetworkState.DISCONNECTED
+        val capabilities: NetworkCapabilities =
+            cm.getNetworkCapabilities(activeNetwork) ?: return NetworkState.UNDETECTED
+        val hasInternet: Boolean = capabilities.hasInternet()
+        val networkType: NetworkType = getNetworkTypeFromCapabilities(capabilities)
+
+        return if (!hasInternet) {
+            NetworkState.DISCONNECTED
+        } else {
+            NetworkState(
+                isAvailable = true,
+                networkType = networkType,
+            )
+        }
+    }
+
     // The host app declares ACCESS_NETWORK_STATE; a missing permission is handled by the catch below
     @SuppressLint("MissingPermission")
     private fun registerNetworkCallback() {
-        val callback = object : ConnectivityManager.NetworkCallback() {
+        val callback =
+            object : ConnectivityManager.NetworkCallback() {
 
-            override fun onAvailable(network: Network) {
-                logger.verbose(accountId, "NetworkCallback#onAvailable: network=$network")
-            }
+                override fun onAvailable(network: Network) {
+                    logger.verbose(accountId, "NetworkCallback#onAvailable: network=$network")
+                }
 
+<<<<<<< HEAD
             override fun onLost(network: Network) {
                 logger.verbose(accountId, "NetworkCallback#onLost: network=$network")
                 updateState(NetworkState.DISCONNECTED)
@@ -143,8 +155,33 @@ internal class NetworkMonitor constructor(
                     accountId,
                     "NetworkCallback#onCapabilitiesChanged: updated state=${_stateFlow.value}"
                 )
+=======
+                override fun onLost(network: Network) {
+                    logger.verbose(accountId, "NetworkCallback#onLost: network=$network")
+                    _stateFlow.value = NetworkState.DISCONNECTED
+                    logger.verbose(accountId, "NetworkCallback#onLost: updated state=${_stateFlow.value}")
+                }
+
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities,
+                ) {
+                    logger.verbose(
+                        accountId,
+                        "NetworkCallback#onCapabilitiesChanged: network=$network, capabilities=$networkCapabilities",
+                    )
+                    _stateFlow.value =
+                        NetworkState(
+                            isAvailable = networkCapabilities.hasInternet(),
+                            networkType = getNetworkTypeFromCapabilities(networkCapabilities),
+                        )
+                    logger.verbose(
+                        accountId,
+                        "NetworkCallback#onCapabilitiesChanged: updated state=${_stateFlow.value}",
+                    )
+                }
+>>>>>>> master
             }
-        }
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -196,15 +233,16 @@ internal class NetworkMonitor constructor(
     }
 
     fun getNetworkTypeString(): String? {
-        val typeString = when (getNetworkType()) {
-            NetworkType.WIFI -> "WiFi"
-            NetworkType.CELLULAR -> Utils.getDeviceNetworkType(appContext)
-            NetworkType.ETHERNET -> "Ethernet"
-            NetworkType.VPN -> "VPN"
-            NetworkType.DISCONNECTED -> "Unavailable"
-            NetworkType.UNKNOWN -> "Unknown"
-            NetworkType.UNDETECTED -> null
-        }
+        val typeString =
+            when (getNetworkType()) {
+                NetworkType.WIFI -> "WiFi"
+                NetworkType.CELLULAR -> Utils.getDeviceNetworkType(appContext)
+                NetworkType.ETHERNET -> "Ethernet"
+                NetworkType.VPN -> "VPN"
+                NetworkType.DISCONNECTED -> "Unavailable"
+                NetworkType.UNKNOWN -> "Unknown"
+                NetworkType.UNDETECTED -> null
+            }
         logger.verbose(accountId, "getNetworkTypeString: result=$typeString")
         return typeString
     }
@@ -221,8 +259,7 @@ internal class NetworkMonitor constructor(
 
     private fun NetworkCapabilities.hasInternet(): Boolean =
         hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-
+            hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
     fun cleanup() {
         val callback = networkCallback
@@ -234,7 +271,7 @@ internal class NetworkMonitor constructor(
             } catch (e: Exception) {
                 logger.debug(
                     accountId,
-                    "Network callback un-registration failed: ${e.message}"
+                    "Network callback un-registration failed: ${e.message}",
                 )
             }
         }

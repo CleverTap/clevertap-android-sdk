@@ -11,6 +11,8 @@ import com.clevertap.android.sdk.network.http.Response
 import com.clevertap.android.sdk.utils.Clock
 import io.mockk.every
 import io.mockk.mockk
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -21,8 +23,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -32,7 +32,7 @@ class InboxDeleteCallTest {
     private class CapturingHttpClient(
         var responseCode: Int = 200,
         var responseBody: String? = "",
-        var throwOnExecute: Boolean = false
+        var throwOnExecute: Boolean = false,
     ) : CtHttpClient {
         var lastRequest: Request? = null
 
@@ -43,7 +43,7 @@ class InboxDeleteCallTest {
                 request = request,
                 code = responseCode,
                 headers = emptyMap(),
-                bodyStream = responseBody?.byteInputStream(Charsets.UTF_8)
+                bodyStream = responseBody?.byteInputStream(Charsets.UTF_8),
             ) {}
         }
     }
@@ -62,7 +62,7 @@ class InboxDeleteCallTest {
             accountToken = "token",
             sdkVersion = "x.x.x-test",
             logger = mockk(relaxed = true),
-            logTag = "testCtApi"
+            logTag = "testCtApi",
         )
 
     private fun newHeaderBuilder(header: JSONObject? = JSONObject().put("g", "guid-xyz")): QueueHeaderBuilder {
@@ -81,22 +81,25 @@ class InboxDeleteCallTest {
         return CTInboxMessage(json)
     }
 
-    private val fixedClock = object : Clock {
-        override fun currentTimeMillis(): Long = 1_700_000_000_000L
-        override fun newDate(): java.util.Date = java.util.Date(currentTimeMillis())
-    }
+    private val fixedClock =
+        object : Clock {
+            override fun currentTimeMillis(): Long = 1_700_000_000_000L
+
+            override fun newDate(): java.util.Date = java.util.Date(currentTimeMillis())
+        }
 
     private fun newCoreMetaData(
         sessionId: Int = 99,
         firstSession: Boolean = false,
         lastSessionLength: Int = 30,
-        screenName: String? = null
-    ): CoreMetaData = mockk(relaxed = true) {
-        every { currentSessionId } returns sessionId
-        every { isFirstSession } returns firstSession
-        every { this@mockk.lastSessionLength } returns lastSessionLength
-        every { this@mockk.screenName } returns screenName
-    }
+        screenName: String? = null,
+    ): CoreMetaData =
+        mockk(relaxed = true) {
+            every { currentSessionId } returns sessionId
+            every { isFirstSession } returns firstSession
+            every { this@mockk.lastSessionLength } returns lastSessionLength
+            every { this@mockk.screenName } returns screenName
+        }
 
     @After
     fun resetActivityCount() {
@@ -108,17 +111,18 @@ class InboxDeleteCallTest {
         messages: List<CTInboxMessage>,
         header: JSONObject? = JSONObject().put("g", "guid-xyz"),
         coreMetaData: CoreMetaData = newCoreMetaData(),
-        packageName: String = "com.example.app"
-    ): InboxDeleteCall = InboxDeleteCall(
-        ctApi = newCtApi(http),
-        queueHeaderBuilder = newHeaderBuilder(header),
-        messages = messages,
-        coreMetaData = coreMetaData,
-        packageName = packageName,
-        logger = mockk<Logger>(relaxed = true),
-        clock = fixedClock,
-        dispatcher = UnconfinedTestDispatcher()
-    )
+        packageName: String = "com.example.app",
+    ): InboxDeleteCall =
+        InboxDeleteCall(
+            ctApi = newCtApi(http),
+            queueHeaderBuilder = newHeaderBuilder(header),
+            messages = messages,
+            coreMetaData = coreMetaData,
+            packageName = packageName,
+            logger = mockk<Logger>(relaxed = true),
+            clock = fixedClock,
+            dispatcher = UnconfinedTestDispatcher(),
+        )
 
     @Test
     fun `empty list short-circuits to Success without hitting the network`() = runTest {
@@ -146,20 +150,24 @@ class InboxDeleteCallTest {
 
     @Test
     fun `HTTP 500 returns Disabled`() = runTest {
-        val result = newCall(
-            CapturingHttpClient(responseCode = 500, responseBody = "oh no"),
-            listOf(inboxMessage("m1"))
-        ).execute()
+        val result =
+            newCall(
+                    CapturingHttpClient(responseCode = 500, responseBody = "oh no"),
+                    listOf(inboxMessage("m1")),
+                )
+                .execute()
 
         assertEquals(CallResult.Disabled, result)
     }
 
     @Test
     fun `exception on send returns NetworkFailure`() = runTest {
-        val result = newCall(
-            CapturingHttpClient(throwOnExecute = true),
-            listOf(inboxMessage("m1"))
-        ).execute()
+        val result =
+            newCall(
+                    CapturingHttpClient(throwOnExecute = true),
+                    listOf(inboxMessage("m1")),
+                )
+                .execute()
 
         assertTrue(result is CallResult.NetworkFailure)
     }
@@ -167,10 +175,11 @@ class InboxDeleteCallTest {
     @Test
     fun `batch body carries one entry per message with wzrk params inlined`() = runTest {
         val http = CapturingHttpClient(responseCode = 200)
-        val msgs = listOf(
-            inboxMessage("m1", mapOf("wzrk_id" to "camp-1", "wzrk_pivot" to "default")),
-            inboxMessage("m2", mapOf("wzrk_id" to "camp-2"))
-        )
+        val msgs =
+            listOf(
+                inboxMessage("m1", mapOf("wzrk_id" to "camp-1", "wzrk_pivot" to "default")),
+                inboxMessage("m2", mapOf("wzrk_id" to "camp-2")),
+            )
 
         newCall(http, msgs).execute()
 
@@ -199,19 +208,21 @@ class InboxDeleteCallTest {
     fun `delete payload carries standard event metadata fields`() = runTest {
         val http = CapturingHttpClient(responseCode = 200)
         CoreMetaData.setActivityCount(2)
-        val coreMetaData = newCoreMetaData(
-            sessionId = 7,
-            firstSession = true,
-            lastSessionLength = 90,
-            screenName = "Inbox"
-        )
+        val coreMetaData =
+            newCoreMetaData(
+                sessionId = 7,
+                firstSession = true,
+                lastSessionLength = 90,
+                screenName = "Inbox",
+            )
 
         newCall(
-            http,
-            listOf(inboxMessage("m1")),
-            coreMetaData = coreMetaData,
-            packageName = "com.example.app"
-        ).execute()
+                http,
+                listOf(inboxMessage("m1")),
+                coreMetaData = coreMetaData,
+                packageName = "com.example.app",
+            )
+            .execute()
 
         val payload = JSONArray(requireNotNull(http.lastRequest?.body)).getJSONObject(1)
         assertEquals("deleteMessages", payload.getString("type"))

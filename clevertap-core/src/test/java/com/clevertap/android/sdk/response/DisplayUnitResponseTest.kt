@@ -21,14 +21,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlin.test.assertEquals
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
-import kotlin.test.assertEquals
 
 /**
- * Covers the single merged Display Units / ND processor: fcap meta ingestion
- * (absorbed from the former AdUnitResponse) + content delivery + user-switch handling.
+ * Covers the single merged Display Units / ND processor: fcap meta ingestion (absorbed from the former
+ * AdUnitResponse) + content delivery + user-switch handling.
  *
  * Runs under Robolectric (via [BaseTestCase]) because the content path uses `android.text.TextUtils`.
  */
@@ -65,9 +65,10 @@ class DisplayUnitResponseTest : BaseTestCase() {
         ndEvaluationManager = mockk(relaxed = true)
         // Default selection = pass-through (winners = eligible content, acks = eligible stubs); the
         // priority arbitration itself is unit-tested in NdEvaluationManagerTest.
-        every { ndEvaluationManager.selectTopPriorityBand(any(), any()) } answers {
-            NdEvaluationManager.AppLaunchedSelection(firstArg(), secondArg())
-        }
+        every { ndEvaluationManager.selectTopPriorityBand(any(), any()) } answers
+            {
+                NdEvaluationManager.AppLaunchedSelection(firstArg(), secondArg())
+            }
         cache = mockk(relaxed = true)
         context = mockk(relaxed = true)
 
@@ -83,10 +84,17 @@ class DisplayUnitResponseTest : BaseTestCase() {
         every { deviceInfo.appLaunchedFields } returns JSONObject() // App Launched event props (empty is fine)
         coreMetaData = mockk(relaxed = true)
 
-        response = DisplayUnitResponse(
-            config, callbackManager, controllerManager, storeRegistry, ndTriggerManager, ndEvaluationManager,
-            deviceInfo, coreMetaData
-        )
+        response =
+            DisplayUnitResponse(
+                config,
+                callbackManager,
+                controllerManager,
+                storeRegistry,
+                ndTriggerManager,
+                ndEvaluationManager,
+                deviceInfo,
+                coreMetaData,
+            )
     }
 
     // ---- meta (absorbed from AdUnitResponse) ----
@@ -117,12 +125,13 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `acks CG-suppressed app-launched stubs that are within whenLimits`() {
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70003,"wzrk_id":"70003_20260810","suppressed":true,"wzrk_cgId":0},
                 {"ti":70004,"wzrk_id":"70004_20260810","type":"simple"}
-            ]}"""
-        )
+            ]}""",
+            )
         // Stub is eligible (passes whenLimits) -> acked at the would-have-shown moment.
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers { firstArg() }
 
@@ -135,11 +144,12 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `a CG stub outside its whenLimits is not acked`() {
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70003,"wzrk_id":"70003_x","suppressed":true,"wzrk_cgId":0}
-            ]}"""
-        )
+            ]}""",
+            )
         // whenLimits drops the stub -> the campaign would not have shown -> the CG arm must not be counted.
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } returns emptyList()
 
@@ -152,17 +162,18 @@ class DisplayUnitResponseTest : BaseTestCase() {
     fun `a CG-stub-only response acks but leaves the cache intact`() {
         // No adUnit_notifs and every app-launched entry is a CG stub -> nothing deliverable. The stub is
         // acked, but the cache must NOT be reset (would silently wipe units from an earlier delivery).
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70003,"wzrk_id":"70003_x","suppressed":true,"wzrk_cgId":0}
-            ]}"""
-        )
+            ]}""",
+            )
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers { firstArg() }
 
         response.processResponse(json, "", context)
 
         verify(exactly = 1) { ndEvaluationManager.recordCgSuppressed(any()) } // stub still acked
-        verify(exactly = 0) { cache.updateDisplayUnits(any()) }               // cache untouched
+        verify(exactly = 0) { cache.updateDisplayUnits(any()) } // cache untouched
         verify(exactly = 0) { callbackManager.notifyDisplayUnitsLoaded(any()) }
     }
 
@@ -188,37 +199,43 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `filters app-launched content by whenLimits and delivers only survivors`() {
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70001,"wzrk_id":"70001_20260810","type":"simple"},
                 {"ti":70002,"wzrk_id":"70002_20260810","type":"simple"}
-            ]}"""
-        )
+            ]}""",
+            )
         // whenLimits filter keeps 70001, drops 70002 (over cap).
-        every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers {
-            firstArg<List<JSONObject>>().filter { it.optString("ti") == "70001" }
-        }
+        every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers
+            {
+                firstArg<List<JSONObject>>().filter { it.optString("ti") == "70001" }
+            }
 
         response.processResponse(json, "", context)
 
         val slot = slot<ArrayList<CleverTapDisplayUnit>>()
         verify(exactly = 1) { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } // filter runs
         verify { callbackManager.notifyDisplayUnitsLoaded(capture(slot)) }
-        assertEquals(1, slot.captured.size)                     // only the survivor is delivered
+        assertEquals(1, slot.captured.size) // only the survivor is delivered
         assertEquals("70001_20260810", slot.captured[0].unitID)
     }
 
     @Test
     fun `app-launched batch is trimmed to the remaining global cap`() {
         // Regime units (isNdFcapEnabled) are subject to the budget; they also reach the session gate.
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70001,"wzrk_id":"70001_x","type":"simple","isNdFcapEnabled":true},
                 {"ti":70002,"wzrk_id":"70002_x","type":"simple","isNdFcapEnabled":true},
                 {"ti":70003,"wzrk_id":"70003_x","type":"simple","isNdFcapEnabled":true}
-            ]}"""
-        )
-        every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers { firstArg() } // all pass whenLimits
+            ]}""",
+            )
+        every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers
+            {
+                firstArg()
+            } // all pass whenLimits
         every { ndFCManager.canShow(any(), any(), any(), any()) } returns true // pass the session gate
         every { ndFCManager.globalCapRemaining() } returns 1 // only 1 left under the global cap (e.g. 5 cap, 4 shown)
 
@@ -232,12 +249,13 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `app-launched units exempt via excludeGlobalFCaps bypass the global-cap trim`() {
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70001,"wzrk_id":"70001_x","type":"simple","isNdFcapEnabled":true},
                 {"ti":70002,"wzrk_id":"70002_x","type":"simple","isNdFcapEnabled":true,"excludeGlobalFCaps":1}
-            ]}"""
-        )
+            ]}""",
+            )
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers { firstArg() }
         every { ndFCManager.globalCapRemaining() } returns 0 // no global budget left
         // 70002 is exempt (excludeGlobalFCaps) so it also hits NdFcapGate.canShow; in prod an exempt unit
@@ -256,9 +274,10 @@ class DisplayUnitResponseTest : BaseTestCase() {
     @Test
     fun `non-regime app-launched unit is kept despite zero budget`() {
         // isNdFcapEnabled absent -> outside the regime -> never counts -> must not consume/lose a budget slot.
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[{"ti":70005,"wzrk_id":"70005_x","type":"simple"}]}""",
-        )
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[{"ti":70005,"wzrk_id":"70005_x","type":"simple"}]}""",
+            )
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers { firstArg() }
         every { ndFCManager.globalCapRemaining() } returns 0 // no budget left
 
@@ -272,12 +291,13 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `a throwing CG ack does not drop the regular content parsed alongside it`() {
-        val json = JSONObject(
-            """{
+        val json =
+            JSONObject(
+                """{
                 "adUnit_notifs":[{"wzrk_id":"reg1","type":"simple"}],
                 "adUnit_notifs_applaunched":[{"ti":70003,"wzrk_id":"70003_x","suppressed":true,"wzrk_cgId":0}]
             }""",
-        )
+            )
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } answers { firstArg() }
         every { ndEvaluationManager.recordCgSuppressed(any()) } throws RuntimeException("prefs write failed")
 
@@ -292,14 +312,18 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `CG stubs and content are run through whenLimits in separate groups, stubs acked not delivered`() {
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[
                 {"ti":70003,"wzrk_id":"70003_20260810","suppressed":true,"wzrk_cgId":0},
                 {"ti":70004,"wzrk_id":"70004_20260810","type":"simple"}
-            ]}"""
-        )
+            ]}""",
+            )
         val groups = mutableListOf<List<JSONObject>>()
-        every { ndEvaluationManager.retainAppLaunchedWithinLimits(capture(groups), any(), any()) } answers { firstArg() }
+        every { ndEvaluationManager.retainAppLaunchedWithinLimits(capture(groups), any(), any()) } answers
+            {
+                firstArg()
+            }
 
         response.processResponse(json, "", context)
 
@@ -320,13 +344,15 @@ class DisplayUnitResponseTest : BaseTestCase() {
     @Test
     fun `a throwing app-launched whenLimits filter fails closed - drops app-launched, keeps regular content`() {
         // A malformed advanced rule (e.g. onEvery limit=0 -> divide-by-zero) makes the filter throw.
-        val json = JSONObject(
-            """{
+        val json =
+            JSONObject(
+                """{
                 "adUnit_notifs":[{"wzrk_id":"reg1","type":"simple"}],
                 "adUnit_notifs_applaunched":[{"ti":70001,"wzrk_id":"70001_20260810","type":"simple"}]
             }""",
-        )
-        every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } throws RuntimeException("divide by zero")
+            )
+        every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } throws
+            RuntimeException("divide by zero")
 
         response.processResponse(json, "", context)
 
@@ -340,9 +366,10 @@ class DisplayUnitResponseTest : BaseTestCase() {
 
     @Test
     fun `clears the cache when the response carried content but the filter dropped everything`() {
-        val json = JSONObject(
-            """{"adUnit_notifs_applaunched":[{"ti":70001,"wzrk_id":"70001_20260810","type":"simple"}]}""",
-        )
+        val json =
+            JSONObject(
+                """{"adUnit_notifs_applaunched":[{"ti":70001,"wzrk_id":"70001_20260810","type":"simple"}]}""",
+            )
         every { ndEvaluationManager.retainAppLaunchedWithinLimits(any(), any(), any()) } returns emptyList()
 
         response.processResponse(json, "", context)
@@ -357,24 +384,35 @@ class DisplayUnitResponseTest : BaseTestCase() {
     fun `on user switch ingests meta but skips content delivery`() {
         val json = JSONObject("""{"ndmc":1,"ndmp":10,"adUnit_notifs":[{"wzrk_id":"u1","type":"simple"}]}""")
 
-        response.processResponse(json, "", context, ResponseContext(isFullResponse = false, isUserSwitching = true, source = CTResponseSource.A1))
+        response.processResponse(
+            json,
+            "",
+            context,
+            ResponseContext(isFullResponse = false, isUserSwitching = true, source = CTResponseSource.A1),
+        )
 
-        verify { ndFCManager.updateLimits(10, 1) }               // meta ingested
+        verify { ndFCManager.updateLimits(10, 1) } // meta ingested
         verify(exactly = 0) { callbackManager.notifyDisplayUnitsLoaded(any()) } // content skipped
     }
 
     @Test
     fun `on user switch persists per-account ceilings but NOT the per-user ss-bundle or CG acks`() {
-        val json = JSONObject(
-            """{"ndmc":1,"ndmp":10,
+        val json =
+            JSONObject(
+                """{"ndmc":1,"ndmp":10,
                 "adUnit_notifs_ss":[{"ti":70001}],
                 "adUnit_notifs_applaunched":[{"ti":70003,"wzrk_id":"70003_x","suppressed":true,"wzrk_cgId":0}]}""",
+            )
+
+        response.processResponse(
+            json,
+            "",
+            context,
+            ResponseContext(isFullResponse = false, isUserSwitching = true, source = CTResponseSource.A1),
         )
 
-        response.processResponse(json, "", context, ResponseContext(isFullResponse = false, isUserSwitching = true, source = CTResponseSource.A1))
-
-        verify { ndFCManager.updateLimits(10, 1) }                        // per-account: kept
-        verify(exactly = 0) { ndStore.storeServerSideNdMetaData(any()) }  // per-user bundle: skipped
+        verify { ndFCManager.updateLimits(10, 1) } // per-account: kept
+        verify(exactly = 0) { ndStore.storeServerSideNdMetaData(any()) } // per-user bundle: skipped
         verify(exactly = 0) { ndEvaluationManager.recordCgSuppressed(any()) } // per-user CG ack: skipped
     }
 
@@ -398,8 +436,7 @@ class DisplayUnitResponseTest : BaseTestCase() {
     // units are non-regime (no isNdFcapEnabled), so the fcap gate passes them through; caps are applied
     // before the merge regardless.
 
-    private fun cfUnit(id: String): JSONObject =
-        JSONObject().put("wzrk_id", id).put("type", "simple")
+    private fun cfUnit(id: String): JSONObject = JSONObject().put("wzrk_id", id).put("type", "simple")
 
     private fun adUnitBody(vararg units: JSONObject): JSONObject =
         JSONObject().put("adUnit_notifs", JSONArray().apply { units.forEach { put(it) } })
@@ -407,13 +444,14 @@ class DisplayUnitResponseTest : BaseTestCase() {
     private fun process(realCache: CTDisplayUnitController, source: CTResponseSource, body: JSONObject) {
         every { controllerManager.getOrCreateDisplayUnitCache() } returns realCache
         response.processResponse(
-            body, "", context,
+            body,
+            "",
+            context,
             ResponseContext(isFullResponse = false, isUserSwitching = false, source = source),
         )
     }
 
-    private fun CTDisplayUnitController.ids(): Set<String> =
-        allDisplayUnits.orEmpty().map { it.unitID }.toSet()
+    private fun CTDisplayUnitController.ids(): Set<String> = getAllDisplayUnits().orEmpty().map { it.unitID!! }.toSet()
 
     @Test
     fun `a1 response replaces the display-unit cache`() {

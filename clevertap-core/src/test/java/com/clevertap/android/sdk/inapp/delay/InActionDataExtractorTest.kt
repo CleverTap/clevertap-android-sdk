@@ -1,9 +1,9 @@
 package com.clevertap.android.sdk.inapp.delay
 
 import com.clevertap.android.sdk.inapp.data.InAppInActionConstants.INAPP_INACTION_DURATION
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -156,10 +156,7 @@ class InActionDataExtractorTest {
     fun `createSuccessResult returns ReadyToFetch with correct targetId and metadata`() {
         // Arrange
         val id = "12345"
-        val data = JSONObject()
-            .put("id", id)
-            .put("title", "Test Title")
-            .put("message", "Test Message")
+        val data = JSONObject().put("id", id).put("title", "Test Title").put("message", "Test Message")
 
         // Act
         val result = extractor.createSuccessResult(id, data)
@@ -175,13 +172,14 @@ class InActionDataExtractorTest {
     fun `createSuccessResult preserves all metadata fields`() {
         // Arrange
         val id = "99999"
-        val data = JSONObject()
-            .put("id", id)
-            .put("title", "Title")
-            .put("message", "Message")
-            .put("priority", 100)
-            .put("backgroundColor", "#FFFFFF")
-            .put(INAPP_INACTION_DURATION, 30)
+        val data =
+            JSONObject()
+                .put("id", id)
+                .put("title", "Title")
+                .put("message", "Message")
+                .put("priority", 100)
+                .put("backgroundColor", "#FFFFFF")
+                .put(INAPP_INACTION_DURATION, 30)
 
         // Act
         val result = extractor.createSuccessResult(id, data)
@@ -401,9 +399,7 @@ class InActionDataExtractorTest {
     @Test
     fun `extractDelay ignores delayAfterTrigger field`() {
         // Arrange - in-action extractor should only check inactionDuration
-        val inApp = JSONObject()
-            .put("id", "test")
-            .put("delayAfterTrigger", 100) // Should be ignored
+        val inApp = JSONObject().put("id", "test").put("delayAfterTrigger", 100) // Should be ignored
 
         // Act
         val result = extractor.extractDelay(inApp)
@@ -415,10 +411,7 @@ class InActionDataExtractorTest {
     @Test
     fun `extractDelay with both delayAfterTrigger and inactionDuration uses inactionDuration`() {
         // Arrange
-        val inApp = JSONObject()
-            .put("id", "test")
-            .put("delayAfterTrigger", 100)
-            .put(INAPP_INACTION_DURATION, 60)
+        val inApp = JSONObject().put("id", "test").put("delayAfterTrigger", 100).put(INAPP_INACTION_DURATION, 60)
 
         // Act
         val result = extractor.extractDelay(inApp)
@@ -430,9 +423,7 @@ class InActionDataExtractorTest {
     @Test
     fun `extractDelay with string inactionDuration returns 0`() {
         // Arrange - malformed data
-        val inApp = JSONObject()
-            .put("id", "test")
-            .put(INAPP_INACTION_DURATION, "sixty")
+        val inApp = JSONObject().put("id", "test").put(INAPP_INACTION_DURATION, "sixty")
 
         // Act
         val result = extractor.extractDelay(inApp)
@@ -444,8 +435,7 @@ class InActionDataExtractorTest {
     @Test
     fun `extractDelay with null inactionDuration returns 0`() {
         // Arrange
-        val inApp = JSONObject()
-            .put("id", "test")
+        val inApp = JSONObject().put("id", "test")
         inApp.put(INAPP_INACTION_DURATION, JSONObject.NULL)
 
         // Act
@@ -458,8 +448,6 @@ class InActionDataExtractorTest {
     // ==================== HELPER METHODS ====================
 
     private fun createInActionInApp(inactionDuration: Int): JSONObject {
-        return JSONObject()
-            .put("id", "test_inapp")
-            .put(INAPP_INACTION_DURATION, inactionDuration)
+        return JSONObject().put("id", "test_inapp").put(INAPP_INACTION_DURATION, inactionDuration)
     }
 }

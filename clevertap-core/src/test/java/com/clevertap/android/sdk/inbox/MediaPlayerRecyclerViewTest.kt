@@ -21,11 +21,11 @@ import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertSame
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,10 +33,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/**
- * Lives in the inbox package because the holder's constructor and video container are
- * package-private.
- */
+/** Lives in the inbox package because the holder's constructor and video container are package-private. */
 @RunWith(RobolectricTestRunner::class)
 class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
@@ -61,20 +58,25 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         val showsVideo: Boolean
             get() = container.visibility == View.VISIBLE && container.childCount > 0
 
-        override fun getMessageId() = messageIdValue
+        override val messageId
+            get() = messageIdValue
 
-        override fun getMediaUrl() = mediaUrlValue
+        override val mediaUrl
+            get() = mediaUrlValue
 
         override fun needsMediaPlayer() = isVideoRow
 
         override fun shouldAutoPlay() = true
 
         /** The whole row stands for the media area. */
-        override fun getMediaView(): View = itemView
+        override val mediaView: View
+            get() = itemView
 
         /** The middle of the row stands for the middle of its media. */
         override fun isMediaVisible(): Boolean {
-            mediaVisibleOverride?.let { return it }
+            mediaVisibleOverride?.let {
+                return it
+            }
             val visible = android.graphics.Rect()
             if (!itemView.getLocalVisibleRect(visible)) {
                 return false
@@ -99,8 +101,8 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         override fun addMediaPlayer(
             currentVolume: Float,
             muteClick: Function0<Float>,
-            playMedia: Function3<String, Boolean, Boolean, Void>,
-            videoSurfaceView: View
+            playMedia: Function3<String, Boolean, Boolean, Void?>,
+            videoSurfaceView: View,
         ): Boolean {
             attempts++
             if (!addResult) {
@@ -108,9 +110,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
             }
             attachCount++
             this.muteClick = muteClick
-            frameLayout.removeAllViews()
-            frameLayout.addView(videoSurfaceView)
-            frameLayout.visibility = View.VISIBLE // what playerReady() does once the player is ready
+            container.removeAllViews()
+            container.addView(videoSurfaceView)
+            container.visibility = View.VISIBLE // what playerReady() does once the player is ready
             playMedia.invoke(mediaUrlValue.orEmpty(), false, true)
             return true
         }
@@ -120,17 +122,18 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     private class VideoRowsAdapter(
         private val context: Context,
         var rows: Int,
-        private val videoPositions: Set<Int>?
+        private val videoPositions: Set<Int>?,
     ) : RecyclerView.Adapter<VideoRowHolder>() {
 
         val holders = mutableListOf<VideoRowHolder>()
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VideoRowHolder {
             val container = FrameLayout(context).apply { visibility = View.GONE }
-            val row = LinearLayout(context).apply {
-                layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ROW_HEIGHT)
-                addView(container)
-            }
+            val row =
+                LinearLayout(context).apply {
+                    layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ROW_HEIGHT)
+                    addView(container)
+                }
             return VideoRowHolder(row, container).also { holders += it }
         }
 
@@ -161,27 +164,34 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     }
 
     /** Lays the list out with [rows] video rows; three of them fit on screen. */
-    private fun showList(rows: Int, videoPositions: Set<Int>? = null, screenStates: InboxVideoStates = InboxVideoStates()) {
-        adapter = VideoRowsAdapter(appCtx, rows, videoPositions)
+    private fun showList(
+        rows: Int,
+        videoPositions: Set<Int>? = null,
+        screenStates: InboxVideoStates = InboxVideoStates(),
+    ) {
+        adapter = VideoRowsAdapter(context = appCtx, rows = rows, videoPositions = videoPositions)
         states = screenStates
-        list = MediaPlayerRecyclerView(appCtx, handle, states).apply {
-            layoutManager = LinearLayoutManager(appCtx)
-            adapter = this@MediaPlayerRecyclerViewTest.adapter
-            measure(
-                MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
-            )
-            layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
-        }
+        list =
+            MediaPlayerRecyclerView(appCtx, handle, states).apply {
+                layoutManager = LinearLayoutManager(appCtx)
+                adapter = this@MediaPlayerRecyclerViewTest.adapter
+                measure(
+                    MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY),
+                )
+                layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
+            }
     }
 
     /** Puts the list on a window, as in the app: a view that is not attached does not run its postDelayed(). */
     private fun attachToWindow() {
-        Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        Robolectric.buildActivity(android.app.Activity::class.java)
+            .setup()
+            .get()
             .setContentView(list, ViewGroup.LayoutParams(LIST_WIDTH, LIST_HEIGHT))
         list.measure(
             MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY),
         )
         list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
     }
@@ -200,10 +210,10 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     private fun listStopsScrolling() = listChangesScrollState(RecyclerView.SCROLL_STATE_IDLE)
 
     private fun listChangesScrollState(state: Int) {
-        val listeners = RecyclerView::class.java.getDeclaredField("mScrollListeners")
-            .apply { isAccessible = true }.get(list) as List<*>
-        listeners.filterIsInstance<RecyclerView.OnScrollListener>()
-            .forEach { it.onScrollStateChanged(list, state) }
+        val listeners =
+            RecyclerView::class.java.getDeclaredField("mScrollListeners").apply { isAccessible = true }.get(list)
+                as List<*>
+        listeners.filterIsInstance<RecyclerView.OnScrollListener>().forEach { it.onScrollStateChanged(list, state) }
     }
 
     private fun scrollPastTwoRows() = list.scrollBy(0, SCROLL_PAST_TWO_ROWS)
@@ -228,7 +238,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 1)
         val row = rowAt(0)
         list.playVideo()
-        assertEquals("row never became the playing row", 1, row.attachCount)
+        assertEquals(1, row.attachCount, "row never became the playing row")
         assertEquals(View.VISIBLE, row.container.visibility)
         assertEquals(1, row.container.childCount)
 
@@ -268,7 +278,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         val playing = rowAt(0)
         val other = rowAt(1)
         list.playVideo()
-        assertEquals("top row never became the playing row", 1, playing.attachCount)
+        assertEquals(1, playing.attachCount, "top row never became the playing row")
         assertEquals(0, other.attachCount)
 
         list.layoutManager!!.removeView(other.itemView)
@@ -284,12 +294,12 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 6)
         val first = rowAt(0)
         list.playVideo()
-        assertEquals("top row never became the playing row", 1, first.attachCount)
+        assertEquals(1, first.attachCount, "top row never became the playing row")
         assertEquals(1, rowsShowingVideo())
 
         // Scroll the playing row off screen; RecyclerView detaches it into its view cache.
         scrollPastTwoRows()
-        assertEquals("playing row should be detached", null, first.itemView.parent)
+        assertEquals(null, first.itemView.parent, "playing row should be detached")
         assertEquals(0, first.container.childCount)
         assertEquals(View.GONE, first.container.visibility)
         assertEquals(0, rowsShowingVideo())
@@ -301,8 +311,8 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         // Scroll back: the row returns from the cache without a rebind.
         scrollBackPastTwoRows()
         assertSame(first, rowAt(0))
-        assertEquals("row came back through a rebind; the test no longer covers the cache path", 1, first.bindCount)
-        assertEquals("a stale video container is visible next to the playing row", 1, rowsShowingVideo())
+        assertEquals(1, first.bindCount, "row came back through a rebind; the test no longer covers the cache path")
+        assertEquals(1, rowsShowingVideo(), "a stale video container is visible next to the playing row")
 
         list.playVideo() // scroll settled: the first row is the best row again
         assertEquals(2, first.attachCount)
@@ -316,16 +326,16 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 6, videoPositions = setOf(0))
         val video = rowAt(0)
         list.playVideo()
-        assertEquals("video row never became the playing row", 1, video.attachCount)
+        assertEquals(1, video.attachCount, "video row never became the playing row")
 
         scrollPastTwoRows()
-        assertEquals("video row should be detached", null, video.itemView.parent)
+        assertEquals(null, video.itemView.parent, "video row should be detached")
         list.playVideo() // scroll settled with no video row on screen
         assertEquals(0, rowsShowingVideo())
 
         scrollBackPastTwoRows()
         assertSame(video, rowAt(0))
-        assertEquals("row came back through a rebind; the test no longer covers the cache path", 1, video.bindCount)
+        assertEquals(1, video.bindCount, "row came back through a rebind; the test no longer covers the cache path")
 
         // The list must have forgotten the row on detach; otherwise it treats the row as
         // still playing and never attaches a player to it again.
@@ -342,7 +352,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playVideo()
 
         verify(exactly = 1) { handle.setPlayerVolume(0f) }
-        verify(exactly = 1) { handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
     }
 
     @Test
@@ -384,7 +396,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         every { handle.playerVolume() } returns 1f
         scrollPastTwoRows()
         list.playVideo() // row 3 takes over; it was never played, so it starts muted from 0:00
-        verify(exactly = 1) { handle.startPlaying(any(), "url3", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "url3", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
 
         every { handle.currentPositionMs() } returns 7_000L
         every { handle.playerVolume() } returns 0f
@@ -408,7 +422,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playVideo()
 
-        verify(exactly = 1) { handle.startPlaying(any(), "another-url", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "another-url", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
         verify(exactly = 0) { handle.setPlayerVolume(1f) }
     }
 
@@ -485,12 +501,12 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         val stopped = saved.getBundle("message0")
         val playing = saved.getBundle("message3")
-        assertNotNull("the stopped video was not saved", stopped)
-        assertNotNull("the playing video was not saved", playing)
+        assertNotNull(stopped, "the stopped video was not saved")
+        assertNotNull(playing, "the playing video was not saved")
         assertEquals(5_000L, stopped!!.getLong("positionMs"))
-        assertEquals(1f, stopped.getFloat("volume"), 0f)
+        assertEquals(1f, stopped.getFloat("volume"), absoluteTolerance = 0f)
         assertEquals(9_000L, playing!!.getLong("positionMs"))
-        assertEquals(0f, playing.getFloat("volume"), 0f)
+        assertEquals(0f, playing.getFloat("volume"), absoluteTolerance = 0f)
     }
 
     @Test
@@ -507,10 +523,10 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         val saved = savedStates()
 
         val started = saved.getBundle("message0")
-        assertNotNull("the place was not saved for the message that was playing", started)
+        assertNotNull(started, "the place was not saved for the message that was playing")
         assertEquals("url0", started!!.getString("mediaUrl"))
         assertEquals(12_000L, started.getLong("positionMs"))
-        assertEquals("the place was saved for the row's new message", null, saved.getBundle("another-message"))
+        assertEquals(null, saved.getBundle("another-message"), "the place was saved for the row's new message")
     }
 
     @Test
@@ -522,7 +538,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playVideo()
 
         verify(exactly = 1) { handle.setPlayerVolume(0f) }
-        verify(exactly = 1) { handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
     }
 
     @Test
@@ -576,7 +594,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playVideo()
 
         verify(exactly = 1) { handle.setPlayWhenReady(true) }
-        assertEquals("the row must not be attached a second time", 1, rowAt(0).attachCount)
+        assertEquals(1, rowAt(0).attachCount, "the row must not be attached a second time")
     }
 
     @Test
@@ -621,7 +639,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playVideo()
 
         assertFalse(list.isStartPending)
-        assertFalse("the playing row shows no play button", rowAt(0).playButtonShown == true)
+        assertFalse(rowAt(0).playButtonShown == true, "the playing row shows no play button")
         assertEquals(true, rowAt(1).playButtonShown)
         assertEquals(true, rowAt(2).playButtonShown)
     }
@@ -643,7 +661,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playVideo()
 
-        assertFalse("a released list still finds the row; only the player is not created", list.isStartPending)
+        assertFalse(list.isStartPending, "a released list still finds the row; only the player is not created")
     }
 
     @Test
@@ -654,7 +672,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playRow(rowAt(1)) // moves the player to another row
 
-        assertEquals("the row that was not involved is not told again", null, rowAt(2).playButtonShown)
+        assertEquals(null, rowAt(2).playButtonShown, "the row that was not involved is not told again")
     }
 
     @Test
@@ -683,7 +701,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.prepareForListRebind()
 
-        assertEquals("the row must see that the list waits, so it shows no play button", true, waitingWhenPlayerLeft)
+        assertEquals(true, waitingWhenPlayerLeft, "the row must see that the list waits, so it shows no play button")
     }
 
     @Test
@@ -709,11 +727,13 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     @Test
     fun `playing starts when the list stops scrolling`() {
         showList(rows = 6)
-        val listeners = RecyclerView::class.java.getDeclaredField("mScrollListeners")
-            .apply { isAccessible = true }.get(list) as List<*>
+        val listeners =
+            RecyclerView::class.java.getDeclaredField("mScrollListeners").apply { isAccessible = true }.get(list)
+                as List<*>
 
-        listeners.filterIsInstance<RecyclerView.OnScrollListener>()
-            .forEach { it.onScrollStateChanged(list, RecyclerView.SCROLL_STATE_IDLE) }
+        listeners.filterIsInstance<RecyclerView.OnScrollListener>().forEach {
+            it.onScrollStateChanged(list, RecyclerView.SCROLL_STATE_IDLE)
+        }
 
         assertEquals(1, rowAt(0).attachCount)
     }
@@ -721,11 +741,12 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     @Test
     fun `the list can be created the way the inbox creates it`() {
         val attrs = Robolectric.buildAttributeSet().build()
-        val lists = listOf(
-            MediaPlayerRecyclerView(appCtx),
-            MediaPlayerRecyclerView(appCtx, attrs),
-            MediaPlayerRecyclerView(appCtx, attrs, 0)
-        )
+        val lists =
+            listOf(
+                MediaPlayerRecyclerView(appCtx),
+                MediaPlayerRecyclerView(appCtx, attrs),
+                MediaPlayerRecyclerView(appCtx, attrs, 0),
+            )
 
         // No player is created until a video plays, so these calls must be harmless.
         lists.forEach { it.releasePlayer() }
@@ -734,15 +755,18 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     @Test
     fun `restoring states ignores entries that are broken`() {
         showList(rows = 1)
-        val broken = Bundle().apply {
-            putString("message0", "not a bundle")
-            putBundle("message1", Bundle()) // has no media url
-        }
+        val broken =
+            Bundle().apply {
+                putString("message0", "not a bundle")
+                putBundle("message1", Bundle()) // has no media url
+            }
 
         states.restore(broken)
         list.playVideo()
 
-        verify(exactly = 1) { handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
     }
 
     @Test
@@ -755,7 +779,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         val saved = savedStates()
 
         assertTrue(saved.isEmpty)
-        verify(exactly = 1) { handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
     }
 
     @Test
@@ -767,7 +793,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playVideo()
         list.playVideo()
 
-        assertEquals("the second play must try again, not take the already-playing shortcut", 2, row.attempts)
+        assertEquals(2, row.attempts, "the second play must try again, not take the already-playing shortcut")
         assertEquals(0, row.attachCount)
         verify(exactly = 0) { handle.setPlayWhenReady(any()) }
     }
@@ -808,8 +834,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 1)
         val row = rowAt(0)
         list.playVideo()
-        val recycleListeners = RecyclerView::class.java.getDeclaredField("mRecyclerListeners")
-            .apply { isAccessible = true }.get(list) as List<*>
+        val recycleListeners =
+            RecyclerView::class.java.getDeclaredField("mRecyclerListeners").apply { isAccessible = true }.get(list)
+                as List<*>
         val recycleListener = recycleListeners.single() as RecyclerView.RecyclerListener
 
         recycleListener.onViewRecycled(row)
@@ -830,8 +857,10 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         row.mediaUrlValue = "another-url"
         list.playVideo()
 
-        assertEquals("the new message must get its own start", 2, row.attachCount)
-        verify(exactly = 1) { handle.startPlaying(any(), "another-url", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        assertEquals(2, row.attachCount, "the new message must get its own start")
+        verify(exactly = 1) {
+            handle.startPlaying(any(), "another-url", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
         verify(exactly = 0) { handle.setPlayWhenReady(any()) }
     }
 
@@ -844,7 +873,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playVideo()
 
-        assertEquals("the second play must take the already-playing shortcut", 1, row.attachCount)
+        assertEquals(1, row.attachCount, "the second play must take the already-playing shortcut")
         verify(exactly = 1) { handle.setPlayWhenReady(true) }
     }
 
@@ -884,7 +913,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
             adapter = tabAdapter
             measure(
                 MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY),
             )
             layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
         }
@@ -917,7 +946,9 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         second.onRestartPlayer()
 
         verify(exactly = 0) { handle.startPlaying(any(), any(), any(), any(), 7_000L) }
-        verify(exactly = 2) { handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION) }
+        verify(exactly = 2) {
+            handle.startPlaying(any(), "url0", false, true, InboxVideoPlayerHandle.DEFAULT_START_POSITION)
+        }
     }
 
     @Test
@@ -945,7 +976,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.rememberPlayingVideo()
 
         assertEquals(6_000L, states.stateOf("message0", "url0")!!.positionMs)
-        assertEquals(1f, states.stateOf("message0", "url0")!!.volume, 0f)
+        assertEquals(1f, states.stateOf("message0", "url0")!!.volume, absoluteTolerance = 0f)
     }
 
     @Test
@@ -982,18 +1013,22 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         parent.addView(list) // the list is moved to another parent: it attaches to a window again
         parent.measure(
             MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY),
         )
         parent.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
         list.measure(
             MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY),
         )
         list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
         list.playVideo()
 
-        assertTrue("the list is attached to a window", list.isAttachedToWindow)
-        assertEquals("rows that got the player, all holders: " + adapter.holders.map { it.attachCount }, 2, adapter.holders.sumOf { it.attachCount })
+        assertTrue(list.isAttachedToWindow, "the list is attached to a window")
+        assertEquals(
+            2,
+            adapter.holders.sumOf { it.attachCount },
+            "rows that got the player, all holders: " + adapter.holders.map { it.attachCount },
+        )
         verify(exactly = 2) { handle.initExoplayer(any(), any(), any()) }
     }
 
@@ -1105,7 +1140,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playRow(chosen)
 
         list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_GONE)
-        assertSame("the chosen row should still be on screen", chosen, rowAt(1))
+        assertSame(chosen, rowAt(1), "the chosen row should still be on screen")
         listStopsScrolling()
 
         assertEquals(0, chosen.container.childCount)
@@ -1133,7 +1168,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         val chosen = rowAt(1)
         list.scrollBy(0, SCROLL_LEAVING_LITTLE_OF_SECOND_ROW) // 350 px of the row are left, a video needs 400
         assertSame(chosen, rowAt(1))
-        list.scrollBy = { } // the list does not scroll
+        list.scrollBy = {} // the list does not scroll
 
         list.playRow(chosen)
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
@@ -1148,11 +1183,11 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         attachToWindow()
         val chosen = rowAt(1)
         list.scrollBy(0, SCROLL_MIDDLE_OF_SECOND_ROW_GONE)
-        list.scrollBy = { } // the list does not scroll
+        list.scrollBy = {} // the list does not scroll
 
         list.playRow(chosen)
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1100))
-        assertEquals("the user pressed it, so it plays", 1, chosen.attachCount)
+        assertEquals(1, chosen.attachCount, "the user pressed it, so it plays")
 
         listStopsScrolling()
         assertEquals(0, chosen.container.childCount)
@@ -1169,12 +1204,12 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         // The tab returns while its page is still moving into place: its media is not on screen yet.
         chosen.mediaVisibleOverride = false
         list.onRestartPlayer()
-        assertEquals("the chosen row is not shown yet", 0, chosen.container.childCount)
+        assertEquals(0, chosen.container.childCount, "the chosen row is not shown yet")
 
         chosen.mediaVisibleOverride = null // the page has settled
         list.playVideo()
 
-        assertEquals("the chosen video plays again", View.VISIBLE, chosen.container.visibility)
+        assertEquals(View.VISIBLE, chosen.container.visibility, "the chosen video plays again")
         assertEquals(1, chosen.container.childCount)
         assertEquals(1, rowsShowingVideo())
     }
@@ -1297,7 +1332,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playVideo()
 
-        assertTrue("the middle of the chosen row is still on screen", rowAt(1).isMediaVisible)
+        assertTrue(rowAt(1).isMediaVisible(), "the middle of the chosen row is still on screen")
         verify(atLeast = 1) { handle.setPlayWhenReady(true) }
         verify(exactly = 0) { handle.setPlayWhenReady(false) }
     }
@@ -1310,10 +1345,14 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         adapter.notifyItemRemoved(0)
         list.measure(
             MeasureSpec.makeMeasureSpec(LIST_WIDTH, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY)
+            MeasureSpec.makeMeasureSpec(LIST_HEIGHT, MeasureSpec.EXACTLY),
         )
         list.layout(0, 0, LIST_WIDTH, LIST_HEIGHT)
-        assertEquals("the removed row is still on screen but has no position", RecyclerView.NO_POSITION, leaving.bindingAdapterPosition)
+        assertEquals(
+            RecyclerView.NO_POSITION,
+            leaving.bindingAdapterPosition,
+            "the removed row is still on screen but has no position",
+        )
         assertTrue(leaving.itemView.parent === list)
 
         list.playVideo()
@@ -1347,7 +1386,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         // Only the 100 px that are cut off at the top are scrolled
         assertEquals(listOf(-100), distances)
-        assertEquals("the video must wait for the scroll", 0, chosen.attachCount)
+        assertEquals(0, chosen.attachCount, "the video must wait for the scroll")
 
         list.scrollBy(0, -100) // what the scroll does
         listStopsScrolling()
@@ -1365,7 +1404,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
 
         list.playRow(rowAt(1))
 
-        assertTrue("the list must not scroll", distances.isEmpty())
+        assertTrue(distances.isEmpty(), "the list must not scroll")
         assertEquals(1, rowAt(1).attachCount)
     }
 
@@ -1375,7 +1414,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         attachToWindow()
         scrollPastTwoRows()
         val chosen = rowAt(2)
-        list.scrollBy = { } // the scroll never happens
+        list.scrollBy = {} // the scroll never happens
         list.playRow(chosen)
         assertEquals(0, chosen.attachCount)
 
@@ -1390,7 +1429,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 6)
         scrollPastTwoRows()
         val chosen = rowAt(2)
-        list.scrollBy = { }
+        list.scrollBy = {}
         list.playRow(chosen)
         list.scrollBy(0, -760)
         listStopsScrolling()
@@ -1407,7 +1446,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 6)
         scrollPastTwoRows()
         val chosen = rowAt(2)
-        list.scrollBy = { }
+        list.scrollBy = {}
         list.playRow(chosen)
 
         listChangesScrollState(RecyclerView.SCROLL_STATE_DRAGGING)
@@ -1422,7 +1461,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         scrollPastTwoRows()
         val first = rowAt(2)
         val second = rowAt(3)
-        list.scrollBy = { }
+        list.scrollBy = {}
 
         list.playRow(first)
         list.playRow(second)
@@ -1438,7 +1477,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         showList(rows = 6)
         scrollPastTwoRows()
         val chosen = rowAt(2)
-        list.scrollBy = { }
+        list.scrollBy = {}
         list.playRow(chosen)
 
         list.releasePlayer()
@@ -1537,7 +1576,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
     fun `an older waiting start does not start the newer choice early`() {
         showList(rows = 6)
         scrollPastTwoRows()
-        list.scrollBy = { }
+        list.scrollBy = {}
         list.playRow(rowAt(2))
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
         val newer = rowAt(5) // cut off at the bottom, so it waits too
@@ -1545,7 +1584,7 @@ class MediaPlayerRecyclerViewTest : BaseTestCase() {
         list.playRow(newer) // its own wait starts now and ends 1 s later
         shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600))
 
-        assertEquals("the first wait ended, but it belongs to the old choice", 0, newer.attachCount)
+        assertEquals(0, newer.attachCount, "the first wait ended, but it belongs to the old choice")
     }
 
     @Test
