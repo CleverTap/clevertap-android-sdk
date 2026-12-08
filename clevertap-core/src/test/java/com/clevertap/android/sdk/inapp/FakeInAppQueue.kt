@@ -25,4 +25,8 @@ internal class FakeInAppQueue : InAppQueue {
     override fun getQueueLength(): Int {
         return queue.size
     }
+
+    override fun clear() {
+        queue.clear()
+    }
 }

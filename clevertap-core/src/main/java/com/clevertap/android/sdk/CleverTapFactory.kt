@@ -38,6 +38,7 @@ import com.clevertap.android.sdk.inapp.images.repo.FileResourcesRepoFactory.crea
 import com.clevertap.android.sdk.inapp.pipsdk.PIPManager
 import com.clevertap.android.sdk.inapp.store.db.DelayedLegacyInAppStore
 import com.clevertap.android.sdk.inapp.store.db.DisplayedInAppStore
+import com.clevertap.android.sdk.inapp.store.preference.InAppStore
 import com.clevertap.android.sdk.inapp.store.preference.NdStoreProvider
 import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.sdk.inbox.InboxDeleteCoordinator
@@ -800,6 +801,7 @@ internal object CleverTapFactory {
                         deviceId = deviceId!!,
                         accountId = config.accountId,
                     )
+                clearInAppQueueOfPreviousAppRun(inAppStore, config)
                 storeRegistry.inAppStore = inAppStore
                 evaluationManager.loadSuppressedCSAndEvaluatedSSInAppsIds()
                 callbackManager.addChangeUserCallback(inAppStore)
@@ -895,6 +897,26 @@ internal object CleverTapFactory {
             executors = executors,
             inboxV2Bridge = inboxV2Bridge,
         )
+    }
+
+    /**
+     * Removes the in-apps that were still waiting when the app last ran. Every app start is a new session, and a
+     * waiting in-app is never shown in a later session (the iOS SDK does the same when it creates a session).
+     *
+     * Example: 5 copies of a campaign are waiting, the campaign is stopped, and the app is closed. On the next app
+     * start the queue is emptied here, so none of the 5 copies is shown.
+     *
+     * This must run before [inAppStore] is given to [StoreRegistry]. Until then no other thread can read the store, so
+     * a waiting in-app cannot be taken for display before it is removed. A failure here must not stop the store from
+     * being set, so it is only logged.
+     */
+    private fun clearInAppQueueOfPreviousAppRun(inAppStore: InAppStore, config: CleverTapInstanceConfig) {
+        try {
+            inAppStore.removeServerSideInApps()
+        } catch (e: IllegalStateException) {
+            // Android 9+ throws this when the prefs file cannot be loaded. The queue then reads as empty anyway.
+            config.logger.verbose(config.accountId, "Could not remove the in-apps waiting from the last app run", e)
+        }
     }
 
     private fun initFeatureFlags(

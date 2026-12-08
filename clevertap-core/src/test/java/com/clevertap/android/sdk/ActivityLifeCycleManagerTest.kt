@@ -17,6 +17,7 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -128,6 +129,60 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         verify(exactly = 0) { coreState.pushProviders.onTokenRefresh() }
         verify(exactly = 0) { geofenceCallbackSpy.triggerLocation() }
         verify { coreState.baseEventQueueManager.pushInitialEventsAsync() }
+        verify { coreState.inAppController.showNotificationIfAvailable() }
+    }
+
+    // SDK-6451: in-apps waiting from a session that ended are dropped, as the iOS SDK does.
+
+    @Test
+    fun `activityResumed after the session timed out clears the waiting in-apps before showing the next one`() {
+        // Back after 25 minutes: the timeout check ends session 1796700000.
+        coreState.coreMetaData.currentSessionId = 1796700000
+        every { coreState.sessionManager.checkTimeoutSession() } answers { coreState.coreMetaData.currentSessionId = 0 }
+
+        activityLifeCycleManager.activityResumed()
+
+        verifyOrder {
+            coreState.inAppController.clearQueuedInApps()
+            coreState.inAppController.showNotificationIfAvailable()
+        }
+    }
+
+    @Test
+    fun `activityResumed clears the waiting in-apps when the next session has already started`() {
+        // Another thread created session 1796701500 right after the timeout ended session 1796700000.
+        coreState.coreMetaData.currentSessionId = 1796700000
+        every { coreState.sessionManager.checkTimeoutSession() } answers
+            {
+                coreState.coreMetaData.currentSessionId = 1796701500
+            }
+
+        activityLifeCycleManager.activityResumed()
+
+        verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `activityResumed within the same session keeps the waiting in-apps`() {
+        // Back after 5 minutes: the timeout check leaves session 1796700000 running.
+        coreState.coreMetaData.currentSessionId = 1796700000
+
+        activityLifeCycleManager.activityResumed()
+
+        verify { coreState.sessionManager.checkTimeoutSession() }
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+        verify { coreState.inAppController.showNotificationIfAvailable() }
+    }
+
+    @Test
+    fun `activityResumed on a fresh app start keeps an in-app queued before the first session`() {
+        // No session yet. A test in-app from a push tap is queued before the first resume and must still show.
+        // The in-apps left by the last app run were already removed when the in-app store was created.
+        coreState.coreMetaData.currentSessionId = 0
+
+        activityLifeCycleManager.activityResumed()
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
         verify { coreState.inAppController.showNotificationIfAvailable() }
     }
 

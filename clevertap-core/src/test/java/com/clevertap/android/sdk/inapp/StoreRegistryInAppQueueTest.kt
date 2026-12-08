@@ -263,4 +263,46 @@ class StoreRegistryInAppQueueTest {
 
         assertEquals(1, queueLength)
     }
+
+    @Test
+    fun `clear removes the stored queue`() {
+        inAppQueue.clear()
+
+        verify(exactly = 1) { mockInAppStore.removeServerSideInApps() }
+    }
+
+    @Test
+    fun `clear when inAppStore is null does nothing`() {
+        val storeRegistry =
+            StoreRegistry(
+                null,
+                mockImpressionStore,
+                mockLegacyInAppStore,
+                mockInAppAssetsStore,
+                mockFileStore,
+            )
+        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
+
+        inAppQueue.clear()
+
+        confirmVerified(mockInAppStore)
+    }
+
+    @Test
+    fun `clear when prefs failed to load does not throw and reports 598`() {
+        val reported = mutableListOf<ValidationResult>()
+        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
+        every { mockInAppStore.removeServerSideInApps() } throws IllegalStateException(OutOfMemoryError())
+
+        inAppQueue.clear()
+
+        assertEquals(Constants.INAPP_QUEUE_PREFS_LOAD_OOM_ERROR_CODE, reported.single().errorCode)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun `clear rethrows an IllegalStateException not caused by OutOfMemoryError`() {
+        every { mockInAppStore.removeServerSideInApps() } throws IllegalStateException("other")
+
+        inAppQueue.clear()
+    }
 }

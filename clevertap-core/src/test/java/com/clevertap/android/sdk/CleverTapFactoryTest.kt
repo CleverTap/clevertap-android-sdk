@@ -1,17 +1,22 @@
 package com.clevertap.android.sdk
 
+import com.clevertap.android.sdk.inapp.store.preference.InAppStore
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.task.MockCTExecutors
 import com.clevertap.android.shared.test.BaseTestCase
 import com.clevertap.android.shared.test.Constant.Companion
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.spyk
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.json.JSONArray
 import org.junit.*
 import org.junit.runner.*
 import org.robolectric.RobolectricTestRunner
@@ -154,6 +159,57 @@ class CleverTapFactoryTest : BaseTestCase() {
                 assertNotNull(coreState.controllerManager.ndFCManager)
             }
         }
+    }
+
+    @Test
+    fun `in-apps left waiting by the last app run are removed before the in-app store is used`() {
+        // SDK-6451: every app start is a new session. In-apps still waiting from the last run must not be shown.
+        val inAppStore = inAppStoreWithIdLists()
+
+        val coreState = getCoreStateWithInAppStore(inAppStore)
+
+        // readEvaluatedServerSideInAppIds is the first read after the store is given to the StoreRegistry.
+        verifyOrder {
+            inAppStore.removeServerSideInApps()
+            inAppStore.readEvaluatedServerSideInAppIds()
+        }
+        assertSame(inAppStore, coreState.storeRegistry.inAppStore)
+    }
+
+    @Test
+    fun `in-app store is still set when the waiting in-apps of the last app run cannot be removed`() {
+        // Android 9+ throws this when the prefs file cannot be loaded. In-apps must keep working.
+        val inAppStore = inAppStoreWithIdLists()
+        every { inAppStore.removeServerSideInApps() } throws IllegalStateException(OutOfMemoryError())
+
+        val coreState = getCoreStateWithInAppStore(inAppStore)
+
+        assertSame(inAppStore, coreState.storeRegistry.inAppStore)
+        assertTrue(coreState.callbackManager.changeUserCallbackList.contains(inAppStore))
+    }
+
+    private fun inAppStoreWithIdLists(): InAppStore {
+        val inAppStore = mockk<InAppStore>(relaxed = true)
+        every { inAppStore.readEvaluatedServerSideInAppIds() } returns JSONArray()
+        every { inAppStore.readSuppressedClientSideInAppIds() } returns JSONArray()
+        return inAppStore
+    }
+
+    /** Builds the core state with [inAppStore] as the store that is created for the device id. */
+    private fun getCoreStateWithInAppStore(inAppStore: InAppStore): CoreState {
+        val storeProvider = spyk(StoreProvider.getInstance())
+        every { storeProvider.provideInAppStore(any(), any(), any(), any()) } returns inAppStore
+
+        lateinit var coreState: CoreState
+        mockkStatic(CTExecutorFactory::class) {
+            mockkObject(StoreProvider.Companion) {
+                every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(cleverTapInstanceConfig)
+                every { StoreProvider.getInstance() } returns storeProvider
+
+                coreState = CleverTapFactory.getCoreState(application, cleverTapInstanceConfig, "12345")
+            }
+        }
+        return coreState
     }
 
     @Test

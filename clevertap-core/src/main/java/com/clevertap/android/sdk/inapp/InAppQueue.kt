@@ -45,4 +45,12 @@ internal interface InAppQueue {
      * @return The length of the In-App queue.
      */
     @WorkerThread fun getQueueLength(): Int
+
+    /**
+     * Removes every In-App message that is waiting in the queue.
+     *
+     * A waiting In-App belongs to the session it arrived in. It is dropped when that session ends, so it is never shown
+     * in a later session.
+     */
+    @WorkerThread fun clear()
 }

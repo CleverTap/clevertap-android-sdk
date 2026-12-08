@@ -617,6 +617,24 @@ internal class InAppController(
         pipManager.dismissFromApi()
     }
 
+    /**
+     * Drops the In-Apps that are still waiting in the queue. Called when a session ends, so an In-App that arrived in
+     * one session is never shown in the next one (the iOS SDK does the same when it creates a session).
+     *
+     * Example: 5 copies of a campaign are waiting, the campaign is stopped, and the user comes back after 25 minutes.
+     * Without this, the next copy shows although the campaign is stopped. With this, the queue is empty.
+     *
+     * Runs on the in-app thread. A [showNotificationIfAvailable] posted after this call takes the next In-App only
+     * after the queue is emptied. The In-App on screen and In-Apps already taken from the queue are not touched.
+     */
+    fun clearQueuedInApps() {
+        val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
+        task.execute("InAppController#clearQueuedInApps") {
+            inAppQueue.clear()
+            logger.verbose(defaultLogTag, "Removed the in-apps waiting from the previous session")
+        }
+    }
+
     @WorkerThread
     fun addInAppNotificationsToQueue(inappNotifs: List<JSONObject>) {
         try {
@@ -1195,12 +1213,15 @@ internal class InAppController(
     }
 
     /**
-     * The saved In-App belongs to the previous user, so it is not shown again after a process kill. Runs on the in-app
+     * The waiting In-Apps and the saved In-App belong to the previous user. The waiting ones are dropped, so the new
+     * user starts with an empty queue, and the saved one is not shown again after a process kill. Runs on the in-app
      * thread, after any save already queued for it.
      */
     override fun onChangeUser(deviceId: String, accountId: String) {
         val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
         task.execute("InAppController#onChangeUser") {
+            inAppQueue.clear()
+            logger.verbose(defaultLogTag, "Removed the waiting in-apps on user change")
             val cleared = displayedInAppStoreProvider()?.clear() ?: return@execute
             logger.verbose(defaultLogTag, "Removed the saved in-app on user change: $cleared")
         }

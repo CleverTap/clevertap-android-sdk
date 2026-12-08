@@ -1436,6 +1436,50 @@ class InAppControllerTest {
     }
 
     @Test
+    fun `clearQueuedInApps drops the waiting in-apps so none is shown afterwards`() {
+        // Two in-apps are left from a session that ended.
+        val inApps =
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
+        fakeInAppQueue.enqueueAll(inApps.toList())
+        val inAppController = createInAppController()
+
+        inAppController.clearQueuedInApps()
+        inAppController.showNotificationIfAvailable()
+
+        assertEquals(0, fakeInAppQueue.getQueueLength())
+        assertNull(InAppController.currentlyDisplayingInApp)
+    }
+
+    @Test
+    fun `an in-app that arrives after clearQueuedInApps is displayed`() {
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]").toList())
+        val inAppController = createInAppController()
+        inAppController.clearQueuedInApps()
+
+        // The new session delivers an interstitial. Only this one is shown, not the cover left from before.
+        inAppController.addInAppNotificationsToQueue(
+            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList(),
+        )
+
+        verifyInAppsDisplayed(inAppController, CTInAppType.CTInAppTypeInterstitial.toString())
+        assertEquals(0, fakeInAppQueue.getQueueLength())
+    }
+
+    @Test
+    fun `user change drops the in-apps waiting for the previous user`() {
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList())
+        val inAppController = createInAppController()
+
+        inAppController.onChangeUser("new_device_id", "account_id")
+        inAppController.showNotificationIfAvailable()
+
+        assertEquals(0, fakeInAppQueue.getQueueLength())
+        assertNull(InAppController.currentlyDisplayingInApp)
+    }
+
+    @Test
     fun `showNotificationIfAvailable should not display in-apps rejected by InAppListener`() {
         val inApps =
             JSONArray(

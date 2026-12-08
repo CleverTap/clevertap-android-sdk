@@ -81,7 +81,11 @@ internal open class ActivityLifeCycleManager(
 
     private fun runResumeTasksLocked() {
         config.logger.verbose(config.accountId, "App in foreground")
-        sessionManager.checkTimeoutSession()
+        if (checkSessionTimedOut()) {
+            // In-apps still waiting from the session that just ended are dropped. This is posted before
+            // showNotificationIfAvailable() below, on the same in-app thread, so none of them is shown.
+            inAppController.clearQueuedInApps()
+        }
 
         // Anything in this If block will run once per App Launch.
         if (!coreMetaData.isAppLaunchPushed) {
@@ -111,6 +115,21 @@ internal open class ActivityLifeCycleManager(
         }
         baseEventQueueManager.pushInitialEventsAsync()
         inAppController.showNotificationIfAvailable()
+    }
+
+    /**
+     * Runs the session timeout check and tells if it ended the session.
+     *
+     * The session id is compared before and after the check, and the check itself is not changed. A yes/no "is there a
+     * session" read is not enough: another thread can start the next session right after the timeout.
+     *
+     * Example: id 1796700000 before. After: the same id means no timeout. 0 means the session ended. 1796701500 means
+     * it ended and the next one has already started. An id of 0 before means there was no session to end.
+     */
+    private fun checkSessionTimedOut(): Boolean {
+        val sessionIdBeforeCheck = coreMetaData.currentSessionId
+        sessionManager.checkTimeoutSession()
+        return sessionIdBeforeCheck != 0 && coreMetaData.currentSessionId != sessionIdBeforeCheck
     }
 
     fun onActivityCreated(notification: Bundle?, deepLink: Uri?, accountId: String?) {

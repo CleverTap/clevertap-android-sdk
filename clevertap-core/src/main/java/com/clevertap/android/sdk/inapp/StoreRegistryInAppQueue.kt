@@ -89,6 +89,25 @@ internal class StoreRegistryInAppQueue(
     }
 
     /**
+     * Removes the stored queue without reading it.
+     *
+     * [OutOfMemoryError] is not caught here, unlike in [getQueue] and [saveQueue]. Those two decrypt or encrypt the
+     * whole queue as one string, which is the large allocation that can fail, and what they do on failure is this same
+     * removal. Removing the key allocates nothing large, so a queue that is too large to read is still removed here.
+     */
+    @WorkerThread
+    @Synchronized
+    override fun clear() {
+        val inAppStore = storeRegistry.inAppStore ?: return
+        try {
+            inAppStore.removeServerSideInApps()
+        } catch (e: IllegalStateException) {
+            // The prefs file cannot be loaded, so there is no queue to remove
+            onPrefsLoadFailed(e)
+        }
+    }
+
+    /**
      * Retrieves the server-side In-App queue from the [InAppStore]. If the stored queue is too large to read, it is
      * dropped and an empty queue is returned.
      *
