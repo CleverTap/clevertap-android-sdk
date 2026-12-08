@@ -14,15 +14,8 @@ import com.clevertap.android.sdk.db.DBAdapter
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.every
 import io.mockk.mockk
-<<<<<<< HEAD
-import io.mockk.mockkStatic
-import io.mockk.verifyOrder
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Test
-=======
 import io.mockk.mockkObject
->>>>>>> master
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -84,9 +77,10 @@ class QueueHeaderBuilderTest {
 
     @Test
     fun `buildHeader leaves out the launch fields once a request has delivered them`() {
-        every { deviceInfo.appLaunchedFields } answers {
-            JSONObject().put("Make", "Google").put("ram", 8).put("cpu", 8).put("exitRsn", 6)
-        }
+        every { deviceInfo.appLaunchedFields } answers
+            {
+                JSONObject().put("Make", "Google").put("ram", 8).put("cpu", 8).put("exitRsn", 6)
+            }
 
         val before = builder.buildHeader(null)!!.getJSONObject("af")
         every { deviceInfo.isLaunchFieldsSent } returns true

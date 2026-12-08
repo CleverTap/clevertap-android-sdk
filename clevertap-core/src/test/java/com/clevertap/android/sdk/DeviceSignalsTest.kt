@@ -7,14 +7,14 @@ import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.os.BatteryManager
 import com.clevertap.android.shared.test.BaseTestCase
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceSignalsTest : BaseTestCase() {
@@ -52,8 +52,8 @@ class DeviceSignalsTest : BaseTestCase() {
         assertEquals(false, DeviceState.boldText(Configuration().apply { fontWeightAdjustment = 0 }))
         assertNull(
             DeviceState.boldText(
-                Configuration().apply { fontWeightAdjustment = Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED }
-            )
+                Configuration().apply { fontWeightAdjustment = Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED },
+            ),
         )
     }
 
@@ -76,7 +76,8 @@ class DeviceSignalsTest : BaseTestCase() {
         val battery = shadowOf(appCtx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager)
         battery.setLongProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY, 47)
         appCtx.sendStickyBroadcast(
-            Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_FULL)
+            Intent(Intent.ACTION_BATTERY_CHANGED)
+                .putExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_FULL),
         )
         shadowOf(appCtx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
             .setRestrictBackgroundStatus(ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED)

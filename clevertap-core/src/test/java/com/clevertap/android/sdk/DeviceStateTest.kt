@@ -6,15 +6,15 @@ import android.content.res.Configuration
 import android.os.PowerManager
 import android.provider.Settings
 import com.clevertap.android.shared.test.BaseTestCase
-import org.junit.Test
 import java.util.concurrent.RejectedExecutionException
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceStateTest : BaseTestCase() {
@@ -120,7 +120,15 @@ class DeviceStateTest : BaseTestCase() {
     @Test
     fun `a failing background read is caught and the next request still runs`() {
         var runs = 0
-        val read = BackgroundRead("failing read", { runs++; throw SecurityException("no permission") }, { it.run() })
+        val read =
+            BackgroundRead(
+                "failing read",
+                {
+                    runs++
+                    throw SecurityException("no permission")
+                },
+                { it.run() },
+            )
 
         read.request()
         read.request()
@@ -132,9 +140,10 @@ class DeviceStateTest : BaseTestCase() {
     fun `a background read the executor refuses can be asked for again`() {
         var refuse = true
         var runs = 0
-        val read = BackgroundRead("refused read", { runs++ }) {
-            if (refuse) throw RejectedExecutionException("pool is shut down") else it.run()
-        }
+        val read =
+            BackgroundRead("refused read", { runs++ }) {
+                if (refuse) throw RejectedExecutionException("pool is shut down") else it.run()
+            }
 
         read.request()
         refuse = false
@@ -149,9 +158,8 @@ class DeviceStateTest : BaseTestCase() {
         assertNull(catchOrNull<Int>("failing value") { throw SecurityException("no permission") })
     }
 
-    private fun configWithNight(night: Int) = Configuration().apply {
-        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
-    }
+    private fun configWithNight(night: Int) =
+        Configuration().apply { uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night }
 }
 
 /** Every device state read applied on the calling thread, the way DeviceInfo applies them one by one. */

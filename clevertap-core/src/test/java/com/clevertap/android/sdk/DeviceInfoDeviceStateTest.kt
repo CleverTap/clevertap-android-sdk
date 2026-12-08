@@ -14,17 +14,16 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkObject
 import io.mockk.verify
-import org.json.JSONObject
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -53,9 +52,9 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         notificationShadow.setNotificationsEnabled(true)
         val deviceInfo = deviceInfoWithQueuedReads()
 
-        val pushStatusBeforeRead = deviceInfo.getPushStatus()
-        val ramBeforeRead = deviceInfo.getRamTier()
-        val darkModeBeforeRead = deviceInfo.isDarkMode()
+        val pushStatusBeforeRead = deviceInfo.pushStatus
+        val ramBeforeRead = deviceInfo.ramTier
+        val darkModeBeforeRead = deviceInfo.isDarkMode
         val readsAskedFor = queuedReads.size
         runQueuedReads()
 
@@ -64,7 +63,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         assertEquals(false, darkModeBeforeRead)
         // Power, battery, animation scale and push status, then the two specs reads.
         assertEquals(6, readsAskedFor)
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.pushStatus)
     }
 
     @Test
@@ -72,26 +71,26 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         notificationShadow.setNotificationsEnabled(true)
         val deviceInfo = deviceInfo()
         deviceInfo.requestDeviceStateRefresh()
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.pushStatus)
 
         notificationShadow.setNotificationsEnabled(false)
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.pushStatus)
 
         deviceInfo.requestDeviceStateRefresh()
 
-        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.pushStatus)
     }
 
     @Test
     fun `display values from the resumed activity apply to a state stored before them`() {
         val deviceInfo = deviceInfo()
         deviceInfo.requestDeviceStateRefresh()
-        assertEquals(false, deviceInfo.isDarkMode())
+        assertEquals(false, deviceInfo.isDarkMode)
 
         deviceInfo.updateDisplayState(darkActivityConfiguration())
 
-        assertEquals(true, deviceInfo.isDarkMode())
-        assertEquals(1.3, deviceInfo.getTextSize())
+        assertEquals(true, deviceInfo.isDarkMode)
+        assertEquals(1.3, deviceInfo.textSize)
     }
 
     @Test
@@ -103,8 +102,8 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         runQueuedReads()
         deviceInfo.requestDeviceStateRefresh()
 
-        assertEquals(true, deviceInfo.isDarkMode())
-        assertEquals(1.3, deviceInfo.getTextSize())
+        assertEquals(true, deviceInfo.isDarkMode)
+        assertEquals(1.3, deviceInfo.textSize)
     }
 
     @Test
@@ -113,7 +112,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
 
         deviceInfo.updateDisplayState(darkActivityConfiguration())
 
-        assertEquals(true, deviceInfo.isDarkMode())
+        assertEquals(true, deviceInfo.isDarkMode)
     }
 
     @Test
@@ -122,13 +121,13 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         val deviceInfo = deviceInfo()
         deviceInfo.requestDeviceStateRefresh()
         deviceInfo.updateDisplayState(darkActivityConfiguration())
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.pushStatus)
 
         notificationShadow.setNotificationsEnabled(false)
         deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
 
-        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
-        assertEquals(true, deviceInfo.isDarkMode())
+        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.pushStatus)
+        assertEquals(true, deviceInfo.isDarkMode)
     }
 
     @Test
@@ -137,20 +136,21 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         mockkObject(DeviceState.Companion)
         try {
             // The background read sees push allowed, then a header reads denied before the read is stored.
-            every { DeviceState.readPushStatus(any()) } answers {
-                notificationShadow.setNotificationsEnabled(true)
-                val older = callOriginal()
-                notificationShadow.setNotificationsEnabled(false)
-                deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
-                older
-            }
+            every { DeviceState.readPushStatus(any()) } answers
+                {
+                    notificationShadow.setNotificationsEnabled(true)
+                    val older = callOriginal()
+                    notificationShadow.setNotificationsEnabled(false)
+                    deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
+                    older
+                }
 
             deviceInfo.requestDeviceStateRefresh()
         } finally {
             unmockkObject(DeviceState.Companion)
         }
 
-        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_DENIED, deviceInfo.pushStatus)
     }
 
     @Test
@@ -163,7 +163,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         notificationShadow.setNotificationsEnabled(true)
         runQueuedReads()
 
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.pushStatus)
     }
 
     @Test
@@ -173,23 +173,29 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
 
         deviceInfo.refreshPushStatus(appCtx.areAppNotificationsEnabled())
 
-        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.getPushStatus())
-        assertNull(deviceInfo.getDeviceState().lowPower)
+        assertEquals(DeviceState.PUSH_STATUS_ALLOWED, deviceInfo.pushStatus)
+        assertNull(deviceInfo.deviceState.lowPower)
     }
 
-    private fun darkActivityConfiguration() = Configuration().apply {
-        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
-        fontScale = 1.3f
-    }
+    private fun darkActivityConfiguration() =
+        Configuration().apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+            fontScale = 1.3f
+        }
 
     @Test
     fun `app fields carry the device state keys`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
-        every { deviceInfo.deviceState } returns deviceState(
-            lowPower = true, thermal = 3, darkMode = false, textSize = 1.3, reduceMotion = true,
-            pushStatus = DeviceState.PUSH_STATUS_ALLOWED
-        )
+        every { deviceInfo.deviceState } returns
+            deviceState(
+                lowPower = true,
+                thermal = 3,
+                darkMode = false,
+                textSize = 1.3,
+                reduceMotion = true,
+                pushStatus = DeviceState.PUSH_STATUS_ALLOWED,
+            )
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
@@ -223,10 +229,10 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
         every { deviceInfo.deviceState } returns deviceState(batt = 40, chg = true, boldText = false)
-        every { deviceInfo.getRamTier() } returns 8
-        every { deviceInfo.getCpuCores() } returns 8
+        every { deviceInfo.ramTier } returns 8
+        every { deviceInfo.cpuCores } returns 8
         every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, false, true)
-        every { deviceInfo.getInstallSource() } returns "com.android.vending"
+        every { deviceInfo.installSource } returns "com.android.vending"
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
 
@@ -246,19 +252,24 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
         every { deviceInfo.deviceState } returns deviceState()
-        every { deviceInfo.getRamTier() } returns null
-        every { deviceInfo.getCpuCores() } returns null
+        every { deviceInfo.ramTier } returns null
+        every { deviceInfo.cpuCores } returns null
         every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, null, null)
-        every { deviceInfo.getInstallSource() } returns null
+        every { deviceInfo.installSource } returns null
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
 
         listOf(
-            "batt", "chg", "ram", "cpu", "metered", "lowData",
-            "boldText", "instSrc"
-        ).forEach {
-            assertFalse(appFields.has(it), "$it should be left out")
-        }
+                "batt",
+                "chg",
+                "ram",
+                "cpu",
+                "metered",
+                "lowData",
+                "boldText",
+                "instSrc",
+            )
+            .forEach { assertFalse(appFields.has(it), "$it should be left out") }
         assertEquals(true, appFields.has("dt"))
     }
 
@@ -287,9 +298,9 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         assertEquals(false, appFields.getBoolean("BluetoothEnabled"))
         assertEquals(true, appFields.getBoolean("metered"))
         assertEquals(false, appFields.getBoolean("lowData"))
-        verify(exactly = 0) { deviceInfo.isWifiConnected() }
-        verify(exactly = 0) { deviceInfo.getNetworkType() }
-        verify(exactly = 0) { deviceInfo.isBluetoothEnabled() }
+        verify(exactly = 0) { deviceInfo.isWifiConnected }
+        verify(exactly = 0) { deviceInfo.networkType }
+        verify(exactly = 0) { deviceInfo.isBluetoothEnabled }
     }
 
     @Test
@@ -313,12 +324,12 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         // No network monitor and no bluetooth permission here, so each value is null.
         val deviceInfo = deviceInfo()
 
-        val info = deviceInfo.getLiveNetworkInfo()
+        val info = deviceInfo.liveNetworkInfo
 
         assertNull(info.radio)
         assertNull(info.metered)
         assertNull(info.lowData)
-        assertNull(deviceInfo.getNetworkType())
+        assertNull(deviceInfo.networkType)
     }
 
     @Test
@@ -331,10 +342,10 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         mockkObject(DeviceState.Companion)
         try {
             deviceInfo.requestDeviceStateRefresh()
-            val whileReportingIsOff = deviceInfo.getLiveNetworkInfo()
+            val whileReportingIsOff = deviceInfo.liveNetworkInfo
             deviceInfo.enableDeviceNetworkInfoReporting(true)
-            val first = deviceInfo.getLiveNetworkInfo()
-            val second = deviceInfo.getLiveNetworkInfo()
+            val first = deviceInfo.liveNetworkInfo
+            val second = deviceInfo.liveNetworkInfo
 
             assertNull(whileReportingIsOff.metered)
             assertNull(whileReportingIsOff.lowData)
@@ -388,14 +399,14 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     fun `app fields carry the last exit, and leave it out when there is no record`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
-        every { deviceInfo.getLastExitReason() } returns 6
-        every { deviceInfo.getLastExitStatus() } returns 0
-        every { deviceInfo.getLastExitImportance() } returns 100
+        every { deviceInfo.lastExitReason } returns 6
+        every { deviceInfo.lastExitStatus } returns 0
+        every { deviceInfo.lastExitImportance } returns 100
 
         val withExit = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
-        every { deviceInfo.getLastExitReason() } returns null
-        every { deviceInfo.getLastExitStatus() } returns null
-        every { deviceInfo.getLastExitImportance() } returns null
+        every { deviceInfo.lastExitReason } returns null
+        every { deviceInfo.lastExitStatus } returns null
+        every { deviceInfo.lastExitImportance } returns null
         val withoutExit = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
         assertEquals(6, withExit.getInt("exitRsn"))
@@ -410,22 +421,20 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     fun `app fields carry the last anr details, and leave them out when the exit was not an anr`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
-        every { deviceInfo.getLastAnrType() } returns 2
-        every { deviceInfo.getLastAnrTimeoutMs() } returns 5000L
-        every { deviceInfo.isLastAnrUserPerceptible() } returns true
+        every { deviceInfo.lastAnrType } returns 2
+        every { deviceInfo.lastAnrTimeoutMs } returns 5000L
+        every { deviceInfo.isLastAnrUserPerceptible } returns true
 
         val withAnr = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
-        every { deviceInfo.getLastAnrType() } returns null
-        every { deviceInfo.getLastAnrTimeoutMs() } returns null
-        every { deviceInfo.isLastAnrUserPerceptible() } returns null
+        every { deviceInfo.lastAnrType } returns null
+        every { deviceInfo.lastAnrTimeoutMs } returns null
+        every { deviceInfo.isLastAnrUserPerceptible } returns null
         val withoutAnr = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
         assertEquals(2, withAnr.getInt("anrType"))
         assertEquals(5000L, withAnr.getLong("anrTimeout"))
         assertEquals(true, withAnr.getBoolean("anrUser"))
-        listOf("anrType", "anrTimeout", "anrUser").forEach {
-            assertFalse(withoutAnr.has(it), "$it should be left out")
-        }
+        listOf("anrType", "anrTimeout", "anrUser").forEach { assertFalse(withoutAnr.has(it), "$it should be left out") }
     }
 
     @Test
@@ -433,9 +442,9 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         val deviceInfo = deviceInfo()
         mockkObject(DeviceSpecs.Companion)
         try {
-            val first = deviceInfo.getCpuCores()
-            deviceInfo.getRamTier()
-            deviceInfo.getInstallSource()
+            val first = deviceInfo.cpuCores
+            deviceInfo.ramTier
+            deviceInfo.installSource
 
             assertEquals(Runtime.getRuntime().availableProcessors(), first)
             verify(exactly = 1) { DeviceSpecs.readActivity(any()) }
@@ -453,12 +462,11 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         val deviceInfo = deviceInfo()
 
         val packageInfo = appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)
-        @Suppress("DEPRECATION")
-        assertEquals(packageInfo.versionCode, deviceInfo.getBuild())
-        assertEquals(packageInfo.versionName, deviceInfo.getVersionName())
-        assertEquals("Test Carrier", deviceInfo.getCarrier())
-        assertEquals("in", deviceInfo.getCountryCode())
-        assertTrue(deviceInfo.getDPI() > 0)
+        @Suppress("DEPRECATION") assertEquals(packageInfo.versionCode, deviceInfo.build)
+        assertEquals(packageInfo.versionName, deviceInfo.versionName)
+        assertEquals("Test Carrier", deviceInfo.carrier)
+        assertEquals("in", deviceInfo.countryCode)
+        assertTrue(deviceInfo.dpi > 0)
     }
 
     @Test
@@ -492,8 +500,14 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     private fun deviceState(
-        lowPower: Boolean? = null, thermal: Int? = null, darkMode: Boolean? = null, textSize: Double? = null,
-        reduceMotion: Boolean? = null, pushStatus: Int? = null, batt: Int? = null, chg: Boolean? = null,
-        boldText: Boolean? = null
+        lowPower: Boolean? = null,
+        thermal: Int? = null,
+        darkMode: Boolean? = null,
+        textSize: Double? = null,
+        reduceMotion: Boolean? = null,
+        pushStatus: Int? = null,
+        batt: Int? = null,
+        chg: Boolean? = null,
+        boldText: Boolean? = null,
     ) = DeviceState(lowPower, thermal, darkMode, textSize, reduceMotion, pushStatus, batt, chg, boldText)
 }

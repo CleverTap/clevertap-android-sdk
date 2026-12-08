@@ -775,9 +775,8 @@ class NetworkManagerTest : BaseTestCase() {
 
     private fun provideNetworkManager(): NetworkManager {
         val metaData = CoreMetaData()
-        deviceInfo = MockDeviceInfo(application, cleverTapInstanceConfig, "clevertapId", metaData) {
-            deviceReads.add(it)
-        }
+        deviceInfo =
+            MockDeviceInfo(application, cleverTapInstanceConfig, "clevertapId", metaData) { deviceReads.add(it) }
         val callbackManager = CallbackManager(cleverTapInstanceConfig, deviceInfo)
         dbManager = mockk<DBManager>(relaxed = true)
         controllerManager = mockk<ControllerManager>(relaxed = true)

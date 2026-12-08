@@ -693,23 +693,6 @@ internal object CleverTapFactory {
             )
         controllerManager.inboxDeleteCoordinator = inboxDeleteCoordinator
 
-<<<<<<< HEAD
-        val activityLifeCycleManager = ActivityLifeCycleManager(
-            context,
-            config,
-            analyticsManager,
-            coreMetaData,
-            sessionManager,
-            pushProviders,
-            callbackManager,
-            inAppController,
-            baseEventQueueManager,
-            executors,
-            SYSTEM,
-            inboxV2Bridge,
-            deviceInfo
-        )
-=======
         val activityLifeCycleManager =
             ActivityLifeCycleManager(
                 context = context,
@@ -724,8 +707,8 @@ internal object CleverTapFactory {
                 executors = executors,
                 clock = SYSTEM,
                 inboxV2Bridge = inboxV2Bridge,
+                deviceInfo = deviceInfo,
             )
->>>>>>> master
 
         AppBackgroundObserver(
                 lifecycleOwner = ProcessLifecycleOwner.get(),

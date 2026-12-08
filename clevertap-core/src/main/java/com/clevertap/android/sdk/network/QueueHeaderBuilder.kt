@@ -138,8 +138,7 @@ internal class QueueHeaderBuilder(
     private fun addDoNotDisturb(header: JSONObject, notificationsEnabled: Boolean) {
         header.put(
             "ddnd",
-            !(notificationsEnabled &&
-                (controllerManager.pushProviders?.isNotificationSupported ?: true)),
+            !(notificationsEnabled && (controllerManager.pushProviders?.isNotificationSupported ?: true)),
         )
     }
 

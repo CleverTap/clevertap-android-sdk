@@ -61,8 +61,7 @@ constructor(
     private val _stateFlow = MutableStateFlow(NetworkState.UNDETECTED)
 
     /** Run when a network callback changes the state. Called on the callback's thread, so it must not block. */
-    @Volatile
-    var onNetworkChanged: Runnable? = null
+    @Volatile var onNetworkChanged: Runnable? = null
     val networkState: Flow<NetworkState> = _stateFlow.asStateFlow()
 
     init {
@@ -130,35 +129,9 @@ constructor(
                     logger.verbose(accountId, "NetworkCallback#onAvailable: network=$network")
                 }
 
-<<<<<<< HEAD
-            override fun onLost(network: Network) {
-                logger.verbose(accountId, "NetworkCallback#onLost: network=$network")
-                updateState(NetworkState.DISCONNECTED)
-                logger.verbose(accountId, "NetworkCallback#onLost: updated state=${_stateFlow.value}")
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: NetworkCapabilities
-            ) {
-                logger.verbose(
-                    accountId,
-                    "NetworkCallback#onCapabilitiesChanged: network=$network, capabilities=$networkCapabilities"
-                )
-                updateState(
-                    NetworkState(
-                        isAvailable = networkCapabilities.hasInternet(),
-                        networkType = getNetworkTypeFromCapabilities(networkCapabilities)
-                    )
-                )
-                logger.verbose(
-                    accountId,
-                    "NetworkCallback#onCapabilitiesChanged: updated state=${_stateFlow.value}"
-                )
-=======
                 override fun onLost(network: Network) {
                     logger.verbose(accountId, "NetworkCallback#onLost: network=$network")
-                    _stateFlow.value = NetworkState.DISCONNECTED
+                    updateState(NetworkState.DISCONNECTED)
                     logger.verbose(accountId, "NetworkCallback#onLost: updated state=${_stateFlow.value}")
                 }
 
@@ -170,17 +143,17 @@ constructor(
                         accountId,
                         "NetworkCallback#onCapabilitiesChanged: network=$network, capabilities=$networkCapabilities",
                     )
-                    _stateFlow.value =
+                    updateState(
                         NetworkState(
                             isAvailable = networkCapabilities.hasInternet(),
                             networkType = getNetworkTypeFromCapabilities(networkCapabilities),
-                        )
+                        ),
+                    )
                     logger.verbose(
                         accountId,
                         "NetworkCallback#onCapabilitiesChanged: updated state=${_stateFlow.value}",
                     )
                 }
->>>>>>> master
             }
 
         try {

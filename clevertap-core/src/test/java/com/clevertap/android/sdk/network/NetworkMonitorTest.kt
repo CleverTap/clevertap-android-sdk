@@ -202,7 +202,6 @@ class NetworkMonitorTest : BaseTestCase() {
         assertFalse(monitor.isNetworkOnline()) // offline treat hona chahiye
         monitor.cleanup()
     }
-<<<<<<< HEAD
 
     @Test
     fun test_onNetworkChanged_runsWhenTheStateChanges_notWhenTheSameStateArrivesAgain() {
@@ -223,7 +222,4 @@ class NetworkMonitorTest : BaseTestCase() {
         assertEquals(1, afterSameStateTwice)
         assertEquals(2, changes)
     }
-
-=======
->>>>>>> master
 }

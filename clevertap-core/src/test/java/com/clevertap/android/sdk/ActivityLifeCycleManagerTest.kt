@@ -1,12 +1,9 @@
 package com.clevertap.android.sdk
 
-<<<<<<< HEAD
 import android.app.Activity
 import android.content.res.Configuration
-=======
 import android.net.Uri
 import android.os.Bundle
->>>>>>> master
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import com.android.installreferrer.api.ReferrerDetails
@@ -22,15 +19,11 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
-<<<<<<< HEAD
 import io.mockk.verifyOrder
-import junit.framework.Assert.assertEquals
-=======
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
->>>>>>> master
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Ignore
@@ -55,17 +48,6 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         listener = mockk()
         manifestInfo = mockk()
         inboxV2Bridge = mockk(relaxed = true)
-<<<<<<< HEAD
-        activityLifeCycleManager = ActivityLifeCycleManager(
-            appCtx, cleverTapInstanceConfig, coreState.analyticsManager, coreState.coreMetaData,
-            coreState.sessionManager, coreState.pushProviders, coreState.callbackManager, coreState.inAppController,
-            coreState.baseEventQueueManager,
-            MockCTExecutors(),
-            FakeClock(),
-            inboxV2Bridge,
-            coreState.deviceInfo
-        )
-=======
         activityLifeCycleManager =
             ActivityLifeCycleManager(
                 appCtx,
@@ -80,8 +62,8 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
                 MockCTExecutors(),
                 FakeClock(),
                 inboxV2Bridge,
+                coreState.deviceInfo,
             )
->>>>>>> master
     }
 
     @Test
@@ -218,8 +200,13 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         val activity = mockk<Activity>(relaxed = true)
         val configuration = Configuration().apply { fontScale = 1.3f }
         every { activity.resources.configuration } returns configuration
+        CoreMetaData.setCurrentActivity(activity)
 
-        activityLifeCycleManager.activityResumed(activity)
+        try {
+            activityLifeCycleManager.activityResumed()
+        } finally {
+            CoreMetaData.setCurrentActivity(null)
+        }
 
         verifyOrder {
             coreState.deviceInfo.updateDisplayState(configuration)
@@ -233,8 +220,14 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         coreState.coreMetaData.isAppLaunchPushed = false
         val activity = mockk<Activity>()
         every { activity.resources } throws IllegalStateException("no resources")
+        every { activity.localClassName } returns "TestActivity"
+        CoreMetaData.setCurrentActivity(activity)
 
-        activityLifeCycleManager.activityResumed(activity)
+        try {
+            activityLifeCycleManager.activityResumed()
+        } finally {
+            CoreMetaData.setCurrentActivity(null)
+        }
 
         verify(exactly = 0) { coreState.deviceInfo.updateDisplayState(any()) }
         verify { coreState.analyticsManager.pushAppLaunchedEvent() }
