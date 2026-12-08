@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.os.Bundle
 import android.os.Looper
+import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
 import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
@@ -624,15 +625,15 @@ internal class InAppController(
      * Example: 5 copies of a campaign are waiting, the campaign is stopped, and the user comes back after 25 minutes.
      * Without this, the next copy shows although the campaign is stopped. With this, the queue is empty.
      *
-     * Runs on the in-app thread. A [showNotificationIfAvailable] posted after this call takes the next In-App only
-     * after the queue is emptied. The In-App on screen and In-Apps already taken from the queue are not touched.
+     * Safe on any thread and does no disk work, see [InAppQueue.clear]. It is not posted to the in-app thread on
+     * purpose: that thread can be busy for seconds with a media download, and a client-side In-App of the new session,
+     * which is enqueued from the event thread, would then be removed by the late clear. The In-App on screen and
+     * In-Apps already taken from the queue are not touched.
      */
+    @AnyThread
     fun clearQueuedInApps() {
-        val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
-        task.execute("InAppController#clearQueuedInApps") {
-            inAppQueue.clear()
-            logger.verbose(defaultLogTag, "Removed the in-apps waiting from the previous session")
-        }
+        inAppQueue.clear()
+        logger.verbose(defaultLogTag, "In-apps waiting from the previous session will not be shown")
     }
 
     @WorkerThread
@@ -1213,15 +1214,14 @@ internal class InAppController(
     }
 
     /**
-     * The waiting In-Apps and the saved In-App belong to the previous user. The waiting ones are dropped, so the new
-     * user starts with an empty queue, and the saved one is not shown again after a process kill. Runs on the in-app
-     * thread, after any save already queued for it.
+     * The waiting In-Apps and the saved In-App belong to the previous user. The waiting ones are dropped right away, so
+     * the new user starts with an empty queue. The saved one is removed on the in-app thread, after any save already
+     * queued for it, so it is not shown again after a process kill.
      */
     override fun onChangeUser(deviceId: String, accountId: String) {
+        clearQueuedInApps()
         val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)
         task.execute("InAppController#onChangeUser") {
-            inAppQueue.clear()
-            logger.verbose(defaultLogTag, "Removed the waiting in-apps on user change")
             val cleared = displayedInAppStoreProvider()?.clear() ?: return@execute
             logger.verbose(defaultLogTag, "Removed the saved in-app on user change: $cleared")
         }

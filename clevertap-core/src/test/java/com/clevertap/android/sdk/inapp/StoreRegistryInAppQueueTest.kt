@@ -9,10 +9,12 @@ import com.clevertap.android.sdk.inapp.store.preference.LegacyInAppStore
 import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.sdk.toList
 import com.clevertap.android.sdk.validation.ValidationResult
+import io.mockk.clearMocks
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.json.JSONArray
@@ -46,7 +48,18 @@ class StoreRegistryInAppQueueTest {
                 mockInAppAssetsStore,
                 mockFileStore,
             )
-        inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
+        inAppQueue = queueInRunningSession()
+    }
+
+    /**
+     * A new queue removes what the last app run stored, on its first use. That first use is done here, so a test starts
+     * like in a running session and only sees the store calls of its own steps.
+     */
+    private fun queueInRunningSession(onQueueDropped: (ValidationResult) -> Unit = {}): StoreRegistryInAppQueue {
+        val queue = StoreRegistryInAppQueue(storeRegistry, "Test", onQueueDropped)
+        queue.getQueueLength()
+        clearMocks(mockInAppStore, answers = false)
+        return queue
     }
 
     @Test
@@ -146,7 +159,7 @@ class StoreRegistryInAppQueueTest {
     @Test
     fun `enqueueAll when save throws OutOfMemoryError drops the queue and reports 596`() {
         val reported = mutableListOf<ValidationResult>()
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
+        val inAppQueue = queueInRunningSession { reported.add(it) }
         every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
         every { mockInAppStore.storeServerSideInApps(any()) } throws OutOfMemoryError()
         every { mockInAppStore.serverSideInAppsStoredLength() } returns 40
@@ -162,7 +175,7 @@ class StoreRegistryInAppQueueTest {
     @Test
     fun `dequeue when save throws OutOfMemoryError drops the queue and returns null`() {
         val reported = mutableListOf<ValidationResult>()
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
+        val inAppQueue = queueInRunningSession { reported.add(it) }
         every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
         every { mockInAppStore.storeServerSideInApps(any()) } throws OutOfMemoryError()
 
@@ -176,7 +189,7 @@ class StoreRegistryInAppQueueTest {
     @Test
     fun `enqueue when read throws OutOfMemoryError drops the stored queue, reports 597 and keeps the new inApp`() {
         val reported = mutableListOf<ValidationResult>()
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
+        val inAppQueue = queueInRunningSession { reported.add(it) }
         val inApp = JSONObject().put("id", 2)
         every { mockInAppStore.readServerSideInApps() } throws OutOfMemoryError()
         every { mockInAppStore.serverSideInAppsStoredLength() } returns 40
@@ -199,7 +212,7 @@ class StoreRegistryInAppQueueTest {
 
     @Test
     fun `queue is still dropped when reporting throws`() {
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { throw OutOfMemoryError() }
+        val inAppQueue = queueInRunningSession { throw OutOfMemoryError() }
         every { mockInAppStore.readServerSideInApps() } returns emptyList()
         every { mockInAppStore.storeServerSideInApps(any()) } throws OutOfMemoryError()
 
@@ -211,7 +224,7 @@ class StoreRegistryInAppQueueTest {
     @Test
     fun `successful save does not report`() {
         val reported = mutableListOf<ValidationResult>()
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
+        val inAppQueue = queueInRunningSession { reported.add(it) }
         every { mockInAppStore.readServerSideInApps() } returns emptyList()
 
         inAppQueue.enqueue(JSONObject().put("id", 1))
@@ -223,7 +236,7 @@ class StoreRegistryInAppQueueTest {
     @Test
     fun `when prefs failed to load, queue is empty, nothing is deleted and 598 is reported once`() {
         val reported = mutableListOf<ValidationResult>()
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
+        val inAppQueue = queueInRunningSession { reported.add(it) }
         val loadFailure = IllegalStateException(OutOfMemoryError())
         every { mockInAppStore.readServerSideInApps() } throws loadFailure
         every { mockInAppStore.storeServerSideInApps(any()) } throws loadFailure
@@ -264,15 +277,90 @@ class StoreRegistryInAppQueueTest {
         assertEquals(1, queueLength)
     }
 
+    // SDK-6451: an in-app waiting in the queue is dropped when a new session starts.
+
     @Test
-    fun `clear removes the stored queue`() {
-        inAppQueue.clear()
+    fun `a new queue removes the stored queue on first use without reading it`() {
+        // A new app run: the store still holds what the last app run saved.
+        val newQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
+
+        assertNull(newQueue.dequeue())
+
+        verify(exactly = 1) { mockInAppStore.removeServerSideInApps() }
+        verify(exactly = 0) { mockInAppStore.readServerSideInApps() }
+    }
+
+    @Test
+    fun `a new queue removes the stored queue only once`() {
+        val newQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
+        every { mockInAppStore.readServerSideInApps() } returns emptyList()
+
+        newQueue.enqueue(JSONObject().put("id", 1))
+        newQueue.enqueue(JSONObject().put("id", 2))
 
         verify(exactly = 1) { mockInAppStore.removeServerSideInApps() }
     }
 
     @Test
-    fun `clear when inAppStore is null does nothing`() {
+    fun `the first in-app of a new app run is kept`() {
+        // For example a test in-app from a push tap, which is enqueued before anything is dequeued.
+        val newQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
+        val testInApp = JSONObject().put("id", 1)
+
+        newQueue.enqueue(testInApp)
+
+        verifyOrder {
+            mockInAppStore.removeServerSideInApps()
+            mockInAppStore.storeServerSideInApps(listOf(testInApp))
+        }
+    }
+
+    @Test
+    fun `clear does no store work by itself`() {
+        inAppQueue.clear()
+
+        confirmVerified(mockInAppStore)
+    }
+
+    @Test
+    fun `dequeue after clear removes the stored queue and returns null`() {
+        every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
+
+        inAppQueue.clear()
+
+        assertNull(inAppQueue.dequeue())
+        verify(exactly = 1) { mockInAppStore.removeServerSideInApps() }
+        verify(exactly = 0) { mockInAppStore.readServerSideInApps() }
+    }
+
+    @Test
+    fun `enqueue after clear removes the stored queue and keeps only the new in-app`() {
+        val newInApp = JSONObject().put("id", 2)
+        every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
+
+        inAppQueue.clear()
+        inAppQueue.enqueue(newInApp)
+
+        verifyOrder {
+            mockInAppStore.removeServerSideInApps()
+            mockInAppStore.storeServerSideInApps(listOf(newInApp))
+        }
+        verify(exactly = 0) { mockInAppStore.readServerSideInApps() }
+    }
+
+    @Test
+    fun `insertInFront after clear removes the stored queue and keeps only the new in-app`() {
+        val newInApp = JSONObject().put("id", 2)
+        every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
+
+        inAppQueue.clear()
+        inAppQueue.insertInFront(newInApp)
+
+        verify(exactly = 1) { mockInAppStore.storeServerSideInApps(listOf(newInApp)) }
+    }
+
+    @Test
+    fun `clear before the in-app store is ready is applied once the store is there`() {
         val storeRegistry =
             StoreRegistry(
                 null,
@@ -284,25 +372,37 @@ class StoreRegistryInAppQueueTest {
         val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test")
 
         inAppQueue.clear()
-
+        assertEquals(0, inAppQueue.getQueueLength())
         confirmVerified(mockInAppStore)
+
+        storeRegistry.inAppStore = mockInAppStore
+        assertEquals(0, inAppQueue.getQueueLength())
+        verify(exactly = 1) { mockInAppStore.removeServerSideInApps() }
     }
 
     @Test
-    fun `clear when prefs failed to load does not throw and reports 598`() {
+    fun `when the stored queue cannot be removed, the queue is empty, 598 is reported and the removal is tried again`() {
         val reported = mutableListOf<ValidationResult>()
-        val inAppQueue = StoreRegistryInAppQueue(storeRegistry, "Test") { reported.add(it) }
-        every { mockInAppStore.removeServerSideInApps() } throws IllegalStateException(OutOfMemoryError())
+        val inAppQueue = queueInRunningSession { reported.add(it) }
+        every { mockInAppStore.removeServerSideInApps() } throws IllegalStateException(OutOfMemoryError()) andThen Unit
+        every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
 
         inAppQueue.clear()
 
+        // First use: the prefs file cannot be loaded. Nothing is handed out.
+        assertNull(inAppQueue.dequeue())
         assertEquals(Constants.INAPP_QUEUE_PREFS_LOAD_OOM_ERROR_CODE, reported.single().errorCode)
+        // Next use: the removal is tried again and works, so the old in-app is still not handed out.
+        assertNull(inAppQueue.dequeue())
+        verify(exactly = 2) { mockInAppStore.removeServerSideInApps() }
+        verify(exactly = 0) { mockInAppStore.readServerSideInApps() }
     }
 
     @Test(expected = IllegalStateException::class)
-    fun `clear rethrows an IllegalStateException not caused by OutOfMemoryError`() {
+    fun `an IllegalStateException not caused by OutOfMemoryError while removing the stored queue is rethrown`() {
         every { mockInAppStore.removeServerSideInApps() } throws IllegalStateException("other")
 
         inAppQueue.clear()
+        inAppQueue.getQueueLength()
     }
 }

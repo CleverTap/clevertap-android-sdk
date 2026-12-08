@@ -11,9 +11,12 @@ import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.sdk.store.preference.ICTPreference
 import io.mockk.every
 import io.mockk.mockk
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.json.JSONObject
 import org.junit.Before
 import org.junit.Test
@@ -71,7 +74,7 @@ class InAppQueueNewSessionTest {
     private fun hasQueueOnDisk(file: String) = files[file]?.containsKey(Constants.INAPP_KEY) == true
 
     @Test
-    fun `clear removes every waiting in-app from memory and from disk`() {
+    fun `clear drops every waiting in-app, from memory and from disk`() {
         // Five copies of the same campaign are waiting, like on a phone where the trigger event fired five times.
         repeat(5) { queue.enqueue(inApp(STOPPED_CAMPAIGN)) }
         assertEquals(5, queue.getQueueLength())
@@ -84,58 +87,76 @@ class InAppQueueNewSessionTest {
     }
 
     @Test
-    fun `an in-app that arrives after clear is kept and handed out`() {
+    fun `clear alone does not touch the disk, the next queue use does`() {
+        // clear is called on the main thread when the session times out, so it must not do disk work.
         queue.enqueue(inApp(STOPPED_CAMPAIGN))
+
+        queue.clear()
+        assertTrue(hasQueueOnDisk(USER_A_FILE))
+
+        assertNull(queue.dequeue())
+        assertFalse(hasQueueOnDisk(USER_A_FILE))
+    }
+
+    @Test
+    fun `an in-app that arrives after clear is kept and the older ones are not`() {
+        repeat(5) { queue.enqueue(inApp(STOPPED_CAMPAIGN)) }
         queue.clear()
 
+        // Nothing was dequeued in between: the new in-app is saved straight after the clear.
         queue.enqueue(inApp(LIVE_CAMPAIGN))
 
         assertEquals(1, queue.getQueueLength())
         assertEquals(LIVE_CAMPAIGN, queue.dequeue()?.optLong(Constants.INAPP_ID_IN_PAYLOAD))
+        assertNull(queue.dequeue())
     }
 
     @Test
-    fun `in-apps saved by the last app run are gone after the store is cleared on the next app start`() {
+    fun `a new app run drops the in-apps saved by the last app run`() {
         repeat(5) { queue.enqueue(inApp(STOPPED_CAMPAIGN)) }
+        assertTrue(hasQueueOnDisk(USER_A_FILE))
 
         // The app is killed and started again: a new store and a new queue read the same file.
-        val storeOfNewAppRun = InAppStore(prefs, cryptHandler)
-        storeOfNewAppRun.removeServerSideInApps()
-        val queueOfNewAppRun = queueFor(storeOfNewAppRun)
+        val queueOfNewAppRun = queueFor(InAppStore(prefs, cryptHandler))
 
         assertNull(queueOfNewAppRun.dequeue())
         assertFalse(hasQueueOnDisk(USER_A_FILE))
     }
 
     @Test
-    fun `without the clear the next app start hands out an in-app saved by the last app run`() {
-        // Documents why the clear is needed: the queue is on disk and survives an app restart.
-        queue.enqueue(inApp(STOPPED_CAMPAIGN))
-
+    fun `a new app run keeps an in-app that is saved before anything is dequeued`() {
+        // For example a test in-app from a push tap: it is saved before the first session of the new app run.
+        repeat(5) { queue.enqueue(inApp(STOPPED_CAMPAIGN)) }
         val queueOfNewAppRun = queueFor(InAppStore(prefs, cryptHandler))
 
-        assertEquals(STOPPED_CAMPAIGN, queueOfNewAppRun.dequeue()?.optLong(Constants.INAPP_ID_IN_PAYLOAD))
+        queueOfNewAppRun.enqueue(inApp(LIVE_CAMPAIGN))
+
+        assertEquals(LIVE_CAMPAIGN, queueOfNewAppRun.dequeue()?.optLong(Constants.INAPP_ID_IN_PAYLOAD))
+        assertNull(queueOfNewAppRun.dequeue())
     }
 
     @Test
-    fun `user change - clear after the store moved to the new user's file leaves nothing for the new user`() {
+    fun `user change - the new user is not handed an in-app of the previous user`() {
         queue.enqueue(inApp(STOPPED_CAMPAIGN))
 
-        inAppStore.onChangeUser("userB", "acc")
+        // InAppController.onChangeUser calls clear, then the store moves to the new user's file.
         queue.clear()
+        inAppStore.onChangeUser("userB", "acc")
 
+        assertEquals(USER_B_FILE, fileInUse)
         assertNull(queue.dequeue())
-        assertFalse(hasQueueOnDisk(fileInUse))
+        assertFalse(hasQueueOnDisk(USER_B_FILE))
     }
 
     @Test
-    fun `user change - clear before the store moved to the new user's file leaves nothing for the new user`() {
-        // The clear runs on the in-app thread and the file change on another thread, so either order can happen.
+    fun `user change - a queue use between clear and the file change still leaves nothing for the new user`() {
+        // Another thread can use the queue right after clear and before the store moves to the new user's file.
         // User B's file still holds an in-app from an earlier login of user B.
         files[USER_B_FILE] = hashMapOf(Constants.INAPP_KEY to "[${inApp(STOPPED_CAMPAIGN)}]")
         queue.enqueue(inApp(STOPPED_CAMPAIGN))
 
         queue.clear()
+        assertEquals(0, queue.getQueueLength())
         inAppStore.onChangeUser("userB", "acc")
 
         assertEquals(USER_B_FILE, fileInUse)
@@ -143,6 +164,45 @@ class InAppQueueNewSessionTest {
         // User B's first new in-app replaces what was left in the file.
         queue.enqueue(inApp(LIVE_CAMPAIGN))
         assertEquals("[${inApp(LIVE_CAMPAIGN)}]", files[USER_B_FILE]?.get(Constants.INAPP_KEY))
+        assertEquals(1, queue.getQueueLength())
+    }
+
+    @Test
+    fun `clear and enqueue from two threads never lose the new in-app and never hand out an old one`() {
+        // One thread ends the session and saves the first in-app of the next one. Another thread, like the in-app
+        // thread, keeps dequeuing. Whatever the timing: the new in-app comes out exactly once, and no old in-app
+        // comes out of a dequeue that started after the clear.
+        repeat(200) { round ->
+            val stopDequeuing = AtomicBoolean(false)
+            val clearDone = AtomicBoolean(false)
+            val newInAppsHandedOut = AtomicInteger(0)
+            val oldInAppsHandedOutAfterClear = AtomicInteger(0)
+            repeat(3) { queue.enqueue(inApp(STOPPED_CAMPAIGN)) }
+
+            val dequeuer = Thread {
+                while (!stopDequeuing.get()) {
+                    val startedAfterClear = clearDone.get()
+                    val campaignId = queue.dequeue()?.optLong(Constants.INAPP_ID_IN_PAYLOAD) ?: continue
+                    if (campaignId == LIVE_CAMPAIGN) {
+                        newInAppsHandedOut.incrementAndGet()
+                    } else if (startedAfterClear) {
+                        oldInAppsHandedOutAfterClear.incrementAndGet()
+                    }
+                }
+            }
+            dequeuer.start()
+            queue.clear()
+            clearDone.set(true)
+            queue.enqueue(inApp(LIVE_CAMPAIGN))
+            while (queue.getQueueLength() > 0) {
+                Thread.yield()
+            }
+            stopDequeuing.set(true)
+            dequeuer.join()
+
+            assertEquals(1, newInAppsHandedOut.get(), "round $round: the new in-app is handed out once")
+            assertEquals(0, oldInAppsHandedOutAfterClear.get(), "round $round: no old in-app after the clear")
+        }
     }
 
     private companion object {

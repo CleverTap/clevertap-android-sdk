@@ -1468,6 +1468,46 @@ class InAppControllerTest {
     }
 
     @Test
+    fun `user change while the in-app thread is busy keeps the first in-app of the new user`() {
+        // The in-app thread also downloads in-app media, so it can be busy for seconds. A client-side in-app is
+        // saved straight from the event thread and does not wait for it.
+        val executors = MockCTExecutors().apply { deferFeatureThreadTasks = true }
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]").toList())
+        val inAppController = createInAppController(executors = executors)
+
+        inAppController.onChangeUser("new_device_id", "account_id")
+        // The new user's "welcome" interstitial is saved while the in-app thread is still busy.
+        inAppController.addInAppNotificationsToQueue(
+            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList(),
+        )
+        executors.runPendingFeatureThreadTasks()
+
+        // The cover of the previous user is dropped. The interstitial of the new user is shown.
+        assertEquals(
+            CTInAppType.CTInAppTypeInterstitial.toString(),
+            InAppController.currentlyDisplayingInApp?.type,
+        )
+    }
+
+    @Test
+    fun `session timeout while the in-app thread is busy keeps the first in-app of the new session`() {
+        val executors = MockCTExecutors().apply { deferFeatureThreadTasks = true }
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]").toList())
+        val inAppController = createInAppController(executors = executors)
+
+        inAppController.clearQueuedInApps()
+        inAppController.addInAppNotificationsToQueue(
+            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList(),
+        )
+        executors.runPendingFeatureThreadTasks()
+
+        assertEquals(
+            CTInAppType.CTInAppTypeInterstitial.toString(),
+            InAppController.currentlyDisplayingInApp?.type,
+        )
+    }
+
+    @Test
     fun `user change drops the in-apps waiting for the previous user`() {
         fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList())
         val inAppController = createInAppController()

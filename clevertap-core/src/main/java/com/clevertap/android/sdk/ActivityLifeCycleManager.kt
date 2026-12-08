@@ -82,8 +82,8 @@ internal open class ActivityLifeCycleManager(
     private fun runResumeTasksLocked() {
         config.logger.verbose(config.accountId, "App in foreground")
         if (checkSessionTimedOut()) {
-            // In-apps still waiting from the session that just ended are dropped. This is posted before
-            // showNotificationIfAvailable() below, on the same in-app thread, so none of them is shown.
+            // In-apps still waiting from the session that just ended are dropped. This does no disk work, and
+            // showNotificationIfAvailable() below then finds none of them.
             inAppController.clearQueuedInApps()
         }
 
