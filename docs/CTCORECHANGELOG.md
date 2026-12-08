@@ -1,5 +1,5 @@
 ## CleverTap Android SDK CHANGE LOG
-### Version 9.0.1 (TBD)
+### Version 9.0.1 (December 10, 2026)
 
 #### Bug Fixes
 * **Stopped In-App Shown In A Later Session:** In-Apps that are still waiting to be shown are now removed when a new session starts, the same as the iOS SDK. A new session starts when the app is started, when the user returns after more than 20 minutes away, or when `onUserLogin` switches to a different user. Before, a waiting In-App stayed on the device until its time to live passed, so a campaign that was stopped could still be shown on later app starts.
