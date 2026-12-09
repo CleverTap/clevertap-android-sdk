@@ -71,7 +71,8 @@ On `develop` today nothing checks wrappers automatically. Once the Kotlin migrat
 
 1. List what the PR changes: public API (`public-api-check` skill), listener interfaces, class names and packages,
    manifest entries, minSdk, compileSdk, Kotlin version, AGP (`dependency-upgrade` skill), `consumer-rules.pro`.
-2. Search each wrapper for every changed name (above).
+2. Search each wrapper for every changed name (above). To diff the public API of two built AARs, run
+   `scripts/public_api_diff.sh <old.aar> <new.aar>` (needs `unzip` and `javap`; read-only on the AARs).
 3. For a build-tool, Kotlin or minSdk change, build one example app of each wrapper against the new SDK. A newer AAR
    can force a higher `compileSdk` or Kotlin on the wrapper app. Use the AAR check from `dependency-upgrade`.
 4. Pick combinations to test (below) and run at least the Must set.

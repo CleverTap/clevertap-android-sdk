@@ -19,7 +19,7 @@ Check these before reporting. Read the real file again; this list is a prompt to
 - **Blocking public call without a callback** when it has `@WorkerThread` and a Javadoc line (`getUserEventLog`): documented style.
 - **Public API in `sample/`, `test_shared`, `androidTest`**: not SDK API.
 - **Log message wording taste** where the message already says what is wrong; only report when the integrator has no way to know what to do.
-- **Hybrid wrapper naming** differences: the wrapper owns its names (Phase 15).
+- **Hybrid wrapper naming** differences: the wrapper owns its names (`hybrid-sdk-impact` skill).
 - **Kotlin `data class` in internal code or `@RestrictTo`**: the "avoid public data classes" advice applies to public API only. `UserEventLog` is public and is a `data class`; it is PRE-EXISTING, report only a changed field list.
 - **Dokka/Javadoc HTML formatting** (extra `<p>`, `<br>`, inline `style=` as in the 5.0.0 deprecation notes): style only, MINOR at most.
 

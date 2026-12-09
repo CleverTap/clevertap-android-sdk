@@ -55,7 +55,7 @@ The matrix of API level x risky feature is in `references/compat-matrix.md`. Emu
 - Emulator images are AOSP/Google builds. They cannot prove OEM behaviour (Xiaomi MIUI/HyperOS autostart, Oppo/Vivo/OnePlus battery rules, Samsung One UI notification handling, Huawei EMUI without GMS). Every OEM claim without a real device run goes under Not verified with the device to use.
 - No Play Services behaviour is proven on a "Google Play" image. Use an AOSP image (no `com.google.android.gms`) to test the absent case; say which image.
 - 16 KB page size, foldable posture, work profile, secondary user, multi-process, direct boot need their own setup; list any not run.
-- Behaviour of a wrapper SDK (Flutter, RN, ...) is Phase 15, not here.
+- Behaviour of a wrapper SDK (Flutter, RN, ...) is the `hybrid-sdk-impact` skill, not here.
 - Never say "works on Android 17" from reading code. Say "no 17-specific API used in the diff" or "run on the API 37 image: <result>".
 - Network, FCM and dashboard-sent campaigns cannot be exercised on an emulator without an account; say so.
 

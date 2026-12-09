@@ -97,7 +97,7 @@ Check each against the diff. (Level names: 6=23, 7=24, 8=26, 9=28, 10=29, 11=30,
 
 ## 10. 16 KB page size, size, packaging
 - Core AAR contains no `.so`; confirm with `unzip -l <aar> | grep -E "jni/|\.so"` (the 9.0.0 core AAR has none; push templates pull one in through gif-drawable, see section 0). Any new dependency or asset with a native library must be 16 KB aligned (NDK r28+ or `-Wl,-z,max-page-size=16384`) and `useLegacyPackaging` must not be forced.
-- `compileSdk`/AGP bumps change what hosts must use: AGP 9.1.1 and compileSdk 37 build the SDK; host requirements stay compileSdk 35+, AGP 8.1.1+, Kotlin 1.9+ (9.0.0 changelog). Raising any of those is a break for hosts and wrappers (Phase 15).
+- `compileSdk`/AGP bumps change what hosts must use: AGP 9.1.1 and compileSdk 37 build the SDK; host requirements stay compileSdk 35+, AGP 8.1.1+, Kotlin 1.9+ (9.0.0 changelog). Raising any of those is a break for hosts and wrappers (`hybrid-sdk-impact` skill).
 
 ## 11. Test and evidence expectations
 - Behaviour per OS level needs a test at that level: Robolectric `@Config(sdk = [..])` for guards and flags; instrumentation on an image for platform behaviour. A `SDK_INT` branch with a test for only one side is MEDIUM.

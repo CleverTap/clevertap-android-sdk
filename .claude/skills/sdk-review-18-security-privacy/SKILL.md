@@ -12,7 +12,7 @@ Part of the `sdk-pr-review` suite. This phase also works alone:
 
 The SDK runs inside every host app. It takes input from a server (push, in-app, inbox, display units), from other apps (intents, deep links) and from the host. It stores an identity and sends it out. So two questions for each changed line: **who can feed this code something hostile**, and **does it collect, store or send more about the user than the user allowed**.
 
-Phase 5 (public API, R8, build policy), phase 14 (OS and device) and phase 15 (wrappers) point here for PendingIntent, `exported`, FileProvider, crypto and privacy items. This phase is the single owner of them.
+Phase 14 (OS and device) and the `public-api-check`, `proguard-and-shrinking-check` and `hybrid-sdk-impact` skills point here for PendingIntent, `exported`, FileProvider, crypto and privacy items. This phase is the single owner of them.
 
 ## Inputs
 `<PR number | branch | base..head>` and optional `--run-dir <dir>`. For a PR number:

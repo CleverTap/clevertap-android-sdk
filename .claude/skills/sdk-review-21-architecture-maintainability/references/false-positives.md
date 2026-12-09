@@ -42,7 +42,7 @@ Check these before reporting. The rule of the phase is "judge the diff, not the 
 ## Over-claims to avoid
 - "Violates SOLID" with no concrete cost. Name the next change that gets harder.
 - "Should be an interface" for a class with one implementation and no test need. Ask only where tests or the add-on boundary need the seam.
-- "Make it internal" for a class that hybrid wrappers or add-ons call. Check `clevertap-pushtemplates`, `clevertap-hms`, `clevertap-geofence` and the Phase 15 wrapper list first.
+- "Make it internal" for a class that hybrid wrappers or add-ons call. Check `clevertap-pushtemplates`, `clevertap-hms`, `clevertap-geofence` and the `hybrid-sdk-impact` wrapper table first.
 - "Static state" for a `private static final` constant or an immutable `Set`. Only mutable state counts.
 - Demanding a refactor of an old method that the PR touched by one line.
 - Comparing line counts across a file that was split or moved in the same diff; compare the sum.

@@ -2623,7 +2623,7 @@
    "symptom": "NoSuchMethodError in apps and wrappers (Segment, Rudder, Leanplum, Flutter, RN) compiled against 8.x when a parameter type changes (ArrayList to List, HashMap to Map).",
    "cause": "The JVM descriptor includes the parameter types. Changing ArrayList to List is source compatible but a different method at link time. The collection-parameter change keeps the old method as `@Deprecated(level = HIDDEN)` so the compiler marks it ACC_SYNTHETIC with the exact 8.x descriptor and delegates to the new one, with an argument copy.",
    "sig": "A changed parameter or return type, nullability on a platform name, or a removed overload on a public or @RestrictTo(LIBRARY_GROUP) method that wrappers call, with no `@Deprecated(level = DeprecationLevel.HIDDEN)` bridge and no `.api` line marked synthetic.",
-   "fix": "Add the hidden bridge with the old descriptor; apiDump to see the synthetic line; run consumerLinkCheck. On develop today, with no .api file, diff the public signatures manually (phase 15 script).",
+   "fix": "Add the hidden bridge with the old descriptor; apiDump to see the synthetic line; run consumerLinkCheck. On develop today, with no .api file, diff the public signatures manually (`hybrid-sdk-impact` `public_api_diff.sh`).",
    "test": "A test calling the old signature through reflection (getMethod with the 8.x parameter types) finds it and it delegates.",
    "paths": [
     "CleverTapAPI",
@@ -3241,7 +3241,7 @@
     "CP-09",
     "CP-10"
    ],
-   "hunt": "Diff the public API (clevertap-core/api/*.api once it exists, else javap or phase 15 public_api_diff.sh): every removed or changed line needs a hidden synthetic bridge or a reason. Check wrapper calls in consumers.txt (consumerLinkCheck)."
+   "hunt": "Diff the public API (clevertap-core/api/*.api once it exists, else javap or the `hybrid-sdk-impact` skill's scripts/public_api_diff.sh): every removed or changed line needs a hidden synthetic bridge or a reason. Check wrapper calls in consumers.txt (consumerLinkCheck)."
   },
   {
    "id": "F-COROUTINE-SCOPE-OWNER",

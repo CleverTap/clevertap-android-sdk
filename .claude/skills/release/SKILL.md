@@ -189,7 +189,7 @@ Branch scheme: the last releases used one branch `release/core_<version>` (for e
 8. 🚦 Commit. Preview the message first. Stage production files only.
 9. 🚦 Push the release branch (confirm the push separately)
 10. 🚦 Open the PR into `develop`. Title as in recent history: `Release core 9.0.0` (module and version).
-    If the user wants a Jira key, see the `conventional-commits` skill.
+    If the user wants a Jira key, see "Commit types" under Reference in AGENTS.md.
 
 ### 🛑 Human gate — PR review
 

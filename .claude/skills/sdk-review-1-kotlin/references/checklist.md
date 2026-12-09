@@ -64,7 +64,7 @@ Also confirm: every Java call site of the ported class still compiles unchanged 
 - Nullability annotation changes on public callbacks break overriding code in Kotlin K1/K2.
 - Moving a public class between packages/modules; changing `open`/`final` (a final class breaks mocking by wrappers).
 - `@RestrictTo(LIBRARY)` type exposed in a public callback signature.
-- Detect tasks first (`./gradlew tasks --all`). On develop today `apiCheck`, `apiInteropCheck`, `consumerLinkCheck` do not exist (they arrive with the Kotlin migration, `../sdk-pr-review/references/kotlin-migration.md`); fall back to a manual public-signature diff (skill `sdk-review-15-hybrid-wrappers` `scripts/public_api_diff.sh`). `docs/KotlinMigrationPublicSurface.md` is absent in the 9.0.0 checkout: use it only if it exists on the branch.
+- Detect tasks first (`./gradlew tasks --all`). On develop today `apiCheck`, `apiInteropCheck`, `consumerLinkCheck` do not exist (they arrive with the Kotlin migration, `../sdk-pr-review/references/kotlin-migration.md`); fall back to a manual public-signature diff (skill `hybrid-sdk-impact` `scripts/public_api_diff.sh`). `docs/KotlinMigrationPublicSurface.md` is absent in the 9.0.0 checkout: use it only if it exists on the branch.
 
 ## X. Style, duplication, dead code
 - Copy-pasted blocks (Clicked/Viewed pairs, Utils blocks repeated 4x): extract or note drift risk.

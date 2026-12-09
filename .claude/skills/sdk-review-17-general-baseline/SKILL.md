@@ -35,22 +35,22 @@ PR number or `base..head`, head SHA, run folder `~/Desktop/pr-<N>/`, `recon.md` 
 | executors, locks, shared maps/state, coroutines, callbacks | 2 |
 | main-thread code, Application/init path, UI thread work, prefs/DB access | 3, 16 |
 | Activities, Fragments, Services, receivers, Bundles, saved state | 4 |
-| public API, manifest, consumer rules, permissions, crypto, minSdk/AGP/compileSdk | 5 |
+| public API, manifest, consumer rules, permissions, crypto, minSdk/AGP/compileSdk | 14, 18, and the `public-api-check` and `proguard-and-shrinking-check` skills |
 | events, identity, device id, session, caches, `af` payload | 6 |
 | tests or new behaviour without tests | 7 |
 | gradle files, dependencies, resources, assets | 8 |
 | changelog, docs, templates, versions, CI files | 9 |
-| any code change (to run build, lint, tests) | 10 |
+| any code change (to run build, lint, tests) | none: run the commands in AGENTS.md |
 | HTTP, retries, WorkManager, alarms, downloads | 11 |
 | DB schema, SharedPreferences keys, encryption, backup | 12 |
 | layouts, drawables, strings, colors, RemoteViews, inbox/in-app UI | 13 |
 | OS-gated APIs, `Build.VERSION`, foreground services, receivers, WebView | 14 |
-| public API, Gradle/AGP/Kotlin bumps, removed dependencies | 15 |
-| new/renamed classes, methods, files, resources, tests | 19 |
+| public API, Gradle/AGP/Kotlin bumps, removed dependencies | the `hybrid-sdk-impact` skill |
+| new/renamed classes, methods, files, resources, tests | none: follow AGENTS.md and the style of the file |
 | new or changed public API, docs, samples, deprecations | 20 |
 | new packages/imports, big classes, static state, new wiring | 21 |
-| any Kotlin/Java/XML change (format of added lines) | 22 |
-| base is `feat/kotlin-migration`, or the diff touches `api/*.api`, `config/api-interop/`, `config/detekt/` baselines, `ktfmt.gradle`, `consumer-rules.pro` | 1, 5, 9, 15, 20, 22 |
+| any Kotlin/Java/XML change (format of added lines) | none: ktfmt, detekt and checkstyle cover it |
+| base is `feat/kotlin-migration`, or the diff touches `api/*.api`, `config/api-interop/`, `config/detekt/` baselines, `ktfmt.gradle`, `consumer-rules.pro` | 1, 9, 20, and the `public-api-check` and `hybrid-sdk-impact` skills |
 | manifest exported/permissions, PendingIntent, WebView, crypto, identifiers, consent, secrets, new dependency | 18 |
 
 ## Severity

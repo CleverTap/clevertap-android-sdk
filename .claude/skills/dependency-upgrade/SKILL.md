@@ -65,7 +65,7 @@ Compare the AAR before and after, not only that it builds.
 
 ## 4. Verify
 
-1. `build-test-verify` for every changed module: unit tests, lint, detekt, checkstyle and `assembleRelease`.
+1. The commands in AGENTS.md for every changed module: unit tests, lint, detekt, checkstyle and `assembleRelease`.
 2. Build the sample as a minified release (`proguard-and-shrinking-check`).
 3. If an `implementation` dependency, minSdk, compileSdk or Kotlin version changed, build one example app of each
    wrapper against the new SDK. See `hybrid-sdk-impact`.
@@ -76,7 +76,7 @@ Compare the AAR before and after, not only that it builds.
 ## 5. Release files
 
 A change customers can see (new or changed runtime dependency, a higher minSdk or compileSdk requirement) needs a
-changelog entry. Use the `changelog` skill. Name the dependency and the version, and say whether apps must change
+changelog entry. Follow "Changelog format" under Reference in AGENTS.md. Name the dependency and the version, and say whether apps must change
 anything. Do not change several unrelated versions in one PR.
 
 - After editing the toml, run `./gradlew copyTemplates`. It expands the versions into `docs/` and `README.md`.

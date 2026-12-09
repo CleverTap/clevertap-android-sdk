@@ -37,7 +37,7 @@ Use JDK 17 (CI uses it). Run from the repo root, for the module you changed, not
 | Release AAR | `./gradlew :clevertap-core:assembleRelease` |
 | Install the sample | `./gradlew :sample:installLocalDebug` |
 
-Reports are in `<module>/build/reports/`. The `build-test-verify` skill has the details.
+Reports are in `<module>/build/reports/`. See "Reading build results" under Reference at the end of this file.
 
 ## Kotlin migration
 
@@ -74,7 +74,7 @@ Reports are in `<module>/build/reports/`. The `build-test-verify` skill has the 
   "Manually validate any branch" workflow.
 - Recommended format for commit messages and PR titles: `type(SDK-1234): short description`, for example
   `fix(SDK-1234): short description`. History also has `task(SDK-1234):`, `SDK-1234:` and plain text. No CI
-  enforces it. See the `conventional-commits` skill.
+  enforces it. The types are listed under Reference at the end of this file.
 - One logical change per PR. PRs are often squash-merged, so the PR title becomes the commit message.
 - Release prep (version bump, changelogs, root `CHANGELOG.md`) usually lands on a `release/<module>_<version>`
   branch merged into `develop`. The release files check runs only later, on `develop` to `master`, so do those files first.
@@ -99,13 +99,8 @@ Project skills are in `.claude/skills/`. Use the one that matches the task.
 
 | Skill | Use when |
 |---|---|
-| `conventional-commits` | Writing a commit message or PR title |
-| `pr-prepare` | Opening a PR or getting a branch ready for review |
 | `sdk-pr-review` | Reviewing a PR or a diff. Asks which phases to run (all, recommended, quick, or pick), then writes one report per phase |
-| `sdk-review-0-…` to `sdk-review-22-…` | One review phase each (regression catalog, Kotlin, races, main thread, lifecycle, compat/R8, analytics, tests, size, release, build, network, storage, UI, device, hybrid, performance, general, security, conventions, docs/API, architecture, formatting). `sdk-pr-review` runs them; each can also be used alone |
-| `build-test-verify` | Running tests, lint, detekt, checkstyle, builds |
-| `write-unit-tests` | Adding or fixing tests |
-| `changelog` | Adding changelog entries, or preparing release files |
+| `sdk-review-<N>-…` | One review phase each (regression catalog, Kotlin, races, main thread, lifecycle, analytics, tests, size, release hygiene, network, storage, UI, device, performance, general, security, docs/API, architecture). `sdk-pr-review` runs them; each can also be used alone |
 | `verify-on-device` | Checking UI, push or screen-size changes on an emulator or phone |
 | `verify-no-behaviour-change` | Proving a cleanup or refactor changed nothing |
 | `crash-repro-ticket` | Investigating a crash report and writing the ticket |
@@ -154,3 +149,80 @@ as a PR comment with a 65% target.
 - `sample` needs your own CleverTap account values in its manifest to run against a real account.
   Never commit them.
 - A branch based on an old `develop` has older compileSdk, AGP and Gradle versions. Merge `develop` before building.
+
+## Reference
+
+### Reading build results
+
+- A failing test is a failure. Fix it.
+- Lint sometimes crashes with an internal error. Run it once more before treating it as a real failure.
+- Do not clear old warnings in files you did not touch.
+- One test method: `./gradlew :clevertap-core:testDebugUnitTest --tests "com.clevertap.android.sdk.SomeTest.methodName"`.
+- Coverage target is 65% (overall and for changed files), shown in the PR comment:
+  `./gradlew :clevertap-core:jacocoTestReportDebug -Pcoverage=true` (report in `reports/jacoco/`).
+
+### Commit types
+
+Format `type(SDK-1234): description`: imperative, no full stop, aim for 72 characters or fewer. One logical change per
+commit; the PR title uses the same format.
+
+Types: `feat`, `fix`, `refactor` (behaviour stays the same), `perf`, `test`, `docs`, `style` (formatting only),
+`build` (Gradle, dependencies, versions), `ci` (workflows), `chore`, `revert`. `task` also appears in history. For a
+`task/` branch use `feat`, `refactor` or `chore`; for a `bug/` branch use `fix`. Breaking change: put `!` after the type
+or scope (`feat(SDK-1234)!: ...`) and say what breaks in the PR description. Revert: `revert(SDK-1234): ...`.
+
+### PR description
+
+Use the headings **Problem**, **Change**, **Testing**, **Ticket**, short and in plain English. Give exact results
+(counts, versions), not just "tests pass". Check what will be pushed, not only the working tree:
+`git diff origin/develop...HEAD` and `git log -p origin/develop..HEAD` (a secret removed in a later commit is still in
+history). If CI will not run for the PR, say so and run the "Manually validate any branch" workflow (lint, detekt,
+checkstyle and coverage tests are on by default; turn on `build_debug` and `build_release` for builds, and
+`check_mandatory` for a release PR).
+
+### Changelog format
+
+Edit only `templates/`, then run `./gradlew copyTemplates`.
+
+| Module | File you edit |
+|---|---|
+| Core | `templates/CTCORECHANGELOG.md` |
+| Push Templates | `templates/CTPUSHTEMPLATESCHANGELOG.md` |
+| Geofence | `templates/CTGEOFENCECHANGELOG.md` |
+| HMS | `templates/CTHUAWEIPUSHCHANGELOG.md` |
+
+- Core: newest version at the top under `## CleverTap Android SDK CHANGE LOG`, as `### Version 8.6.0 (November 10, 2026)`.
+  Sections: `#### New Features`, `#### Improvements`, `#### Bug Fixes`, `#### Breaking Changes` (say what apps must do
+  first; announce a removal in an earlier version), and an optional `#### Notes`. Entry:
+  `* **Short Title:** What changed, in plain words, and what the app developer must do (if anything).`
+- Push Templates: heading `## CleverTap Push Templates SDK CHANGE LOG`, sections `#### New Features`,
+  `#### Enhancements`, `#### Bug Fixes`.
+- Geofence and HMS: flat `* ` bullets under the `### Version x.y.z (date)` header, no sections, no bold title.
+- Write for an app developer, not the SDK team. Name the exception or symptom for a crash fix. Say if apps must change
+  something, and which apps are not affected. If the version header for the release already exists, add to it.
+- Release PR (`develop` to `master`): root `CHANGELOG.md` gets a new `### <Month D, YYYY>` block with one link line per
+  module released that day, such as `* [CleverTap Android SDK v8.6.0](docs/CTCORECHANGELOG.md).`, and the module version in
+  `gradle/libs.versions.toml` changes. If the changes are only internal, add one honest line such as
+  `Internal refactoring, no change for apps`. Do not invent a user-visible change.
+
+### Unit tests
+
+- Needs an Android `Context`, `Application` or resources, in `clevertap-core` or `clevertap-hms`: extend `BaseTestCase`
+  (in `test_shared`). It sets up Robolectric (SDK 28, override with `@Config(sdk = [...])`), a test `Application`, a
+  relaxed mock `CleverTapAPI` and a `CleverTapInstanceConfig`. Call `super.setUp()` if you override `setUp`.
+- `clevertap-pushtemplates`: no `test_shared`. Use `@RunWith(RobolectricTestRunner::class)` and `@Config(sdk = [...])`.
+- `clevertap-geofence`: extend its own `com.clevertap.android.geofence.BaseTestCase`.
+- Pure logic with no Android classes: a plain JUnit class is faster, and about 40% of the core test files are written
+  that way. Prefer it. Real device or real SQLite behaviour: `src/androidTest` (only `clevertap-core` has one).
+- Name the class `<ClassUnderTest>Test.kt`. Follow the method-name style of the file you edit; use backtick sentences
+  in a new file.
+- Libraries (versions in `gradle/libs.versions.toml`): JUnit 4, MockK, Robolectric, kotlinx-coroutines-test, kotlin-test,
+  Hamcrest (only `samePropertyValuesAs`), JSONassert, work-testing, and Awaitility (geofence only). Do not add Mockito,
+  Truth, Turbine, AssertJ or JUnit 5.
+- Rules: use `relaxed = true` only when the result does not matter to the test. No `Thread.sleep`: use a
+  `CountDownLatch` or Awaitility with a timeout. A mocked executor never runs the task, so use a real executor (and shut
+  it down in `finally`) when the test is about what the task does. No real network and no real account values. Check the
+  test can fail: revert your fix and see it go red. No `@Ignore` without a reason in a comment. Test the changed
+  behaviour, then the edge cases (null, empty, boundary, second call).
+- Race or duplicate-instance bugs: start several threads behind one `CountDownLatch`, assert on the result, and run the
+  test many times before trusting it.

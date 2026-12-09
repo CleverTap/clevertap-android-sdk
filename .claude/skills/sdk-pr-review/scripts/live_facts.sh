@@ -110,4 +110,4 @@ if [ -f .claude/skills/sdk-review-21-architecture-maintainability/scripts/import
 fi
 echo
 echo "## Not counted here (needs a build)"
-echo "- AAR size, method count, lint/detekt/checkstyle totals: run Phase 10 (build) and Phase 8 (size_delta)."
+echo "- AAR size, method count, lint/detekt/checkstyle totals: run the build commands in AGENTS.md and Phase 8 (size_delta)."

@@ -37,8 +37,8 @@ plumbing  -/->  features   (should not point back up)
 - A1 Plumbing imports a feature package (`db -> inbox`, `network -> inapp`, `utils -> inapp`, `validation -> pushnotification`). New instance: MEDIUM. Fix: move the shared type down (a model or an interface in the lower package), or pass a lambda/interface in.
 - A2 Two feature packages import each other directly (`inapp <-> variables`, `displayunits -> inapp`). New instance: MEDIUM when it creates a two-way link, MINOR when one-way. Fix: depend on an interface in `interfaces/` or go through `CoreState`.
 - A3 New package-to-package edge that makes a two-way dependency (`import_graph.py` prints "two-way dependency"): MEDIUM.
-- A4 Add-on module uses core internals: `DownloadedBitmapFactory`, `HttpBitmapLoader`, `CTExecutorFactory`, `Task`, `CTNotificationIntentService` are `public` with no `@RestrictTo`, so integrators and add-ons can both use them; removing them later breaks both. New add-on import of a core class that is not `@RestrictTo`/documented API: MEDIUM ("leaks internals"); also check the pushtemplates minimum-core-version note (Phase 5/9).
-- A5 Core imports an add-on module: never allowed. MEDIUM-or-higher, ask Phase 15.
+- A4 Add-on module uses core internals: `DownloadedBitmapFactory`, `HttpBitmapLoader`, `CTExecutorFactory`, `Task`, `CTNotificationIntentService` are `public` with no `@RestrictTo`, so integrators and add-ons can both use them; removing them later breaks both. New add-on import of a core class that is not `@RestrictTo`/documented API: MEDIUM ("leaks internals"); also check the pushtemplates minimum-core-version note (Phase 9, `public-api-check` skill).
+- A5 Core imports an add-on module: never allowed. MEDIUM-or-higher, ask the `hybrid-sdk-impact` skill.
 - A6 Root package `(root)` (classes directly in `com.clevertap.android.sdk`) is a hub: new feature logic belongs in the feature package, not in the root next to `CleverTapAPI`.
 - A7 `Constants.java` grew 383 -> 512 lines in 40 commits: new string keys for one feature should live in that feature's own constants object (for example `InAppDelayConstants`) to stop the shared file from becoming a change hotspot.
 
@@ -75,8 +75,8 @@ Limits (adapted from detekt defaults: `LongMethod` 60 lines, `CyclomaticComplexM
 
 ## F. Public surface and module boundaries (scan section 5)
 - F1 New Kotlin class/object/interface in core is public by default. Ask: should it be `internal`? Kotlin `internal` is invisible to other modules, but add-on modules (pushtemplates, hms, geofence) need some core types; use `@RestrictTo(LIBRARY_GROUP)` for those, and say so in the finding fix.
-- F2 `internal` becomes public in Java and in bytecode: Java callers and hybrid wrappers can still call it. Do not count on it for security (Phase 5/18).
-- F3 New public method on `CleverTapAPI`: needs hybrid-wrapper impact (Phase 15), docs, and a deprecation plan; it also grows the roughly 200-method facade. Prefer a feature object (`cleverTapAPI.getXxx()`), as done for product config, variables, inbox.
+- F2 `internal` becomes public in Java and in bytecode: Java callers and hybrid wrappers can still call it. Do not count on it for security (Phase 18, `public-api-check` skill).
+- F3 New public method on `CleverTapAPI`: needs hybrid-wrapper impact (`hybrid-sdk-impact` skill), docs, and a deprecation plan; it also grows the roughly 200-method facade. Prefer a feature object (`cleverTapAPI.getXxx()`), as done for product config, variables, inbox.
 - F4 Constructor of a public class has `internal constructor` already in many managers (`PushProviders internal constructor`): follow that.
 - F5 Anything named `*Impl`, `*Internal`, `*Controller` that is exposed through a public signature leaks the implementation type. Return an interface.
 

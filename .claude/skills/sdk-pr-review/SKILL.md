@@ -8,7 +8,7 @@ description: Main orchestrator for reviewing a CleverTap Android SDK pull reques
 This skill does not review code itself. The phase skills do, each one deep on a single concern.
 This skill asks what to run, keeps the run consistent, checks the results and writes the reports.
 
-**Usage:** `/sdk-pr-review <PR# | branch | base..head> [--phases 1,2,5 | all | recommended | quick]`
+**Usage:** `/sdk-pr-review <PR# | branch | base..head> [--phases 1,2,7 | all | recommended | quick]`
 If `--phases` is not given, ALWAYS show the phase menu (Step 0b) and let the user choose. Never silently run everything.
 
 ## The phase skills (each also works alone)
@@ -20,31 +20,26 @@ If `--phases` is not given, ALWAYS show the phase menu (Step 0b) and let the use
 | 2 | `sdk-review-2-concurrency` | races, shared state, locks, executors | code only |
 | 3 | `sdk-review-3-mainthread-perf` | main-thread work, ANR, startup, hot paths (by reading) | code only |
 | 4 | `sdk-review-4-lifecycle-memory` | rotation, process death, leaks, bad input crashes | code only |
-| 5 | `sdk-review-5-compat-security` | minSdk, R8, public API, security | code only |
 | 6 | `sdk-review-6-analytics-data` | event truth, `af` header, caps, identity, caches | code only |
 | 7 | `sdk-review-7-unit-tests` | are tests proper: can they fail, wiring, race tests | code only |
 | 8 | `sdk-review-8-size-deps` | AAR/dex growth, new dependencies | build (size_delta.sh) |
 | 9 | `sdk-review-9-release-hygiene` | changelog/templates trap, docs, versions, CI | code only |
-| 10 | `sdk-review-10-build-static-checks` | RUNS copyTemplates, lint, detekt, checkstyle, unit tests, assembleRelease | clean clone + build |
 | 11 | `sdk-review-11-network-battery` | retries, backoff, batching, WorkManager, alarms, downloads | code only |
 | 12 | `sdk-review-12-storage-upgrade` | DB migration, prefs keys, encryption, backup, upgrade from old SDK | code (+ device for matrix) |
 | 13 | `sdk-review-13-ui-accessibility` | TalkBack, RTL, dark mode, font scale, RemoteViews, foldables | code (+ device) |
 | 14 | `sdk-review-14-device-compat` | OS-gated APIs, OEM, multi-process, no-GMS, WebView | code (+ emulators) |
-| 15 | `sdk-review-15-hybrid-wrappers` | break for Flutter/RN/Cordova/.NET; public API diff of two AARs | built AARs |
 | 16 | `sdk-review-16-runtime-performance` | MEASURED startup, memory, jank, battery, StrictMode | device or emulator |
 | 18 | `sdk-review-18-security-privacy` | exported components, PendingIntent, WebView, crypto, data at rest, consent, PII, secrets, supply chain (OWASP MASVS) | code only |
-| 19 | `sdk-review-19-code-conventions` | naming of classes/methods/files/packages/constants/resources/tests, logging style, Kotlin-vs-Java policy of THIS SDK (new code only) | code only |
 | 20 | `sdk-review-20-docs-api-design` | Javadoc/KDoc, thread notes, deprecation, API ergonomics, docs and samples match the code | code only |
 | 21 | `sdk-review-21-architecture-maintainability` | package cycles, wrong-direction imports, god classes, static state, wiring, duplication | code only |
-| 22 | `sdk-review-22-code-formatting` | indent, line length, braces, imports, whitespace, EOF newline on ADDED lines only | code (+ clean clone for tools) |
 
-Report order = General (17) first, then phases 0-16 and 18-22 in number order.
+Report order = General (17) first, then the remaining phases in number order.
 
 ## Ground rules
 - Read-only on the repo. Never post, comment, approve or push on a PR; the user posts text themselves.
 - No local paths or scratch files in tracked files. Run output goes to `~/Desktop/pr-<N>/`.
 - Chat replies in the user's language, short: problem, fix, file. Report files are simple English with technical names kept in backticks.
-- Phases that run things (8, 10, 12 matrix, 13, 16) use a CLEAN CLONE in the scratchpad, never the user's dirty tree and never a git worktree.
+- Phases that run things (8, 12 matrix, 13, 16) use a CLEAN CLONE in the scratchpad, never the user's dirty tree and never a git worktree.
   If a phase needs a device and none is attached, it must say "Not measured" and continue.
 - Re-check the PR head SHA before reporting: `gh pr view <N> --json headRefOid`. If it moved since recon, say so and review the new head (a fix commit may already exist).
 
@@ -64,7 +59,7 @@ If the folder already exists, never overwrite a finished plain-English file; ask
 
 ## Step 0b - Phase menu (ALWAYS, unless `--phases` was given)
 The user must be able to TICK phases. `AskUserQuestion` allows at most 4 questions per call and 4 options per question
-(`multiSelect: true` gives checkboxes; "Other" lets the user type numbers like `1 2 5 10`, ranges `1-4`, or "all except 16"). So use two steps.
+(`multiSelect: true` gives checkboxes; "Other" lets the user type numbers like `1 2 7 16`, ranges `1-4`, or "all except 16"). So use two steps.
 
 **Always show this block first (plain text, before any dialog), so the user knows what always runs:**
 ```
@@ -82,7 +77,7 @@ Keep this list in sync with `sdk-review-17-general-baseline/references/checklist
 **Step A - preset (one question, single select).** Before asking, say in one line what you found in recon (PR type, what it touches).
 Every preset description ends with "(+ Phase 17 always)".
 1. **Recommended for this PR (default)** - the phases the general baseline table picks, with a one-line reason each. 17 and 0 always included.
-2. **All phases (0-22)** - slowest, most complete.
+2. **All phases** - slowest, most complete.
 3. **Quick** = 17, 0, 1, 2, 3 (code only, fast, chat summary).
 4. **Choose phases myself** - go to Step B.
 
@@ -90,16 +85,16 @@ Every preset description ends with "(+ Phase 17 always)".
 (label = `<number> <short name>`, description = what it looks for and what it needs). Phase 17 (general) is always on and already shown in the block above; do not offer it as a checkbox, and put "Phase 17 General baseline is already included" in the first question's text so it is visible in the dialog too.
 - Call 1 (4 questions):
   - Q1 "Core correctness": 0 Regression catalog, 1 Kotlin, 2 Races, 3 Main-thread/ANR
-  - Q2 "Stability and tests": 4 Lifecycle/memory, 5 Compat/R8/API, 6 Analytics/data, 7 Unit tests
+  - Q2 "Stability and tests": 4 Lifecycle/memory, 6 Analytics/data, 7 Unit tests
   - Q3 "Release and data": 8 Size/deps (build), 9 Release hygiene, 11 Network/battery, 12 Storage/upgrade
-  - Q4 "Platform and UI": 13 UI/accessibility, 14 Device/OS compat, 15 Hybrid wrappers, 18 Security/privacy
+  - Q4 "Platform and UI": 13 UI/accessibility, 14 Device/OS compat, 18 Security/privacy
 - Call 2 (2 questions):
-  - Q1 "Code quality": 19 Conventions, 20 Docs/API design, 21 Architecture, 22 Formatting
-  - Q2 "Run and measure": 10 Build/lint/tests (clean clone), 16 Runtime performance (device)
+  - Q1 "Code quality": 20 Docs/API design, 21 Architecture
+  - Q2 "Run and measure": 16 Runtime performance (device)
 If a question comes back with nothing ticked, that group is skipped. If the user typed numbers under "Other", parse them.
 If the user ticked nothing at all, fall back to the Recommended set and say so.
 
-**Step C - run-or-skip for heavy phases.** If the final list contains 8, 10, 12 (matrix), 13 (device), 15, or 16, ask one more question:
+**Step C - run-or-skip for heavy phases.** If the final list contains 8, 12 (matrix), 13 (device), or 16, ask one more question:
 "These need a build or a device: run them, or skip and mark Not measured?" (single select). Echo the final phase list in one line before starting.
 If the user already said "all" or named phases earlier in this conversation, do not ask again.
 
@@ -108,7 +103,7 @@ Launch one subagent per selected phase in a single message. Each prompt contains
 `recon.md`, the path of `facts.md` (live numbers; they win over any number written in a skill), the clean-clone path (for running phases), and: "Invoke the skill `<phase-skill-name>` with these inputs and write its findings
 file into the run folder (`phase-<N>-<slug>.md`). Plain simple English; every finding has an `In simple words:` line. Return only the counts
 per label and anything you could not verify." Agents must not edit the repo. If a phase skill is not installed, say so and stop that phase; do not improvise its checklist.
-Running phases (10, 16) must not use the same device or clone at the same time; run them after the code-only phases or on separate clones.
+Running phases (8, 12, 13, 16) must not use the same device or clone at the same time; run them after the code-only phases or on separate clones.
 
 ## Step 2 - Check the results (you do this, do not skip)
 1. Read every `phase-*.md`. Confirm each follows the finding format (`scripts/merge_report.py` complains otherwise).
@@ -125,7 +120,7 @@ Running phases (10, 16) must not use the same device or clone at the same time; 
 ## Step 3 - Merge (files written)
 - FIRST `python3 scripts/phase_summary.py ~/Desktop/pr-<N>` - puts a Summary table (No. | Severity | Review | Example | Recommended solution) at the top of every phase file.
 - `python3 scripts/merge_report.py ~/Desktop/pr-<N> --pr <N> --title "<title>" --sha <sha> --base <base> --type <type>` -> `~/Desktop/pr-<N>/PR-<N>-review.md` (full reference, written into the run folder).
-- `python3 scripts/share_table.py ~/Desktop/pr-<N> --pr <N> --title "<title>" --merge "P5-1=P1-1,P0-5" ...` -> one table MAJOR > MEDIUM > MINOR with a Recommended fix column. One `--merge PRIMARY=DUP,DUP` per overlap.
+- `python3 scripts/share_table.py ~/Desktop/pr-<N> --pr <N> --title "<title>" --merge "P7-1=P1-1,P0-5" ...` -> one table MAJOR > MEDIUM > MINOR with a Recommended fix column. One `--merge PRIMARY=DUP,DUP` per overlap.
 - `python3 scripts/phase_table.py ...` -> phase-wise table with why/scenario/fix/status.
 - `python3 scripts/phase_checks.py ...` -> every check per phase with 🟢 fine / 🟡 needs a human check / 🔴 bug.
 

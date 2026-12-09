@@ -7,7 +7,7 @@
 #                      because Kotlin `internal` is public in bytecode but not API for Kotlin callers.
 #   --prefix <pkg>     only classes whose name starts with this prefix (default: com.clevertap.)
 # Needs: unzip, javap (JDK), awk, sort, comm. Read-only on the AARs.
-# Limits: javap shows signatures, not annotations or Kotlin visibility; see references/wrapper-matrix.md.
+# Limits: javap shows signatures, not annotations or Kotlin visibility; so also read the source diff.
 set -euo pipefail
 
 old="${1:-}"; new="${2:-}"

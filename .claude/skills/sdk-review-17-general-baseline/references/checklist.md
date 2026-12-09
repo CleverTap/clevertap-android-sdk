@@ -32,7 +32,7 @@
 - `sample/src/main/AndroidManifest.xml` holds placeholders only (no real account id, token, region or handshake domain), see `AGENTS.md`.
 - No merge commits of base into the branch unless the repo allows it.
 
-## F. API surface and compatibility (quick look, deep checks in phases 5 and 15)
+## F. API surface and compatibility (quick look, deep checks in phase 14, phase 18 and the `public-api-check` and `hybrid-sdk-impact` skills)
 - Public/`protected` signature added, removed, renamed, made internal, nullability or return type changed: list it and say which phase to run.
 - New public class is meant to be public (`internal`/`@RestrictTo` otherwise); Kotlin `@JvmStatic`/`@JvmOverloads`/`@JvmField` present when Java callers exist.
 

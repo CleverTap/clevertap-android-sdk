@@ -10,9 +10,9 @@ description: Review a CleverTap Android SDK change for documentation and public 
 Part of the `sdk-pr-review` suite (the main skill runs all phases and merges them into one report). This phase also works alone:
 `/sdk-review-20-docs-api-design <PR# | base..head>`.
 
-Phase 5 owns binary/source compatibility of signatures and R8. Phase 9 owns the changelog flow (`templates/` vs `docs/`) and release hygiene.
+The `public-api-check` and `proguard-and-shrinking-check` skills own binary/source compatibility of signatures and R8. Phase 9 owns the changelog flow (`templates/` vs `docs/`) and release hygiene.
 This phase owns: is the new public API well named, well documented and easy to use, and do the docs and samples tell the truth.
-If a point belongs to Phase 5 or 9, write one line and point there; do not duplicate the finding.
+If a point belongs to those skills or to Phase 9, write one line and point there; do not duplicate the finding.
 
 ## Two states: develop today and after the Kotlin migration
 the Kotlin migration changes how the public surface is found. Detect the state (`clevertap-core/api/clevertap-core.api` exists, or `explicitApi` in `gradle-scripts/commons.gradle`).

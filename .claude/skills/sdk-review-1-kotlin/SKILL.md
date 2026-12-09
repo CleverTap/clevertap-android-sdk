@@ -26,7 +26,7 @@ never leave local paths in the repo. If `git status` is dirty, do not checkout; 
    R (resources), T (time/format/locale), X (style).
 4. **Interop and binary-compat pass** over every changed *public* or `@RestrictTo` signature, checklist section J. Detect tasks first (`./gradlew tasks --all`).
    On develop today there is no binary-compatibility-validator, so `apiCheck`, `apiInteropCheck` and `consumerLinkCheck` do not exist there; fallback: a manual public-signature diff
-   (skill `sdk-review-15-hybrid-wrappers` `scripts/public_api_diff.sh`, plus `javap -p` on the compiled class) and "no API snapshot in this branch" under Not verified.
+   (skill `hybrid-sdk-impact` `scripts/public_api_diff.sh`, plus `javap -p` on the compiled class) and "no API snapshot in this branch" under Not verified.
    Once the Kotlin migration is merged they exist: read `../sdk-pr-review/references/kotlin-migration.md`, run `apiCheck apiInteropCheck` and read the `.api` diff first (removed line = break, `synthetic` = hidden bridge). Check `internal` members for name mangling and `@RestrictTo`, hidden `@Deprecated(level = HIDDEN)` bridges for changed parameter types, and Java stdlib semantics lost in a port (`Math.round`, `trim()`, null).
    Style gate on develop today: `./gradlew :clevertap-core:detekt` (`ignoreFailures`, so read its report; no ktfmt or ktlint). After the merge: `detektRelease` (fails on new findings, baselines must not grow) and `ktfmtCheck`. If the tree is dirty, skip running and say so under Not verified.
    Then read checklist section "Added from web best practices" (W1-x) for the extra lines on return types, `data class`, scope ownership and `CancellationException`.
