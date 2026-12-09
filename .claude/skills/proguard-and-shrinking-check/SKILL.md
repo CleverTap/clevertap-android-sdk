@@ -39,7 +39,7 @@ com.google.android.gms.ads.identifier.AdvertisingIdClient$Info{*;}`. A keep rule
 Kotlin migration: `explicitApi()` and `internal` do not change what R8 sees, but a class that
 is read by reflection or by name still needs a keep rule after it is ported. The migration branch adds consumer rules that keep `@Variable`
 fields and `@JavascriptInterface` methods (not on `develop` today). `-keepattributes JavascriptInterface` is not a real attribute,
-so do not add it (`*Annotation*` is already kept). See `sdk-pr-review/references/kotlin-migration.md`.
+so do not add it (`*Annotation*` is already kept). See `sdk-review/references/kotlin-migration.md`.
 
 ## 2. Test it for real
 

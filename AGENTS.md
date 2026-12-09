@@ -43,7 +43,7 @@ Reports are in `<module>/build/reports/`. See "Reading build results" under Refe
 
 - On `develop` today there is no `apiCheck`, `ktfmt` or API dump. `./gradlew tasks` shows what your branch has: once the Kotlin migration is merged, also run what it lists (for example `apiCheck`, `apiInteropCheck`, `detektRelease`, `ktfmtCheck`).
 - New code is Kotlin: do not add new Java files. Tests use `kotlin.test`; Hamcrest only for `samePropertyValuesAs`.
-- For a PR based on the migration branch, read `.claude/skills/sdk-pr-review/references/kotlin-migration.md`.
+- For a PR based on the migration branch, read `.claude/skills/sdk-review/references/kotlin-migration.md`.
 
 ## Before you finish
 
@@ -99,18 +99,15 @@ Project skills are in `.claude/skills/`. Use the one that matches the task.
 
 | Skill | Use when |
 |---|---|
-| `sdk-pr-review` | Reviewing a PR or a diff. Asks which phases to run (all, recommended, quick, or pick), then writes one report per phase |
-| `sdk-review-<N>-…` | One review phase each (regression catalog, Kotlin, races, main thread, lifecycle, analytics, tests, size, release hygiene, network, storage, UI, device, performance, general, security, docs/API, architecture). `sdk-pr-review` runs them; each can also be used alone |
+| `sdk-review` | Reviewing a PR or a diff: regression catalogue sweep, then concurrency, main thread, lifecycle, storage/upgrade, tests, release hygiene as the diff needs |
 | `verify-on-device` | Checking UI, push or screen-size changes on an emulator or phone |
 | `verify-no-behaviour-change` | Proving a cleanup or refactor changed nothing |
 | `crash-repro-ticket` | Investigating a crash report and writing the ticket |
 | `release` | Releasing a module (manual only, asks before each step) |
 | `proguard-and-shrinking-check` | Reflection, optional dependencies, `getIdentifier`, new resources, or `consumer-rules.pro` and `keep.xml` changes |
-| `public-api-check` | A change to a public class, a removed or renamed member, or a "no API change" claim |
 | `hybrid-sdk-impact` | A change that Flutter, React Native, Cordova or .NET may feel (API, listeners, class names, minSdk, Kotlin, AGP) |
 | `push-template-test` | Changing `clevertap-pushtemplates` or a notification layout, and firing a payload on a device |
 | `dependency-upgrade` | Bumping a library, AGP, Gradle, Kotlin, compileSdk or minSdk |
-| `new-android-version-impact` | Supporting a new Android version or bumping compileSdk or targetSdk |
 
 ## SDK rules
 

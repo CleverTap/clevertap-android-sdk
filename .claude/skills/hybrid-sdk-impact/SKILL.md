@@ -65,11 +65,11 @@ On `develop` today nothing checks wrappers automatically. Once the Kotlin migrat
   (`isInitialized$clevertap_core_release`), so a wrapper that calls it by plain name fails at run time: the migration review fixes
   makes `CTFeatureFlagsController.isInitialized()` public again for the Cordova plugin.
 - Classes used only by wrappers stay public with `@RestrictTo(LIBRARY_GROUP_PREFIX)`; `docs/KotlinMigrationPublicSurface.md` lists them.
-- Details: `sdk-pr-review/references/kotlin-migration.md`.
+- Details: `sdk-review/references/kotlin-migration.md`.
 
 ## Steps
 
-1. List what the PR changes: public API (`public-api-check` skill), listener interfaces, class names and packages,
+1. List what the PR changes: public API (`scripts/public_api_diff.sh`, and `apiCheck` in CI), listener interfaces, class names and packages,
    manifest entries, minSdk, compileSdk, Kotlin version, AGP (`dependency-upgrade` skill), `consumer-rules.pro`.
 2. Search each wrapper for every changed name (above). To diff the public API of two built AARs, run
    `scripts/public_api_diff.sh <old.aar> <new.aar>` (needs `unzip` and `javap`; read-only on the AARs).
