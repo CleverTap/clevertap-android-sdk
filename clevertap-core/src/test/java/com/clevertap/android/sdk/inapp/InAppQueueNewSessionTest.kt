@@ -139,7 +139,7 @@ class InAppQueueNewSessionTest {
     fun `user change - the new user is not handed an in-app of the previous user`() {
         queue.enqueue(inApp(STOPPED_CAMPAIGN))
 
-        // InAppController.onChangeUser calls clear, then the store moves to the new user's file.
+        // LoginController calls clear at the start of the user switch, then the store moves to the new user's file.
         queue.clear()
         inAppStore.onChangeUser("userB", "acc")
 
@@ -165,6 +165,28 @@ class InAppQueueNewSessionTest {
         queue.enqueue(inApp(LIVE_CAMPAIGN))
         assertEquals("[${inApp(LIVE_CAMPAIGN)}]", files[USER_B_FILE]?.get(Constants.INAPP_KEY))
         assertEquals(1, queue.getQueueLength())
+    }
+
+    @Test
+    fun `user change - an in-app saved for the new user before the store moves to the new file is kept`() {
+        // The new user's profile push runs after the clear and before the store moves to user B's file.
+        repeat(5) { queue.enqueue(inApp(STOPPED_CAMPAIGN)) }
+
+        queue.clear()
+        queue.enqueue(inApp(LIVE_CAMPAIGN))
+        inAppStore.onChangeUser("userB", "acc")
+
+        // User B gets the new in-app and nothing of user A.
+        assertEquals(USER_B_FILE, fileInUse)
+        assertEquals(LIVE_CAMPAIGN, queue.dequeue()?.optLong(Constants.INAPP_ID_IN_PAYLOAD))
+        assertNull(queue.dequeue())
+
+        // A copy of the new in-app was written to user A's file, because the store still pointed there. User A
+        // never gets it: it is dropped when user A's file is used again, for example after an app restart.
+        assertEquals("[${inApp(LIVE_CAMPAIGN)}]", files[USER_A_FILE]?.get(Constants.INAPP_KEY))
+        fileInUse = USER_A_FILE
+        assertNull(queueFor(InAppStore(prefs, cryptHandler)).dequeue())
+        assertFalse(hasQueueOnDisk(USER_A_FILE))
     }
 
     @Test
