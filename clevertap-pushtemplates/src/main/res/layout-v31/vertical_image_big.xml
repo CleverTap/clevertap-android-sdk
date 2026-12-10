@@ -13,7 +13,6 @@
         android:id="@+id/vertical_img_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="@dimen/padding_horizontal"
         android:paddingEnd="@dimen/padding_horizontal">
 
         <!-- Left: Vertical/portrait product image -->
