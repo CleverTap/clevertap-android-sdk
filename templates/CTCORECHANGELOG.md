@@ -3,7 +3,6 @@
 
 #### Bug Fixes
 * **Stopped In-App Shown In A Later Session:** In-Apps that are still in the SDK's saved queue are now removed when a new session starts, the same as the iOS SDK. A new session starts when the app is started, when the user returns after more than 20 minutes away, or when `onUserLogin` switches to a different user. Before, these In-Apps stayed on the device until their time to live passed, so a campaign that was stopped could still be shown on later app starts.
-* **`JsonTemplatesProducer` Is Public Again:** 9.0.0 made `JsonTemplatesProducer` SDK-internal by mistake, so Kotlin code that created or extended it no longer compiled, and Java code got a lint `RestrictedApi` error. It is public again, the same as in 8.6.0. Apps that use several CleverTap instances need it to register custom templates from JSON with a different presenter for each instance.
 
 #### Notes
 * **In-Apps Waiting To Be Shown:** An In-App that is still in the saved queue when its session ends is no longer shown in the next session. For example, In-Apps that arrived while another In-App was on screen, or while In-Apps were suspended with `suspendInAppNotifications()`, are dropped when the app is started again. One In-App that the SDK had already taken from the queue can still be shown if the app was not closed, for example after the user returns from more than 20 minutes away or after `onUserLogin`.

@@ -162,7 +162,7 @@ SDK-internal classes below and these calls that pass an explicit `null`:
   `isBackgroundSync`); call the functions. `CleverTapAPI.setLibrary`, `isAppForeground`, `setAppForeground`, `pushError` and
   `ActivityLifecycleCallback.registered` stay public API: integration partners outside CleverTap (Segment,
   Rudder, Leanplum) call them.
-* `JsonTemplatesProducer` was SDK-internal in 9.0.0 by mistake. It is public again in 9.0.1, so update to 9.0.1 if your Kotlin code uses it.
+* `JsonTemplatesProducer` was made SDK-internal in 9.0.0. This is reverted in 9.0.1, where it is public again, so update to 9.0.1 if your Kotlin code uses it.
 * These classes are now final, and so are their methods: `CleverTapAPI`, `CleverTapInstanceConfig`,
   `CTInboxMessage`, `CTInboxMessageContent`, `CTInboxStyleConfig`, `CleverTapDisplayUnit`,
   `CleverTapDisplayUnitContent`, `Var`, `PushType`, `PushNotificationHandler`, `UTMDetail`, `EventDetail`,
