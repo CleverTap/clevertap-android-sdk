@@ -457,6 +457,20 @@ internal class InAppStore(
      * When called, it constructs a new preference name using the `StoreProvider` and updates the `ctPreference`
      * instance to use the new preference name.
      *
+     * The lists kept in memory are not reset here, and the waiting In-App queue relies on that (SDK-6451).
+     * LoginController asks for the queue to be cleared at the start of the user switch, and this method runs later,
+     * after the first events of the new user. If a queue operation runs in between, it empties the previous user's file
+     * and leaves its own list in memory. Old copies in the new user's file are then never read, because the list in
+     * memory is used first, and the next save overwrites them.
+     *
+     * Example: user B's file still holds 2 copies from an earlier login of user B. After the switch the queue uses the
+     * list in memory and hands out nothing old. If this method set the queue list back to "not loaded", the next read
+     * would load those 2 copies from the file and they would be shown.
+     *
+     * So do not reset the queue list here without also changing the order in LoginController: move this store to the
+     * new user's file first, then clear the queue, then raise the new user's events. That change is tracked in
+     * SDK-6470.
+     *
      * @param deviceId The new unique device identifier for the changed user.
      * @param accountId The new unique account identifier for the changed user.
      */
