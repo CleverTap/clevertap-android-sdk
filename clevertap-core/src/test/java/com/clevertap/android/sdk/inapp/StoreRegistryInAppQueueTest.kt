@@ -16,6 +16,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -393,6 +394,21 @@ class StoreRegistryInAppQueueTest {
         assertNull(inAppQueue.dequeue())
         assertEquals(Constants.INAPP_QUEUE_PREFS_LOAD_OOM_ERROR_CODE, reported.single().errorCode)
         // Next use: the removal is tried again and works, so the old in-app is still not handed out.
+        assertNull(inAppQueue.dequeue())
+        verify(exactly = 2) { mockInAppStore.removeServerSideInApps() }
+        verify(exactly = 0) { mockInAppStore.readServerSideInApps() }
+    }
+
+    @Test
+    fun `when the stored queue cannot be removed for any other reason, the removal is tried again`() {
+        // Not the "prefs cannot be loaded" case. Any failure must keep the request, or the old queue would be read.
+        every { mockInAppStore.removeServerSideInApps() } throws RuntimeException("disk error") andThen Unit
+        every { mockInAppStore.readServerSideInApps() } returns listOf(JSONObject().put("id", 1))
+
+        inAppQueue.clear()
+
+        assertFailsWith<RuntimeException> { inAppQueue.dequeue() }
+        // The request is still pending: the next use removes the stored queue and hands out nothing old.
         assertNull(inAppQueue.dequeue())
         verify(exactly = 2) { mockInAppStore.removeServerSideInApps() }
         verify(exactly = 0) { mockInAppStore.readServerSideInApps() }

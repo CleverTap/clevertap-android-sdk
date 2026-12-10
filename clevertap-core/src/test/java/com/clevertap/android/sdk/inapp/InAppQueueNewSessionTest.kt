@@ -189,6 +189,39 @@ class InAppQueueNewSessionTest {
         assertFalse(hasQueueOnDisk(USER_A_FILE))
     }
 
+    /** A store with its own preference file, like a second SDK account in the same app. */
+    private fun storeWithOwnFile(file: String): InAppStore {
+        val ownPrefs = mockk<ICTPreference>(relaxed = true)
+        every { ownPrefs.readString(any(), any()) } answers { files[file]?.get(firstArg()) ?: secondArg() }
+        every { ownPrefs.writeString(any(), any()) } answers
+            {
+                files.getOrPut(file) { HashMap() }[firstArg()] = secondArg()
+            }
+        every { ownPrefs.remove(any()) } answers { files[file]?.remove(firstArg<String>()) }
+        return InAppStore(ownPrefs, cryptHandler)
+    }
+
+    @Test
+    fun `two accounts - clearing the queue of one account leaves the other account's queue intact`() {
+        // One app with two SDK accounts. Each has its own queue, its own clear request and its own file.
+        val queueOfAccountX = queueFor(storeWithOwnFile(ACCOUNT_X_FILE))
+        val queueOfAccountY = queueFor(storeWithOwnFile(ACCOUNT_Y_FILE))
+        repeat(5) {
+            queueOfAccountX.enqueue(inApp(STOPPED_CAMPAIGN))
+            queueOfAccountY.enqueue(inApp(LIVE_CAMPAIGN))
+        }
+
+        // Account X's session times out, or its user changes. Nothing happens on account Y.
+        queueOfAccountX.clear()
+
+        assertEquals(0, queueOfAccountX.getQueueLength())
+        assertNull(queueOfAccountX.dequeue())
+        assertFalse(hasQueueOnDisk(ACCOUNT_X_FILE))
+        assertEquals(5, queueOfAccountY.getQueueLength())
+        assertTrue(hasQueueOnDisk(ACCOUNT_Y_FILE))
+        assertEquals(LIVE_CAMPAIGN, queueOfAccountY.dequeue()?.optLong(Constants.INAPP_ID_IN_PAYLOAD))
+    }
+
     @Test
     fun `clear and enqueue from two threads never lose the new in-app and never hand out an old one`() {
         // One thread ends the session and saves the first in-app of the next one. Another thread, like the in-app
@@ -230,6 +263,8 @@ class InAppQueueNewSessionTest {
     private companion object {
         const val USER_A_FILE = "inApp:userA:acc"
         const val USER_B_FILE = "inApp:userB:acc"
+        const val ACCOUNT_X_FILE = "inApp:userA:accountX"
+        const val ACCOUNT_Y_FILE = "inApp:userA:accountY"
         // Made-up campaign ids.
         const val STOPPED_CAMPAIGN = 1700000001L
         const val LIVE_CAMPAIGN = 1700000002L

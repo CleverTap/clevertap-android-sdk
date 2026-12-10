@@ -105,7 +105,14 @@ internal class StoreRegistryInAppQueue(
         return currentQueue.size
     }
 
-    /** Does no disk work, so it is safe on any thread, the main thread too. See the class description. */
+    /**
+     * Does no disk work, so it is safe on any thread, the main thread too. See the class description.
+     *
+     * It takes no lock on purpose, unlike the other operations. They hold the lock while they decrypt, encrypt and
+     * write, which can take tens of milliseconds, and this method is called on the main thread when the session times
+     * out. With a lock here the main thread would wait for them. The flag is an AtomicBoolean so that this write needs
+     * no lock, and so that a queue operation takes the request exactly once (compareAndSet).
+     */
     @AnyThread
     override fun clear() {
         clearRequested.set(true)
@@ -141,8 +148,8 @@ internal class StoreRegistryInAppQueue(
 
     /**
      * Removes the stored queue when [clear] was called since the last queue operation. It is removed without being read
-     * or decrypted, so a queue that is too large to read is still removed. If the removal fails, the request is kept
-     * for the next queue operation.
+     * or decrypted, so a queue that is too large to read is still removed. If the removal fails for any reason, the
+     * request is kept for the next queue operation.
      *
      * @return true if the stored queue was removed.
      */
@@ -150,11 +157,16 @@ internal class StoreRegistryInAppQueue(
         if (!clearRequested.compareAndSet(true, false)) {
             return false
         }
+        var removed = false
         try {
             inAppStore.removeServerSideInApps()
-        } catch (e: IllegalStateException) {
-            clearRequested.set(true)
-            throw e
+            removed = true
+        } finally {
+            if (!removed) {
+                // Whatever went wrong, the stored queue may still be there. The request is kept, so the next queue
+                // operation tries the removal again and does not read the old queue.
+                clearRequested.set(true)
+            }
         }
         Logger.v(logTag, "Removed the in-apps waiting from the previous session")
         return true
