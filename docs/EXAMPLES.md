@@ -969,7 +969,8 @@ Things to know:
 
 * Turning network info reporting off only stops `metered`, `lowData` and the other network values. The rest are still sent.
 * `setOptOut` stops events. Requests that are still sent for an opted out user, for example system events when `allowSystemEvents` is true, carry these values.
-* If you publish on Google Play, check these values against your Data safety form and privacy policy. Data that an SDK sends off the device counts as collected by your app.
+* If you publish on Google Play, check these values against your [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469) and privacy policy. Data that an SDK sends off the device counts as collected by your app.
+* When you review the form, look at the Diagnostics type for the battery, power, thermal, memory and processor values, and at the Crash logs type for the last exit and ANR values. See also the CleverTap [Data safety guide](https://developer.clevertap.com/docs/google-playstore-data-safety).
 
 #### Encryption of data stored in the SDK
 
