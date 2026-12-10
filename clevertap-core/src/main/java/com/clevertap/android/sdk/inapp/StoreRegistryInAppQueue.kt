@@ -168,7 +168,7 @@ internal class StoreRegistryInAppQueue(
                 clearRequested.set(true)
             }
         }
-        Logger.v(logTag, "Removed the in-apps waiting from the previous session")
+        Logger.v(logTag, "Cleared the in-app queue")
         return true
     }
 

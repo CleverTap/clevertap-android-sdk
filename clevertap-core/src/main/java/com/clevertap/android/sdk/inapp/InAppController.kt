@@ -634,7 +634,7 @@ internal class InAppController(
     @AnyThread
     fun clearQueuedInApps() {
         inAppQueue.clear()
-        logger.verbose(defaultLogTag, "In-apps waiting from the previous session will not be shown")
+        logger.verbose(defaultLogTag, "Asked to clear the in-app queue")
     }
 
     @WorkerThread
