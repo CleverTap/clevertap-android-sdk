@@ -1,5 +1,5 @@
 ## CHANGE LOG.
-### December 10, 2026
+### December 11, 2026
 * [CleverTap Android SDK v9.0.1](docs/CTCORECHANGELOG.md).
 
 ### December 3, 2026
