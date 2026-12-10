@@ -1,5 +1,7 @@
 package com.clevertap.android.sdk
 
+import android.app.Activity
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import com.android.installreferrer.api.InstallReferrerClient
@@ -17,6 +19,7 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -59,6 +62,7 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
                 MockCTExecutors(),
                 FakeClock(),
                 inboxV2Bridge,
+                coreState.deviceInfo,
             )
     }
 
@@ -188,6 +192,47 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
             verify { coreState.baseEventQueueManager.pushInitialEventsAsync() }
             verify { coreState.inAppController.showNotificationIfAvailable() }
         }
+    }
+
+    @Test
+    fun `activityResumed stores the activity display values before App Launched and refreshes the rest after`() {
+        coreState.coreMetaData.isAppLaunchPushed = false
+        val activity = mockk<Activity>(relaxed = true)
+        val configuration = Configuration().apply { fontScale = 1.3f }
+        every { activity.resources.configuration } returns configuration
+        CoreMetaData.setCurrentActivity(activity)
+
+        try {
+            activityLifeCycleManager.activityResumed()
+        } finally {
+            CoreMetaData.setCurrentActivity(null)
+        }
+
+        verifyOrder {
+            coreState.deviceInfo.updateDisplayState(configuration)
+            coreState.analyticsManager.pushAppLaunchedEvent()
+            coreState.deviceInfo.requestDeviceStateRefresh()
+        }
+    }
+
+    @Test
+    fun `activityResumed still runs the resume work when reading the activity configuration fails`() {
+        coreState.coreMetaData.isAppLaunchPushed = false
+        val activity = mockk<Activity>()
+        every { activity.resources } throws IllegalStateException("no resources")
+        every { activity.localClassName } returns "TestActivity"
+        CoreMetaData.setCurrentActivity(activity)
+
+        try {
+            activityLifeCycleManager.activityResumed()
+        } finally {
+            CoreMetaData.setCurrentActivity(null)
+        }
+
+        verify(exactly = 0) { coreState.deviceInfo.updateDisplayState(any()) }
+        verify { coreState.analyticsManager.pushAppLaunchedEvent() }
+        verify { coreState.inAppController.showNotificationIfAvailable() }
+        verify { coreState.deviceInfo.requestDeviceStateRefresh() }
     }
 
     @Test

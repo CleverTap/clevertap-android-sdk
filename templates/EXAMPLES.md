@@ -929,6 +929,49 @@ clevertap.setOptOut(true, false)
 clevertap.setOptOut(false, true)
 ```
 
+#### Device information sent by the SDK
+
+From version 9.1.0 the SDK sends the device values below with its requests, along with the CleverTap device ID.
+A value that cannot be read on a device is left out.
+
+Sent with every request:
+
+| Value | Key | What is sent | Android version |
+|---|---|---|---|
+| Battery saver | `lowPower` | on or off | all |
+| Thermal state | `thermal` | 0 to 3, from none to critical | 10 and above |
+| Dark theme | `darkMode` | on or off | all |
+| Font scale | `textSize` | scale rounded to 2 decimals, for example 1.15 | all |
+| Bold text | `boldText` | on or off | 12 and above |
+| Animations turned off | `reduceMotion` | on or off | all |
+| Notification permission | `pushStatus` | 1 denied, 2 allowed | 7 and above |
+| Battery level | `batt` | percent rounded down to tens | all |
+| Charging | `chg` | charging or full, or not | all |
+
+Sent on each app launch, until one request delivers them:
+
+| Value | Key | What is sent | Android version |
+|---|---|---|---|
+| Memory | `ram` | total memory as a GB tier from 1 to 16 | all |
+| Processors | `cpu` | number of processors | all |
+| Install source | `instSrc` | package name of the installer | all |
+| Last app exit | `exitRsn`, `exitStatus`, `exitImp` | reason, status and importance codes from `ApplicationExitInfo` | 11 and above |
+| Last ANR | `anrType`, `anrTimeout`, `anrUser` | type, timeout and whether it was visible to the user, only when the last exit was an ANR | API 37 and above |
+
+Sent only after you call `enableDeviceNetworkInfoReporting(true)`, which is off by default:
+
+| Value | Key | What is sent | Android version |
+|---|---|---|---|
+| Metered network | `metered` | yes or no, needs the `ACCESS_NETWORK_STATE` permission | all |
+| Data Saver | `lowData` | on or off | 7 and above |
+
+Things to know:
+
+* Turning network info reporting off only stops `metered`, `lowData` and the other network values. The rest are still sent.
+* `setOptOut` stops events. Requests that are still sent for an opted out user, for example system events when `allowSystemEvents` is true, carry these values.
+* If you publish on Google Play, check these values against your [Data safety form](https://support.google.com/googleplay/android-developer/answer/10787469) and privacy policy. Data that an SDK sends off the device counts as collected by your app.
+* When you review the form, look at the Diagnostics type for the battery, power, thermal, memory and processor values, and at the Crash logs type for the last exit and ANR values. See also the CleverTap [Data safety guide](https://developer.clevertap.com/docs/google-playstore-data-safety).
+
 #### Encryption of data stored in the SDK
 
 The SDK might contain PII data which could be sensitive information.

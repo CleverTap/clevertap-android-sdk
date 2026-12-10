@@ -44,6 +44,9 @@ class NetworkManagerTest : BaseTestCase() {
 
     private var closeable: AutoCloseable? = null
     private lateinit var networkManager: NetworkManager
+    private lateinit var deviceInfo: MockDeviceInfo
+    // Device reads the test runs by hand, so it decides when the specs land.
+    private val deviceReads = ArrayDeque<Runnable>()
     private lateinit var ctApi: CtApi
     private lateinit var mockHttpClient: MockHttpClient
     private lateinit var ctApiWrapper: CtApiWrapper
@@ -116,6 +119,26 @@ class NetworkManagerTest : BaseTestCase() {
         assertFalse(
             networkManager.sendQueue(appCtx, PUSH_NOTIFICATION_VIEWED, getSampleJsonArrayOfJsonObjects(2), null),
         )
+    }
+
+    @Test
+    fun `launch fields are marked delivered only by a successful request sent after the specs were read`() {
+        mockHttpClient.responseBody = JSONObject().toString()
+
+        // The specs reads are asked for but have not run, so this header is not complete.
+        networkManager.sendQueue(appCtx, REGULAR, getSampleJsonArrayOfJsonObjects(2), null)
+        val beforeSpecsRead = deviceInfo.isLaunchFieldsSent
+        while (deviceReads.isNotEmpty()) deviceReads.removeFirst().run()
+        mockHttpClient.alwaysThrowOnExecute = true
+        networkManager.sendQueue(appCtx, REGULAR, getSampleJsonArrayOfJsonObjects(2), null)
+        val afterFailedRequest = deviceInfo.isLaunchFieldsSent
+        mockHttpClient.alwaysThrowOnExecute = false
+        networkManager.sendQueue(appCtx, REGULAR, getSampleJsonArrayOfJsonObjects(2), null)
+        val afterSuccessfulRequest = deviceInfo.isLaunchFieldsSent
+
+        assertFalse(beforeSpecsRead)
+        assertFalse(afterFailedRequest)
+        assertTrue(afterSuccessfulRequest)
     }
 
     @Test
@@ -752,12 +775,13 @@ class NetworkManagerTest : BaseTestCase() {
 
     private fun provideNetworkManager(): NetworkManager {
         val metaData = CoreMetaData()
-        val deviceInfo = MockDeviceInfo(application, cleverTapInstanceConfig, "clevertapId", metaData)
+        deviceInfo =
+            MockDeviceInfo(application, cleverTapInstanceConfig, "clevertapId", metaData) { deviceReads.add(it) }
         val callbackManager = CallbackManager(cleverTapInstanceConfig, deviceInfo)
         dbManager = mockk<DBManager>(relaxed = true)
         controllerManager = mockk<ControllerManager>(relaxed = true)
         val queueHeaderBuilder = mockk<QueueHeaderBuilder>()
-        every { queueHeaderBuilder.buildHeader(any()) } returns JSONObject()
+        every { queueHeaderBuilder.buildHeader(any()) } answers { JSONObject().put("g", "clevertapId") }
 
         // Pass the mock processors directly to the NetworkManager constructor
         return NetworkManager(

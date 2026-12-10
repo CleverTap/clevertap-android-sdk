@@ -30,6 +30,7 @@ internal open class ActivityLifeCycleManager(
     private val executors: CTExecutors,
     private val clock: Clock,
     private val inboxV2Bridge: InboxV2Bridge,
+    private val deviceInfo: DeviceInfo,
 ) {
 
     private val resumeTasksLock = Any()
@@ -81,6 +82,7 @@ internal open class ActivityLifeCycleManager(
 
     private fun runResumeTasksLocked() {
         config.logger.verbose(config.accountId, "App in foreground")
+        updateDisplayState()
         sessionManager.checkTimeoutSession()
 
         // Anything in this If block will run once per App Launch.
@@ -111,6 +113,26 @@ internal open class ActivityLifeCycleManager(
         }
         baseEventQueueManager.pushInitialEventsAsync()
         inAppController.showNotificationIfAvailable()
+        refreshDeviceState()
+    }
+
+    // Before App Launched, so it carries the resumed activity's display values. Caught so it can't skip the
+    // resume work.
+    private fun updateDisplayState() {
+        try {
+            CoreMetaData.getCurrentActivity()?.let { deviceInfo.updateDisplayState(it.resources.configuration) }
+        } catch (t: Throwable) {
+            config.logger.verbose(config.accountId, "Failed to update display state", t)
+        }
+    }
+
+    // Power or push permission may have changed in the background. Caught so it can't skip the work above.
+    private fun refreshDeviceState() {
+        try {
+            deviceInfo.requestDeviceStateRefresh()
+        } catch (t: Throwable) {
+            config.logger.verbose(config.accountId, "Failed to refresh device state", t)
+        }
     }
 
     fun onActivityCreated(notification: Bundle?, deepLink: Uri?, accountId: String?) {
