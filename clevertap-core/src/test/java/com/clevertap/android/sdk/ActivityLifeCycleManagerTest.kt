@@ -143,9 +143,8 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
 
     @Test
     fun `activityResumed after the session timed out clears the waiting in-apps before showing the next one`() {
-        // Back after 25 minutes: the timeout check ends session 1796700000.
-        coreState.coreMetaData.currentSessionId = 1796700000
-        every { coreState.sessionManager.checkTimeoutSession() } answers { coreState.coreMetaData.currentSessionId = 0 }
+        // Back after 25 minutes: the timeout check ends the session and says so.
+        every { coreState.sessionManager.checkTimeoutSession() } returns true
 
         activityLifeCycleManager.activityResumed()
 
@@ -156,23 +155,26 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
     }
 
     @Test
-    fun `activityResumed clears the waiting in-apps when the next session has already started`() {
-        // Another thread created session 1796701500 right after the timeout ended session 1796700000.
+    fun `activityResumed keeps the waiting in-apps when the session id changes for another reason than a timeout`() {
+        // Back after 2 minutes, and a user switch on another thread ends session 1796700000 at the same moment.
+        // The timeout check itself says "no timeout", so nothing is dropped: the user switch does its own clear.
         coreState.coreMetaData.currentSessionId = 1796700000
         every { coreState.sessionManager.checkTimeoutSession() } answers
             {
-                coreState.coreMetaData.currentSessionId = 1796701500
+                coreState.coreMetaData.currentSessionId = 0
+                false
             }
 
         activityLifeCycleManager.activityResumed()
 
-        verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
     }
 
     @Test
     fun `activityResumed within the same session keeps the waiting in-apps`() {
-        // Back after 5 minutes: the timeout check leaves session 1796700000 running.
+        // Back after 5 minutes: the timeout check leaves session 1796700000 running and says "no timeout".
         coreState.coreMetaData.currentSessionId = 1796700000
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
 
         activityLifeCycleManager.activityResumed()
 
@@ -199,8 +201,7 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
     fun `activityResumed does not clear again when onActivityCreated already cleared for the same pause`() {
         // The in-app that the push click saved between screen creation and resume must not be removed at resume.
         every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
-        coreState.coreMetaData.currentSessionId = 1796700000
-        every { coreState.sessionManager.checkTimeoutSession() } answers { coreState.coreMetaData.currentSessionId = 0 }
+        every { coreState.sessionManager.checkTimeoutSession() } returns true
 
         activityLifeCycleManager.onActivityCreated(null, null, null)
         activityLifeCycleManager.activityResumed()
@@ -245,9 +246,11 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
 
     @Test
     fun `activityResumed on a fresh app start keeps an in-app queued before the first session`() {
-        // No session yet. A test in-app from a push tap is queued before the first resume and must still show.
+        // No pause yet in this app run, so the timeout check says "no timeout". A test in-app from a push tap is
+        // queued before the first resume and must still show.
         // The in-apps left by the last app run were already removed when the in-app store was created.
         coreState.coreMetaData.currentSessionId = 0
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
 
         activityLifeCycleManager.activityResumed()
 

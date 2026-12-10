@@ -98,7 +98,7 @@ internal open class ActivityLifeCycleManager(
     private fun runResumeTasksLocked() {
         config.logger.verbose(config.accountId, "App in foreground")
         val pausedAt = sessionManager.appLastSeen
-        if (checkSessionTimedOut()) {
+        if (sessionManager.checkTimeoutSession()) {
             // In-apps still waiting from the session that just ended are dropped. This does no disk work, and
             // showNotificationIfAvailable() below then finds none of them. Nothing is done if they were already
             // dropped for this pause, see clearInAppQueueAfterLongPause().
@@ -136,21 +136,6 @@ internal open class ActivityLifeCycleManager(
     }
 
     /**
-     * Runs the session timeout check and tells if it ended the session.
-     *
-     * The session id is compared before and after the check, and the check itself is not changed. A yes/no "is there a
-     * session" read is not enough: another thread can start the next session right after the timeout.
-     *
-     * Example: id 1796700000 before. After: the same id means no timeout. 0 means the session ended. 1796701500 means
-     * it ended and the next one has already started. An id of 0 before means there was no session to end.
-     */
-    private fun checkSessionTimedOut(): Boolean {
-        val sessionIdBeforeCheck = coreMetaData.currentSessionId
-        sessionManager.checkTimeoutSession()
-        return sessionIdBeforeCheck != 0 && coreMetaData.currentSessionId != sessionIdBeforeCheck
-    }
-
-    /**
      * Drops the in-apps that were waiting before a long pause, as soon as the SDK sees the user come back: when a
      * screen is created and when a push click is recorded. Both can happen before the screen resumes.
      *
@@ -161,8 +146,8 @@ internal open class ActivityLifeCycleManager(
      * Notification Clicked saves in-app P. Then the screen resumes and the session ends, as before. P is kept, because
      * the clear is asked for only once for the same pause.
      *
-     * Only the clear is done early. The session still ends at resume, in [checkSessionTimedOut]. The 20 minute rule
-     * here is the one SessionManager.checkTimeoutSession uses, with the same "last seen" time.
+     * Only the clear is done early. The session still ends at resume, in SessionManager.checkTimeoutSession. The 20
+     * minute rule here is the one that check uses, with the same "last seen" time.
      */
     fun clearInAppQueueAfterLongPause() {
         val pausedAt = sessionManager.appLastSeen
