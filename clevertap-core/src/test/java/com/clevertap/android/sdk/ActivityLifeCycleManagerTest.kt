@@ -245,6 +245,38 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
     }
 
     @Test
+    fun `a push click long after a short pause that already ended keeps the waiting in-apps`() {
+        // Paused at 10:00, back at 10:05: a short pause, and it is over.
+        val pausedAt = minutesAgo(5)
+        every { coreState.sessionManager.appLastSeen } returns pausedAt
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
+        activityLifeCycleManager.activityResumed()
+
+        // The user keeps using the app. At 10:25 a push click is recorded without a new pause, so the "last seen"
+        // time is still 10:00. That is 25 minutes ago, but the app was away for 5 minutes only.
+        clock.timeMillis += 20 * Constants.ONE_MIN_IN_MILLIS
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+        activityLifeCycleManager.onActivityCreated(null, null, null)
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `a long pause after a short pause still clears the waiting in-apps`() {
+        // A short pause that ended.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(5)
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
+        activityLifeCycleManager.activityResumed()
+
+        // The user leaves again, and this time comes back after 25 minutes by a push tap.
+        every { coreState.sessionManager.appLastSeen } returns clock.currentTimeMillis()
+        clock.timeMillis += 25 * Constants.ONE_MIN_IN_MILLIS
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+
+        verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
     fun `activityResumed on a fresh app start keeps an in-app queued before the first session`() {
         // No pause yet in this app run, so the timeout check says "no timeout". A test in-app from a push tap is
         // queued before the first resume and must still show.
@@ -274,9 +306,12 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
                 }
             }
         coreState.coreMetaData.isAppLaunchPushed = false
-        every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
+        // The instance is new, so it has seen no pause yet.
+        every { coreState.sessionManager.appLastSeen } returns 0
         val resumeThread = thread { activityLifeCycleManager.runResumeTasks() }
         assertTrue(resumeTasksStarted.await(10, TimeUnit.SECONDS))
+        // The pause the main thread sees: the app was away for 25 minutes. So the calls below do ask for the clear.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
 
         // This thread stands for the main thread.
         val mainThread = Executors.newSingleThreadExecutor()

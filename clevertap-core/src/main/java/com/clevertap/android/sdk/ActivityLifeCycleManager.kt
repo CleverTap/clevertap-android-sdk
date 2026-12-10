@@ -46,9 +46,10 @@ internal open class ActivityLifeCycleManager(
     // takes another lock.
     private val inAppClearLock = Any()
 
-    // The pause, named by its "last seen" time, for which the waiting in-apps were already dropped.
-    // Written under inAppClearLock. @Volatile, so it can be read without the lock.
-    @Volatile private var pauseOfLastInAppQueueClear = NO_PAUSE
+    // The last pause, named by its "last seen" time, that is already dealt with. Either the waiting in-apps were
+    // dropped for it, or the screen resumed after it within 20 minutes, so it is over and nothing is dropped for it.
+    // @Volatile, so it can be read without a lock.
+    @Volatile private var lastHandledPause = NO_PAUSE
 
     // Lifecycle
     fun activityPaused() {
@@ -103,6 +104,11 @@ internal open class ActivityLifeCycleManager(
             // showNotificationIfAvailable() below then finds none of them. Nothing is done if they were already
             // dropped for this pause, see clearInAppQueueAfterLongPause().
             clearInAppQueueOnceForPause(pausedAt)
+        } else {
+            // The pause was short and it is over now. This is recorded, because the "last seen" time stays the same
+            // until the next pause, and clearInAppQueueAfterLongPause() must not judge this pause again later.
+            // Example: paused at 10:00, back at 10:05. A push click at 10:25 is not "back after 25 minutes".
+            lastHandledPause = pausedAt
         }
 
         // Anything in this If block will run once per App Launch.
@@ -148,6 +154,11 @@ internal open class ActivityLifeCycleManager(
      *
      * Only the clear is done early. The session still ends at resume, in SessionManager.checkTimeoutSession. The 20
      * minute rule here is the one that check uses, with the same "last seen" time.
+     *
+     * A pause is judged only until the screen resumes from it. After that it is recorded as dealt with and nothing is
+     * done for it here. Example: paused at 10:00, back at 10:05, and the user keeps using the app. A push click at
+     * 10:25 is recorded without a new pause. The "last seen" time is still 10:00, but that pause ended at 10:05, so
+     * nothing is dropped.
      */
     fun clearInAppQueueAfterLongPause() {
         val pausedAt = sessionManager.appLastSeen
@@ -158,26 +169,27 @@ internal open class ActivityLifeCycleManager(
     }
 
     /**
-     * Asks for the clear unless it was already asked for this pause.
+     * Asks for the clear unless this pause is already dealt with: the clear was already asked for it, or it ended as a
+     * short pause.
      *
-     * No lock is taken when the clear was already asked for, which is every call but the first one after a long pause.
-     * The first caller takes [inAppClearLock], asks for the clear, and only then records the pause. So any caller that
-     * reads the recorded pause, with or without the lock, knows the clear was asked for before: what that caller saves
-     * next is not removed by it.
+     * No lock is taken when the pause is already dealt with, which is every call but the first one after a long pause.
+     * The first caller takes [inAppClearLock], asks for the clear, and only then records the pause. So a caller that
+     * reads the recorded pause, with or without the lock, knows that no clear will come for it any more: what that
+     * caller saves next is not removed by it.
      *
      * Example: the main thread and a push thread get here for the same pause at the same moment. One of them asks for
      * the clear. The other waits for these few memory steps, then sees the recorded pause and returns.
      */
     private fun clearInAppQueueOnceForPause(pausedAt: Long) {
-        if (pausedAt == pauseOfLastInAppQueueClear) {
+        if (pausedAt == lastHandledPause) {
             return
         }
         synchronized(inAppClearLock) {
-            if (pausedAt == pauseOfLastInAppQueueClear) {
+            if (pausedAt == lastHandledPause) {
                 return
             }
             inAppController.clearQueuedInApps()
-            pauseOfLastInAppQueueClear = pausedAt
+            lastHandledPause = pausedAt
         }
     }
 
