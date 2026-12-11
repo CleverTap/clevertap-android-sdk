@@ -10,6 +10,8 @@ import io.mockk.mockk
 import io.mockk.spyk
 import io.mockk.verify
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -53,6 +55,7 @@ class SessionManagerTest : BaseTestCase() {
         // destroySession() Was never called
         var smSpy = spyk(sessionManagerDef)
         smSpy.appLastSeen = 0
+        assertFalse(smSpy.checkTimeoutSession())
         verify(exactly = 0) { smSpy.destroySession() }
 
         // 2. when appLastSeen is  = timestamp that is older than current time by 60 minutes, then session gets
@@ -60,12 +63,13 @@ class SessionManagerTest : BaseTestCase() {
         // we verify this by spying the destroySession(); call
         smSpy = spyk(sessionManagerDef)
         smSpy.appLastSeen = System.currentTimeMillis() - (Constants.SESSION_LENGTH_MINS * 60 * 1000) - 1000
-        smSpy.checkTimeoutSession()
+        // true tells the caller that this call ended the session
+        assertTrue(smSpy.checkTimeoutSession())
         verify(exactly = 1) { smSpy.destroySession() }
 
         smSpy = spyk(sessionManagerDef)
         smSpy.appLastSeen = System.currentTimeMillis()
-        smSpy.checkTimeoutSession()
+        assertFalse(smSpy.checkTimeoutSession())
         verify(exactly = 0) { smSpy.destroySession() }
         assertEquals(null, CoreMetaData.getCurrentActivity())
     }
