@@ -139,7 +139,7 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         verify { coreState.inAppController.showNotificationIfAvailable() }
     }
 
-    // SDK-6451: in-apps waiting from a session that ended are dropped, as the iOS SDK does.
+    // In-apps waiting from a session that ended are dropped, as the iOS SDK does.
 
     @Test
     fun `activityResumed after the session timed out clears the waiting in-apps before showing the next one`() {

@@ -37,18 +37,13 @@ internal open class ActivityLifeCycleManager(
 
     private val resumeTasksLock = Any()
 
-    // A lock of its own for the "drop waiting in-apps once per pause" step, and not resumeTasksLock, on purpose.
-    // resumeTasksLock is held while the resume tasks run, and those can be slow: the first resume builds the App
-    // Launched fields, which reads a preference file and asks the system for device details. A screen creation or a
-    // push click on the main thread must never wait behind such work.
-    // This lock is taken only by the first caller after a long pause, see clearInAppQueueOnceForPause(). Only memory
-    // work is done while it is held: compare a number, set a flag. Nothing there reads a file, calls the system, or
-    // takes another lock.
+    // Not resumeTasksLock on purpose: the resume tasks can be slow (the first one reads prefs and device details), and
+    // a screen creation or push click on the main thread must not wait behind them. Held only by the first caller
+    // after a long pause, for memory work only: compare a number, set a flag.
     private val inAppClearLock = Any()
 
-    // The last pause, named by its "last seen" time, that is already dealt with. Either the waiting in-apps were
-    // dropped for it, or the screen resumed after it within 20 minutes, so it is over and nothing is dropped for it.
-    // @Volatile, so it can be read without a lock.
+    // The "last seen" time of the last pause already dealt with: the queue was cleared for it, or the screen resumed
+    // within 20 minutes. Volatile, so it can be read without a lock.
     @Volatile private var lastHandledPause = NO_PAUSE
 
     // Lifecycle
@@ -100,14 +95,12 @@ internal open class ActivityLifeCycleManager(
         config.logger.verbose(config.accountId, "App in foreground")
         val pausedAt = sessionManager.appLastSeen
         if (sessionManager.checkTimeoutSession()) {
-            // In-apps still waiting from the session that just ended are dropped. This does no disk work, and
-            // showNotificationIfAvailable() below then finds none of them. Nothing is done if they were already
-            // dropped for this pause, see clearInAppQueueAfterLongPause().
+            // Drop the in-apps waiting from the session that just ended (no disk work), unless a screen creation or
+            // push click already did it for this pause.
             clearInAppQueueOnceForPause(pausedAt)
         } else {
-            // The pause was short and it is over now. This is recorded, because the "last seen" time stays the same
-            // until the next pause, and clearInAppQueueAfterLongPause() must not judge this pause again later.
-            // Example: paused at 10:00, back at 10:05. A push click at 10:25 is not "back after 25 minutes".
+            // A short pause that is now over. Record it, so a later push click does not judge it again. Example: paused
+            // at 10:00, back at 10:05; a push click at 10:25 is not "back after 25 minutes".
             lastHandledPause = pausedAt
         }
 
@@ -142,23 +135,12 @@ internal open class ActivityLifeCycleManager(
     }
 
     /**
-     * Drops the in-apps that were waiting before a long pause, as soon as the SDK sees the user come back: when a
-     * screen is created and when a push click is recorded. Both can happen before the screen resumes.
+     * Drops the in-apps waiting from before a long pause when a screen is created or a push click is recorded, which
+     * can both happen before the screen resumes. Example: away for 25 minutes, the user taps a push. The old in-apps
+     * are dropped here, Notification Clicked then saves in-app P, and P is kept at resume because the clear runs once
+     * per pause.
      *
-     * Why not only at resume: a push tap records Notification Clicked, and renders a test in-app, before the screen
-     * resumes. An in-app saved then would be removed by a clear that is asked for at resume.
-     *
-     * Example: the app was away for 25 minutes and the user taps a push. Here the old in-apps are dropped first. Then
-     * Notification Clicked saves in-app P. Then the screen resumes and the session ends, as before. P is kept, because
-     * the clear is asked for only once for the same pause.
-     *
-     * Only the clear is done early. The session still ends at resume, in SessionManager.checkTimeoutSession. The 20
-     * minute rule here is the one that check uses, with the same "last seen" time.
-     *
-     * A pause is judged only until the screen resumes from it. After that it is recorded as dealt with and nothing is
-     * done for it here. Example: paused at 10:00, back at 10:05, and the user keeps using the app. A push click at
-     * 10:25 is recorded without a new pause. The "last seen" time is still 10:00, but that pause ended at 10:05, so
-     * nothing is dropped.
+     * Only the clear is early; the session still ends at resume, with the same 20 minute rule and "last seen" time.
      */
     fun clearInAppQueueAfterLongPause() {
         val pausedAt = sessionManager.appLastSeen
@@ -169,16 +151,9 @@ internal open class ActivityLifeCycleManager(
     }
 
     /**
-     * Asks for the clear unless this pause is already dealt with: the clear was already asked for it, or it ended as a
-     * short pause.
-     *
-     * No lock is taken when the pause is already dealt with, which is every call but the first one after a long pause.
-     * The first caller takes [inAppClearLock], asks for the clear, and only then records the pause. So a caller that
-     * reads the recorded pause, with or without the lock, knows that no clear will come for it any more: what that
-     * caller saves next is not removed by it.
-     *
-     * Example: the main thread and a push thread get here for the same pause at the same moment. One of them asks for
-     * the clear. The other waits for these few memory steps, then sees the recorded pause and returns.
+     * Asks for the clear unless this pause is already dealt with. Only the first caller after a long pause takes
+     * [inAppClearLock]; it asks for the clear and only then records the pause. So a caller that sees the pause recorded
+     * knows no clear for it is still coming, and what it saves next is kept.
      */
     private fun clearInAppQueueOnceForPause(pausedAt: Long) {
         if (pausedAt == lastHandledPause) {

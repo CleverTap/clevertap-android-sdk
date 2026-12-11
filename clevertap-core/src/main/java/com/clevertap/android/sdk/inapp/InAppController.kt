@@ -619,17 +619,12 @@ internal class InAppController(
     }
 
     /**
-     * Drops the In-Apps that are still waiting in the queue. Called when a session ends (session timeout, and the start
-     * of a user switch), so an In-App that arrived in one session is never shown in the next one (the iOS SDK does the
-     * same when it creates a session).
+     * Drops the In-Apps waiting in the queue when a session ends (timeout, start of a user switch), so an In-App from
+     * one session is never shown in the next, as in the iOS SDK. The In-App on screen and In-Apps already taken from
+     * the queue are not touched.
      *
-     * Example: 5 copies of a campaign are waiting, the campaign is stopped, and the user comes back after 25 minutes.
-     * Without this, the next copy shows although the campaign is stopped. With this, the queue is empty.
-     *
-     * Safe on any thread and does no disk work, see [InAppQueue.clear]. It is not posted to the in-app thread on
-     * purpose: that thread can be busy for seconds with a media download, and a client-side In-App of the new session,
-     * which is enqueued from the event thread, would then be removed by the late clear. The In-App on screen and
-     * In-Apps already taken from the queue are not touched.
+     * Safe on any thread, no disk work, see [InAppQueue.clear]. Not posted to the in-app thread on purpose: a media
+     * download can keep it busy for seconds, and the late clear would remove a client-side In-App of the new session.
      */
     @AnyThread
     fun clearQueuedInApps() {
@@ -1218,9 +1213,8 @@ internal class InAppController(
      * The saved In-App belongs to the previous user, so it is not shown again after a process kill. Runs on the in-app
      * thread, after any save already queued for it.
      *
-     * The waiting In-Apps of the previous user are not dropped here. LoginController drops them with
-     * [clearQueuedInApps] at the start of the user switch, before the first events of the new user. This callback runs
-     * after those events, so a clear here would also remove an In-App they saved for the new user.
+     * The waiting In-Apps are not dropped here: LoginController calls [clearQueuedInApps] before the new user's first
+     * events, and this runs after them, so a clear here would remove an In-App saved for the new user.
      */
     override fun onChangeUser(deviceId: String, accountId: String) {
         val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)

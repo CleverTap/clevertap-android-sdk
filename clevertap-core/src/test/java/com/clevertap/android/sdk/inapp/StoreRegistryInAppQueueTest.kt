@@ -278,7 +278,7 @@ class StoreRegistryInAppQueueTest {
         assertEquals(1, queueLength)
     }
 
-    // SDK-6451: an in-app waiting in the queue is dropped when a new session starts.
+    // An in-app waiting in the queue is dropped when a new session starts.
 
     @Test
     fun `a new queue removes the stored queue on first use without reading it`() {

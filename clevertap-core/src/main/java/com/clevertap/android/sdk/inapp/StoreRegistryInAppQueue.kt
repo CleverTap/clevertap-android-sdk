@@ -26,16 +26,10 @@ import org.json.JSONObject
  * file is not deleted, since it holds other in-app data too. This is reported once per process. </p>
  *
  * <p>
- * An In-App waiting here belongs to the session it arrived in. [clear] is called when that session ends (session
- * timeout, user change), and a new queue starts as if [clear] was called, because what is stored then was saved by the
- * last app run. [clear] only sets a flag. The stored queue is removed at the start of the next enqueue, dequeue or
- * length read, under the same lock as that operation. </p>
- *
- * <p>
- * Example: 5 copies of a stopped campaign are waiting and the user returns after 25 minutes. [clear] is called on the
- * main thread and does no disk work. The next dequeue removes the 5 copies first and finds nothing to show. An enqueue
- * that comes first removes the 5 copies and then saves its own In-App, so a new In-App is never removed by an older
- * [clear], whichever thread runs first. </p>
+ * An In-App waiting here belongs to the session it arrived in. [clear] is called when that session ends, and a new
+ * queue starts as if it was called, since the stored queue then comes from the last app run. [clear] only sets a flag;
+ * the next enqueue, dequeue or length read removes the stored queue first, under its own lock. So an In-App enqueued
+ * after [clear] is kept and one enqueued before it is never handed out, whichever thread runs first. </p>
  *
  * @property storeRegistry The registry providing access to different stores, including [InAppStore].
  * @property logTag The tag to use when logging.
@@ -106,12 +100,9 @@ internal class StoreRegistryInAppQueue(
     }
 
     /**
-     * Does no disk work, so it is safe on any thread, the main thread too. See the class description.
-     *
-     * It takes no lock on purpose, unlike the other operations. They hold the lock while they decrypt, encrypt and
-     * write, which can take tens of milliseconds, and this method is called on the main thread when the session times
-     * out. With a lock here the main thread would wait for them. The flag is an AtomicBoolean so that this write needs
-     * no lock, and so that a queue operation takes the request exactly once (compareAndSet).
+     * No disk work and no lock, so it is safe on the main thread. The other operations hold the lock while they
+     * decrypt, encrypt and write, and the main thread must not wait for them. The AtomicBoolean lets this write skip
+     * the lock and lets one queue operation take the request exactly once (compareAndSet).
      */
     @AnyThread
     override fun clear() {

@@ -22,8 +22,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * SDK-6451: an in-app waiting in the queue belongs to the session it arrived in. It is dropped when a new session
- * starts (app start, session timeout, user change), so a campaign that was stopped meanwhile is not shown.
+ * An in-app waiting in the queue belongs to the session it arrived in. It is dropped when a new session starts (app
+ * start, session timeout, user change), so a campaign that was stopped meanwhile is not shown.
  *
  * These tests use the real [InAppStore] and [StoreRegistryInAppQueue]. Only the disk and the encryption are replaced:
  * [files] holds one map per preference file, like one file per user on a phone.
