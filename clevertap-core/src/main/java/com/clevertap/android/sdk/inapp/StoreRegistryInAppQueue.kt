@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.AnyThread
 import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import com.clevertap.android.sdk.Constants
@@ -7,6 +8,7 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.store.preference.InAppStore
 import com.clevertap.android.sdk.inapp.store.preference.StoreRegistry
 import com.clevertap.android.sdk.validation.ValidationResult
+import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 
 /**
@@ -23,6 +25,12 @@ import org.json.JSONObject
  * [IllegalStateException] caused by [OutOfMemoryError]. The queue is then treated as empty and saves are skipped. The
  * file is not deleted, since it holds other in-app data too. This is reported once per process. </p>
  *
+ * <p>
+ * An In-App waiting here belongs to the session it arrived in. [clear] is called when that session ends, and a new
+ * queue starts as if it was called, since the stored queue then comes from the last app run. [clear] only sets a flag;
+ * the next enqueue, dequeue or length read removes the stored queue first, under its own lock. So an In-App enqueued
+ * after [clear] is kept and one enqueued before it is never handed out, whichever thread runs first. </p>
+ *
  * @property storeRegistry The registry providing access to different stores, including [InAppStore].
  * @property logTag The tag to use when logging.
  * @property onQueueDropped Receives a [ValidationResult] describing a dropped or unavailable queue, reported as
@@ -37,6 +45,9 @@ internal class StoreRegistryInAppQueue(
 ) : InAppQueue {
 
     private var prefsLoadFailureReported = false
+
+    // Starts as true: in a new app process the stored queue was saved by the last app run.
+    private val clearRequested = AtomicBoolean(true)
 
     @WorkerThread
     @Synchronized
@@ -89,6 +100,16 @@ internal class StoreRegistryInAppQueue(
     }
 
     /**
+     * No disk work and no lock, so it is safe on the main thread. The other operations hold the lock while they
+     * decrypt, encrypt and write, and the main thread must not wait for them. The AtomicBoolean lets this write skip
+     * the lock and lets one queue operation take the request exactly once (compareAndSet).
+     */
+    @AnyThread
+    override fun clear() {
+        clearRequested.set(true)
+    }
+
+    /**
      * Retrieves the server-side In-App queue from the [InAppStore]. If the stored queue is too large to read, it is
      * dropped and an empty queue is returned.
      *
@@ -97,7 +118,11 @@ internal class StoreRegistryInAppQueue(
     private fun getQueue(): List<JSONObject> {
         val inAppStore = storeRegistry.inAppStore ?: return emptyList()
         return try {
-            inAppStore.readServerSideInApps()
+            if (removeStoredQueueIfRequested(inAppStore)) {
+                emptyList()
+            } else {
+                inAppStore.readServerSideInApps()
+            }
         } catch (oom: OutOfMemoryError) {
             Logger.v(logTag, "In-app queue too large to read, dropping it", oom)
             val storedLength = inAppStore.serverSideInAppsStoredLength()
@@ -110,6 +135,32 @@ internal class StoreRegistryInAppQueue(
             onPrefsLoadFailed(e)
             emptyList()
         }
+    }
+
+    /**
+     * Removes the stored queue when [clear] was called since the last queue operation. It is removed without being read
+     * or decrypted, so a queue that is too large to read is still removed. If the removal fails for any reason, the
+     * request is kept for the next queue operation.
+     *
+     * @return true if the stored queue was removed.
+     */
+    private fun removeStoredQueueIfRequested(inAppStore: InAppStore): Boolean {
+        if (!clearRequested.compareAndSet(true, false)) {
+            return false
+        }
+        var removed = false
+        try {
+            inAppStore.removeServerSideInApps()
+            removed = true
+        } finally {
+            if (!removed) {
+                // Whatever went wrong, the stored queue may still be there. The request is kept, so the next queue
+                // operation tries the removal again and does not read the old queue.
+                clearRequested.set(true)
+            }
+        }
+        Logger.v(logTag, "Cleared the in-app queue")
+        return true
     }
 
     /**

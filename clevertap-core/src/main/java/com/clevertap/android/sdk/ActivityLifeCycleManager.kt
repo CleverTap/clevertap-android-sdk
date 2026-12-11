@@ -16,6 +16,9 @@ import com.clevertap.android.sdk.pushnotification.PushProviders
 import com.clevertap.android.sdk.task.CTExecutors
 import com.clevertap.android.sdk.utils.Clock
 
+/** "No pause yet": no "last seen" time has this value, so the first long pause always clears. */
+private const val NO_PAUSE = -1L
+
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal open class ActivityLifeCycleManager(
     private val context: Context,
@@ -33,6 +36,15 @@ internal open class ActivityLifeCycleManager(
 ) {
 
     private val resumeTasksLock = Any()
+
+    // Not resumeTasksLock on purpose: the resume tasks can be slow (the first one reads prefs and device details), and
+    // a screen creation or push click on the main thread must not wait behind them. Held only by the first caller
+    // after a long pause, for memory work only: compare a number, set a flag.
+    private val inAppClearLock = Any()
+
+    // The "last seen" time of the last pause already dealt with: the queue was cleared for it, or the screen resumed
+    // within 20 minutes. Volatile, so it can be read without a lock.
+    @Volatile private var lastHandledPause = NO_PAUSE
 
     // Lifecycle
     fun activityPaused() {
@@ -81,7 +93,16 @@ internal open class ActivityLifeCycleManager(
 
     private fun runResumeTasksLocked() {
         config.logger.verbose(config.accountId, "App in foreground")
-        sessionManager.checkTimeoutSession()
+        val pausedAt = sessionManager.appLastSeen
+        if (sessionManager.checkTimeoutSession()) {
+            // Drop the in-apps waiting from the session that just ended (no disk work), unless a screen creation or
+            // push click already did it for this pause.
+            clearInAppQueueOnceForPause(pausedAt)
+        } else {
+            // A short pause that is now over. Record it, so a later push click does not judge it again. Example: paused
+            // at 10:00, back at 10:05; a push click at 10:25 is not "back after 25 minutes".
+            lastHandledPause = pausedAt
+        }
 
         // Anything in this If block will run once per App Launch.
         if (!coreMetaData.isAppLaunchPushed) {
@@ -113,7 +134,43 @@ internal open class ActivityLifeCycleManager(
         inAppController.showNotificationIfAvailable()
     }
 
+    /**
+     * Drops the in-apps waiting from before a long pause when a screen is created or a push click is recorded, which
+     * can both happen before the screen resumes. Example: away for 25 minutes, the user taps a push. The old in-apps
+     * are dropped here, Notification Clicked then saves in-app P, and P is kept at resume because the clear runs once
+     * per pause.
+     *
+     * Only the clear is early; the session still ends at resume, with the same 20 minute rule and "last seen" time.
+     */
+    fun clearInAppQueueAfterLongPause() {
+        val pausedAt = sessionManager.appLastSeen
+        val sessionTimeoutMillis = Constants.SESSION_LENGTH_MINS * Constants.ONE_MIN_IN_MILLIS
+        if (pausedAt > 0 && clock.currentTimeMillis() - pausedAt > sessionTimeoutMillis) {
+            clearInAppQueueOnceForPause(pausedAt)
+        }
+    }
+
+    /**
+     * Asks for the clear unless this pause is already dealt with. Only the first caller after a long pause takes
+     * [inAppClearLock]; it asks for the clear and only then records the pause. So a caller that sees the pause recorded
+     * knows no clear for it is still coming, and what it saves next is kept.
+     */
+    private fun clearInAppQueueOnceForPause(pausedAt: Long) {
+        if (pausedAt == lastHandledPause) {
+            return
+        }
+        synchronized(inAppClearLock) {
+            if (pausedAt == lastHandledPause) {
+                return
+            }
+            inAppController.clearQueuedInApps()
+            lastHandledPause = pausedAt
+        }
+    }
+
     fun onActivityCreated(notification: Bundle?, deepLink: Uri?, accountId: String?) {
+        // Before the notification click below is recorded, for every instance: each has its own queue.
+        clearInAppQueueAfterLongPause()
         try {
             val shouldProcess = (accountId == null && config.isDefaultInstance) || config.accountId == accountId
             if (!shouldProcess) {

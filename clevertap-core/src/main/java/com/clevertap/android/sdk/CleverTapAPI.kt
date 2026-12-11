@@ -1791,6 +1791,9 @@ internal constructor(
      * @param extras The [Bundle] object that contains the notification details
      */
     public fun pushNotificationClickedEvent(extras: Bundle?) {
+        // A push click can be recorded before the screen resumes. In-apps waiting from before a long pause are
+        // dropped first, so the in-app this click brings is not removed with them when the screen resumes.
+        coreState.activityLifeCycleManager.clearInAppQueueAfterLongPause()
         coreState.analyticsManager.pushNotificationClickedEvent(extras)
     }
 

@@ -145,6 +145,28 @@ class LoginControllerTest : BaseTestCase() {
     }
 
     @Test
+    fun `asyncProfileSwitchUser drops the previous user's waiting in-apps before the first events of the new user`() {
+        // App Launched and the profile push run at once and can save an in-app for the new user.
+        // The clear must come before them, or it would remove that in-app too.
+        val profile = mapOf("Name" to "John Doe")
+        val inAppController = controllerManager.inAppController!!
+
+        mockkStatic(CTExecutorFactory::class) {
+            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(cleverTapInstanceConfig)
+
+            loginController.asyncProfileSwitchUser(profile, "12345", "54321")
+        }
+
+        verifyOrder {
+            inAppController.clearQueuedInApps()
+            sessionManager.destroySession()
+            analyticsManager.forcePushAppLaunchedEvent()
+            analyticsManager.pushProfile(profile)
+        }
+        verify(exactly = 1) { inAppController.clearQueuedInApps() }
+    }
+
+    @Test
     fun `asyncProfileSwitchUser when null cacheGuid`() {
         val profile = mapOf("Name" to "John Doe", "Email" to "john.doe@example.com")
         val cacheGuid = null

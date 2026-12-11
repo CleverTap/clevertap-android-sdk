@@ -22,15 +22,24 @@ internal open class SessionManager(
         private set
 
     // SessionManager/session management
-    fun checkTimeoutSession() {
+    /**
+     * Ends the session if the app was away for more than 20 minutes.
+     *
+     * @return true if this call ended the session. The caller uses it to drop the in-apps that were waiting in that
+     *   session. Example: away for 25 minutes, the session ends, true. Away for 5 minutes, or no pause yet in this app
+     *   run, nothing changes, false.
+     */
+    fun checkTimeoutSession(): Boolean {
         if (appLastSeen <= 0) {
-            return
+            return false
         }
         val now = System.currentTimeMillis()
         if ((now - appLastSeen) > Constants.SESSION_LENGTH_MINS * Constants.ONE_MIN_IN_MILLIS) {
             config.logger.verbose(config.accountId, "Session Timed Out")
             destroySession()
+            return true
         }
+        return false
     }
 
     override fun destroySession() {

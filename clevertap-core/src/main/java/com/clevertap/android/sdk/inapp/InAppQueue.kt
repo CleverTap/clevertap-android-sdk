@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.AnyThread
 import androidx.annotation.RestrictTo
 import androidx.annotation.WorkerThread
 import org.json.JSONObject
@@ -45,4 +46,13 @@ internal interface InAppQueue {
      * @return The length of the In-App queue.
      */
     @WorkerThread fun getQueueLength(): Int
+
+    /**
+     * Drops every In-App message that is waiting in the queue now.
+     *
+     * A waiting In-App belongs to the session it arrived in. This is called when that session ends, so the In-App is
+     * never shown in a later session. It returns at once and is safe on any thread: an In-App enqueued after this call
+     * is kept, and an In-App enqueued before it is never handed out by a later [dequeue].
+     */
+    @AnyThread fun clear()
 }
