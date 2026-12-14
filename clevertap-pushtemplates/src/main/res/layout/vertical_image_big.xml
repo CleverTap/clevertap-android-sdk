@@ -102,6 +102,7 @@
             <!-- CTA Button: FrameLayout with ImageView bg for gradient support -->
             <FrameLayout
                 android:id="@+id/vertical_img_btn_frame"
+            android:clipToOutline="true"
                 android:layout_width="match_parent"
                 android:layout_height="32dp"
                 android:layout_marginTop="8dp"
@@ -111,6 +112,7 @@
 
                 <ImageView
                     android:id="@+id/vertical_img_btn_bg"
+                android:clipToOutline="true"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="fitXY"
