@@ -32,6 +32,12 @@ internal object DebugTime {
 
     @Volatile private var disabledWarned = false
 
+    // Application context only, so holding it in this singleton can't leak an Activity.
+    @Volatile private var appContext: Context? = null
+
+    // The application [prefs] belong to. One per process in an app; a new one per test in Robolectric.
+    @Volatile private var boundApp: Context? = null
+
     // Weak, so a listener's lifetime stays owned by the SDK object that registered it.
     private val listeners = CopyOnWriteArrayList<WeakReference<SdkClockChangeListener>>()
 
@@ -41,20 +47,23 @@ internal object DebugTime {
      * @return true when the controls are enabled (the host app is debuggable)
      */
     fun init(context: Context): Boolean {
+        val app = context.applicationContext
+        appContext = app
         if (!isDebuggable(context)) {
             warnDisabled()
             return false
         }
-        if (prefs != null) {
+        if (prefs != null && boundApp === app) {
             return true
         }
         synchronized(this) {
-            if (prefs != null) {
+            if (prefs != null && boundApp === app) {
                 return true
             }
-            val loaded = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val loaded = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             state.restore(read(loaded))
             prefs = loaded
+            boundApp = app
         }
         Log.w(TAG, BANNER)
         if (state.isActive) {
@@ -68,26 +77,45 @@ internal object DebugTime {
         listeners.add(WeakReference(listener))
     }
 
-    /** Runs one command and returns a line describing the outcome. Never throws. */
+    /** Runs one link command and returns a line describing the outcome. Never throws. */
     fun handle(context: Context, name: String?, param: (String) -> String?): String {
         if (!init(context)) {
-            return "CleverTap time error: controls are disabled because this app is not debuggable"
+            return "CleverTap time error: $DISABLED_REASON"
         }
         return try {
-            val command = DebugTimeCommand.parse(name = name, param = param)
-            command.applyTo(state)
-            if (command.movesClock) {
-                save()
-                notifyClockChanged()
-            }
-            if (state.isActive) {
-                Log.e(TAG, "SDK CLOCK IS NOT REAL TIME after $command: ${state.describe()}")
-            } else {
-                Log.i(TAG, "$command -> SDK clock is back to real time")
-            }
+            run(command = DebugTimeCommand.parse(name = name, param = param))
             "CleverTap time: ${state.describe()}"
         } catch (e: IllegalArgumentException) {
             "CleverTap time error: ${e.message}".also { Log.w(TAG, it) }
+        }
+    }
+
+    /**
+     * Runs one command from code ([CleverTapDebugTime]): the same path as a link, so saving, the running-timer re-check
+     * and the logging are identical.
+     *
+     * @throws IllegalStateException when the controls are off (app not debuggable, or the SDK's startup provider never
+     *   ran). Loud on purpose: a test must not carry on believing it moved the clock.
+     */
+    fun runFromCode(command: DebugTimeCommand) {
+        val context = appContext
+        check(context != null && init(context)) { "CleverTap debug time controls are unavailable: $DISABLED_REASON" }
+        run(command = command)
+    }
+
+    private const val DISABLED_REASON =
+        "controls are disabled because this app is not debuggable (or the SDK's startup provider was removed)"
+
+    private fun run(command: DebugTimeCommand) {
+        command.applyTo(state)
+        if (command.movesClock) {
+            save()
+            notifyClockChanged()
+        }
+        if (state.isActive) {
+            Log.e(TAG, "SDK CLOCK IS NOT REAL TIME after $command: ${state.describe()}")
+        } else {
+            Log.i(TAG, "$command -> SDK clock is real time")
         }
     }
 

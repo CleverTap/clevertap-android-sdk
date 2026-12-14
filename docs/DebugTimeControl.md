@@ -22,6 +22,45 @@ Any app that depends on `project(":clevertap-core")` and is built as **debug** g
 
 An app using the Maven artifact never has the controls.
 
+**A test app outside this repo.** Maven Central has only the release SDK, so take the debug AAR from a local build (`./gradlew :clevertap-core:bundleDebugAar` produces `clevertap-core/build/outputs/aar/clevertap-android-sdk-debug-<version>.aar`). Use it for the debug build only:
+```kotlin
+dependencies {
+    debugImplementation(files("libs/clevertap-android-sdk-debug-<version>.aar"))
+    releaseImplementation("com.clevertap.android:clevertap-android-sdk:<version>")
+}
+```
+
+## Code API: `CleverTapDebugTime`
+For the test app's own code. It does exactly what the links below do: saves the setting, re-checks running in-app timers, logs loudly, and respects the kill switch.
+
+Call it **only from `src/debug` or `androidTest`**. The class doesn't exist in the release SDK, so a reference in `src/main` breaks the app's release build. That's deliberate, so no call can reach a store build.
+
+| Method | Effect |
+|---|---|
+| `currentTimeMillis(): Long` | The SDK's current time (device time when nothing is moved) |
+| `isClockMoved(): Boolean` | True while shifted or frozen |
+| `setTime(epochMillis: Long)` | Jump to that time; it keeps running |
+| `shift(millis: Long)` | Move forward, or back if negative |
+| `shift(amount: Long, unit: TimeUnit)` | e.g. `shift(20, TimeUnit.MINUTES)` |
+| `shift(duration: Duration)` | Kotlin only, e.g. `shift(20.minutes)` |
+| `freeze()` / `freeze(atEpochMillis: Long)` | Stop the clock now, or at that time |
+| `unfreeze()` | Run again from where it was frozen |
+| `reset()` | Back to device time. Call it at the end of every test. |
+| `describe(): String` | One line of state, for logs and assertion messages |
+
+```kotlin
+// src/debug/.../TimeTestHooks.kt in the test app
+CleverTapDebugTime.shift(20.minutes)   // the delayed in-app fires now
+CleverTapDebugTime.reset()
+```
+```java
+CleverTapDebugTime.shift(20, TimeUnit.MINUTES);
+CleverTapDebugTime.reset();
+```
+
+- **Disabled app:** if the app isn't debuggable, every method that moves the clock throws `IllegalStateException`, so a test can never silently carry on with real time.
+- **Timer re-check timing:** timers are re-checked on a background thread right after the call returns, so wait for the UI (for example, wait for the in-app view) rather than asserting instantly.
+
 ## Commands
 Send a VIEW link: `clevertap-debug://time/<command>?<params>`
 
