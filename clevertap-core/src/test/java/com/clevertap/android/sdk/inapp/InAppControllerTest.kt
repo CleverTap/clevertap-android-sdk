@@ -1436,6 +1436,92 @@ class InAppControllerTest {
     }
 
     @Test
+    fun `clearQueuedInApps drops the waiting in-apps so none is shown afterwards`() {
+        // Two in-apps are left from a session that ended.
+        val inApps =
+            JSONArray(
+                "[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA},${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]",
+            )
+        fakeInAppQueue.enqueueAll(inApps.toList())
+        val inAppController = createInAppController()
+
+        inAppController.clearQueuedInApps()
+        inAppController.showNotificationIfAvailable()
+
+        assertEquals(0, fakeInAppQueue.getQueueLength())
+        assertNull(InAppController.currentlyDisplayingInApp)
+    }
+
+    @Test
+    fun `an in-app that arrives after clearQueuedInApps is displayed`() {
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]").toList())
+        val inAppController = createInAppController()
+        inAppController.clearQueuedInApps()
+
+        // The new session delivers an interstitial. Only this one is shown, not the cover left from before.
+        inAppController.addInAppNotificationsToQueue(
+            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList(),
+        )
+
+        verifyInAppsDisplayed(inAppController, CTInAppType.CTInAppTypeInterstitial.toString())
+        assertEquals(0, fakeInAppQueue.getQueueLength())
+    }
+
+    @Test
+    fun `user switch while the in-app thread is busy keeps the first in-app of the new user`() {
+        // The in-app thread also downloads in-app media, so it can be busy for seconds. A client-side in-app is
+        // saved straight from the event thread and does not wait for it.
+        val executors = MockCTExecutors().apply { deferFeatureThreadTasks = true }
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]").toList())
+        val inAppController = createInAppController(executors = executors)
+
+        // The order LoginController uses: drop the previous user's in-apps, raise the new user's first events
+        // (which save the "welcome" interstitial), then run the user change callbacks.
+        inAppController.clearQueuedInApps()
+        inAppController.addInAppNotificationsToQueue(
+            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList(),
+        )
+        inAppController.onChangeUser("new_device_id", "account_id")
+        executors.runPendingFeatureThreadTasks()
+
+        // The cover of the previous user is dropped. The interstitial of the new user is shown.
+        assertEquals(
+            CTInAppType.CTInAppTypeInterstitial.toString(),
+            InAppController.currentlyDisplayingInApp?.type,
+        )
+    }
+
+    @Test
+    fun `session timeout while the in-app thread is busy keeps the first in-app of the new session`() {
+        val executors = MockCTExecutors().apply { deferFeatureThreadTasks = true }
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_COVER_WITH_FUNCTION_BUTTON_ACTION}]").toList())
+        val inAppController = createInAppController(executors = executors)
+
+        inAppController.clearQueuedInApps()
+        inAppController.addInAppNotificationsToQueue(
+            JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList(),
+        )
+        executors.runPendingFeatureThreadTasks()
+
+        assertEquals(
+            CTInAppType.CTInAppTypeInterstitial.toString(),
+            InAppController.currentlyDisplayingInApp?.type,
+        )
+    }
+
+    @Test
+    fun `the user change callback keeps an in-app saved for the new user during the user switch`() {
+        // The new user's profile push saved this in-app before the callback runs. The callback must not drop it.
+        fakeInAppQueue.enqueueAll(JSONArray("[${InAppFixtures.TYPE_INTERSTITIAL_WITH_MEDIA}]").toList())
+        val inAppController = createInAppController()
+
+        inAppController.onChangeUser("new_device_id", "account_id")
+        inAppController.showNotificationIfAvailable()
+
+        verifyInAppsDisplayed(inAppController, CTInAppType.CTInAppTypeInterstitial.toString())
+    }
+
+    @Test
     fun `showNotificationIfAvailable should not display in-apps rejected by InAppListener`() {
         val inApps =
             JSONArray(

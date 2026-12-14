@@ -17,6 +17,11 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.verify
+import io.mockk.verifyOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
@@ -36,6 +41,7 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
     private lateinit var manifestInfo: ManifestInfo
     private lateinit var coreState: CoreState
     private lateinit var inboxV2Bridge: InboxV2Bridge
+    private val clock = FakeClock()
 
     @Before
     @Throws(Exception::class)
@@ -57,10 +63,12 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
                 coreState.inAppController,
                 coreState.baseEventQueueManager,
                 MockCTExecutors(),
-                FakeClock(),
+                clock,
                 inboxV2Bridge,
             )
     }
+
+    private fun minutesAgo(minutes: Int): Long = clock.currentTimeMillis() - minutes * Constants.ONE_MIN_IN_MILLIS
 
     @Test
     fun test_activityPaused_appForegroundInCoreMetadataMustBeFalse() {
@@ -129,6 +137,198 @@ class ActivityLifeCycleManagerTest : BaseTestCase() {
         verify(exactly = 0) { geofenceCallbackSpy.triggerLocation() }
         verify { coreState.baseEventQueueManager.pushInitialEventsAsync() }
         verify { coreState.inAppController.showNotificationIfAvailable() }
+    }
+
+    // In-apps waiting from a session that ended are dropped, as the iOS SDK does.
+
+    @Test
+    fun `activityResumed after the session timed out clears the waiting in-apps before showing the next one`() {
+        // Back after 25 minutes: the timeout check ends the session and says so.
+        every { coreState.sessionManager.checkTimeoutSession() } returns true
+
+        activityLifeCycleManager.activityResumed()
+
+        verifyOrder {
+            coreState.inAppController.clearQueuedInApps()
+            coreState.inAppController.showNotificationIfAvailable()
+        }
+    }
+
+    @Test
+    fun `activityResumed keeps the waiting in-apps when the session id changes for another reason than a timeout`() {
+        // Back after 2 minutes, and a user switch on another thread ends session 1796700000 at the same moment.
+        // The timeout check itself says "no timeout", so nothing is dropped: the user switch does its own clear.
+        coreState.coreMetaData.currentSessionId = 1796700000
+        every { coreState.sessionManager.checkTimeoutSession() } answers
+            {
+                coreState.coreMetaData.currentSessionId = 0
+                false
+            }
+
+        activityLifeCycleManager.activityResumed()
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `activityResumed within the same session keeps the waiting in-apps`() {
+        // Back after 5 minutes: the timeout check leaves session 1796700000 running and says "no timeout".
+        coreState.coreMetaData.currentSessionId = 1796700000
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
+
+        activityLifeCycleManager.activityResumed()
+
+        verify { coreState.sessionManager.checkTimeoutSession() }
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+        verify { coreState.inAppController.showNotificationIfAvailable() }
+    }
+
+    @Test
+    fun `onActivityCreated after a long pause clears the waiting in-apps before the notification click is recorded`() {
+        // Away for 25 minutes, then the user taps a push. The click can save an in-app before the screen resumes.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
+        val notification = Bundle().apply { putString(Constants.NOTIFICATION_TAG, "tag") }
+
+        activityLifeCycleManager.onActivityCreated(notification, null, cleverTapInstanceConfig.accountId)
+
+        verifyOrder {
+            coreState.inAppController.clearQueuedInApps()
+            coreState.analyticsManager.pushNotificationClickedEvent(notification)
+        }
+    }
+
+    @Test
+    fun `activityResumed does not clear again when onActivityCreated already cleared for the same pause`() {
+        // The in-app that the push click saved between screen creation and resume must not be removed at resume.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
+        every { coreState.sessionManager.checkTimeoutSession() } returns true
+
+        activityLifeCycleManager.onActivityCreated(null, null, null)
+        activityLifeCycleManager.activityResumed()
+
+        verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+        // The session check itself still runs at resume, as before.
+        verify(exactly = 1) { coreState.sessionManager.checkTimeoutSession() }
+    }
+
+    @Test
+    fun `onActivityCreated after a short pause keeps the waiting in-apps`() {
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(5)
+
+        activityLifeCycleManager.onActivityCreated(null, null, null)
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `onActivityCreated on a fresh app start keeps the waiting in-apps`() {
+        // No screen was ever paused in this app run, so there is no pause to judge.
+        every { coreState.sessionManager.appLastSeen } returns 0
+
+        activityLifeCycleManager.onActivityCreated(null, null, null)
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `a second long pause clears the waiting in-apps again`() {
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+        verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+
+        // The user leaves again and comes back after another long pause: a new "last seen" time.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(30)
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+
+        verify(exactly = 2) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `a push click long after a short pause that already ended keeps the waiting in-apps`() {
+        // Paused at 10:00, back at 10:05: a short pause, and it is over.
+        val pausedAt = minutesAgo(5)
+        every { coreState.sessionManager.appLastSeen } returns pausedAt
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
+        activityLifeCycleManager.activityResumed()
+
+        // The user keeps using the app. At 10:25 a push click is recorded without a new pause, so the "last seen"
+        // time is still 10:00. That is 25 minutes ago, but the app was away for 5 minutes only.
+        clock.timeMillis += 20 * Constants.ONE_MIN_IN_MILLIS
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+        activityLifeCycleManager.onActivityCreated(null, null, null)
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `a long pause after a short pause still clears the waiting in-apps`() {
+        // A short pause that ended.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(5)
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
+        activityLifeCycleManager.activityResumed()
+
+        // The user leaves again, and this time comes back after 25 minutes by a push tap.
+        every { coreState.sessionManager.appLastSeen } returns clock.currentTimeMillis()
+        clock.timeMillis += 25 * Constants.ONE_MIN_IN_MILLIS
+        activityLifeCycleManager.clearInAppQueueAfterLongPause()
+
+        verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+    }
+
+    @Test
+    fun `activityResumed on a fresh app start keeps an in-app queued before the first session`() {
+        // No pause yet in this app run, so the timeout check says "no timeout". A test in-app from a push tap is
+        // queued before the first resume and must still show.
+        // The in-apps left by the last app run were already removed when the in-app store was created.
+        coreState.coreMetaData.currentSessionId = 0
+        every { coreState.sessionManager.checkTimeoutSession() } returns false
+
+        activityLifeCycleManager.activityResumed()
+
+        verify(exactly = 0) { coreState.inAppController.clearQueuedInApps() }
+        verify { coreState.inAppController.showNotificationIfAvailable() }
+    }
+
+    @Test
+    fun `pause, screen creation and push click do not wait for resume tasks that run on another thread`() {
+        // An app that creates its instance in code runs the resume tasks on its own thread, and those can be slow.
+        // Here the geofence step is held open, so that thread stays inside the resume tasks.
+        val resumeTasksStarted = CountDownLatch(1)
+        val letResumeTasksFinish = CountDownLatch(1)
+        coreState.callbackManager.geofenceCallback =
+            object : GeofenceCallback {
+                override fun handleGeoFences(jsonObject: JSONObject) {}
+
+                override fun triggerLocation() {
+                    resumeTasksStarted.countDown()
+                    letResumeTasksFinish.await(30, TimeUnit.SECONDS)
+                }
+            }
+        coreState.coreMetaData.isAppLaunchPushed = false
+        // The instance is new, so it has seen no pause yet.
+        every { coreState.sessionManager.appLastSeen } returns 0
+        val resumeThread = thread { activityLifeCycleManager.runResumeTasks() }
+        assertTrue(resumeTasksStarted.await(10, TimeUnit.SECONDS))
+        // The pause the main thread sees: the app was away for 25 minutes. So the calls below do ask for the clear.
+        every { coreState.sessionManager.appLastSeen } returns minutesAgo(25)
+
+        // This thread stands for the main thread.
+        val mainThread = Executors.newSingleThreadExecutor()
+        try {
+            val calls = mainThread.submit {
+                activityLifeCycleManager.activityPaused()
+                activityLifeCycleManager.onActivityCreated(null, null, null)
+                activityLifeCycleManager.clearInAppQueueAfterLongPause()
+            }
+            // Throws TimeoutException if any of the three calls waits for the resume tasks to finish.
+            calls.get(5, TimeUnit.SECONDS)
+            verify(exactly = 1) { coreState.inAppController.clearQueuedInApps() }
+        } finally {
+            letResumeTasksFinish.countDown()
+            resumeThread.join()
+            mainThread.shutdown()
+        }
     }
 
     @Test

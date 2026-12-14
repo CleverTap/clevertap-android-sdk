@@ -1,6 +1,5 @@
 package com.clevertap.android.sdk.inapp.customtemplates
 
-import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CleverTapInstanceConfig
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.ACTION
 import com.clevertap.android.sdk.inapp.customtemplates.TemplateArgumentType.BOOLEAN
@@ -57,8 +56,7 @@ import org.json.JSONObject
  * @param functionsPresenter A presenter for all functions in the json definitions. Required if there is at least one
  *   template with type "function".
  */
-@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal open class JsonTemplatesProducer(
+public open class JsonTemplatesProducer(
     private val jsonTemplatesDefinition: String,
     private val templatesPresenter: TemplatePresenter?,
     private val functionsPresenter: FunctionPresenter?,

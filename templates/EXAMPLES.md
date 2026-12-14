@@ -335,7 +335,7 @@ override fun onInboxItemClicked(message: CTInboxMessage, contentPageIndex: Int, 
     // buttonIndex is the button clicked (0, 1 or 2), or -1 when the message body was clicked.
     val content = message.inboxMessageContents.getOrNull(contentPageIndex) ?: return
     if (buttonIndex == -1) {
-        Log.i(TAG, "Inbox message clicked, template: ${message.type}")
+        Log.i(TAG, "Inbox message clicked, template: \${message.type}")
         return
     }
     val button = content.links?.optJSONObject(buttonIndex) ?: return
@@ -362,7 +362,7 @@ Kotlin
 
 ```kotlin
 override fun onInboxButtonClick(payload: HashMap<String, String>) {
-    payload.forEach { (key, value) -> Log.i(TAG, "Inbox button key-value: $key = $value") }
+    payload.forEach { (key, value) -> Log.i(TAG, "Inbox button key-value: \$key = \$value") }
 }
 ```
 

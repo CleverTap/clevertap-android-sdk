@@ -40,8 +40,22 @@ class MockCTExecutors @JvmOverloads constructor(config: CleverTapInstanceConfig?
         return Task(config, executor, executor, "postAsyncSafelyTask")
     }
 
+    /**
+     * When true, work posted to a feature thread (for example the in-app thread) waits until
+     * [runPendingFeatureThreadTasks], like when that thread is busy with an in-app media download.
+     */
+    var deferFeatureThreadTasks = false
+    private val pendingFeatureThreadTasks = mutableListOf<Runnable>()
+
+    fun runPendingFeatureThreadTasks() {
+        while (pendingFeatureThreadTasks.isNotEmpty()) {
+            pendingFeatureThreadTasks.removeAt(0).run()
+        }
+    }
+
     override fun <TResult : Any?> postAsyncSafelyTask(featureTask: String?): Task<TResult> {
-        val executor = MockExecutorService()
+        val executor =
+            if (deferFeatureThreadTasks) Executor { pendingFeatureThreadTasks.add(it) } else MockExecutorService()
         return Task(config, executor, executor, "postAsyncSafelyTask")
     }
 }
