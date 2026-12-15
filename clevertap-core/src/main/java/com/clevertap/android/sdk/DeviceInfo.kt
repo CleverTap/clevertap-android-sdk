@@ -325,6 +325,7 @@ internal constructor(
     private val pushStatusRead = BackgroundRead("notification permission", { readPushStatus() }, deviceReadExecutor)
 
     // Per resume and on network change. Only sent when network info reporting is on, so not part of state.
+    // Bluetooth has no callback here, so turning it on or off shows up at the next resume or network change.
     @Volatile private var lastNetworkSnapshot: NetworkSnapshot? = null
 
     private val networkSnapshotRead = BackgroundRead("network info", { readNetworkSnapshot() }, deviceReadExecutor)

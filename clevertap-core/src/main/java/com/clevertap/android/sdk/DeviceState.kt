@@ -138,7 +138,8 @@ internal data class DeviceState(
     @Suppress("TooManyFunctions")
     companion object {
 
-        // Same numbers as iOS UNAuthorizationStatus. Android has no not determined, provisional or ephemeral.
+        // Same numbers as iOS UNAuthorizationStatus. Android has no not determined, provisional or ephemeral, so
+        // on Android 13+ users who have not been asked for the permission yet are also sent as 1.
         const val PUSH_STATUS_DENIED = 1
         const val PUSH_STATUS_ALLOWED = 2
 
