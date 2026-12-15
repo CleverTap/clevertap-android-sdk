@@ -5,6 +5,7 @@ import android.content.Context
 import android.location.Location
 import android.os.Bundle
 import android.os.Looper
+import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
 import androidx.annotation.RestrictTo
 import androidx.annotation.VisibleForTesting
@@ -617,6 +618,20 @@ internal class InAppController(
         pipManager.dismissFromApi()
     }
 
+    /**
+     * Drops the In-Apps waiting in the queue when a session ends (timeout, start of a user switch), so an In-App from
+     * one session is never shown in the next, as in the iOS SDK. The In-App on screen and In-Apps already taken from
+     * the queue are not touched.
+     *
+     * Safe on any thread, no disk work, see [InAppQueue.clear]. Not posted to the in-app thread on purpose: a media
+     * download can keep it busy for seconds, and the late clear would remove a client-side In-App of the new session.
+     */
+    @AnyThread
+    fun clearQueuedInApps() {
+        inAppQueue.clear()
+        logger.verbose(defaultLogTag, "Asked to clear the in-app queue")
+    }
+
     @WorkerThread
     fun addInAppNotificationsToQueue(inappNotifs: List<JSONObject>) {
         try {
@@ -1197,6 +1212,9 @@ internal class InAppController(
     /**
      * The saved In-App belongs to the previous user, so it is not shown again after a process kill. Runs on the in-app
      * thread, after any save already queued for it.
+     *
+     * The waiting In-Apps are not dropped here: LoginController calls [clearQueuedInApps] before the new user's first
+     * events, and this runs after them, so a clear here would remove an In-App saved for the new user.
      */
     override fun onChangeUser(deviceId: String, accountId: String) {
         val task = executors.postAsyncSafelyTask<Unit>(Constants.TAG_FEATURE_IN_APPS)

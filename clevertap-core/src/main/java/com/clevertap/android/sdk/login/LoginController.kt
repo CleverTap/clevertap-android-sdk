@@ -92,6 +92,10 @@ internal open class LoginController(
                 controllerManager.inAppController?.abandonAppLaunchArbitration()
                 contentFetchManager.cancelAllResponseJobs()
                 cancelScheduledInApps()
+                // The previous user's waiting in-apps are dropped here, before the first event of the new
+                // user. App Launched and the profile push below run at once on this thread and can save an
+                // in-app for the new user. A clear that came after them would remove that in-app too.
+                controllerManager.inAppController?.clearQueuedInApps()
                 dbManager.clearQueues(context)
 
                 // clear out the old data

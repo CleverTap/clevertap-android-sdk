@@ -917,6 +917,11 @@ public final class com/clevertap/android/sdk/inapp/customtemplates/CustomTemplat
 public abstract interface class com/clevertap/android/sdk/inapp/customtemplates/FunctionPresenter : com/clevertap/android/sdk/inapp/customtemplates/CustomTemplatePresenter {
 }
 
+public class com/clevertap/android/sdk/inapp/customtemplates/JsonTemplatesProducer : com/clevertap/android/sdk/inapp/customtemplates/TemplateProducer {
+	public fun <init> (Ljava/lang/String;Lcom/clevertap/android/sdk/inapp/customtemplates/TemplatePresenter;Lcom/clevertap/android/sdk/inapp/customtemplates/FunctionPresenter;)V
+	public fun defineTemplates (Lcom/clevertap/android/sdk/CleverTapInstanceConfig;)Ljava/util/Set;
+}
+
 public abstract interface class com/clevertap/android/sdk/inapp/customtemplates/TemplatePresenter : com/clevertap/android/sdk/inapp/customtemplates/CustomTemplatePresenter {
 	public abstract fun onClose (Lcom/clevertap/android/sdk/inapp/customtemplates/CustomTemplateContext$TemplateContext;)V
 }

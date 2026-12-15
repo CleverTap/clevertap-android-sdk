@@ -597,7 +597,7 @@ Java ones. Public API classes in the BCV dumps went from 390 to 140.
 - **Explicit API mode** (`kotlin { explicitApi() }`) is on for all SDK modules: a public
   declaration without an explicit visibility/return type is a compile error.
 - **Now internal (Kotlin callers lose them; Java still links):** the in-app engine (triggers,
-  evaluation, stores, caches, PIP config, video handles, `JsonTemplatesProducer`), network/db/crypto/
+  evaluation, stores, caches, PIP config, video handles), network/db/crypto/
   validation/profile-traversal/utils internals, `CTXtensions`, `CTPreferenceCache`, `CTWorkManager`,
   live-update internals, `PushProviders`, `DeviceInfo`, `BaseCallbackManager`, `CTMessageDAO`, push
   templates' `PTScaleType`, checkers and validators.
