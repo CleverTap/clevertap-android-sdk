@@ -67,7 +67,7 @@ internal class InAppImageMemoryAccessObjectV1(
         val file = fetchDiskMemory(key)
         return file?.let {
             logger?.verbose(TAG_FILE_DOWNLOAD, "$key data found in image disk memory")
-            val bitmap = fileToBitmap(it)
+            val bitmap = fileToSampledBitmap(it)
             if (bitmap != null) {
                 saveInMemory(key, Pair(bitmap, it))
             }

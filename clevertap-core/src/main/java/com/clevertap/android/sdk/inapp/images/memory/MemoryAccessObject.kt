@@ -3,6 +3,7 @@ package com.clevertap.android.sdk.inapp.images.memory
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.RestrictTo
+import com.clevertap.android.sdk.bitmap.BitmapSampling
 import com.clevertap.android.sdk.inapp.images.hasValidBitmap
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -37,6 +38,17 @@ internal val fileToBitmap: (file: File?) -> Bitmap? = { file ->
         null
     }
 }
+/**
+ * Like [fileToBitmap], but the bitmap is decoded no bigger than the screen needs (see [BitmapSampling]). It is only
+ * used for in-app images. GIF and file caches keep using [fileToBitmap], which decodes at full size.
+ *
+ * @return The decoded [Bitmap], or null if the file is null, missing or cannot be decoded.
+ */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
+internal val fileToSampledBitmap: (file: File?) -> Bitmap? = { file ->
+    file?.let { BitmapSampling.decodeFile(it.absolutePath) }
+}
+
 /**
  * Reads the contents of a [File] into a [ByteArray].
  *

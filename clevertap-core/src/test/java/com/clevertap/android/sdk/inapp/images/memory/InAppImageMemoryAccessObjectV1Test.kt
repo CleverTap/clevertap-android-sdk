@@ -94,7 +94,7 @@ class InAppImageMemoryAccessObjectV1Test {
     @Test
     fun `fetchDiskMemoryAndTransform transforms data from disk cache`() {
         every { mockDiskCache.get(key) } returns mockFile
-        every { fileToBitmap(mockFile) } returns mockBitmap
+        every { fileToSampledBitmap(mockFile) } returns mockBitmap
         every { mockMemoryCache.add(key, mockData) } returns true
 
         assertEquals(mockBitmap, inAppImageMemoryAccessObjectV1.fetchDiskMemoryAndTransform(key, ToBitmap))
@@ -120,7 +120,7 @@ class InAppImageMemoryAccessObjectV1Test {
     @Test
     fun `fetchDiskMemoryAndTransform returns null when transformation fails`() {
         every { mockDiskCache.get(key) } returns mockFile
-        every { fileToBitmap(mockFile) } returns null
+        every { fileToSampledBitmap(mockFile) } returns null
         assertNull(
             inAppImageMemoryAccessObjectV1.fetchDiskMemoryAndTransform(
                 key,
