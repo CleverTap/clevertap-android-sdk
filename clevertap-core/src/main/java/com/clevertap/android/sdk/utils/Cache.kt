@@ -97,7 +97,9 @@ internal class InMemoryLruCache<T : Any>(
 /**
  * Extension function to calculate the size of an object in kilobytes.
  *
- * Supports [Bitmap] and [ByteArray] types. For other types, returns a default size of 1 kilobyte.
+ * Supports [Bitmap] and [ByteArray] types. A [Pair] is the sum of its two parts, because the in-app caches store a
+ * `Pair<Bitmap, File>` or `Pair<ByteArray, File>` and the data inside must be counted. For other types, returns a
+ * default size of 1 kilobyte.
  *
  * @return The size of the object in kilobytes.
  */
@@ -109,6 +111,9 @@ internal fun Any?.sizeInKb(): Int =
         }
         is ByteArray -> {
             size / 1024
+        }
+        is Pair<*, *> -> {
+            first.sizeInKb() + second.sizeInKb()
         }
         else -> {
             1
