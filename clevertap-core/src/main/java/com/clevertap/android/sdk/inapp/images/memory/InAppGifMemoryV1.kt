@@ -23,7 +23,7 @@ internal class InAppGifMemoryV1(
     private val logger: ILogger? = null,
 ) : Memory<ByteArray> {
 
-    private var gifInMemory: InMemoryLruCache<Pair<ByteArray, File>>? = null
+    @Volatile private var gifInMemory: InMemoryLruCache<Pair<ByteArray, File>>? = null
     private var gifDiskMemory: DiskMemory? = null
     private val inMemoryLock = Any()
     private val diskMemoryLock = Any()
@@ -36,14 +36,13 @@ internal class InAppGifMemoryV1(
      * @return The [InMemoryLruCache] cache instance.
      */
     override fun createInMemory(): InMemoryLruCache<Pair<ByteArray, File>> {
-        if (gifInMemory == null) {
-            synchronized(inMemoryLock) {
-                if (gifInMemory == null) {
-                    gifInMemory = InMemoryLruCache(maxSize = inMemorySize())
-                }
-            }
+        // read the field once: free can null it at any time, so it must not be read again after the check
+        gifInMemory?.let {
+            return it
         }
-        return gifInMemory!!
+        return synchronized(inMemoryLock) {
+            gifInMemory ?: InMemoryLruCache<Pair<ByteArray, File>>(maxSize = inMemorySize()).also { gifInMemory = it }
+        }
     }
 
     /**
@@ -94,7 +93,10 @@ internal class InAppGifMemoryV1(
 
     /** Clears the in-memory cache, releasing all held GIF images. */
     override fun freeInMemory() {
-        gifInMemory?.empty()
-        gifInMemory = null
+        synchronized(inMemoryLock) {
+            val cache = gifInMemory
+            gifInMemory = null
+            cache?.empty()
+        }
     }
 }
