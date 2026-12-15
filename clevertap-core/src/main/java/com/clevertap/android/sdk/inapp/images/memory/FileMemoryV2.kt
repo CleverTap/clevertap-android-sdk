@@ -23,7 +23,7 @@ internal class FileMemoryV2(
     private val logger: ILogger? = null,
 ) : Memory<ByteArray> {
 
-    private var fileInMemory: InMemoryLruCache<Pair<ByteArray, File>>? = null
+    @Volatile private var fileInMemory: InMemoryLruCache<Pair<ByteArray, File>>? = null
     private var fileDiskMemory: DiskMemory? = null
     private val inMemoryLock = Any()
     private val diskMemoryLock = Any()
@@ -36,14 +36,13 @@ internal class FileMemoryV2(
      * @return [InMemoryLruCache] The in-memory LRU cache instance.
      */
     override fun createInMemory(): InMemoryLruCache<Pair<ByteArray, File>> {
-        if (fileInMemory == null) {
-            synchronized(inMemoryLock) {
-                if (fileInMemory == null) {
-                    fileInMemory = InMemoryLruCache(maxSize = inMemorySize())
-                }
-            }
+        // read the field once: free can null it at any time, so it must not be read again after the check
+        fileInMemory?.let {
+            return it
         }
-        return fileInMemory!!
+        return synchronized(inMemoryLock) {
+            fileInMemory ?: InMemoryLruCache<Pair<ByteArray, File>>(maxSize = inMemorySize()).also { fileInMemory = it }
+        }
     }
 
     /**
@@ -89,7 +88,10 @@ internal class FileMemoryV2(
 
     /** Clears the in-memory cache, releasing all type of held files. */
     override fun freeInMemory() {
-        fileInMemory?.empty()
-        fileInMemory = null
+        synchronized(inMemoryLock) {
+            val cache = fileInMemory
+            fileInMemory = null
+            cache?.empty()
+        }
     }
 }

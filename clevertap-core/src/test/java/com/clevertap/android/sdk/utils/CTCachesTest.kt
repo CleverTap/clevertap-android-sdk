@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.clevertap.android.sdk.inapp.images.memory.Memory
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
@@ -68,5 +69,38 @@ class CTCachesTest {
         assertEquals(mockImageDiskMemory, ctCaches.imageDiskMemory())
         assertEquals(mockGifDiskMemory, ctCaches.gifDiskMemory())
         assertEquals(mockFileDiskMemory, ctCaches.fileDiskMemory())
+    }
+
+    @Test
+    fun `freeInMemory frees the image, gif and file caches`() {
+        val mockImageMemory = mockk<Memory<Bitmap>>(relaxed = true)
+        val mockGifMemory = mockk<Memory<ByteArray>>(relaxed = true)
+        val mockFileMemory = mockk<Memory<ByteArray>>(relaxed = true)
+        val caches = CTCaches.instance(mockImageMemory, mockGifMemory, mockFileMemory)
+
+        caches.freeInMemory()
+
+        verify(exactly = 1) { mockImageMemory.freeInMemory() }
+        verify(exactly = 1) { mockGifMemory.freeInMemory() }
+        verify(exactly = 1) { mockFileMemory.freeInMemory() }
+    }
+
+    @Test
+    fun `companion freeInMemory frees the existing instance and is safe to repeat`() {
+        val mockImageMemory = mockk<Memory<Bitmap>>(relaxed = true)
+        val mockGifMemory = mockk<Memory<ByteArray>>(relaxed = true)
+        val mockFileMemory = mockk<Memory<ByteArray>>(relaxed = true)
+        CTCaches.instance(mockImageMemory, mockGifMemory, mockFileMemory)
+
+        CTCaches.freeInMemory()
+        CTCaches.freeInMemory()
+
+        verify(exactly = 2) { mockImageMemory.freeInMemory() }
+    }
+
+    @Test
+    fun `companion freeInMemory does nothing before the caches exist`() {
+        CTCaches.clear()
+        CTCaches.freeInMemory()
     }
 }

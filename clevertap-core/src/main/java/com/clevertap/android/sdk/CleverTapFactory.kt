@@ -82,6 +82,7 @@ import com.clevertap.android.sdk.response.PushAmpResponse
 import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.task.MainLooperHandler
 import com.clevertap.android.sdk.utils.Clock.Companion.SYSTEM
+import com.clevertap.android.sdk.utils.InMemoryCacheTrimmer
 import com.clevertap.android.sdk.utils.NestedJsonBuilder
 import com.clevertap.android.sdk.validation.ValidationConfig
 import com.clevertap.android.sdk.validation.ValidationResultStack
@@ -708,6 +709,8 @@ internal object CleverTapFactory {
                 clock = SYSTEM,
                 inboxV2Bridge = inboxV2Bridge,
             )
+
+        InMemoryCacheTrimmer.register(context)
 
         AppBackgroundObserver(
                 lifecycleOwner = ProcessLifecycleOwner.get(),

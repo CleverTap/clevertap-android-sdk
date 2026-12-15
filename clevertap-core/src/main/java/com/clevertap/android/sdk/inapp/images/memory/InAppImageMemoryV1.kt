@@ -24,7 +24,7 @@ internal class InAppImageMemoryV1(
     private val logger: ILogger? = null,
 ) : Memory<Bitmap> {
 
-    private var imageInMemory: InMemoryLruCache<Pair<Bitmap, File>>? = null
+    @Volatile private var imageInMemory: InMemoryLruCache<Pair<Bitmap, File>>? = null
     private var imageDiskMemory: DiskMemory? = null
     private val inMemoryLock = Any()
     private val diskMemoryLock = Any()
@@ -37,14 +37,13 @@ internal class InAppImageMemoryV1(
      * @return The [InMemoryLruCache] cache instance.
      */
     override fun createInMemory(): InMemoryLruCache<Pair<Bitmap, File>> {
-        if (imageInMemory == null) {
-            synchronized(inMemoryLock) {
-                if (imageInMemory == null) {
-                    imageInMemory = InMemoryLruCache(maxSize = inMemorySize())
-                }
-            }
+        // read the field once: free can null it at any time, so it must not be read again after the check
+        imageInMemory?.let {
+            return it
         }
-        return imageInMemory!!
+        return synchronized(inMemoryLock) {
+            imageInMemory ?: InMemoryLruCache<Pair<Bitmap, File>>(maxSize = inMemorySize()).also { imageInMemory = it }
+        }
     }
 
     /**
@@ -89,7 +88,10 @@ internal class InAppImageMemoryV1(
 
     /** Clears the in-memory cache, releasing all held bitmaps. */
     override fun freeInMemory() {
-        imageInMemory?.empty()
-        imageInMemory = null
+        synchronized(inMemoryLock) {
+            val cache = imageInMemory
+            imageInMemory = null
+            cache?.empty()
+        }
     }
 }

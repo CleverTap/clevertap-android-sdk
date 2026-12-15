@@ -16,7 +16,7 @@ private constructor(
 
     companion object {
 
-        private var cachedInstance: CTCaches? = null
+        @Volatile private var cachedInstance: CTCaches? = null
 
         fun instance(
             inAppImageMemoryV1: Memory<Bitmap>,
@@ -41,6 +41,21 @@ private constructor(
         fun clear() {
             synchronized(this) { cachedInstance = null }
         }
+
+        /**
+         * Frees the in-memory part of all caches, if they exist yet. The disk copies stay, so an image is read again
+         * from disk the next time it is needed. Safe to call from any thread and as often as needed.
+         */
+        fun freeInMemory() {
+            cachedInstance?.freeInMemory()
+        }
+    }
+
+    /** Releases the bitmaps and byte arrays held by the three in-memory caches. */
+    fun freeInMemory() {
+        inAppImageMemoryV1.freeInMemory()
+        inAppGifMemoryV1.freeInMemory()
+        fileMemory.freeInMemory()
     }
 
     fun imageInMemory(): InMemoryLruCache<Pair<Bitmap, File>> {
