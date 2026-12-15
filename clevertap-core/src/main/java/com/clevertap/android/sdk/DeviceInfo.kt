@@ -279,8 +279,9 @@ internal constructor(
 
     // The af values fall into buckets by how often they can change. A new value goes in the slowest one that fits.
     // - Per launch: cachedInfo and deviceSpecs, read once.
-    // - Per resume: deviceState, metered and lowData, read at init and on each resume.
-    // - Live: push status per request header, wifi, radio and bluetooth per af build, metered on network change.
+    // - Per resume: deviceState and the network snapshot, read at init and on each resume. The network snapshot is
+    //   also read on a network change.
+    // - Live: push status per request header.
 
     // Per launch. Can't change while the app runs, so read once in the background.
     @Volatile private var specs: DeviceSpecs = DeviceSpecs.unread()
@@ -304,7 +305,8 @@ internal constructor(
     // Bumped on each header push status, guarded by deviceStateLock. A background read that overlaps one is dropped.
     private var pushStatusGeneration = 0L
 
-    // Last resumed activity's configuration, guarded by deviceStateLock. Its display values win.
+    // Last resumed activity's configuration, guarded by deviceStateLock. Its display values win, so darkMode is
+    // the theme the app shows, including the app's own night mode override. iOS reads the key window the same way.
     private var activityConfiguration: Configuration? = null
 
     private val powerRead =
@@ -323,19 +325,13 @@ internal constructor(
     private val pushStatusRead = BackgroundRead("notification permission", { readPushStatus() }, deviceReadExecutor)
 
     // Per resume and on network change. Only sent when network info reporting is on, so not part of state.
-    @Volatile private var metered: Boolean? = null
+    @Volatile private var lastNetworkSnapshot: NetworkSnapshot? = null
 
-    @Volatile private var lowData: Boolean? = null
-
-    private val networkPolicyRead =
-        BackgroundRead("metered and data saver", { readNetworkPolicy() }, deviceReadExecutor)
-
-    // Device id the launch fields (CTJsonConverter.LAUNCH_AF_KEYS) were delivered for, null if not yet.
-    @Volatile private var launchFieldsSentFor: String? = null
+    private val networkSnapshotRead = BackgroundRead("network info", { readNetworkSnapshot() }, deviceReadExecutor)
 
     init {
-        // Metered changes when the phone moves between wifi and mobile data, without a resume.
-        networkMonitor?.onNetworkChanged = Runnable { requestNetworkPolicyRead() }
+        // Wifi, radio and metered change when the phone moves between wifi and mobile data, without a resume.
+        networkMonitor?.onNetworkChanged = Runnable { requestNetworkSnapshotRead() }
     }
 
     /** Log tag of the device-id resolution path. */
@@ -438,20 +434,26 @@ internal constructor(
         get() = catchOrNull("radio") { networkMonitor?.getNetworkTypeString() }
 
     /**
-     * Network values for one af build. Wifi, radio and bluetooth are read on the calling thread as before. Metered and
-     * data saver come from the last background read, so neither waits.
+     * Network values for one af build, from the last background read, so an af build makes no system call for them.
+     * Wifi, radio and bluetooth are still read on the calling thread until the first read lands, so they are never
+     * missing, and below Android 7, where NetworkMonitor has no callback to refresh them.
      */
-    open val liveNetworkInfo: LiveNetworkInfo
-        get() =
-            LiveNetworkInfo(
+    open val networkSnapshot: NetworkSnapshot
+        get() {
+            val last = lastNetworkSnapshot
+            if (last != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                return last
+            }
+            return NetworkSnapshot(
                 wifi = isWifiConnected,
                 radio = networkType,
                 bluetoothEnabled = isBluetoothEnabled,
-                metered = metered,
-                lowData = lowData,
+                metered = last?.metered,
+                lowData = last?.lowData,
             )
+        }
 
-    class LiveNetworkInfo(
+    class NetworkSnapshot(
         val wifi: Boolean?,
         val radio: String?,
         val bluetoothEnabled: Boolean?,
@@ -581,6 +583,10 @@ internal constructor(
     val lastExitImportance: Int?
         get() = deviceSpecs.lastExit?.importance
 
+    /** When that exit happened, in epoch seconds. */
+    val lastExitTimestampSeconds: Long?
+        get() = deviceSpecs.lastExit?.timestampSeconds
+
     /** AnrTypes code on the last exit record, API 37 and up. Only set when that exit was an ANR. */
     val lastAnrType: Int?
         get() = deviceSpecs.lastExit?.anr?.type
@@ -591,25 +597,6 @@ internal constructor(
 
     val isLastAnrUserPerceptible: Boolean?
         get() = deviceSpecs.lastExit?.anr?.userPerceptible
-
-    /** True once a request has delivered the launch fields for the current device id, so headers can drop them. */
-    val isLaunchFieldsSent: Boolean
-        get() {
-            val deviceId = deviceID
-            return deviceId != null && deviceId == launchFieldsSentFor
-        }
-
-    /**
-     * True once the specs reads have ended. It never goes back to false, so a header built after this carries every
-     * launch field that can be read.
-     */
-    val isLaunchFieldsComplete: Boolean
-        get() = deviceSpecs.complete
-
-    /** Call when a request whose header carried the complete launch fields succeeded, with that header's device id. */
-    fun onLaunchFieldsSent(deviceId: String?) {
-        launchFieldsSentFor = deviceId
-    }
 
     private val deviceSpecs: DeviceSpecs
         get() {
@@ -639,7 +626,7 @@ internal constructor(
         batteryRead.request()
         reduceMotionRead.request()
         pushStatusRead.request()
-        requestNetworkPolicyRead()
+        requestNetworkSnapshotRead()
     }
 
     private fun storeDeviceState(change: (DeviceState) -> DeviceState) {
@@ -691,7 +678,7 @@ internal constructor(
 
     fun enableDeviceNetworkInfoReporting(value: Boolean) {
         enableNetworkInfoReporting = value
-        requestNetworkPolicyRead()
+        requestNetworkSnapshotRead()
         StorageHelper.putBoolean(
             context = context,
             accountId = config.accountId,
@@ -796,19 +783,25 @@ internal constructor(
         val enabled = StorageHelper.getBooleanFromPrefs(context, config.accountId, Constants.NETWORK_INFO)
         config.logger.verbose(config.accountId, "Setting device network info reporting state from storage to $enabled")
         enableNetworkInfoReporting = enabled
-        requestNetworkPolicyRead()
+        requestNetworkSnapshotRead()
     }
 
     // Skipped while reporting is off, so it is also asked for when reporting turns on.
-    private fun requestNetworkPolicyRead() {
+    private fun requestNetworkSnapshotRead() {
         if (enableNetworkInfoReporting) {
-            networkPolicyRead.request()
+            networkSnapshotRead.request()
         }
     }
 
-    private fun readNetworkPolicy() {
-        metered = catchOrNull("metered network") { DeviceState.readMetered(context) }
-        lowData = catchOrNull("data saver") { DeviceState.readDataSaver(context) }
+    private fun readNetworkSnapshot() {
+        lastNetworkSnapshot =
+            NetworkSnapshot(
+                wifi = isWifiConnected,
+                radio = networkType,
+                bluetoothEnabled = isBluetoothEnabled,
+                metered = catchOrNull("metered network") { DeviceState.readMetered(context) },
+                lowData = catchOrNull("data saver") { DeviceState.readDataSaver(context) },
+            )
     }
 
     private fun storedDeviceID(): String? {
@@ -1009,19 +1002,20 @@ internal constructor(
             if (cachedDeviceType != NULL) {
                 return cachedDeviceType
             }
-            // A null context / service fails inside the read and gives null.
-            val isTv =
-                catchOrNull("ui mode") {
-                    val uiModeManager =
-                        checkNotNull(checkNotNull(context).getSystemService(Context.UI_MODE_SERVICE) as UiModeManager?)
-                    uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+            try {
+                // A null context / service fails here and is handled below, as in Java.
+                val uiModeManager =
+                    checkNotNull(checkNotNull(context).getSystemService(Context.UI_MODE_SERVICE) as UiModeManager?)
+                if (uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) {
+                    cachedDeviceType = TV
+                    return cachedDeviceType
                 }
-            if (isTv == true) {
-                cachedDeviceType = TV
-                return cachedDeviceType
+            } catch (e: Exception) {
+                // uiModeManager or context is null
+                Logger.d(TAG, "Failed to decide whether device is a TV!", e)
             }
 
-            val type =
+            cachedDeviceType =
                 try {
                     if (checkNotNull(context).resources.getBoolean(R.bool.ctIsTablet)) {
                         TABLET
@@ -1033,11 +1027,6 @@ internal constructor(
                     Logger.d(TAG, "Failed to decide whether device is a smart phone or tablet!", e)
                     UNKNOWN
                 }
-            // Not cached when the TV check failed, so a TV isn't reported as a phone for the session.
-            if (isTv == null) {
-                return type
-            }
-            cachedDeviceType = type
             return cachedDeviceType
         }
     }

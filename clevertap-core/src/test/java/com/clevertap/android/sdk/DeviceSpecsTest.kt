@@ -63,9 +63,23 @@ class DeviceSpecsTest : BaseTestCase() {
 
         val lastExit = readSpecs().lastExit
 
-        assertEquals(DeviceSpecs.LastExit(ApplicationExitInfo.REASON_ANR, 6, IMPORTANCE_FOREGROUND), lastExit)
+        assertEquals(
+            DeviceSpecs.LastExit(ApplicationExitInfo.REASON_ANR, 6, IMPORTANCE_FOREGROUND, EXIT_TIME_MS / 1000),
+            lastExit,
+        )
         // Below API 37 there are no ANR details, even for an ANR exit.
         assertNull(lastExit?.anr)
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `read returns the newest exit when it is this process's`() {
+        val activityManager = shadowOf(appCtx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager)
+        val thisProcess = Application.getProcessName()
+        activityManager.addApplicationExitInfo(exitInfo("$thisProcess:push", ApplicationExitInfo.REASON_LOW_MEMORY, 0))
+        activityManager.addApplicationExitInfo(exitInfo(thisProcess, ApplicationExitInfo.REASON_CRASH, 1))
+
+        assertEquals(ApplicationExitInfo.REASON_CRASH, readSpecs().lastExit?.reason)
     }
 
     @Test
@@ -83,21 +97,16 @@ class DeviceSpecsTest : BaseTestCase() {
     private fun readSpecs(): DeviceSpecs =
         DeviceSpecs.readInstaller(appCtx)(DeviceSpecs.readActivity(appCtx)(DeviceSpecs.unread()))
 
-    @Test
-    @Config(sdk = [33])
-    fun `specs are complete only once both reads have ended`() {
-        val afterOneRead = DeviceSpecs.readActivity(appCtx)(DeviceSpecs.unread())
-
-        assertEquals(false, DeviceSpecs.unread().complete)
-        assertEquals(false, afterOneRead.complete)
-        assertEquals(true, DeviceSpecs.readInstaller(appCtx)(afterOneRead).complete)
-    }
-
     private fun exitInfo(processName: String, reason: Int, status: Int): ApplicationExitInfo =
         ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
             .setProcessName(processName)
             .setReason(reason)
             .setStatus(status)
             .setImportance(IMPORTANCE_FOREGROUND)
+            .setTimestamp(EXIT_TIME_MS)
             .build()
+
+    private companion object {
+        const val EXIT_TIME_MS = 1_700_000_000_999L
+    }
 }

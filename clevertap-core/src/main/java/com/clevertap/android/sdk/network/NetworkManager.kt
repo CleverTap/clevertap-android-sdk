@@ -347,9 +347,6 @@ constructor(
         }
 
         val endpointId: EndpointId = fromEventGroup(eventGroup)
-        // Read before the header is built, so a specs read that lands during the request can't mark a header
-        // that went out without some launch fields as having delivered them.
-        val launchFieldsComplete = deviceInfo.isLaunchFieldsComplete
         val queueHeader: JSONObject? = getQueueHeader(caller)
         applyQueueHeaderListeners(queueHeader, endpointId)
 
@@ -364,9 +361,6 @@ constructor(
                     requestBody,
                     endpointId,
                 )
-                if (launchFieldsComplete) {
-                    deviceInfo.onLaunchFieldsSent(queueHeader?.optString("g"))
-                }
             }
             return networkCall(
                 eventGroup = eventGroup,

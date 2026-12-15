@@ -76,20 +76,19 @@ class QueueHeaderBuilderTest {
     }
 
     @Test
-    fun `buildHeader leaves out the launch fields once a request has delivered them`() {
+    fun `buildHeader keeps the device spec fields in every header`() {
         every { deviceInfo.appLaunchedFields } answers
             {
-                JSONObject().put("Make", "Google").put("ram", 8).put("cpu", 8).put("exitRsn", 6)
+                JSONObject().put("Make", "Google").put("ram", 8).put("exitRsn", 6)
             }
 
-        val before = builder.buildHeader(null)!!.getJSONObject("af")
-        every { deviceInfo.isLaunchFieldsSent } returns true
-        val after = builder.buildHeader(null)!!.getJSONObject("af")
+        val first = builder.buildHeader(null)!!.getJSONObject("af")
+        val second = builder.buildHeader(null)!!.getJSONObject("af")
 
-        assertEquals(8, before.getInt("ram"))
-        assertEquals(6, before.getInt("exitRsn"))
-        listOf("ram", "cpu", "exitRsn").forEach { assertFalse(after.has(it), "$it should be left out") }
-        assertEquals("Google", after.getString("Make"))
+        listOf(first, second).forEach {
+            assertEquals(8, it.getInt("ram"))
+            assertEquals(6, it.getInt("exitRsn"))
+        }
     }
 
     @Test

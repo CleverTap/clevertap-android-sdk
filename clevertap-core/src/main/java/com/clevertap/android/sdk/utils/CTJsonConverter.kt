@@ -94,17 +94,13 @@ internal object CTJsonConverter {
             "exitRsn",
             "exitStatus",
             "exitImp",
+            "exitTs",
             "anrType",
             "anrTimeout",
             "anrUser",
             "metered",
             "lowData",
         )
-
-    // Keys from() writes that can't change while the app runs. The request header sends them until one
-    // request has delivered them, see QueueHeaderBuilder. Keep in sync with from().
-    val LAUNCH_AF_KEYS: List<String> =
-        listOf("ram", "cpu", "instSrc", "exitRsn", "exitStatus", "exitImp", "anrType", "anrTimeout", "anrUser")
 
     @JvmStatic
     fun from(
@@ -226,7 +222,7 @@ internal object CTJsonConverter {
         evtData.putOpt("chg", deviceState.chg)
     }
 
-    // Per launch values, the same keys as LAUNCH_AF_KEYS.
+    // Read once per launch, sent with every request like the other af fields.
     private fun putDeviceSpecs(evtData: JSONObject, deviceInfo: DeviceInfo) {
         evtData.putOpt("ram", deviceInfo.ramTier)
         evtData.putOpt("cpu", deviceInfo.cpuCores)
@@ -234,13 +230,14 @@ internal object CTJsonConverter {
         evtData.putOpt("exitRsn", deviceInfo.lastExitReason)
         evtData.putOpt("exitStatus", deviceInfo.lastExitStatus)
         evtData.putOpt("exitImp", deviceInfo.lastExitImportance)
+        evtData.putOpt("exitTs", deviceInfo.lastExitTimestampSeconds)
         evtData.putOpt("anrType", deviceInfo.lastAnrType)
         evtData.putOpt("anrTimeout", deviceInfo.lastAnrTimeoutMs)
         evtData.putOpt("anrUser", deviceInfo.isLastAnrUserPerceptible)
     }
 
     private fun putNetworkInfo(evtData: JSONObject, deviceInfo: DeviceInfo) {
-        val networkInfo = deviceInfo.liveNetworkInfo
+        val networkInfo = deviceInfo.networkSnapshot
         evtData.putOpt("wifi", networkInfo.wifi)
         evtData.putOpt("BluetoothEnabled", networkInfo.bluetoothEnabled)
         evtData.putOpt("Radio", networkInfo.radio)

@@ -18,6 +18,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.RestrictTo
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -334,17 +335,20 @@ internal data class DeviceSpecs(
     val cpu: Int?,
     val instSrc: String?,
     val lastExit: LastExit? = null,
-    // True once that read has ended, with or without a value. Never goes back to false.
-    val activityRead: Boolean = false,
-    val installerRead: Boolean = false,
 ) {
 
-    /** True once both reads have ended, so every launch field that can be read is here. */
-    val complete: Boolean
-        get() = activityRead && installerRead
-
-    /** How this process last died, from ApplicationExitInfo. Its REASON_ and IMPORTANCE_ codes are sent as is. */
-    data class LastExit(val reason: Int, val status: Int, val importance: Int, val anr: Anr? = null)
+    /**
+     * How this process last died, from ApplicationExitInfo. Its REASON_ and IMPORTANCE_ codes are sent as is. The same
+     * record is read again on later launches until a new exit replaces it, so the time of the exit goes with it, in
+     * epoch seconds like an event's ep.
+     */
+    data class LastExit(
+        val reason: Int,
+        val status: Int,
+        val importance: Int,
+        val timestampSeconds: Long,
+        val anr: Anr? = null,
+    )
 
     /** From ApplicationExitInfo.AnrInfo, read only for REASON_ANR. AnrTypes code sent as is. */
     data class Anr(val type: Int, val timeoutMs: Long, val userPerceptible: Boolean)
@@ -369,14 +373,14 @@ internal data class DeviceSpecs(
                 }
             val ram = activityManager?.let { catchOrNull("total memory") { readRamTier(it) } }
             val lastExit = activityManager?.let { catchOrNull("last exit") { readLastExit(it) } }
-            return { it.copy(ram = ram, lastExit = lastExit, activityRead = true) }
+            return { it.copy(ram = ram, lastExit = lastExit) }
         }
 
         /** Installing store's package name, null for installs like adb. */
         @JvmStatic
         fun readInstaller(context: Context): (DeviceSpecs) -> DeviceSpecs {
             val instSrc = catchOrNull("install source") { installer(context) }
-            return { it.copy(instSrc = instSrc, installerRead = true) }
+            return { it.copy(instSrc = instSrc) }
         }
 
         private fun readRamTier(activityManager: ActivityManager): Int? {
@@ -385,18 +389,31 @@ internal data class DeviceSpecs(
             return ramTier(memoryInfo.totalMem)
         }
 
-        // The records cover every process of the app, newest first, so take the newest one for this process.
+        // The records cover every process of the app, newest first. Ask for one, since it is this process's
+        // unless another process of the app died later. Only then fetch them all (maxNum 0) to find ours.
         private fun readLastExit(activityManager: ActivityManager): LastExit? {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
                 return null
             }
             val processName = Application.getProcessName()
-            return activityManager
-                .getHistoricalProcessExitReasons(null, 0, 0)
-                .firstOrNull { it.processName == processName }
-                ?.let {
-                    LastExit(reason = it.reason, status = it.status, importance = it.importance, anr = readAnr(it))
+            val newest = activityManager.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull() ?: return null
+            val exit =
+                if (newest.processName == processName) {
+                    newest
+                } else {
+                    activityManager.getHistoricalProcessExitReasons(null, 0, 0).firstOrNull {
+                        it.processName == processName
+                    }
                 }
+            return exit?.let {
+                LastExit(
+                    reason = it.reason,
+                    status = it.status,
+                    importance = it.importance,
+                    timestampSeconds = TimeUnit.MILLISECONDS.toSeconds(it.timestamp),
+                    anr = readAnr(it),
+                )
+            }
         }
 
         private fun readAnr(exitInfo: ApplicationExitInfo): Anr? {

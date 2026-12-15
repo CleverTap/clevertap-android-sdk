@@ -14,6 +14,7 @@ import io.mockk.mockkObject
 import io.mockk.slot
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.util.concurrent.Executor
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -231,7 +232,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         every { deviceInfo.deviceState } returns deviceState(batt = 40, chg = true, boldText = false)
         every { deviceInfo.ramTier } returns 8
         every { deviceInfo.cpuCores } returns 8
-        every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, false, true)
+        every { deviceInfo.networkSnapshot } returns DeviceInfo.NetworkSnapshot(null, null, null, false, true)
         every { deviceInfo.installSource } returns "com.android.vending"
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
@@ -254,7 +255,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         every { deviceInfo.deviceState } returns deviceState()
         every { deviceInfo.ramTier } returns null
         every { deviceInfo.cpuCores } returns null
-        every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, null, null)
+        every { deviceInfo.networkSnapshot } returns DeviceInfo.NetworkSnapshot(null, null, null, null, null)
         every { deviceInfo.installSource } returns null
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
@@ -277,7 +278,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     fun `app fields leave out metered and data saver when network info reporting is off`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
-        every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, false, true)
+        every { deviceInfo.networkSnapshot } returns DeviceInfo.NetworkSnapshot(null, null, null, false, true)
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
@@ -289,7 +290,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     fun `app fields take wifi, radio, bluetooth, metered and data saver from one network info snapshot`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
-        every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(true, "4G", false, true, false)
+        every { deviceInfo.networkSnapshot } returns DeviceInfo.NetworkSnapshot(true, "4G", false, true, false)
 
         val appFields = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
 
@@ -307,10 +308,10 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     fun `app fields leave out wifi, radio and bluetooth when they are unknown or reporting is off`() {
         val deviceInfo = mockk<DeviceInfo>(relaxed = true)
         every { deviceInfo.context } returns appCtx
-        every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(null, null, null, null, null)
+        every { deviceInfo.networkSnapshot } returns DeviceInfo.NetworkSnapshot(null, null, null, null, null)
 
         val unknown = CTJsonConverter.from(deviceInfo, CoreMetaData(), true, false)
-        every { deviceInfo.liveNetworkInfo } returns DeviceInfo.LiveNetworkInfo(true, "4G", false, true, false)
+        every { deviceInfo.networkSnapshot } returns DeviceInfo.NetworkSnapshot(true, "4G", false, true, false)
         val reportingOff = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
         listOf("wifi", "Radio", "BluetoothEnabled", "metered", "lowData").forEach {
@@ -320,11 +321,11 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `live network info leaves out what it can't read`() {
+    fun `the network snapshot leaves out what it can't read`() {
         // No network monitor and no bluetooth permission here, so each value is null.
         val deviceInfo = deviceInfo()
 
-        val info = deviceInfo.liveNetworkInfo
+        val info = deviceInfo.networkSnapshot
 
         assertNull(info.radio)
         assertNull(info.metered)
@@ -342,10 +343,10 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         mockkObject(DeviceState.Companion)
         try {
             deviceInfo.requestDeviceStateRefresh()
-            val whileReportingIsOff = deviceInfo.liveNetworkInfo
+            val whileReportingIsOff = deviceInfo.networkSnapshot
             deviceInfo.enableDeviceNetworkInfoReporting(true)
-            val first = deviceInfo.liveNetworkInfo
-            val second = deviceInfo.liveNetworkInfo
+            val first = deviceInfo.networkSnapshot
+            val second = deviceInfo.networkSnapshot
 
             assertNull(whileReportingIsOff.metered)
             assertNull(whileReportingIsOff.lowData)
@@ -357,6 +358,67 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         } finally {
             unmockkObject(DeviceState.Companion)
         }
+    }
+
+    @Test
+    fun `wifi, radio and bluetooth come from the background read, and are read inline only until it lands`() {
+        var bluetoothReads = 0
+        val deviceInfo =
+            object :
+                DeviceInfo(
+                    appCtx,
+                    cleverTapInstanceConfig,
+                    null,
+                    CoreMetaData(),
+                    null,
+                    Executor { queuedReads.add(it) },
+                ) {
+                override val isBluetoothEnabled: Boolean
+                    get() {
+                        bluetoothReads++
+                        return true
+                    }
+            }
+        deviceInfo.enableDeviceNetworkInfoReporting(true)
+
+        val beforeRead = deviceInfo.networkSnapshot.bluetoothEnabled
+        val readsBeforeLanding = bluetoothReads
+        runQueuedReads()
+        val readsAfterLanding = bluetoothReads
+        val afterRead = deviceInfo.networkSnapshot.bluetoothEnabled
+        deviceInfo.networkSnapshot
+
+        // Inline once so the key is never missing, then once by the background read, then no read per af build.
+        assertEquals(true, beforeRead)
+        assertEquals(1, readsBeforeLanding)
+        assertEquals(2, readsAfterLanding)
+        assertEquals(true, afterRead)
+        assertEquals(2, bluetoothReads)
+    }
+
+    @Test
+    @Config(sdk = [23])
+    fun `below android 7 wifi, radio and bluetooth stay live, since no network callback refreshes them`() {
+        var bluetoothReads = 0
+        val deviceInfo =
+            object : DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null, Executor { it.run() }) {
+                override val isBluetoothEnabled: Boolean
+                    get() {
+                        bluetoothReads++
+                        return true
+                    }
+            }
+        shadowApplication.grantPermissions(Manifest.permission.ACCESS_NETWORK_STATE)
+        deviceInfo.enableDeviceNetworkInfoReporting(true)
+        val readsAfterBackgroundRead = bluetoothReads
+
+        val first = deviceInfo.networkSnapshot
+        deviceInfo.networkSnapshot
+
+        // One read per af build on top of the background read, and metered still comes from the background read.
+        assertEquals(1, readsAfterBackgroundRead)
+        assertEquals(3, bluetoothReads)
+        assertNotNull(first.metered)
     }
 
     @Test
@@ -402,17 +464,20 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         every { deviceInfo.lastExitReason } returns 6
         every { deviceInfo.lastExitStatus } returns 0
         every { deviceInfo.lastExitImportance } returns 100
+        every { deviceInfo.lastExitTimestampSeconds } returns 1_700_000_000L
 
         val withExit = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
         every { deviceInfo.lastExitReason } returns null
         every { deviceInfo.lastExitStatus } returns null
         every { deviceInfo.lastExitImportance } returns null
+        every { deviceInfo.lastExitTimestampSeconds } returns null
         val withoutExit = CTJsonConverter.from(deviceInfo, CoreMetaData(), false, false)
 
         assertEquals(6, withExit.getInt("exitRsn"))
         assertEquals(0, withExit.getInt("exitStatus"))
         assertEquals(100, withExit.getInt("exitImp"))
-        listOf("exitRsn", "exitStatus", "exitImp").forEach {
+        assertEquals(1_700_000_000L, withExit.getLong("exitTs"))
+        listOf("exitRsn", "exitStatus", "exitImp", "exitTs").forEach {
             assertFalse(withoutExit.has(it), "$it should be left out")
         }
     }
@@ -467,36 +532,6 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         assertEquals("Test Carrier", deviceInfo.carrier)
         assertEquals("in", deviceInfo.countryCode)
         assertTrue(deviceInfo.dpi > 0)
-    }
-
-    @Test
-    fun `launch fields count as sent only for the device id they were delivered with`() {
-        val deviceInfo = MockDeviceInfo(appCtx, cleverTapInstanceConfig, "id", CoreMetaData())
-
-        val atStart = deviceInfo.isLaunchFieldsSent
-        deviceInfo.onLaunchFieldsSent("id")
-        val afterDelivery = deviceInfo.isLaunchFieldsSent
-        deviceInfo.onLaunchFieldsSent("another id")
-        val afterOtherDeviceId = deviceInfo.isLaunchFieldsSent
-
-        assertFalse(atStart)
-        assertTrue(afterDelivery)
-        assertFalse(afterOtherDeviceId)
-    }
-
-    @Test
-    fun `launch fields are complete only once both specs reads have landed`() {
-        val deviceInfo = deviceInfoWithQueuedReads()
-
-        val beforeReads = deviceInfo.isLaunchFieldsComplete
-        queuedReads.removeFirst().run()
-        val afterOneRead = deviceInfo.isLaunchFieldsComplete
-        runQueuedReads()
-        val afterBothReads = deviceInfo.isLaunchFieldsComplete
-
-        assertFalse(beforeReads)
-        assertFalse(afterOneRead)
-        assertTrue(afterBothReads)
     }
 
     private fun deviceState(

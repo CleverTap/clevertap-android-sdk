@@ -99,10 +99,6 @@ internal class QueueHeaderBuilder(
     private fun addAppFields(header: JSONObject, notificationsEnabled: Boolean) {
         deviceInfo.refreshPushStatus(notificationsEnabled)
         val appFields = deviceInfo.appLaunchedFields
-        // These can't change while the app runs, so leave them out once a request has delivered them.
-        if (deviceInfo.isLaunchFieldsSent) {
-            CTJsonConverter.LAUNCH_AF_KEYS.forEach { appFields.remove(it) }
-        }
         if (coreMetaData.isWebInterfaceInitializedExternally) {
             appFields.put("wv_init", true)
         }
