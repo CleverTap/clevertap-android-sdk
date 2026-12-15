@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.inapp.images.memory
 
 import android.graphics.Bitmap
 import com.clevertap.android.sdk.ILogger
+import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import kotlin.test.assertEquals
@@ -68,8 +69,10 @@ class InAppImageMemoryV1Test {
     fun `freeInMemory clears in-memory cache`() {
         // Populate the in-memory cache
         val testKey = "test_key"
-        val testData = Pair(mockk<Bitmap>(), mockk<File>())
-        inAppImageMemoryV1.createInMemory().add(testKey, testData)
+        // The cache counts the bytes of the bitmap, so the mock needs a size.
+        val bitmap = mockk<Bitmap> { every { byteCount } returns 100 * 1024 }
+        val testData = Pair(bitmap, mockk<File>())
+        assertTrue(inAppImageMemoryV1.createInMemory().add(testKey, testData))
 
         // Call freeInMemory
         inAppImageMemoryV1.freeInMemory()
