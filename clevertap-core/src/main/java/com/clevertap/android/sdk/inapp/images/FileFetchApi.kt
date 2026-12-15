@@ -27,7 +27,7 @@ internal class FileFetchApi(
         val request = BitmapDownloadRequest(urlMeta.first)
         val bitmapOperation =
             when (urlMeta.second) {
-                IMAGE,
+                IMAGE -> HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_IMAGE
                 GIF -> HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_BITMAP
                 FILES -> HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_BYTES
             }

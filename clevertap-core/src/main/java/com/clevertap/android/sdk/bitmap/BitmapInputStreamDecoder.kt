@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.bitmap
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Logger
@@ -54,12 +55,7 @@ public open class BitmapInputStreamDecoder(
         val downloadedBitmap: DownloadedBitmap
         if (saveBitmap) {
             // Decode the bitmap from decompressed data
-            val bitmap =
-                BitmapFactory.decodeByteArray(
-                    dataReadFromStreamInByteArray,
-                    0,
-                    dataReadFromStreamInByteArray.size,
-                )
+            val bitmap = decodeBitmap(dataReadFromStreamInByteArray)
 
             downloadedBitmap =
                 if (bitmap != null) {
@@ -87,4 +83,7 @@ public open class BitmapInputStreamDecoder(
         }
         return downloadedBitmap
     }
+
+    /** Decodes the downloaded bytes. Subclasses can decode a smaller bitmap. */
+    protected open fun decodeBitmap(data: ByteArray): Bitmap? = BitmapFactory.decodeByteArray(data, 0, data.size)
 }

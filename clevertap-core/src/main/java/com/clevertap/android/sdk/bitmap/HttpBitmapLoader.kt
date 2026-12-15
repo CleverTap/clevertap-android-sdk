@@ -4,6 +4,7 @@ import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_BITMAP
+import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_IMAGE
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT
@@ -44,6 +45,8 @@ public object HttpBitmapLoader {
         DOWNLOAD_ANY_BITMAP,
         DOWNLOAD_BYTES,
         DOWNLOAD_BYTES_WITH_TIME_LIMIT,
+        /** Same as [DOWNLOAD_INAPP_BITMAP], but the bitmap is decoded no bigger than the screen needs. */
+        DOWNLOAD_INAPP_IMAGE,
     }
 
     @JvmStatic
@@ -118,12 +121,13 @@ public object HttpBitmapLoader {
                     .handleRequest(bitmapDownloadRequest)
             }
 
-            DOWNLOAD_INAPP_BITMAP -> {
+            DOWNLOAD_INAPP_BITMAP,
+            DOWNLOAD_INAPP_IMAGE -> {
                 BitmapDownloadRequestHandler(
                         bitmapDownloader =
                             BitmapDownloader(
                                 httpUrlConnectionParams = inAppStandardHttpUrlConnectionParams,
-                                bitmapInputStreamReader = BitmapInputStreamDecoder(saveBytes = true),
+                                bitmapInputStreamReader = inAppBitmapReader(bitmapOperation),
                             ),
                     )
                     .handleRequest(bitmapDownloadRequest)
@@ -167,4 +171,11 @@ public object HttpBitmapLoader {
             }
         }
     }
+
+    internal fun inAppBitmapReader(bitmapOperation: HttpBitmapOperation): IBitmapInputStreamReader =
+        if (bitmapOperation == DOWNLOAD_INAPP_IMAGE) {
+            InAppBitmapInputStreamDecoder()
+        } else {
+            BitmapInputStreamDecoder(saveBytes = true)
+        }
 }
