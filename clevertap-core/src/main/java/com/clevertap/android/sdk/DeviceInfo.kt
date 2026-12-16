@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Build
+import android.telephony.TelephonyManager
 import android.util.DisplayMetrics
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowInsets
@@ -23,7 +24,6 @@ import androidx.annotation.RestrictTo.Scope
 import com.clevertap.android.sdk.inapp.InAppController.Companion.LOCAL_INAPP_COUNT
 import com.clevertap.android.sdk.login.LoginInfoProvider
 import com.clevertap.android.sdk.network.NetworkMonitor
-import com.clevertap.android.sdk.task.CTExecutorFactory
 import com.clevertap.android.sdk.utils.CTJsonConverter
 import com.clevertap.android.sdk.validation.ValidationError
 import com.clevertap.android.sdk.validation.ValidationResult
@@ -33,6 +33,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONObject
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -46,172 +47,156 @@ internal constructor(
     @Suppress("UNUSED_PARAMETER") cleverTapID: String?,
     private val coreMetaData: CoreMetaData,
     private val networkMonitor: NetworkMonitor?,
-    deviceReadExecutor: Executor = readExecutor,
+    // False when the app sets CLEVERTAP_DISABLE_DEVICE_SIGNALS: the device signal fields are then neither read nor
+    // sent.
+    private val deviceSignalsEnabled: Boolean = true,
+    private val deviceReadExecutor: Executor = readExecutor,
 ) {
 
-    /** Immutable device properties, computed once (in declaration order) off the caller thread. */
-    private inner class DeviceCachedInfo {
+    /**
+     * Values read once per launch from system services, one background read per service. Null until that read lands, so
+     * an af build sends what is there and never makes the system call itself.
+     */
+    private data class LaunchValues(
+        val versionName: String? = null,
+        val build: Int? = null,
+        val bluetoothVersion: String? = null,
+        val carrier: String? = null,
+        val countryCode: String? = null,
+        // True once the telephony read has ended, with or without values.
+        val telephonyRead: Boolean = false,
+        val windowSize: WindowSize? = null,
+        val appBucket: String? = null,
+    )
 
-        // One read per system service, on the calling thread as before. A failing one leaves its values out.
-        private val packageValues: PackageValues? = catchOrNull("package info") { readPackageValues() }
+    // The read functions below make system calls, so they run on deviceReadExecutor. Each returns how to put its
+    // values on the launch values, so storeLaunchValues can apply it to the latest ones under the lock.
 
-        private val telephonyValues: TelephonyValues? = catchOrNull("telephony") { readTelephonyValues() }
+    // One getPackageInfo for both version values, plus the feature lookups, all on PackageManager.
+    private fun readPackageValues(): (LaunchValues) -> LaunchValues {
+        val packageInfo = catchOrNull("package info") { readPackageInfo() }
+        @Suppress("DEPRECATION") val build = packageInfo?.versionCode
+        val bluetoothVersion = catchOrNull("bluetooth version") { readBluetoothVersion() }
+        return { it.copy(versionName = packageInfo?.versionName, build = build, bluetoothVersion = bluetoothVersion) }
+    }
 
-        val versionName: String? = packageValues?.versionName
+    private fun readTelephonyValues(): (LaunchValues) -> LaunchValues {
+        val manager =
+            catchOrNull("telephony") { context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager? }
+        val carrier = manager?.let { catchOrNull("carrier") { it.networkOperatorName } }
+        val countryCode = manager?.let { catchOrNull("sim country") { it.simCountryIso } }
+        return { it.copy(carrier = carrier, countryCode = countryCode, telephonyRead = true) }
+    }
 
-        val osName: String = OS_NAME
+    private fun readWindowValues(): (LaunchValues) -> LaunchValues {
+        val windowSize = catchOrNull("window size") { readWindowSize() }
+        return { it.copy(windowSize = windowSize) }
+    }
 
-        val osVersion: String = Build.VERSION.RELEASE
-
-        val manufacturer: String = Build.MANUFACTURER
-
-        val model: String = Build.MODEL.replace(manufacturer, "")
-
-        val carrier: String? = telephonyValues?.carrier
-
-        val build: Int = packageValues?.build ?: 0
-
-        val bluetoothVersion: String? = packageValues?.bluetoothVersion
-
-        val countryCode: String = telephonyValues?.countryCode.orEmpty()
-
-        val sdkVersion: Int = BuildConfig.VERSION_CODE
-
-        private val windowSize: WindowSize = catchOrNull("window size") { readWindowSize() } ?: WindowSize(0, 0.0, 0.0)
-
-        val width: Double = windowSize.width
-
-        val height: Double = windowSize.height
-
-        val dpi: Int = windowSize.localDpi
-
-        var localInAppCount: Int = StorageHelper.getInt(context, LOCAL_INAPP_COUNT, 0)
-
-        val locale: String = readDeviceLocale()
-
-        val appBucket: String? =
+    private fun readAppBucketValue(): (LaunchValues) -> LaunchValues {
+        val appBucket =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 catchOrNull("app standby bucket") { readAppBucket() }
             } else {
                 null
             }
+        return { it.copy(appBucket = appBucket) }
+    }
 
-        // One getPackageInfo for both version values, plus the feature lookups, all on PackageManager.
-        private fun readPackageValues(): PackageValues {
-            val packageInfo = catchOrNull("package info") { readPackageInfo() }
-            @Suppress("DEPRECATION") val build = packageInfo?.versionCode ?: 0
-            return PackageValues(
-                versionName = packageInfo?.versionName,
-                build = build,
-                bluetoothVersion = catchOrNull("bluetooth version") { readBluetoothVersion() },
+    private fun readWindowSize(): WindowSize {
+        val wm = getWindowManager()
+
+        if (wm == null) {
+            config.logger.verbose(
+                config.accountId,
+                "WindowManager is null, returning zero dimension for width/height",
             )
+            return WindowSize(0, 0.0, 0.0)
         }
 
-        private fun readTelephonyValues(): TelephonyValues? {
-            val manager =
-                context.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager?
-                    ?: return null
-            return TelephonyValues(
-                carrier = catchOrNull("carrier") { manager.networkOperatorName },
-                countryCode = catchOrNull("sim country") { manager.simCountryIso },
-            )
+        val localWidth: Int
+        val localHeight: Int
+        val localXDpi: Float
+        val localYDpi: Float
+        val localDpi: Int
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val windowMetrics = wm.currentWindowMetrics
+            val configuration = context.resources.configuration
+            val insets = windowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures())
+
+            localWidth = windowMetrics.bounds.width() - insets.right - insets.left
+            localHeight = windowMetrics.bounds.height() - insets.top - insets.bottom
+
+            localXDpi = configuration.densityDpi.toFloat()
+            localYDpi = configuration.densityDpi.toFloat()
+            localDpi = configuration.densityDpi
+        } else {
+            val dm = DisplayMetrics()
+            @Suppress("DEPRECATION") wm.defaultDisplay.getMetrics(dm)
+
+            localWidth = dm.widthPixels
+            localHeight = dm.heightPixels
+            localXDpi = dm.xdpi
+            localYDpi = dm.ydpi
+            localDpi = dm.densityDpi
         }
 
-        private fun readWindowSize(): WindowSize {
-            val wm = getWindowManager()
+        // legacy code -> conversion to double is copied
+        // (int / float is a float division, widened to double, as in Java)
+        val doubleWidth = (localWidth / localXDpi).toDouble()
+        val doubleHeight = (localHeight / localYDpi).toDouble()
+        return WindowSize(localDpi, toTwoPlaces(doubleWidth), toTwoPlaces(doubleHeight))
+    }
 
-            if (wm == null) {
-                config.logger.verbose(
-                    config.accountId,
-                    "WindowManager is null, returning zero dimension for width/height",
-                )
-                return WindowSize(0, 0.0, 0.0)
-            }
-
-            val localWidth: Int
-            val localHeight: Int
-            val localXDpi: Float
-            val localYDpi: Float
-            val localDpi: Int
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val windowMetrics = wm.currentWindowMetrics
-                val configuration = context.resources.configuration
-                val insets = windowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures())
-
-                localWidth = windowMetrics.bounds.width() - insets.right - insets.left
-                localHeight = windowMetrics.bounds.height() - insets.top - insets.bottom
-
-                localXDpi = configuration.densityDpi.toFloat()
-                localYDpi = configuration.densityDpi.toFloat()
-                localDpi = configuration.densityDpi
-            } else {
-                val dm = DisplayMetrics()
-                @Suppress("DEPRECATION") wm.defaultDisplay.getMetrics(dm)
-
-                localWidth = dm.widthPixels
-                localHeight = dm.heightPixels
-                localXDpi = dm.xdpi
-                localYDpi = dm.ydpi
-                localDpi = dm.densityDpi
-            }
-
-            // legacy code -> conversion to double is copied
-            // (int / float is a float division, widened to double, as in Java)
-            val doubleWidth = (localWidth / localXDpi).toDouble()
-            val doubleHeight = (localHeight / localYDpi).toDouble()
-            return WindowSize(localDpi, toTwoPlaces(doubleWidth), toTwoPlaces(doubleHeight))
+    private fun readBluetoothVersion(): String =
+        when {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> "ble"
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "classic"
+            else -> "none"
         }
 
-        private fun readBluetoothVersion(): String =
-            when {
-                context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> "ble"
-                context.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "classic"
-                else -> "none"
-            }
-
-        private fun readPackageInfo(): PackageInfo? =
-            try {
-                context.packageManager.getPackageInfo(context.packageName, 0)
-            } catch (e: PackageManager.NameNotFoundException) {
-                config.logger.debug(config.accountId, "Unable to get app version and build", e)
-                null
-            }
-
-        /**
-         * This method is used for devices above API 28 This method gets the standby values for app.Standby buckets are
-         * divided into the following:- STANDBY_BUCKET_ACTIVE - The app was used very recently, currently in use or
-         * likely to be used very soon. STANDBY_BUCKET_FREQUENT - The app was used in the last few days and/or likely to
-         * be used in the next few days. STANDBY_BUCKET_RARE - The app has not be used for several days and/or is
-         * unlikely to be used for several days. STANDBY_BUCKET_RESTRICTED - The app has not be used for several days,
-         * is unlikely to be used for several days, and has been misbehaving in some manner.
-         * STANDBY_BUCKET_WORKING_SET - The app was used recently and/or likely to be used in the next few hours.
-         *
-         * @return one of the possible String value of AppStandbyBucket(). If no AppBucket info is found, returns empty
-         *   String
-         */
-        @RequiresApi(api = Build.VERSION_CODES.P)
-        private fun readAppBucket(): String {
-            // Java dereferenced the service without a null check; a missing service still fails here.
-            val usm =
-                checkNotNull(context.getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager?) {
-                    "UsageStatsManager is not available"
-                }
-            return when (usm.appStandbyBucket) {
-                UsageStatsManager.STANDBY_BUCKET_ACTIVE -> STANDBY_BUCKET_ACTIVE
-                UsageStatsManager.STANDBY_BUCKET_FREQUENT -> STANDBY_BUCKET_FREQUENT
-                UsageStatsManager.STANDBY_BUCKET_RARE -> STANDBY_BUCKET_RARE
-                UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> STANDBY_BUCKET_RESTRICTED
-                UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> STANDBY_BUCKET_WORKING_SET
-                else -> ""
-            }
+    private fun readPackageInfo(): PackageInfo? =
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        } catch (e: PackageManager.NameNotFoundException) {
+            config.logger.debug(config.accountId, "Unable to get app version and build", e)
+            null
         }
 
-        private fun readDeviceLocale(): String {
-            val language = Locale.getDefault().language.ifEmpty { "xx" }
-            val country = Locale.getDefault().country.ifEmpty { "XX" }
-            return "${language}_$country"
+    /**
+     * This method is used for devices above API 28 This method gets the standby values for app.Standby buckets are
+     * divided into the following:- STANDBY_BUCKET_ACTIVE - The app was used very recently, currently in use or likely
+     * to be used very soon. STANDBY_BUCKET_FREQUENT - The app was used in the last few days and/or likely to be used in
+     * the next few days. STANDBY_BUCKET_RARE - The app has not be used for several days and/or is unlikely to be used
+     * for several days. STANDBY_BUCKET_RESTRICTED - The app has not be used for several days, is unlikely to be used
+     * for several days, and has been misbehaving in some manner. STANDBY_BUCKET_WORKING_SET - The app was used recently
+     * and/or likely to be used in the next few hours.
+     *
+     * @return one of the possible String value of AppStandbyBucket(). If no AppBucket info is found, returns empty
+     *   String
+     */
+    @RequiresApi(api = Build.VERSION_CODES.P)
+    private fun readAppBucket(): String {
+        // Java dereferenced the service without a null check; a missing service still fails here.
+        val usm =
+            checkNotNull(context.getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager?) {
+                "UsageStatsManager is not available"
+            }
+        return when (usm.appStandbyBucket) {
+            UsageStatsManager.STANDBY_BUCKET_ACTIVE -> STANDBY_BUCKET_ACTIVE
+            UsageStatsManager.STANDBY_BUCKET_FREQUENT -> STANDBY_BUCKET_FREQUENT
+            UsageStatsManager.STANDBY_BUCKET_RARE -> STANDBY_BUCKET_RARE
+            UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> STANDBY_BUCKET_RESTRICTED
+            UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> STANDBY_BUCKET_WORKING_SET
+            else -> ""
         }
+    }
+
+    private fun readDeviceLocale(): String {
+        val language = Locale.getDefault().language.ifEmpty { "xx" }
+        val country = Locale.getDefault().country.ifEmpty { "XX" }
+        return "${language}_$country"
     }
 
     /**
@@ -219,10 +204,6 @@ internal constructor(
      * width and height.
      */
     private class WindowSize(val localDpi: Int, val width: Double, val height: Double)
-
-    private class PackageValues(val versionName: String?, val build: Int, val bluetoothVersion: String?)
-
-    private class TelephonyValues(val carrier: String?, val countryCode: String?)
 
     private fun getWindowManager(): WindowManager? {
         // (The Java version null-checked the context here; it is non-null in Kotlin.)
@@ -261,8 +242,6 @@ internal constructor(
 
     private var adIdRun = false
 
-    @Volatile private var cachedInfo: DeviceCachedInfo? = null
-
     private val deviceIDLock = Any()
 
     private var enableNetworkInfoReporting = false
@@ -278,12 +257,42 @@ internal constructor(
     var customLocale: String? = null
 
     // The af values fall into buckets by how often they can change. A new value goes in the slowest one that fits.
-    // - Per launch: cachedInfo and deviceSpecs, read once.
+    // - Per launch: launchValues, deviceSpecs and the device type, read once.
     // - Per resume: deviceState and the network snapshot, read at init and on each resume. The network snapshot is
     //   also read on a network change.
     // - Live: push status per request header.
+    // Every system call runs on deviceReadExecutor. An af build, which runs on the event and network threads, only
+    // takes what has been read so far, so a slow or stuck system service can't hold up sending events.
 
     // Per launch. Can't change while the app runs, so read once in the background.
+    @Volatile private var launchValues = LaunchValues()
+
+    private val launchValuesRequested = AtomicBoolean()
+
+    // One read per system service, since a stuck service stalls every call to it.
+    private val packageRead =
+        BackgroundRead("package info", { storeLaunchValues(readPackageValues()) }, deviceReadExecutor)
+
+    private val telephonyRead =
+        BackgroundRead("telephony", { storeLaunchValues(readTelephonyValues()) }, deviceReadExecutor)
+
+    private val windowRead =
+        BackgroundRead("window size", { storeLaunchValues(readWindowValues()) }, deviceReadExecutor)
+
+    private val appBucketRead =
+        BackgroundRead("app standby bucket", { storeLaunchValues(readAppBucketValue()) }, deviceReadExecutor)
+
+    // Stores into the process wide cache in getDeviceType.
+    private val deviceTypeRead = BackgroundRead("device type", { getDeviceType(context) }, deviceReadExecutor)
+
+    // Loaded from storage on first use, which cacheDeviceInfoAsync makes happen in the background. Incremented on the
+    // main thread when a local in-app shows and read by af builds, hence atomic.
+    private val localInAppCounter: AtomicInteger by lazy {
+        AtomicInteger(StorageHelper.getInt(context, LOCAL_INAPP_COUNT, 0))
+    }
+
+    private val deviceLocaleValue: String by lazy { readDeviceLocale() }
+
     @Volatile private var specs: DeviceSpecs = DeviceSpecs.unread()
 
     private val deviceSpecsRequested = AtomicBoolean()
@@ -299,7 +308,7 @@ internal constructor(
     // Callers only take what is here, they never wait for a read.
     @Volatile private var state: DeviceState? = null
 
-    // Guards writes to state, specs and the two fields below.
+    // Guards writes to launchValues, state, specs and the two fields below.
     private val deviceStateLock = Any()
 
     // Bumped on each header push status, guarded by deviceStateLock. A background read that overlaps one is dropped.
@@ -348,8 +357,28 @@ internal constructor(
     private val fallbackDeviceID: String?
         get() = StorageHelper.getString(context, fallbackIdStorageKey, null)
 
-    private val deviceCachedInfo: DeviceCachedInfo
-        get() = cachedInfo ?: DeviceCachedInfo().also { cachedInfo = it }
+    // What the launch reads have stored so far. The first use asks for the reads, if cacheDeviceInfoAsync hasn't.
+    private val cachedLaunchValues: LaunchValues
+        get() {
+            requestLaunchValuesRead()
+            return launchValues
+        }
+
+    private fun requestLaunchValuesRead() {
+        if (!launchValuesRequested.compareAndSet(false, true)) {
+            return
+        }
+        packageRead.request()
+        telephonyRead.request()
+        windowRead.request()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            appBucketRead.request()
+        }
+    }
+
+    private fun storeLaunchValues(change: (LaunchValues) -> LaunchValues) {
+        synchronized(deviceStateLock) { launchValues = change(launchValues) }
+    }
 
     fun forceNewDeviceID() {
         forceUpdateDeviceId(generateGUID())
@@ -398,20 +427,36 @@ internal constructor(
                 JSONObject()
             }
 
+    // The launch values below are null until their background read lands, and then left out of af.
     open val bluetoothVersion: String?
-        get() = deviceCachedInfo.bluetoothVersion
+        get() = cachedLaunchValues.bluetoothVersion
 
-    open val build: Int
-        get() = deviceCachedInfo.build
+    open val build: Int?
+        get() = cachedLaunchValues.build
 
     open val carrier: String?
-        get() = deviceCachedInfo.carrier
+        get() = cachedLaunchValues.carrier
 
     open val countryCode: String?
-        get() = deviceCachedInfo.countryCode
+        get() = cachedLaunchValues.countryCode
 
-    open val dpi: Int
-        get() = deviceCachedInfo.dpi
+    /**
+     * The SIM country for phone number validation, which reports a number without a leading + as invalid when the
+     * country is unknown. So unlike the af fields it can't settle for what is there: if the background telephony read
+     * hasn't landed, which only happens right at start up, it reads on the calling thread, as every caller did before.
+     * The normalizer asks for it only when a Phone key is pushed.
+     */
+    fun countryCodeForValidation(): String? {
+        val values = cachedLaunchValues
+        if (values.telephonyRead) {
+            return values.countryCode
+        }
+        storeLaunchValues(readTelephonyValues())
+        return launchValues.countryCode
+    }
+
+    open val dpi: Int?
+        get() = cachedLaunchValues.windowSize?.localDpi
 
     open val deviceID: String?
         get() = storedDeviceID() ?: fallbackDeviceID
@@ -419,39 +464,44 @@ internal constructor(
     open val googleAdID: String?
         get() = synchronized(adIDLock) { googleAdIDValue }
 
-    open val height: Double
-        get() = deviceCachedInfo.height
+    open val height: Double?
+        get() = cachedLaunchValues.windowSize?.height
 
+    // Build constants, no system call.
     open val manufacturer: String?
-        get() = deviceCachedInfo.manufacturer
+        get() = Build.MANUFACTURER
 
     open val appBucket: String?
-        get() = deviceCachedInfo.appBucket
+        get() = cachedLaunchValues.appBucket
 
     open val model: String?
-        get() = deviceCachedInfo.model
+        get() = Build.MODEL.replace(Build.MANUFACTURER, "")
+
+    /** The device type once a background read has resolved it, else null and the read is asked for. */
+    open val deviceType: Int?
+        get() {
+            val type = resolvedDeviceType()
+            if (type == null) {
+                deviceTypeRead.request()
+            }
+            return type
+        }
 
     open val networkType: String?
         get() = catchOrNull("radio") { networkMonitor?.getNetworkTypeString() }
 
     /**
      * Network values for one af build, from the last background read, so an af build makes no system call for them.
-     * Wifi, radio and bluetooth are still read on the calling thread until the first read lands, so they are never
-     * missing, and below Android 7, where NetworkMonitor has no callback to refresh them.
+     * Before the first read lands every value is null and left out; init, each resume and turning reporting on already
+     * ask for that read. Below Android 7, where NetworkMonitor has no callback to refresh them, each build also asks
+     * for a fresh read, so the next build carries it.
      */
     open val networkSnapshot: NetworkSnapshot
         get() {
-            val last = lastNetworkSnapshot
-            if (last != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                return last
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+                requestNetworkSnapshotRead()
             }
-            return NetworkSnapshot(
-                wifi = isWifiConnected,
-                radio = networkType,
-                bluetoothEnabled = isBluetoothEnabled,
-                metered = last?.metered,
-                lowData = last?.lowData,
-            )
+            return lastNetworkSnapshot ?: NO_NETWORK_SNAPSHOT
         }
 
     class NetworkSnapshot(
@@ -463,23 +513,24 @@ internal constructor(
     )
 
     open val osName: String?
-        get() = deviceCachedInfo.osName
+        get() = OS_NAME
 
     open val osVersion: String?
-        get() = deviceCachedInfo.osVersion
+        get() = Build.VERSION.RELEASE
 
     open val sdkVersion: Int
-        get() = deviceCachedInfo.sdkVersion
+        get() = BuildConfig.VERSION_CODE
 
     val localInAppCount: Int
-        get() = deviceCachedInfo.localInAppCount
+        get() = localInAppCounter.get()
 
     fun incrementLocalInAppCount() {
-        deviceCachedInfo.localInAppCount++
+        localInAppCounter.incrementAndGet()
     }
 
-    val deviceLocale: String?
-        get() = deviceCachedInfo.locale
+    // Read once, as before. No system call.
+    val deviceLocale: String
+        get() = deviceLocaleValue
 
     val locale: String?
         // If locale is set by the client then use that, otherwise fetch it from the device
@@ -498,10 +549,10 @@ internal constructor(
     }
 
     open val versionName: String?
-        get() = deviceCachedInfo.versionName
+        get() = cachedLaunchValues.versionName
 
-    open val width: Double
-        get() = deviceCachedInfo.width
+    open val width: Double?
+        get() = cachedLaunchValues.windowSize?.width
 
     open val isBluetoothEnabled: Boolean?
         @SuppressLint("MissingPermission")
@@ -601,6 +652,9 @@ internal constructor(
 
     private val deviceSpecs: DeviceSpecs
         get() {
+            if (!deviceSignalsEnabled) {
+                return NO_DEVICE_SPECS
+            }
             if (deviceSpecsRequested.compareAndSet(false, true)) {
                 activitySpecsRead.request()
                 installerRead.request()
@@ -617,6 +671,10 @@ internal constructor(
      * on the main thread.
      */
     fun requestDeviceStateRefresh() {
+        requestNetworkSnapshotRead()
+        if (!deviceSignalsEnabled) {
+            return
+        }
         synchronized(deviceStateLock) {
             // No resumed activity yet, so take the display values from the app. No system call.
             if (activityConfiguration == null) {
@@ -627,7 +685,6 @@ internal constructor(
         batteryRead.request()
         reduceMotionRead.request()
         pushStatusRead.request()
-        requestNetworkSnapshotRead()
     }
 
     private fun storeDeviceState(change: (DeviceState) -> DeviceState) {
@@ -647,6 +704,9 @@ internal constructor(
 
     /** Stores a resumed activity's display values. No system calls, so safe on the main thread. */
     fun updateDisplayState(activityConfig: Configuration) {
+        if (!deviceSignalsEnabled) {
+            return
+        }
         val copy = Configuration(activityConfig)
         synchronized(deviceStateLock) {
             activityConfiguration = copy
@@ -656,6 +716,9 @@ internal constructor(
 
     /** Stores the notification setting the header read for ddnd, so pushStatus matches it without a second read. */
     fun refreshPushStatus(notificationsEnabled: Boolean) {
+        if (!deviceSignalsEnabled) {
+            return
+        }
         val pushStatus = DeviceState.pushStatus(notificationsEnabled)
         synchronized(deviceStateLock) {
             pushStatusGeneration++
@@ -670,6 +733,9 @@ internal constructor(
     /** What is known now. Never reads or waits, so values not read yet are null and left out of af. */
     val deviceState: DeviceState
         get() {
+            if (!deviceSignalsEnabled) {
+                return NO_DEVICE_STATE
+            }
             state?.let {
                 return it
             }
@@ -695,17 +761,20 @@ internal constructor(
     open val attributionID: String?
         get() = deviceID
 
-    // Caches immutable device properties (model, screen size, carrier, …) off the caller thread.
+    // Starts the device reads (model, screen size, carrier, …) so their values are there by the first af build.
     // Device-id resolution itself now happens in CleverTapFactory's device-id barrier via
     // initDeviceID(), not here (SDK-6254).
     open fun cacheDeviceInfoAsync() {
         config.logger.verbose(asyncDeviceIdTag, "DeviceInfo() called")
-        CTExecutorFactory.executors(config).ioTask<Void?>().execute("getDeviceCachedInfo") {
-            deviceCachedInfo
-            null
+        // None of these waits. The reads run in the background and store their own results.
+        requestLaunchValuesRead()
+        deviceType
+        try {
+            deviceReadExecutor.execute { localInAppCounter }
+        } catch (t: Throwable) {
+            // Loaded on first use instead.
+            config.logger.verbose(config.accountId, "Unable to load the local in-app count in the background", t)
         }
-
-        // Neither waits. The reads run in the background and store their own results.
         requestDeviceStateRefresh()
         deviceSpecs
     }
@@ -800,10 +869,17 @@ internal constructor(
                 wifi = isWifiConnected,
                 radio = networkType,
                 bluetoothEnabled = isBluetoothEnabled,
-                metered = catchOrNull("metered network") { DeviceState.readMetered(context) },
-                lowData = catchOrNull("data saver") { DeviceState.readDataSaver(context) },
+                metered = readIfDeviceSignalsEnabled("metered network") { DeviceState.readMetered(context) },
+                lowData = readIfDeviceSignalsEnabled("data saver") { DeviceState.readDataSaver(context) },
             )
     }
+
+    private fun <T> readIfDeviceSignalsEnabled(name: String, read: () -> T?): T? =
+        if (deviceSignalsEnabled) {
+            catchOrNull(name, read)
+        } else {
+            null
+        }
 
     private fun storedDeviceID(): String? {
         val stored = StorageHelper.getString(context, deviceIdStorageKey, null)
@@ -980,7 +1056,29 @@ internal constructor(
         const val NULL: Int = -1
 
         /** Device type resolved once per app run by [getDeviceType]. */
-        @DeviceType private var cachedDeviceType: Int = NULL
+        @Volatile @DeviceType private var cachedDeviceType: Int = NULL
+
+        // Sent while the device signals are off: every value null, so each is left out of af.
+        private val NO_DEVICE_STATE =
+            DeviceState(
+                lowPower = null,
+                thermal = null,
+                darkMode = null,
+                textSize = null,
+                reduceMotion = null,
+                pushStatus = null,
+                batt = null,
+                chg = null,
+                boldText = null,
+            )
+
+        private val NO_DEVICE_SPECS = DeviceSpecs(ram = null, cpu = null, instSrc = null)
+
+        private val NO_NETWORK_SNAPSHOT =
+            NetworkSnapshot(wifi = null, radio = null, bluetoothEnabled = null, metered = null, lowData = null)
+
+        /** The device type once [getDeviceType] has resolved it in this process, else null. Never reads. */
+        private fun resolvedDeviceType(): Int? = cachedDeviceType.takeIf { it != NULL }
 
         /**
          * Returns the integer identifier for the default app icon.

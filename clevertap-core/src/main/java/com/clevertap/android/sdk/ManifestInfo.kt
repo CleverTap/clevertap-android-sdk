@@ -44,6 +44,13 @@ public open class ManifestInfo(
      * `CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS` manifest flag; only set from the manifest.
      */
     @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isFragmentlessInAppBannersEnabled: Boolean = false,
+    /**
+     * Whether the app turned off the device signal fields in af (battery, power, thermal, display, push status, memory,
+     * processors, install source, last exit and ANR, metered and Data Saver), via the
+     * `CLEVERTAP_DISABLE_DEVICE_SIGNALS` manifest flag. Default false, so they are sent. When true they are neither
+     * read nor sent.
+     */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isDeviceSignalsDisabled: Boolean = false,
 ) {
 
     @get:RestrictTo(RestrictTo.Scope.LIBRARY)
@@ -117,6 +124,9 @@ public open class ManifestInfo(
         // overlay when the host Activity is not a FragmentActivity. Enabled by the gaming wrapper SDKs
         // (Unreal/Unity) via their merged manifest; regular integrations never set it.
         private const val LABEL_INAPP_FRAGMENTLESS_BANNERS = "CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS"
+
+        // Opt-out (default on) for the device signal fields in af. App wide, so it applies to every instance.
+        private const val LABEL_DISABLE_DEVICE_SIGNALS = "CLEVERTAP_DISABLE_DEVICE_SIGNALS"
 
         // Module versions from manifest meta-data, sent in af even if the app never uses the module
         public const val LABEL_MODULE_SDK_VERSION_PREFIX: String = "com.clevertap.sdk.version."
@@ -199,6 +209,7 @@ public open class ManifestInfo(
                     packageName = value(LABEL_PACKAGE_NAME),
                     beta = flag(LABEL_BETA),
                     isFragmentlessInAppBannersEnabled = flag(LABEL_INAPP_FRAGMENTLESS_BANNERS),
+                    isDeviceSignalsDisabled = flag(LABEL_DISABLE_DEVICE_SIGNALS),
                     intentServiceName = value(LABEL_INTENT_SERVICE),
                     devDefaultPushChannelId = value(LABEL_DEFAULT_CHANNEL_ID),
                     profileKeys = parseProfileKeys(value(Constants.CLEVERTAP_IDENTIFIER)),

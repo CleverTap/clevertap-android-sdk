@@ -56,7 +56,8 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                         cleanMapInternal(
                             map = input,
                             restrictedMultiValueFields = config.restrictedMultiValueFields,
-                            deviceCountryCode = config.deviceCountryCodeProvider(),
+                            // Asked for only when a Phone key is validated, since it may need a device read.
+                            deviceCountryCode = lazy(LazyThreadSafetyMode.NONE) { config.deviceCountryCodeProvider() },
                             keyCharsNotAllowed = config.keyCharsNotAllowed,
                             maxKeyLength = config.maxKeyLength,
                             valueCharsNotAllowed = config.valueCharsNotAllowed,
@@ -104,7 +105,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
     private fun cleanMapInternal(
         map: Map<*, *>,
         restrictedMultiValueFields: Set<String>?,
-        deviceCountryCode: String?,
+        deviceCountryCode: Lazy<String?>,
         keyCharsNotAllowed: Set<Char>?,
         maxKeyLength: Int?,
         valueCharsNotAllowed: Set<Char>?,
@@ -153,7 +154,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
             // Special validation for Phone key
             if (cleanedKey.equals("Phone", ignoreCase = true)) {
                 // only validate and record error, don't remove
-                validatePhoneNumber(cleanedKey, value, deviceCountryCode)
+                validatePhoneNumber(cleanedKey, value, deviceCountryCode.value)
             }
 
             when (value) {
@@ -243,7 +244,7 @@ internal class EventDataNormalizer : Normalizer<Map<*, *>?, EventDataNormalizati
                     cleanMapInternal(
                         map = value,
                         restrictedMultiValueFields = null, // Not needed at nested levels
-                        deviceCountryCode = null, // Not needed at nested levels
+                        deviceCountryCode = lazyOf(null), // Not needed at nested levels
                         keyCharsNotAllowed = keyCharsNotAllowed,
                         maxKeyLength = maxKeyLength,
                         valueCharsNotAllowed = valueCharsNotAllowed,

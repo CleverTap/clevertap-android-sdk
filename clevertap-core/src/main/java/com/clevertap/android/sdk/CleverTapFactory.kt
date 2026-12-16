@@ -140,7 +140,15 @@ internal object CleverTapFactory {
         // callbacks out early (they no longer wait for migration, which can be slow on the first
         // launch after an app upgrade). The device-scoped STORES are still built later — after
         // migration — because they read migrated/decrypted data (see the device-scoped job below).
-        val deviceInfo = DeviceInfo(context, config, cleverTapID, coreMetaData, networkMonitor)
+        val deviceInfo =
+            DeviceInfo(
+                context = context,
+                config = config,
+                cleverTapID = cleverTapID,
+                coreMetaData = coreMetaData,
+                networkMonitor = networkMonitor,
+                deviceSignalsEnabled = !ManifestInfo.getInstance(context).isDeviceSignalsDisabled,
+            )
         val callbackManager: BaseCallbackManager = CallbackManager(config, deviceInfo)
 
         // Job 1 of the device-id barrier: resolve the device id. Posted before the migration/DAO
@@ -247,7 +255,7 @@ internal object CleverTapFactory {
         storeRegistry.ndStoreProvider = NdStoreProvider(context, deviceInfo, config.accountId)
         deviceInfo.cacheDeviceInfoAsync()
 
-        val validationConfig = ValidationConfig.default { deviceInfo.countryCode }.build()
+        val validationConfig = ValidationConfig.default { deviceInfo.countryCodeForValidation() }.build()
 
         val validationPipelineProvider = ValidationPipelineProvider(validationResultStack, config.logger)
         val profileStateTraverser = ProfileStateTraverser(config.logger)

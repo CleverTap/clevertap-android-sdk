@@ -112,8 +112,10 @@ internal object CTJsonConverter {
         val evtData = JSONObject()
         val locationFromUser = coreMetaData.locationFromUser
 
-        evtData.put("Build", "${deviceInfo.build}")
-        evtData.put("Version", deviceInfo.versionName)
+        // Values read by a system call come from DeviceInfo's background reads. One that hasn't landed is null and
+        // left out of this build, and is sent by a later one.
+        deviceInfo.build?.let { evtData.put("Build", "$it") }
+        evtData.putOpt("Version", deviceInfo.versionName)
         evtData.put("OS Version", deviceInfo.osVersion)
         evtData.put("SDK Version", deviceInfo.sdkVersion)
 
@@ -129,20 +131,20 @@ internal object CTJsonConverter {
             // Device data
             evtData.put("Make", deviceInfo.manufacturer)
             evtData.put("Model", deviceInfo.model)
-            evtData.put("Carrier", deviceInfo.carrier)
+            evtData.putOpt("Carrier", deviceInfo.carrier)
             evtData.put("useIP", enableNetworkInfoReporting)
             evtData.put("OS", deviceInfo.osName)
-            evtData.put("wdt", deviceInfo.width)
-            evtData.put("hgt", deviceInfo.height)
-            evtData.put("dpi", deviceInfo.dpi)
-            evtData.put("dt", DeviceInfo.getDeviceType(deviceInfo.context))
+            evtData.putOpt("wdt", deviceInfo.width)
+            evtData.putOpt("hgt", deviceInfo.height)
+            evtData.putOpt("dpi", deviceInfo.dpi)
+            evtData.putOpt("dt", deviceInfo.deviceType)
             evtData.put("locale", deviceInfo.locale)
 
             putDeviceState(evtData = evtData, deviceInfo = deviceInfo)
             putDeviceSpecs(evtData = evtData, deviceInfo = deviceInfo)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                evtData.put("abckt", deviceInfo.appBucket)
+                evtData.putOpt("abckt", deviceInfo.appBucket)
             }
             deviceInfo.library?.let { evtData.put("lib", it) }
 
