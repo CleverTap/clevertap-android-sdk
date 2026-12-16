@@ -1,0 +1,23 @@
+plugins {
+    id "com.android.application" version "9.1.1" apply false
+    id "com.android.library" version "9.1.1" apply false
+    id "com.android.test" version "9.1.1" apply false
+    id "androidx.benchmark" version "1.5.0" apply false
+}
+
+// The two SDK versions under comparison. REQUIRED on every build, e.g.
+//   ./gradlew -PpreviousVersion=9.0.0 -PcandidateVersion=9.0.1 ...
+// There are no defaults on purpose: a forgotten version must fail the build, not silently
+// measure two old releases.
+def requiredVersion(String name) {
+    def v = findProperty(name)
+    if (!v) {
+        throw new GradleException("Missing -P${name}=<SDK version>. Pass both -PpreviousVersion and -PcandidateVersion.")
+    }
+    return v
+}
+ext {
+    previousVersion = requiredVersion("previousVersion")
+    candidateVersion = requiredVersion("candidateVersion")
+    benchmarkVersion = "1.5.0"
+}

@@ -1,0 +1,100 @@
+plugins {
+    id "com.android.application"
+}
+
+// One small "typical" app, built three ways. Everything except the SDK is identical, so any
+// difference between the three builds is caused by the SDK and nothing else.
+//
+//   noSdk      -> com.clevertap.perf.host.nosdk   the floor (no CleverTap at all)
+//   previous   -> com.clevertap.perf.host.prev    SDK version customers run today
+//   candidate  -> com.clevertap.perf.host.cand    SDK version we are about to ship
+//
+// Different applicationIds let all three be installed side by side, so a benchmark run can
+// interleave them (noSdk, previous, candidate, noSdk, ...) on the same phone in one session.
+android {
+    namespace "com.clevertap.perf.host"
+    compileSdk 37
+
+    defaultConfig {
+        applicationId "com.clevertap.perf.host"
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+        manifestPlaceholders = [
+                ctAccountId   : findProperty("ctAccountId"),
+                ctAccountToken: findProperty("ctAccountToken"),
+                ctRegion      : findProperty("ctRegion"),
+        ]
+    }
+
+    flavorDimensions = ["sdk"]
+    productFlavors {
+        noSdk {
+            dimension "sdk"
+            applicationIdSuffix ".nosdk"
+        }
+        previous {
+            dimension "sdk"
+            applicationIdSuffix ".prev"
+        }
+        candidate {
+            dimension "sdk"
+            applicationIdSuffix ".cand"
+        }
+        // TEST-ONLY: candidate + a known amount of extra work at start-up (see src/plant).
+        // Used to prove the gate catches a real regression. Never measured as a product build.
+        candidateSlow {
+            dimension "sdk"
+            applicationIdSuffix ".cands"
+        }
+    }
+    sourceSets {
+        // previous and candidate share the same integration code; only the SDK version differs.
+        previous.java.srcDirs += ["src/withSdk/java", "src/noPlant/java"]
+        candidate.java.srcDirs += ["src/withSdk/java", "src/noPlant/java"]
+        candidateSlow.java.srcDirs += ["src/withSdk/java", "src/plant/java"]
+        noSdk.java.srcDirs += "src/noPlant/java"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+        // What the benchmarks measure: release code (R8 on, not debuggable), signed with the
+        // debug key so it installs without the release keystore. A debuggable build can run
+        // many times slower than release, so its numbers would mean nothing.
+        benchmark {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+            // Investigation only: -PctperfReadableNames keeps real names in traces (see the .pro file).
+            if (project.hasProperty("ctperfReadableNames")) {
+                proguardFile "proguard-noobfuscate.pro"
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // The libraries a typical modern app already has. They are in all three builds, so the
+    // SDK is not blamed for pulling them in.
+    implementation "androidx.appcompat:appcompat:1.7.0"
+    implementation "com.google.android.material:material:1.12.0"
+    implementation "androidx.recyclerview:recyclerview:1.3.2"
+    implementation "androidx.work:work-runtime:2.10.2"
+    implementation "androidx.lifecycle:lifecycle-process:2.9.4"
+    // Needed by Macrobenchmark to reset and control compilation between runs.
+    implementation "androidx.profileinstaller:profileinstaller:1.4.1"
+
+    previousImplementation "com.clevertap.android:clevertap-android-sdk:${rootProject.ext.previousVersion}"
+    candidateImplementation "com.clevertap.android:clevertap-android-sdk:${rootProject.ext.candidateVersion}"
+    candidateSlowImplementation "com.clevertap.android:clevertap-android-sdk:${rootProject.ext.candidateVersion}"
+}

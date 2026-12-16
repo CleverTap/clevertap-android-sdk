@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11+ hides other apps by default. The benchmark must see the three host builds. -->
+    <queries>
+        <package android:name="com.clevertap.perf.host.nosdk" />
+        <package android:name="com.clevertap.perf.host.prev" />
+        <package android:name="com.clevertap.perf.host.cand" />
+        <package android:name="com.clevertap.perf.host.cands" />
+    </queries>
+</manifest>

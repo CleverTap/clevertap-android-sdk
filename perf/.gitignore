@@ -1,0 +1,7 @@
+# Build outputs and machine-specific files of the performance gate kit.
+build/
+.gradle/
+.kotlin/
+out/
+local.properties
+__pycache__/

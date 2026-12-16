@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:name=".HostApp"
+        android:label="CT Perf Host"
+        android:theme="@style/HostTheme">
+
+        <!-- Lets Macrobenchmark and Perfetto profile this release build from the shell.
+             It does not make the app debuggable, so the code still runs at release speed. -->
+        <profileable android:shell="true" />
+
+        <meta-data android:name="CLEVERTAP_ACCOUNT_ID" android:value="${ctAccountId}" />
+        <meta-data android:name="CLEVERTAP_TOKEN" android:value="${ctAccountToken}" />
+        <meta-data android:name="CLEVERTAP_REGION" android:value="${ctRegion}" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Runs one SDK API scenario, chosen by an intent extra. Exported so the benchmark
+             (a separate app) can start it. -->
+        <activity
+            android:name=".ApiScenarioActivity"
+            android:exported="true" />
+    </application>
+</manifest>

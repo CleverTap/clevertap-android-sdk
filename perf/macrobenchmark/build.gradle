@@ -1,0 +1,59 @@
+plugins {
+    id "com.android.test"
+}
+
+// Macrobenchmark tests. They run in their own APK and drive the host app from the outside:
+// they kill it, start it, wait for screens, and read Perfetto traces.
+android {
+    namespace "com.clevertap.perf.macro"
+    compileSdk 37
+
+    defaultConfig {
+        // Perfetto-based metrics need Android 10 (API 29) or newer.
+        minSdk 29
+        targetSdk 36
+        // AndroidJUnitRunner plus default settings, because device farms cap how many settings
+        // a run can pass (BrowserStack: 5). See PerfRunner.
+        testInstrumentationRunner "com.clevertap.perf.macro.PerfRunner"
+        // The test APK is built against the candidate flavor, but it measures whichever host
+        // packages are installed (nosdk, prev, cand), chosen at run time by package name.
+        missingDimensionStrategy "sdk", "candidate"
+    }
+
+    buildTypes {
+        benchmark {
+            debuggable = true
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+        }
+    }
+
+    // Device farms that install only one app (BrowserStack Espresso) get the previous and
+    // candidate host apps inside this test APK; FarmSetupTest installs them. browserstack/farm.sh
+    // fills this folder. It is empty (and adds nothing) for local adb runs.
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir("farmAssets").get().asFile
+    }
+
+    targetProjectPath = ":host-app"
+    experimentalProperties["android.experimental.self-instrumenting"] = true
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Only the benchmark variant makes sense for these tests.
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.enable = variant.buildType == "benchmark"
+    }
+}
+
+dependencies {
+    implementation "androidx.benchmark:benchmark-macro-junit4:${rootProject.ext.benchmarkVersion}"
+    implementation "androidx.test.ext:junit:1.2.1"
+    implementation "androidx.test:runner:1.6.2" // PerfRunner extends AndroidJUnitRunner
+    implementation "androidx.test.uiautomator:uiautomator:2.3.0"
+}

@@ -1,0 +1,50 @@
+// SDK performance gate kit.
+//
+// This is its OWN Gradle build, separate from the SDK build in the repo root, so:
+//   1. SDK developers' everyday builds do not get slower.
+//   2. The kit compares two SDK versions exactly as a customer app would see them.
+//      Example: ./gradlew -PpreviousVersion=9.0.0 -PcandidateVersion=9.0.1 ...
+//
+// Where the SDK comes from:
+//   - Released versions: ALWAYS Maven Central (checked first).
+//   - An unreleased candidate: a folder owned by this kit, passed with -PcandidateRepo=<dir>.
+//     Fill it from the SDK build with:
+//         ./gradlew -Dmaven.repo.local=<dir> :clevertap-core:publishToMavenLocal
+//     Only the candidate version is read from it.
+//   - The shared ~/.m2 (mavenLocal) is NEVER used. A stale local build there once had the same
+//     version number as a real release (9.0.0) and would have silently replaced it in the
+//     measurements.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+def candidateRepo = providers.gradleProperty("candidateRepo").getOrNull()
+def candidateVersion = providers.gradleProperty("candidateVersion").getOrNull()
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        google()
+        mavenCentral()
+        if (candidateRepo != null) {
+            if (candidateVersion == null) {
+                throw new GradleException("-PcandidateRepo needs -PcandidateVersion as well")
+            }
+            maven {
+                name = "candidateRepo"
+                url = new File(candidateRepo).toURI()
+                // Only CleverTap artifacts at exactly the candidate version may come from here.
+                content { includeVersionByRegex("com\\.clevertap\\.android", ".*", java.util.regex.Pattern.quote(candidateVersion)) }
+            }
+        }
+    }
+}
+
+rootProject.name = "clevertap-perf-gate"
+include(":host-app")
+include(":macrobenchmark")
+include(":microbenchmark")
