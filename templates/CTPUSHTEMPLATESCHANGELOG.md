@@ -1,4 +1,9 @@
 ## CleverTap Push Templates SDK CHANGE LOG
+### Version 2.8.1 (December XX, 2026)
+
+#### Bug Fixes
+* Fixes extra left padding in the `Image with CTA` template on Android 12 (API 31) and above.
+
 ### Version 2.8.0 (December 3, 2026)
 
 #### New Features
