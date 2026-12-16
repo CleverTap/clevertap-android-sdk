@@ -210,6 +210,26 @@ class EventDataNormalizerTest {
     }
 
     @Test
+    fun `normalize asks for the country code only when a phone key is validated`() {
+        var countryCodeReads = 0
+        val config =
+            ValidationConfig.Builder()
+                .setDeviceCountryCodeProvider {
+                    countryCodeReads++
+                    "IN"
+                }
+                .build()
+
+        normalizer.normalize(mapOf("name" to "value", "nested" to mapOf("Phone" to "123")), config)
+        val readsWithoutPhone = countryCodeReads
+        normalizer.normalize(mapOf("Phone" to "1234567890", "phone" to "+911234567890"), config)
+
+        assertEquals(0, readsWithoutPhone)
+        // Once per normalize, however many phone keys it validates.
+        assertEquals(1, countryCodeReads)
+    }
+
+    @Test
     fun `normalize handles phone validation with country code`() {
         val input = mapOf("phone" to "+911234567890")
         val config = ValidationConfig.Builder().setDeviceCountryCodeProvider { "IN" }.build()

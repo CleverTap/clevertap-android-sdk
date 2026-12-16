@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.telephony.TelephonyManager
+import com.clevertap.android.sdk.inapp.InAppController
 import com.clevertap.android.sdk.network.NetworkMonitor
 import com.clevertap.android.sdk.utils.CTJsonConverter
 import com.clevertap.android.shared.test.BaseTestCase
@@ -361,7 +362,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `wifi, radio and bluetooth come from the background read, and are read inline only until it lands`() {
+    fun `wifi, radio and bluetooth come only from the background read, never inline`() {
         var bluetoothReads = 0
         val deviceInfo =
             object :
@@ -371,7 +372,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
                     null,
                     CoreMetaData(),
                     null,
-                    Executor { queuedReads.add(it) },
+                    deviceReadExecutor = Executor { queuedReads.add(it) },
                 ) {
                 override val isBluetoothEnabled: Boolean
                     get() {
@@ -384,24 +385,31 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         val beforeRead = deviceInfo.networkSnapshot.bluetoothEnabled
         val readsBeforeLanding = bluetoothReads
         runQueuedReads()
-        val readsAfterLanding = bluetoothReads
         val afterRead = deviceInfo.networkSnapshot.bluetoothEnabled
         deviceInfo.networkSnapshot
 
-        // Inline once so the key is never missing, then once by the background read, then no read per af build.
-        assertEquals(true, beforeRead)
-        assertEquals(1, readsBeforeLanding)
-        assertEquals(2, readsAfterLanding)
+        // Left out until the background read lands, then one read in all, not one per af build.
+        assertNull(beforeRead)
+        assertEquals(0, readsBeforeLanding)
         assertEquals(true, afterRead)
-        assertEquals(2, bluetoothReads)
+        assertEquals(1, bluetoothReads)
+        assertTrue(queuedReads.isEmpty())
     }
 
     @Test
     @Config(sdk = [23])
-    fun `below android 7 wifi, radio and bluetooth stay live, since no network callback refreshes them`() {
+    fun `below android 7 each af build asks for a fresh network read instead of reading inline`() {
         var bluetoothReads = 0
         val deviceInfo =
-            object : DeviceInfo(appCtx, cleverTapInstanceConfig, null, CoreMetaData(), null, Executor { it.run() }) {
+            object :
+                DeviceInfo(
+                    appCtx,
+                    cleverTapInstanceConfig,
+                    null,
+                    CoreMetaData(),
+                    null,
+                    deviceReadExecutor = Executor { queuedReads.add(it) },
+                ) {
                 override val isBluetoothEnabled: Boolean
                     get() {
                         bluetoothReads++
@@ -410,15 +418,19 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
             }
         shadowApplication.grantPermissions(Manifest.permission.ACCESS_NETWORK_STATE)
         deviceInfo.enableDeviceNetworkInfoReporting(true)
-        val readsAfterBackgroundRead = bluetoothReads
+        runQueuedReads()
 
-        val first = deviceInfo.networkSnapshot
-        deviceInfo.networkSnapshot
+        val snapshot = deviceInfo.networkSnapshot
+        val readsDuringBuild = bluetoothReads
+        val readsAskedFor = queuedReads.size
+        runQueuedReads()
 
-        // One read per af build on top of the background read, and metered still comes from the background read.
-        assertEquals(1, readsAfterBackgroundRead)
-        assertEquals(3, bluetoothReads)
-        assertNotNull(first.metered)
+        // The build takes the last read and asks for the next, with no system call of its own.
+        assertEquals(true, snapshot.bluetoothEnabled)
+        assertNotNull(snapshot.metered)
+        assertEquals(1, readsDuringBuild)
+        assertEquals(1, readsAskedFor)
+        assertEquals(2, bluetoothReads)
     }
 
     @Test
@@ -439,7 +451,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
     }
 
     @Test
-    fun `with every device read stuck, app fields are still built with the old values and without waiting`() {
+    fun `with every device read stuck, app fields are built at once with what needs no system call`() {
         val telephony = shadowOf(appCtx.getSystemService(TelephonyManager::class.java))
         telephony.setNetworkOperatorName("Test Carrier")
         val deviceInfo = deviceInfoWithQueuedReads()
@@ -449,11 +461,141 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
 
         // The queued reads never ran, the same as helper threads stuck in system calls.
         assertTrue(queuedReads.isNotEmpty())
+        listOf("Make", "Model", "OS", "OS Version", "SDK Version", "locale", "LIAMC").forEach {
+            assertTrue(appFields.has(it), "$it needs no system call, so it should be sent")
+        }
+        listOf(
+                "Carrier",
+                "Build",
+                "Version",
+                "wdt",
+                "hgt",
+                "dpi",
+                "cc",
+                "batt",
+                "lowPower",
+                "ram",
+                "metered",
+                "lowData",
+                "wifi",
+                "BluetoothEnabled",
+            )
+            .forEach { assertFalse(appFields.has(it), "$it should be left out") }
+    }
+
+    @Test
+    fun `launch values arrive with the next af build once their reads land, and are read once`() {
+        val telephony = shadowOf(appCtx.getSystemService(TelephonyManager::class.java))
+        telephony.setNetworkOperatorName("Test Carrier")
+        telephony.setSimCountryIso("in")
+        val deviceInfo = deviceInfoWithQueuedReads()
+        deviceInfo.cacheDeviceInfoAsync()
+        val readsAskedFor = queuedReads.size
+
+        runQueuedReads()
+        val appFields = deviceInfo.appLaunchedFields
+        deviceInfo.appLaunchedFields
+
+        val packageInfo = appCtx.packageManager.getPackageInfo(appCtx.packageName, 0)
+        @Suppress("DEPRECATION") assertEquals("${packageInfo.versionCode}", appFields.getString("Build"))
         assertEquals("Test Carrier", appFields.getString("Carrier"))
+        assertEquals("in", appFields.getString("cc"))
         assertTrue(appFields.getInt("dpi") > 0)
-        assertTrue(appFields.has("Build"))
-        listOf("batt", "lowPower", "ram", "metered", "lowData").forEach {
-            assertFalse(appFields.has(it), "$it should be left out")
+        assertTrue(appFields.has("wdt"))
+        assertTrue(appFields.has("dt"))
+        assertTrue(readsAskedFor > 0)
+        // Once landed, af builds ask for nothing more.
+        assertTrue(queuedReads.isEmpty())
+    }
+
+    @Test
+    fun `phone validation reads the country inline only while the telephony read has not landed`() {
+        val telephony = shadowOf(appCtx.getSystemService(TelephonyManager::class.java))
+        telephony.setSimCountryIso("in")
+        val deviceInfo = deviceInfoWithQueuedReads()
+
+        val beforeRead = deviceInfo.countryCode
+        val forValidation = deviceInfo.countryCodeForValidation()
+        telephony.setSimCountryIso("us")
+        runQueuedReads()
+        val afterRead = deviceInfo.countryCodeForValidation()
+
+        assertNull(beforeRead)
+        assertEquals("in", forValidation)
+        // The background read that lands later replaces it, and no further inline read happens.
+        assertEquals("us", afterRead)
+    }
+
+    @Test
+    fun `local in-app count starts from storage and counts up`() {
+        StorageHelper.putInt(appCtx, InAppController.LOCAL_INAPP_COUNT, 3)
+        val deviceInfo = deviceInfo()
+
+        deviceInfo.incrementLocalInAppCount()
+        deviceInfo.incrementLocalInAppCount()
+
+        assertEquals(5, deviceInfo.localInAppCount)
+    }
+
+    @Test
+    fun `with device signals off, nothing is read or sent for them`() {
+        notificationShadow.setNotificationsEnabled(true)
+        shadowApplication.grantPermissions(Manifest.permission.ACCESS_NETWORK_STATE)
+        val deviceInfo =
+            DeviceInfo(
+                appCtx,
+                cleverTapInstanceConfig,
+                null,
+                CoreMetaData(),
+                null,
+                deviceSignalsEnabled = false,
+                deviceReadExecutor = Executor { it.run() },
+            )
+        mockkObject(DeviceState.Companion, DeviceSpecs.Companion)
+        try {
+            deviceInfo.enableDeviceNetworkInfoReporting(true)
+            deviceInfo.cacheDeviceInfoAsync()
+            deviceInfo.updateDisplayState(darkActivityConfiguration())
+            deviceInfo.refreshPushStatus(true)
+
+            val appFields = deviceInfo.appLaunchedFields
+
+            listOf(
+                    "lowPower",
+                    "thermal",
+                    "darkMode",
+                    "textSize",
+                    "boldText",
+                    "reduceMotion",
+                    "pushStatus",
+                    "batt",
+                    "chg",
+                    "ram",
+                    "cpu",
+                    "instSrc",
+                    "exitRsn",
+                    "exitStatus",
+                    "exitImp",
+                    "exitTs",
+                    "anrType",
+                    "anrTimeout",
+                    "anrUser",
+                    "metered",
+                    "lowData",
+                )
+                .forEach { assertFalse(appFields.has(it), "$it should be left out") }
+            // The fields that existed before the device signals are still sent.
+            assertTrue(appFields.has("Model"))
+            assertTrue(appFields.has("Build"))
+            verify(exactly = 0) { DeviceState.readPower(any()) }
+            verify(exactly = 0) { DeviceState.readBattery(any()) }
+            verify(exactly = 0) { DeviceState.readPushStatus(any()) }
+            verify(exactly = 0) { DeviceState.readMetered(any()) }
+            verify(exactly = 0) { DeviceState.readDataSaver(any()) }
+            verify(exactly = 0) { DeviceSpecs.readActivity(any()) }
+            verify(exactly = 0) { DeviceSpecs.readInstaller(any()) }
+        } finally {
+            unmockkObject(DeviceState.Companion, DeviceSpecs.Companion)
         }
     }
 
@@ -531,7 +673,7 @@ class DeviceInfoDeviceStateTest : BaseTestCase() {
         assertEquals(packageInfo.versionName, deviceInfo.versionName)
         assertEquals("Test Carrier", deviceInfo.carrier)
         assertEquals("in", deviceInfo.countryCode)
-        assertTrue(deviceInfo.dpi > 0)
+        assertTrue(checkNotNull(deviceInfo.dpi) > 0)
     }
 
     private fun deviceState(

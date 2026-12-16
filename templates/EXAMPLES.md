@@ -965,6 +965,16 @@ Sent only after you call `enableDeviceNetworkInfoReporting(true)`, which is off 
 | Metered network | `metered` | yes or no, needs the `ACCESS_NETWORK_STATE` permission | all |
 | Data Saver | `lowData` | on or off | 7 and above |
 
+To stop the SDK from reading and sending all of the values above, add this to your `AndroidManifest.xml`:
+
+```xml
+<meta-data
+    android:name="CLEVERTAP_DISABLE_DEVICE_SIGNALS"
+    android:value="1"/>
+```
+
+It applies to every CleverTap instance in the app. The device values the SDK sent before 9.1.0, such as make, model, OS version and screen size, are still sent.
+
 Things to know:
 
 * Turning network info reporting off only stops `metered`, `lowData` and the other network values. The rest are still sent.
