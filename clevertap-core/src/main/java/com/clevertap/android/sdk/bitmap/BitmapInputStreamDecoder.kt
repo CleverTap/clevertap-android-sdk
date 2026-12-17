@@ -7,6 +7,7 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.Utils
 import com.clevertap.android.sdk.network.DownloadedBitmap
 import com.clevertap.android.sdk.network.DownloadedBitmap.Status.DOWNLOAD_FAILED
+import com.clevertap.android.sdk.network.DownloadedBitmap.Status.SIZE_LIMIT_EXCEEDED
 import com.clevertap.android.sdk.network.DownloadedBitmapFactory
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -21,6 +22,12 @@ public open class BitmapInputStreamDecoder(
     public val saveBitmap: Boolean = true,
     public val logger: Logger? = null,
 ) : IBitmapInputStreamReader {
+
+    /**
+     * The most bytes this reader accepts. A bigger download is stopped while it is read, within one buffer of the
+     * limit.
+     */
+    protected open val maxBytes: Int = Int.MAX_VALUE
 
     override fun readInputStream(
         inputStream: InputStream,
@@ -38,6 +45,10 @@ public open class BitmapInputStreamDecoder(
         // Read data from input stream
         while (inputStream.read(bufferForHttpInputStream).also { bytesRead = it } != -1) {
             totalBytesRead += bytesRead
+            if (totalBytesRead > maxBytes) {
+                Logger.v("Download of ${connection.url} is larger than $maxBytes bytes. Cancelling download!")
+                return DownloadedBitmapFactory.nullBitmapWithStatus(SIZE_LIMIT_EXCEEDED)
+            }
             finalDataFromHttpInputStream.write(bufferForHttpInputStream, 0, bytesRead)
             logger?.verbose("Downloaded $totalBytesRead bytes")
         }

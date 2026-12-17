@@ -8,6 +8,7 @@ import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOW
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT
+import com.clevertap.android.sdk.inapp.images.memory.MemoryCreator
 import com.clevertap.android.sdk.network.DownloadedBitmap
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -128,6 +129,7 @@ public object HttpBitmapLoader {
                             BitmapDownloader(
                                 httpUrlConnectionParams = inAppStandardHttpUrlConnectionParams,
                                 bitmapInputStreamReader = inAppBitmapReader(bitmapOperation),
+                                sizeConstrainedPair = inAppSizeLimit(bitmapOperation),
                             ),
                     )
                     .handleRequest(bitmapDownloadRequest)
@@ -171,6 +173,14 @@ public object HttpBitmapLoader {
             }
         }
     }
+
+    /** Only in-app images have a size limit; it is the same limit the disk cache uses. */
+    internal fun inAppSizeLimit(bitmapOperation: HttpBitmapOperation): Pair<Boolean, Int> =
+        if (bitmapOperation == DOWNLOAD_INAPP_IMAGE) {
+            Pair(true, MemoryCreator.IN_APP_IMAGE_MAX_BYTES)
+        } else {
+            Pair(false, 0)
+        }
 
     internal fun inAppBitmapReader(bitmapOperation: HttpBitmapOperation): IBitmapInputStreamReader =
         if (bitmapOperation == DOWNLOAD_INAPP_IMAGE) {
