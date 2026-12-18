@@ -49,6 +49,7 @@ internal class PIPExpandedView(
     private val showPlayPauseButton: Boolean = true,
     private val showMuteButton: Boolean = true,
     private val onTap: PIPOnTapAction = PIPOnTapAction.CONTROLS,
+    mediaDescription: String = "",
     private val onCollapse: () -> Unit,
     private val onClose: () -> Unit,
     private val onAction: () -> Unit,
@@ -63,6 +64,9 @@ internal class PIPExpandedView(
 
     /** Current system insets — updated by the insets listener, used for per-button margins. */
     private var currentInsets = Insets.NONE
+
+    /** What a tap on the background does. Fixed for the view's life, so taps and the TalkBack label always agree. */
+    private val tapOutcome = resolveTap(onTap, PIPViewMode.EXPANDED, hasAction)
 
     /** Tap-or-swipe rule for gestures on the background, same as the compact view's drag handler. */
     private val slop = PIPTouchSlopTracker(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
@@ -212,6 +216,7 @@ internal class PIPExpandedView(
                 onBackgroundTap()
             }
         }
+        bindTapAccessibility(mediaDescription, tapOutcome)
     }
 
     /** Records whether the finger moved past the touch slop, so [setOnClickListener] can tell a tap from a swipe. */
@@ -227,7 +232,7 @@ internal class PIPExpandedView(
 
     /** A tap on the background (not on a button): act on the campaign's On tap option, see [resolveTap]. */
     private fun onBackgroundTap() {
-        when (resolveTap(onTap, PIPViewMode.EXPANDED, hasAction)) {
+        when (tapOutcome) {
             PIPTapOutcome.REVEAL_CONTROLS -> controlsOverlay.showControls()
             PIPTapOutcome.RUN_ACTION -> onAction()
             PIPTapOutcome.COLLAPSE -> onCollapse()

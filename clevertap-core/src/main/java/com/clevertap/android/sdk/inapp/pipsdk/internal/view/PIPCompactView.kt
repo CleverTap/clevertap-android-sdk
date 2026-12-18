@@ -51,6 +51,10 @@ internal class PIPCompactView(
 
     internal val controlsOverlay: PIPControlsOverlay
     private val dragHandler: PIPDragHandler
+
+    /** What a tap on the media does. Fixed for the PIP's life, so finger taps and the TalkBack label always agree. */
+    private val tapOutcome =
+        resolveTap(session.config.onTap, PIPViewMode.COMPACT, hasAction = session.config.action != null)
     private var closeBtn: ImageView? = null
     private var playPauseBtn: ImageView? = null
     private var deeplinkBtn: ImageView? = null
@@ -195,14 +199,17 @@ internal class PIPCompactView(
                     session.currentPosition = newPos
                     onSnap(newPos)
                 },
-                onTap = { onMediaTap() },
+                // A finger tap goes through performClick, the same path as TalkBack's double tap
+                onTap = { performClick() },
             )
+
+        setOnClickListener { onMediaTap() }
+        bindTapAccessibility(cfg.mediaContentDescription, tapOutcome)
     }
 
     /** A tap on the media surface (not on a button): act on the campaign's On tap option, see [resolveTap]. */
     private fun onMediaTap() {
-        val config = session.config
-        when (resolveTap(config.onTap, PIPViewMode.COMPACT, hasAction = config.action != null)) {
+        when (tapOutcome) {
             PIPTapOutcome.REVEAL_CONTROLS -> controlsOverlay.showControls()
             PIPTapOutcome.RUN_ACTION -> onAction() // same CTA as the link button
             PIPTapOutcome.EXPAND -> onExpand()

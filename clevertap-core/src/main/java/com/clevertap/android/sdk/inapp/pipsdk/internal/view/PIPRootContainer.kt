@@ -167,6 +167,7 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                 showPlayPauseButton = s.config.showPlayPauseButton,
                 showMuteButton = s.config.showMuteButton,
                 onTap = s.config.onTap,
+                mediaDescription = s.config.mediaContentDescription,
                 onCollapse = { collapseToCompact() },
                 onClose = { onCloseButtonClicked?.invoke() },
                 onAction = actionHandler,
