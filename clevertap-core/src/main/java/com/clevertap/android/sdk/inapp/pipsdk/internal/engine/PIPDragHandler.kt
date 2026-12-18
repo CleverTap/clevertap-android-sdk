@@ -34,6 +34,12 @@ internal class PIPDragHandler(
     private var viewStartY = 0f
     private var isDragging = false
 
+    /**
+     * True once the finger has moved past the touch slop, whether or not dragging is enabled. Such a gesture is a
+     * swipe, never a tap: with drag off, a scroll that starts on the PIP must not fire [onTap] (which may open a link).
+     */
+    private var movedPastSlop = false
+
     /** Call from onInterceptTouchEvent ACTION_DOWN to record starting coords. */
     fun onInterceptDown(event: MotionEvent) {
         touchStartX = event.rawX
@@ -41,18 +47,12 @@ internal class PIPDragHandler(
         viewStartX = view.x
         viewStartY = view.y
         isDragging = false
+        movedPastSlop = false
     }
 
     /** Returns true once drag threshold is exceeded — triggers intercept. */
     fun shouldIntercept(event: MotionEvent): Boolean {
-        if (!dragEnabled) {
-            return false
-        }
-        val dx = abs(event.rawX - touchStartX)
-        val dy = abs(event.rawY - touchStartY)
-        if (!isDragging && (dx > touchSlop || dy > touchSlop)) {
-            isDragging = true
-        }
+        trackMovement(event)
         return isDragging
     }
 
@@ -60,14 +60,7 @@ internal class PIPDragHandler(
     fun onTouchEvent(event: MotionEvent): Boolean {
         return when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                if (!dragEnabled) {
-                    return false
-                }
-                if (!isDragging) {
-                    val dx = abs(event.rawX - touchStartX)
-                    val dy = abs(event.rawY - touchStartY)
-                    isDragging = dx > touchSlop || dy > touchSlop
-                }
+                trackMovement(event)
                 if (isDragging) {
                     val dx = event.rawX - touchStartX
                     val dy = event.rawY - touchStartY
@@ -76,18 +69,43 @@ internal class PIPDragHandler(
                 }
                 isDragging
             }
-            MotionEvent.ACTION_UP,
-            MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP -> {
+                // The UP can be the first event past the slop (fast swipe with no MOVE in between).
+                trackMovement(event)
                 if (isDragging) {
                     snapToNearest()
-                } else {
+                } else if (!movedPastSlop) {
                     onTap()
                 }
-                isDragging = false
+                resetGesture()
+                true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                // The system took the gesture away (for example the back gesture): never a tap.
+                if (isDragging) {
+                    snapToNearest()
+                }
+                resetGesture()
                 true
             }
             else -> false
         }
+    }
+
+    private fun trackMovement(event: MotionEvent) {
+        if (!movedPastSlop) {
+            val dx = abs(event.rawX - touchStartX)
+            val dy = abs(event.rawY - touchStartY)
+            movedPastSlop = dx > touchSlop || dy > touchSlop
+        }
+        if (dragEnabled && movedPastSlop) {
+            isDragging = true
+        }
+    }
+
+    private fun resetGesture() {
+        isDragging = false
+        movedPastSlop = false
     }
 
     private fun snapToNearest() {
