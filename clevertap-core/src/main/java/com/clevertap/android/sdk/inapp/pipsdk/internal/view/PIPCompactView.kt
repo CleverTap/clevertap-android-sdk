@@ -28,7 +28,7 @@ import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
  * Compact draggable PIP window.
  *
  * Layout:
- * - Close button at top-right
+ * - Close button at top-right, above the controls overlay (always visible unless the campaign hides it)
  * - Play/pause button centered (video-only)
  * - Bottom-right row: deeplink, mute, expand
  *
@@ -88,12 +88,6 @@ internal class PIPCompactView(
                 setOnClickListener { onClose() }
             }
         closeBtn = clsBtn
-        controlsOverlay.addView(
-            clsBtn,
-            LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
-                setMargins(iconMarginPx, iconMarginPx, iconMarginPx, iconMarginPx)
-            },
-        )
 
         // Play/Pause button — center (video-only, initially hidden)
         val ppBtn =
@@ -175,6 +169,16 @@ internal class PIPCompactView(
         )
 
         addView(controlsOverlay, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+
+        // Close button sits above the controls overlay, not inside it, so it stays visible and tappable while the other
+        // controls are hidden. Inside the overlay (alpha 0) it was invisible to users and to TalkBack, which skips
+        // views whose ancestor has alpha 0.
+        addView(
+            clsBtn,
+            LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
+                setMargins(iconMarginPx, iconMarginPx, iconMarginPx, iconMarginPx)
+            },
+        )
 
         val bottomOffsetPx = PIPDimens.BOTTOM_NAV_OFFSET_DP.dpToPx(context)
         dragHandler =

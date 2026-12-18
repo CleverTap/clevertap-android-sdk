@@ -102,7 +102,9 @@ internal class PIPExpandedView(
                     }
                 setOnClickListener { onClose() }
             }
-        controlsOverlay.addView(
+        // Added to this view after (above) the controls overlay, not inside it, so it stays visible and tappable while
+        // the other controls are hidden (and TalkBack can reach it: it skips views whose ancestor has alpha 0).
+        addView(
             closeBtn,
             LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
                 setMargins(iconMarginPx, iconMarginPx, iconMarginPx, iconMarginPx)
