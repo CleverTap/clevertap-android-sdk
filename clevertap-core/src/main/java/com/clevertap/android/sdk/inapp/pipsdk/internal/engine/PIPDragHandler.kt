@@ -7,7 +7,6 @@ import android.view.ViewGroup
 import androidx.annotation.RestrictTo
 import androidx.core.graphics.Insets
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
-import kotlin.math.abs
 
 /**
  * Handles drag-to-reposition and tap detection for
@@ -27,7 +26,6 @@ internal class PIPDragHandler(
     private val onSnapComplete: (PIPPosition) -> Unit,
     private val onTap: () -> Unit,
 ) {
-    private val touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
     private var touchStartX = 0f
     private var touchStartY = 0f
     private var viewStartX = 0f
@@ -35,10 +33,11 @@ internal class PIPDragHandler(
     private var isDragging = false
 
     /**
-     * True once the finger has moved past the touch slop, whether or not dragging is enabled. Such a gesture is a
-     * swipe, never a tap: with drag off, a scroll that starts on the PIP must not fire [onTap] (which may open a link).
+     * Tap-or-swipe rule for the current gesture, whether or not dragging is enabled. A gesture that moved past the slop
+     * is a swipe, never a tap: with drag off, a scroll that starts on the PIP must not fire [onTap] (which may open a
+     * link).
      */
-    private var movedPastSlop = false
+    private val slop = PIPTouchSlopTracker(ViewConfiguration.get(view.context).scaledTouchSlop.toFloat())
 
     /** Call from onInterceptTouchEvent ACTION_DOWN to record starting coords. */
     fun onInterceptDown(event: MotionEvent) {
@@ -47,7 +46,7 @@ internal class PIPDragHandler(
         viewStartX = view.x
         viewStartY = view.y
         isDragging = false
-        movedPastSlop = false
+        slop.down(event.rawX, event.rawY)
     }
 
     /** Returns true once drag threshold is exceeded — triggers intercept. */
@@ -74,7 +73,7 @@ internal class PIPDragHandler(
                 trackMovement(event)
                 if (isDragging) {
                     snapToNearest()
-                } else if (!movedPastSlop) {
+                } else if (!slop.movedPastSlop) {
                     onTap()
                 }
                 resetGesture()
@@ -93,19 +92,15 @@ internal class PIPDragHandler(
     }
 
     private fun trackMovement(event: MotionEvent) {
-        if (!movedPastSlop) {
-            val dx = abs(event.rawX - touchStartX)
-            val dy = abs(event.rawY - touchStartY)
-            movedPastSlop = dx > touchSlop || dy > touchSlop
-        }
-        if (dragEnabled && movedPastSlop) {
+        slop.track(event.rawX, event.rawY)
+        if (dragEnabled && slop.movedPastSlop) {
             isDragging = true
         }
     }
 
     private fun resetGesture() {
         isDragging = false
-        movedPastSlop = false
+        slop.reset()
     }
 
     private fun snapToNearest() {

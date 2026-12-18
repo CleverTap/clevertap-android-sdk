@@ -1,9 +1,12 @@
 package com.clevertap.android.sdk.inapp.pipsdk.internal.view
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
@@ -14,7 +17,12 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.inapp.pipsdk.PIPOnTapAction
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTapOutcome
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTouchSlopTracker
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPViewMode
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.resolveTap
 
 /**
  * Full-screen expanded PIP overlay.
@@ -40,13 +48,14 @@ internal class PIPExpandedView(
     private val showExpandCollapseButton: Boolean = true,
     private val showPlayPauseButton: Boolean = true,
     private val showMuteButton: Boolean = true,
+    private val onTap: PIPOnTapAction = PIPOnTapAction.CONTROLS,
     private val onCollapse: () -> Unit,
     private val onClose: () -> Unit,
     private val onAction: () -> Unit,
 ) : FrameLayout(context) {
 
     internal val mediaContainer: FrameLayout
-    private val controlsOverlay: PIPControlsOverlay
+    internal val controlsOverlay: PIPControlsOverlay
     private val closeBtn: ImageView
     private var playPauseBtn: ImageView? = null
     private var muteBtn: ImageView? = null
@@ -54,6 +63,9 @@ internal class PIPExpandedView(
 
     /** Current system insets — updated by the insets listener, used for per-button margins. */
     private var currentInsets = Insets.NONE
+
+    /** Tap-or-swipe rule for gestures on the background, same as the compact view's drag handler. */
+    private val slop = PIPTouchSlopTracker(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -66,8 +78,7 @@ internal class PIPExpandedView(
 
         // Controls overlay — fills full screen with NO padding.
         // Per-button margins handle insets so Gravity centering stays relative to full screen.
-        controlsOverlay = PIPControlsOverlay(context)
-        controlsOverlay.alpha = 0f
+        controlsOverlay = PIPControlsOverlay(context, alwaysVisible = onTap.keepsControlsVisible)
         ViewCompat.setOnApplyWindowInsetsListener(controlsOverlay) { _, windowInsets ->
             val insets =
                 windowInsets.getInsets(
@@ -192,8 +203,37 @@ internal class PIPExpandedView(
             },
         )
 
-        // Tap anywhere on scrim to reveal controls
-        setOnClickListener { controlsOverlay.showControls() }
+        // Tap anywhere on the background (not on a button): act on the campaign's On tap option. A swipe ends as a
+        // click on a plain View, so ignore clicks from gestures that moved past the touch slop.
+        setOnClickListener {
+            val swiped = slop.movedPastSlop
+            slop.reset() // an accessibility click (no touch events) must not see an old swipe
+            if (!swiped) {
+                onBackgroundTap()
+            }
+        }
+    }
+
+    /** Records whether the finger moved past the touch slop, so [setOnClickListener] can tell a tap from a swipe. */
+    @SuppressLint("ClickableViewAccessibility") // performClick() is still called by super.onTouchEvent
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> slop.down(event.x, event.y)
+            MotionEvent.ACTION_MOVE,
+            MotionEvent.ACTION_UP -> slop.track(event.x, event.y)
+        }
+        return super.onTouchEvent(event)
+    }
+
+    /** A tap on the background (not on a button): act on the campaign's On tap option, see [resolveTap]. */
+    private fun onBackgroundTap() {
+        when (resolveTap(onTap, PIPViewMode.EXPANDED, hasAction)) {
+            PIPTapOutcome.REVEAL_CONTROLS -> controlsOverlay.showControls()
+            PIPTapOutcome.RUN_ACTION -> onAction()
+            PIPTapOutcome.COLLAPSE -> onCollapse()
+            PIPTapOutcome.EXPAND, // not produced for the expanded view
+            PIPTapOutcome.IGNORE -> Unit
+        }
     }
 
     /**

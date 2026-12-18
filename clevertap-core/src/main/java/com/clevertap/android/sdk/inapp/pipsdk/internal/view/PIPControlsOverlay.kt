@@ -12,13 +12,26 @@ import androidx.annotation.RestrictTo
  *
  * Parent views add buttons directly to this container. Call [showControls] to reveal (with optional auto-hide),
  * [hideControls] to immediately hide, and [detach] on cleanup to cancel pending callbacks.
+ *
+ * @param alwaysVisible true when the controls must stay on screen for the PIP's whole life (On tap = redirect or
+ *   expand): the overlay starts visible and every hide request ([hideControls], [resetAutoHideTimer], auto-hide) is
+ *   ignored. Fixed at creation because the mode never changes during a PIP session. False: starts hidden.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class PIPControlsOverlay(context: Context) : FrameLayout(context) {
+internal class PIPControlsOverlay(context: Context, private val alwaysVisible: Boolean = false) : FrameLayout(context) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val hideRunnable = Runnable { hideControls() }
-    private var controlsVisible = false
+    private var controlsVisible = alwaysVisible
+
+    init {
+        alpha =
+            if (alwaysVisible) {
+                1f
+            } else {
+                0f
+            }
+    }
 
     /** Block all touch events to children when controls are hidden (alpha=0 doesn't disable clicks). */
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -26,6 +39,9 @@ internal class PIPControlsOverlay(context: Context) : FrameLayout(context) {
     }
 
     fun showControls(autoHide: Boolean = true) {
+        if (alwaysVisible) {
+            return
+        }
         mainHandler.removeCallbacks(hideRunnable)
         animate().cancel()
         controlsVisible = true
@@ -36,12 +52,18 @@ internal class PIPControlsOverlay(context: Context) : FrameLayout(context) {
     }
 
     fun hideControls() {
+        if (alwaysVisible) {
+            return
+        }
         mainHandler.removeCallbacks(hideRunnable)
         animate().cancel()
         animate().alpha(0f).setDuration(CONTROLS_FADE_DURATION_MS).withEndAction { controlsVisible = false }.start()
     }
 
     fun resetAutoHideTimer() {
+        if (alwaysVisible) {
+            return
+        }
         mainHandler.removeCallbacks(hideRunnable)
         mainHandler.postDelayed(hideRunnable, AUTO_HIDE_DELAY_MS)
     }

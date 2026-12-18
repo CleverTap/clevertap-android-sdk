@@ -21,7 +21,10 @@ import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPDragHandler
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTapOutcome
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPViewMode
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.resolveTap
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
 
 /**
@@ -64,9 +67,8 @@ internal class PIPCompactView(
         // Media fills the view
         addView(mediaView, LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
-        // Controls overlay (initially hidden)
-        controlsOverlay = PIPControlsOverlay(context)
-        controlsOverlay.alpha = 0f
+        // Controls overlay: hidden until tapped (On tap = controls), or always visible (redirect / expand)
+        controlsOverlay = PIPControlsOverlay(context, alwaysVisible = cfg.onTap.keepsControlsVisible)
 
         val iconSizePx = MIN_ICON_SIZE_DP.dpToPx(context) // provisional; updated by updateIconSizes()
         val centerIconSizePx = (iconSizePx * CENTER_ICON_SCALE).toInt()
@@ -193,8 +195,20 @@ internal class PIPCompactView(
                     session.currentPosition = newPos
                     onSnap(newPos)
                 },
-                onTap = { controlsOverlay.showControls() },
+                onTap = { onMediaTap() },
             )
+    }
+
+    /** A tap on the media surface (not on a button): act on the campaign's On tap option, see [resolveTap]. */
+    private fun onMediaTap() {
+        val config = session.config
+        when (resolveTap(config.onTap, PIPViewMode.COMPACT, hasAction = config.action != null)) {
+            PIPTapOutcome.REVEAL_CONTROLS -> controlsOverlay.showControls()
+            PIPTapOutcome.RUN_ACTION -> onAction() // same CTA as the link button
+            PIPTapOutcome.EXPAND -> onExpand()
+            PIPTapOutcome.COLLAPSE, // not produced for the compact view
+            PIPTapOutcome.IGNORE -> Unit
+        }
     }
 
     /** Wires video-specific controls: play/pause (center) and mute (bottom-right row). Call after media is attached. */

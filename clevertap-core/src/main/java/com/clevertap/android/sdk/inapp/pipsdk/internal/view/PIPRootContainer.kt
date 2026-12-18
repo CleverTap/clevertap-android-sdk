@@ -166,6 +166,7 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                 showExpandCollapseButton = s.config.showExpandCollapseButton,
                 showPlayPauseButton = s.config.showPlayPauseButton,
                 showMuteButton = s.config.showMuteButton,
+                onTap = s.config.onTap,
                 onCollapse = { collapseToCompact() },
                 onClose = { onCloseButtonClicked?.invoke() },
                 onAction = actionHandler,
@@ -295,6 +296,9 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
             cv.visibility = View.VISIBLE
             cv.syncMuteIcon(mv.isMuted)
             cv.syncPlayPauseIcon(mv.isPlaying)
+            // Same as iOS: back in the small window, show the controls again for the auto-hide delay. In redirect /
+            // expand mode they are always visible already, so this does nothing there.
+            cv.controlsOverlay.showControls()
             s.config.callbacks?.onCollapse()
         }
     }
