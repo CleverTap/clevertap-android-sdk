@@ -1,0 +1,322 @@
+package com.clevertap.android.sdk.inapp.fragment
+
+import android.content.res.Configuration
+import android.text.TextUtils
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.clevertap.android.sdk.R
+import kotlin.math.ceil
+
+/**
+ * Keeps native in-app text readable when the user raises the system font size (BIS / RBI accessibility).
+ *
+ * - The font scale an in-app sees is capped at [MAX_FONT_SCALE] (200%).
+ * - Above 100% the title and message use the space they have and end with "..." when they do not fit.
+ * - Buttons show one line and end with "...".
+ *
+ * At 100% nothing here runs, so the in-apps look exactly as before.
+ */
+internal object InAppTextScaling {
+
+    const val MAX_FONT_SCALE = 2.0f
+    private const val DEFAULT_FONT_SCALE = 1.0f
+    private const val MAX_FIT_STEPS = 8
+    private const val MIN_MESSAGE_LINES_BEFORE_TITLE = 2
+
+    // The views are found by id and not by resource name: an app that shrinks or renames its resources
+    // (R8 / resource optimization in a release build) would otherwise make the names unreadable.
+    private val titleIds =
+        setOf(
+            R.id.cover_title,
+            R.id.interstitial_title,
+            R.id.half_interstitial_title,
+            R.id.header_title,
+            R.id.footer_title,
+        )
+    private val messageIds =
+        setOf(
+            R.id.cover_message,
+            R.id.interstitial_message,
+            R.id.half_interstitial_message,
+            R.id.header_message,
+            R.id.footer_message,
+        )
+
+    /** Buttons whose height can grow with the text. */
+    private val flexibleButtonIds =
+        setOf(
+            R.id.cover_button1,
+            R.id.cover_button2,
+            R.id.interstitial_button1,
+            R.id.interstitial_button2,
+            R.id.half_interstitial_button1,
+            R.id.half_interstitial_button2,
+        )
+
+    /** Header and footer buttons fill a fixed area, so only their lines are limited. */
+    private val fixedAreaButtonIds =
+        setOf(
+            R.id.header_button_1,
+            R.id.header_button_2,
+            R.id.footer_button_1,
+            R.id.footer_button_2,
+        )
+
+    /** The next change to make when the message does not fit. A null value means "leave as is". */
+    data class FitStep(val titleMaxLines: Int?, val messageMaxLines: Int?)
+
+    fun cappedFontScale(fontScale: Float): Float = minOf(fontScale, MAX_FONT_SCALE)
+
+    fun shouldScale(fontScale: Float): Boolean = fontScale > DEFAULT_FONT_SCALE
+
+    /**
+     * Returns an inflater whose views see at most [MAX_FONT_SCALE]. The inflater is returned as it is when the font
+     * scale is already within the cap. Only the views inflated with the returned inflater are affected, the Activity
+     * and the rest of the app keep the real font scale.
+     */
+    fun withCappedFontScale(inflater: LayoutInflater): LayoutInflater {
+        val context = inflater.context
+        val fontScale = context.resources.configuration.fontScale
+        if (fontScale <= MAX_FONT_SCALE) {
+            return inflater
+        }
+
+        val cappedConfig =
+            Configuration(context.resources.configuration).apply { this.fontScale = cappedFontScale(fontScale) }
+        val cappedContext =
+            ContextThemeWrapper(context, 0).apply {
+                applyOverrideConfiguration(cappedConfig)
+                // Without a theme of its own the wrapper would put the platform default theme on top of the real one.
+                theme.setTo(context.theme)
+            }
+        return inflater.cloneInContext(cappedContext)
+    }
+
+    /**
+     * Decides what to take away when the message runs [overflowPx] pixels past its space: first message lines (down to
+     * 2), then title lines (down to 1), then the message down to 1 line. Returns null when nothing is left to take
+     * away.
+     */
+    fun nextStep(
+        titleLines: Int,
+        titleLineHeight: Int,
+        messageLines: Int,
+        messageLineHeight: Int,
+        overflowPx: Int,
+    ): FitStep? {
+        if (overflowPx <= 0) {
+            return null
+        }
+        if (messageLines > MIN_MESSAGE_LINES_BEFORE_TITLE) {
+            val remove = linesToRemove(overflowPx, messageLineHeight)
+            return FitStep(null, maxOf(MIN_MESSAGE_LINES_BEFORE_TITLE, messageLines - remove))
+        }
+        if (titleLines > 1) {
+            val remove = linesToRemove(overflowPx, titleLineHeight)
+            return FitStep(maxOf(1, titleLines - remove), null)
+        }
+        if (messageLines > 1) {
+            return FitStep(null, 1)
+        }
+        return null
+    }
+
+    private fun linesToRemove(overflowPx: Int, lineHeight: Int): Int =
+        if (lineHeight <= 0) {
+            1
+        } else {
+            maxOf(1, ceil(overflowPx / lineHeight.toDouble()).toInt())
+        }
+
+    /** Applies the button limits and starts fitting the title and message. Call once after the view is created. */
+    fun apply(root: View) {
+        applyButtonLimits(root)
+        fitTextToSpace(root)
+    }
+
+    /** Buttons: 1 line and "...". The height grows with the text, except in Header/Footer where the area is fixed. */
+    private fun applyButtonLimits(view: View) {
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) applyButtonLimits(view.getChildAt(i))
+        }
+        if (view !is TextView) {
+            return
+        }
+        val flexible = view.id in flexibleButtonIds
+        if (!flexible && view.id !in fixedAreaButtonIds) {
+            return
+        }
+        view.maxLines = 1
+        view.ellipsize = TextUtils.TruncateAt.END
+        if (flexible) {
+            // Only a height given in dp can become a minimum. match_parent, wrap_content and 0dp (weight) stay as they
+            // are.
+            val params = view.layoutParams ?: return
+            if (params.height > 0) {
+                view.minHeight = params.height
+                params.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                view.layoutParams = params
+            }
+        }
+    }
+
+    /**
+     * The title and message first get all the lines they want. Only when the message runs past its space (the buttons,
+     * or the bottom of its parent) lines are taken away, and the text ends with "...".
+     */
+    private fun fitTextToSpace(root: View) {
+        val title = findTextView(root, titleIds)
+        val message = findTextView(root, messageIds) ?: return
+        title?.let {
+            it.maxLines = Int.MAX_VALUE
+            it.ellipsize = TextUtils.TruncateAt.END
+        }
+        message.maxLines = Int.MAX_VALUE
+        message.ellipsize = TextUtils.TruncateAt.END
+
+        var steps = 0
+        var lastState: IntArray? = null
+        val listener =
+            object : ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    // The layout can change after the first pass (for example text wrapping), so this runs on every
+                    // layout pass and skips the ones that changed nothing. It stops when nothing more can be cut, or
+                    // after MAX_FIT_STEPS, or when the view is detached. A new view (for example after a fold or unfold
+                    // recreates the Activity) is fitted again from the start.
+                    val state = layoutState(root, message, title)
+                    if (state.contentEquals(lastState)) {
+                        return
+                    }
+                    lastState = state
+                    val overflow = overflowPx(message)
+                    if (overflow <= 0) {
+                        return
+                    }
+                    val step =
+                        nextStep(
+                            titleLines = title?.lineCount ?: 0,
+                            titleLineHeight = title?.lineHeight ?: 0,
+                            messageLines = message.lineCount,
+                            messageLineHeight = message.lineHeight,
+                            overflowPx = overflow,
+                        )
+                    if (step == null || steps++ >= MAX_FIT_STEPS) {
+                        root.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                        return
+                    }
+                    step.titleMaxLines?.let { title?.maxLines = it }
+                    step.messageMaxLines?.let { message.maxLines = it }
+                }
+            }
+        root.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        root.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) = Unit
+
+                override fun onViewDetachedFromWindow(v: View) {
+                    v.viewTreeObserver.removeOnGlobalLayoutListener(listener)
+                }
+            },
+        )
+    }
+
+    /**
+     * Everything the overflow depends on: the sizes, the lines, and where each view of the card sits. When it is the
+     * same as in the last pass there is nothing new to check.
+     */
+    private fun layoutState(root: View, message: TextView, title: TextView?): IntArray {
+        val state =
+            mutableListOf(
+                root.width,
+                root.height,
+                message.lineCount,
+                message.maxLines,
+                title?.lineCount ?: -1,
+                title?.maxLines ?: -1,
+            )
+        val card = message.parent as? ViewGroup
+        if (card != null) {
+            state += card.height
+            for (i in 0 until card.childCount) {
+                val child = card.getChildAt(i)
+                state += child.top
+                state += child.bottom
+            }
+        }
+        return state.toIntArray()
+    }
+
+    /** Pixels the message goes below the space it has. Positive means it does not fit. */
+    private fun overflowPx(message: TextView): Int {
+        val parent = message.parent as? ViewGroup ?: return 0
+        var limit = parent.height - parent.paddingBottom
+        for (i in 0 until parent.childCount) {
+            val sibling = parent.getChildAt(i)
+            if (sibling is ViewGroup && sibling.top >= message.top && hasButton(sibling)) {
+                // The buttons need their own space, even when a long message has pushed them down or squeezed them.
+                val params = sibling.layoutParams as? ViewGroup.MarginLayoutParams
+                val needed = naturalHeight(sibling) + (params?.topMargin ?: 0) + (params?.bottomMargin ?: 0)
+                limit = minOf(limit, parent.height - parent.paddingBottom - needed)
+            }
+        }
+        // The parent can squeeze the view, so use what the text itself needs, not where the view ends.
+        val textLayout = message.layout ?: return message.bottom - limit
+        val textBottom = message.top + message.totalPaddingTop + textLayout.height + message.totalPaddingBottom
+        return maxOf(message.bottom, textBottom) - limit
+    }
+
+    /**
+     * Height the buttons container wants when nobody squeezes it. It is worked out from the text size and not by
+     * measuring, because measuring a child here would change the size it really has.
+     */
+    private fun naturalHeight(group: ViewGroup): Int {
+        val vertical = (group as? LinearLayout)?.orientation != LinearLayout.HORIZONTAL
+        val heights =
+            (0 until group.childCount)
+                .map { group.getChildAt(it) }
+                .filter { it.visibility != View.GONE }
+                .map { childHeight(it) + verticalMargins(it) }
+        val padding = group.paddingTop + group.paddingBottom
+        val content =
+            if (vertical) {
+                heights.sum()
+            } else {
+                heights.maxOrNull() ?: 0
+            }
+        return padding + content
+    }
+
+    private fun childHeight(child: View): Int {
+        var height = child.minimumHeight
+        if (child is TextView) {
+            height = maxOf(height, child.lineHeight + child.totalPaddingTop + child.totalPaddingBottom)
+        }
+        val declared = child.layoutParams?.height ?: 0
+        return if (declared > 0) {
+            maxOf(height, declared)
+        } else {
+            height
+        }
+    }
+
+    private fun verticalMargins(child: View): Int {
+        val params = child.layoutParams as? ViewGroup.MarginLayoutParams
+        return (params?.topMargin ?: 0) + (params?.bottomMargin ?: 0)
+    }
+
+    private fun hasButton(group: ViewGroup): Boolean = (0 until group.childCount).any { group.getChildAt(it) is Button }
+
+    private fun findTextView(root: View, ids: Set<Int>): TextView? {
+        if (root is TextView && root.id in ids) {
+            return root
+        }
+        val group = root as? ViewGroup ?: return null
+        return (0 until group.childCount).firstNotNullOfOrNull { findTextView(group.getChildAt(it), ids) }
+    }
+}
