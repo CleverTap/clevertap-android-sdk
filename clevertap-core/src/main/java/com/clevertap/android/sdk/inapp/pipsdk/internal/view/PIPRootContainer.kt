@@ -396,7 +396,11 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                         containerWidth = width,
                         containerHeight = height,
                     ) {
-                        s.config.callbacks?.onShow()
+                        // Closed while still appearing (instant dismiss): no Viewed for a PIP that is already gone
+                        if (!s.isDismissed) {
+                            s.isShown = true
+                            s.config.callbacks?.onShow()
+                        }
                     }
                 }
             }

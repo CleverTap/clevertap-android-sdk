@@ -26,6 +26,13 @@ internal interface PIPCallbacks {
      */
     fun onApiDismiss() {}
 
+    /**
+     * Called when PIP closed because the user left its screen and the campaign asked for that (`closeOnPageSwitch`).
+     * Only for a PIP that was shown (onShow fired); a PIP still loading closes with just [onClose]. Fires just before
+     * the corresponding [onClose] for the same dismissal.
+     */
+    fun onPageSwitchDismiss() {}
+
     fun onExpand() {}
 
     fun onCollapse() {}

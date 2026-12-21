@@ -2,6 +2,7 @@ package com.clevertap.android.sdk.inapp.pipsdk
 
 import android.app.Activity
 import android.app.Application
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -170,6 +171,12 @@ internal class PIPManager(
 
         /** A new show() call is replacing the current session. */
         data object Replaced : DismissReason
+
+        /**
+         * The user left the PIP's screen and the campaign asked to close on that (`closeOnPageSwitch`). Surfaces as a
+         * page-switch click AND a dismiss when the PIP was shown, or as a dismiss only while it was still loading.
+         */
+        data object PageSwitch : DismissReason
     }
 
     private fun dismissInternal(
@@ -178,29 +185,12 @@ internal class PIPManager(
     ) {
         val s = session ?: return
         session = null // Mark not visible immediately; prevents re-entry
+        s.isDismissed = true // a still-running entry animation must not report onShow (Viewed) after this
         removeLifecycleObserver(s)
 
         val cleanup: () -> Unit = {
             performCleanup(s)
-            when (reason) {
-                DismissReason.UserClose -> {
-                    // Close (X) button: report the click first, then the dismiss.
-                    s.config.callbacks?.onCloseButtonClick()
-                    s.config.callbacks?.onClose()
-                }
-                DismissReason.ApiDismiss -> {
-                    // App-initiated dismiss: report the API-dismiss click first, then the dismiss.
-                    // Fires even if the PIP had not yet become visible (media still loading):
-                    // the event records "the app invoked the dismiss API on a live session",
-                    // not an impression interaction.
-                    s.config.callbacks?.onApiDismiss()
-                    s.config.callbacks?.onClose()
-                }
-                DismissReason.Dismiss,
-                DismissReason.SessionCleanup -> s.config.callbacks?.onClose()
-                DismissReason.ShowFailed -> s.config.callbacks?.onShowFailed(s.config.mediaType)
-                DismissReason.Replaced -> {}
-            }
+            reportDismiss(s, reason)
         }
 
         val container = s.pipRootContainer
@@ -212,6 +202,37 @@ internal class PIPManager(
 
         shutdownMediaExecutor()
         unregisterCallbacks()
+    }
+
+    /** Tells the callbacks why the PIP closed: a click event first where the reason has one, then the dismiss. */
+    private fun reportDismiss(s: PIPSession, reason: DismissReason) {
+        when (reason) {
+            DismissReason.UserClose -> {
+                // Close (X) button: report the click first, then the dismiss.
+                s.config.callbacks?.onCloseButtonClick()
+                s.config.callbacks?.onClose()
+            }
+            DismissReason.ApiDismiss -> {
+                // App-initiated dismiss: report the API-dismiss click first, then the dismiss.
+                // Fires even if the PIP had not yet become visible (media still loading):
+                // the event records "the app invoked the dismiss API on a live session",
+                // not an impression interaction.
+                s.config.callbacks?.onApiDismiss()
+                s.config.callbacks?.onClose()
+            }
+            DismissReason.Dismiss,
+            DismissReason.SessionCleanup -> s.config.callbacks?.onClose()
+            DismissReason.PageSwitch -> {
+                // Click only after a Viewed: a PIP the user never saw closes silently (onClose still frees the
+                // in-app slot).
+                if (s.isShown) {
+                    s.config.callbacks?.onPageSwitchDismiss()
+                }
+                s.config.callbacks?.onClose()
+            }
+            DismissReason.ShowFailed -> s.config.callbacks?.onShowFailed(s.config.mediaType)
+            DismissReason.Replaced -> {}
+        }
     }
 
     private fun performCleanup(s: PIPSession) {
@@ -245,11 +266,31 @@ internal class PIPManager(
                     s.videoPlayerWrapper?.play()
                     s.pausedByBackground = false
                 }
+                // After the rotation re-attach above, so a re-created host counts as the host
+                s.pageSwitchDetector?.onStarted(activity, isHost = s.activityRef.get() === activity)
+            }
+
+            override fun onActivityResumed(activity: Activity) {
+                val s = session ?: return
+                val detector = s.pageSwitchDetector ?: return
+                val host = s.activityRef.get()
+                if (detector.onResumed(isHost = host === activity, hostInMultiWindow = host.isInMultiWindow())) {
+                    dismissForPageSwitch()
+                }
+            }
+
+            override fun onActivityPaused(activity: Activity) {
+                session?.let { s -> s.pageSwitchDetector?.onPaused(isHost = s.activityRef.get() === activity) }
             }
 
             override fun onActivityStopped(activity: Activity) {
                 val s = session ?: return
-                if (s.activityRef.get() != activity) {
+                val isHost = s.activityRef.get() === activity
+                if (s.pageSwitchDetector?.onStopped(activity, isHost, activity.isChangingConfigurations) == true) {
+                    dismissForPageSwitch()
+                    return
+                }
+                if (!isHost) {
                     return
                 }
                 if (activity.isChangingConfigurations) {
@@ -279,19 +320,11 @@ internal class PIPManager(
             }
 
             override fun onActivityCreated(a: Activity, b: Bundle?) {
-                // No-op: PIP reacts to started/stopped/destroyed only
-            }
-
-            override fun onActivityResumed(a: Activity) {
-                /* No-op: PIP reacts to started/stopped/destroyed only */
-            }
-
-            override fun onActivityPaused(a: Activity) {
-                /* No-op: PIP reacts to started/stopped/destroyed only */
+                // No-op: PIP reacts to started/resumed/paused/stopped/destroyed only
             }
 
             override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {
-                // No-op: PIP reacts to started/stopped/destroyed only
+                // No-op: PIP reacts to started/resumed/paused/stopped/destroyed only
             }
         }
 
@@ -331,6 +364,12 @@ internal class PIPManager(
             mediaExecutor = ensureMediaExecutor(),
         )
     }
+
+    /**
+     * Closes at once, without the exit animation: the user is already on another screen, so nobody would see it, and an
+     * animation on a covered or stopped screen may never finish, which would keep the in-app slot busy.
+     */
+    private fun dismissForPageSwitch() = dismissInternal(DismissReason.PageSwitch, animate = false)
 
     private fun cleanupSession() {
         // Called from ActivityLifecycleCallbacks when Activity is destroyed (non-config).
@@ -375,3 +414,7 @@ internal class PIPManager(
 
 private val Activity.contentView: FrameLayout
     get() = findViewById(android.R.id.content)
+
+/** Split screen or freeform window (Android 7+, API 24). Android 6 has no multi-window. */
+private fun Activity?.isInMultiWindow(): Boolean =
+    this != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode
