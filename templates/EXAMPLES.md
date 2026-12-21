@@ -627,6 +627,36 @@ clevertap?.dismissPipInApp()
 The call is safe from any thread, is a no-op when no PIP is visible, and never affects other
 in-app notification types.
 
+Call it in these cases too:
+
+* **Your app starts its own video or audio.** The SDK cannot see your player, so close the PIP
+  yourself, so that two videos do not play at the same time.
+
+  ```kotlin
+  player.play()
+  clevertap?.dismissPipInApp()
+  ```
+
+* **Your app changes screen inside one Activity** and the campaign uses "close on screen change".
+  The SDK closes the PIP itself only when the Activity changes. Fragments, Jetpack Compose
+  destinations and React Native or Flutter routes inside one Activity are not detected, so call
+  `dismissPipInApp()` when the screen changes. For example, with Jetpack Navigation:
+
+  ```kotlin
+  var currentScreen: Int? = null
+  navController.addOnDestinationChangedListener { _, destination, _ ->
+      // The listener is also called once with the current screen when it is added (for example
+      // after rotation). Close the PIP only when the user really moves to a different screen.
+      if (currentScreen != null && destination.id != currentScreen) {
+          clevertap?.dismissPipInApp()
+      }
+      currentScreen = destination.id
+  }
+  ```
+
+  This closes the PIP on every screen change, whatever the campaign chose. Add it only to screen
+  changes where a PIP should not stay on screen.
+
 **Note:** Dismissing frees the in-app display slot, so the next queued in-app (if any) may show
 immediately. To keep a screen free of all in-apps, pair this with `suspendInAppNotifications()`
 on screen entry and `resumeInAppNotifications()` on exit.

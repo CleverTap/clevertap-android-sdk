@@ -1,4 +1,18 @@
 ## CleverTap Android SDK CHANGE LOG
+### Version 9.1.0 (Unreleased)
+
+#### New Features
+* **PIP In-App, What A Tap Does:** The campaign now chooses what a tap on the PIP does: show the controls (the default, as before), run the click action (Redirect), or open the full-screen view (Expand). With Redirect or Expand the controls stay on screen and do not hide. With Redirect and no click action, a tap does nothing.
+* **PIP In-App, Close On Screen Change:** The campaign can close the PIP when the user moves to another screen (Activity) of the app, for example from Home to a product page, Back to the previous screen, or a deep link. Home, another app, the lock screen and rotation keep the PIP. Screen changes inside one Activity (Fragments, Jetpack Compose, React Native, Flutter) are not detected: call `dismissPipInApp()` when your app changes screen. See [Dismissing a PIP In-App](EXAMPLES.md#dismissing-a-picture-in-picture-pip-in-app-notification).
+
+#### Improvements
+* **PIP In-App, Close Button:** The close button now stays on screen while the other controls are hidden, so the PIP can always be closed with one tap.
+* **PIP In-App, Accessibility:** TalkBack now reads the PIP as one item, using the campaign's alt text, and says what a double tap does, for example "Double-tap to Show controls". On Android 10 and above the controls stay on screen longer when the user's accessibility settings ask for more time, for example 10 seconds with TalkBack on. For everyone else they still hide after 3 seconds.
+
+#### Bug Fixes
+* **PIP In-App, Swipe Handled As A Tap:** Fixes a swipe, or a system gesture such as Back, that starts on the PIP being handled as a tap. It no longer shows the controls or runs the tap action.
+* **PIP In-App, Viewed After Close:** Fixes `Notification Viewed` being sent for a PIP that closed while it was still appearing, for example when the app's screen closed during the PIP's entry animation.
+
 ### Version 9.0.1 (December 11, 2026)
 
 #### Bug Fixes
