@@ -53,7 +53,8 @@ constructor(
         isVerticalFadingEdgeEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
         setBackgroundColor(0x00000000)
-        // set the text zoom in order to ignore device font size changes
+        // The text zoom stays at 100 because the device font size reaches the page only through the injected CSS
+        // (see InAppWebFontScale). A text zoom as well would scale the text twice.
         settings.textZoom = 100
         id = WEB_VIEW_ID
         lockDownLocalAccess()
@@ -98,7 +99,15 @@ constructor(
         val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
-        val inAppHtml = html.replaceFirst("<head>", "<head>$style")
+        val fontScaleStyle = InAppWebFontScale.styleFor(resources.configuration.fontScale)
+        val inAppHtml =
+            if (html.contains("<head>")) {
+                html.replaceFirst("<head>", "<head>$style$fontScaleStyle")
+            } else {
+                // No plain <head>: the body style is skipped as before, only the font scale still has to reach the
+                // page.
+                InAppWebFontScale.addTo(html, fontScaleStyle)
+            }
         Logger.v("Density appears to be $d")
 
         setInitialScale((d * 100).toInt())
