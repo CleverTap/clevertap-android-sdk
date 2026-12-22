@@ -149,6 +149,13 @@ internal class InAppNotificationActivity :
     private fun drawEdgeToEdge() {
         val window = window ?: return
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // The in-app theme (Theme.Translucent.NoTitleBar) predates this flag, so without it the window paints black
+        // legacy backgrounds behind the bars, over the in-app, whatever the bar colours are.
+        window.clearFlags(
+            WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS or
+                WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION,
+        )
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
         if (VERSION.SDK_INT >= VERSION_CODES.Q) {

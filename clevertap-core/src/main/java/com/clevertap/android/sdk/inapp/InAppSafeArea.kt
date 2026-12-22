@@ -98,11 +98,13 @@ internal data class SafeAreaInsetsCss(
  * What the script does:
  * - Sets `--ct-safe-area-inset-top/-right/-bottom/-left` (CSS px) and `--ct-safe-area-mode` on the root element, in
  *   every mode, so a creative can use them itself.
- * - In [SafeAreaMode.CONTENT] only, checks the direct children of `#elementsContainer`. When one reaches more than
- *   [INTRUSION_TOLERANCE_PX] into the top or bottom inset, it sets `data-ct-safe-area` on the root element, which turns
- *   on a stylesheet rule that starts `#elementsContainer` below the top inset and ends it above the bottom one. The
- *   background layers are siblings of the container, so they stay edge to edge. The rule is an `!important` stylesheet
- *   rule because the builder's own script keeps rewriting the container's inline size.
+ * - In [SafeAreaMode.CONTENT] only, and only for a creative whose own box (the container's parent, `#content`) reaches
+ *   under a system bar (a card centred on a transparent full-screen in-app is left exactly as drawn), checks the direct
+ *   children of `#elementsContainer`. When one reaches more than [INTRUSION_TOLERANCE_PX] into the top or bottom inset,
+ *   it sets `data-ct-safe-area` on the root element, which turns on a stylesheet rule that starts `#elementsContainer`
+ *   below the top inset and ends it above the bottom one. The background layers are siblings of the container, so they
+ *   stay edge to edge. The rule is an `!important` stylesheet rule because the builder's own script keeps rewriting the
+ *   container's inline size.
  * - Waits until the document has been laid out at the WebView's size before deciding, retrying every
  *   [SETTLE_RETRY_DELAY_MS] up to [SETTLE_MAX_RETRIES] times, because insets change on rotation before the page is
  *   relaid out.
@@ -123,6 +125,13 @@ internal object InAppSafeAreaScript {
     const val INTRUSION_TOLERANCE_PX: Int = 4
 
     const val SETTLE_RETRY_DELAY_MS: Int = 32
+
+    /**
+     * How far the document's size may differ from the WebView's and still count as laid out at it. Chromium rounds its
+     * viewport to whole CSS pixels (a 1080 px WebView at 2.625x is 411.43 CSS px but lays out at 412), so an exact
+     * match never comes; a rotation that has not been laid out yet differs by hundreds of pixels.
+     */
+    const val SETTLE_TOLERANCE_PX: Int = 4
 
     const val SETTLE_MAX_RETRIES: Int = 32
 
@@ -155,6 +164,7 @@ internal object InAppSafeAreaScript {
         if(!document.getElementById('ct-safe-area-style')){
         var y=document.createElement('style');y.id='ct-safe-area-style';
         y.textContent='html[data-ct-safe-area] #$ELEMENTS_CONTAINER_ID{position:absolute!important;'
+        +'left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;'
         +'top:var(--ct-safe-area-inset-top,0px)!important;'
         +'height:calc(100% - var(--ct-safe-area-inset-top,0px) - var(--ct-safe-area-inset-bottom,0px))!important;}';
         (document.head||de).appendChild(y);}
@@ -169,7 +179,7 @@ internal object InAppSafeAreaScript {
         var ec=document.getElementById('$ELEMENTS_CONTAINER_ID');
         if(!((t>0||b>0)&&ec&&mode==='content')){de.removeAttribute('data-ct-safe-area');return;}
         var vw=g('--ct-view-w'),vh=g('--ct-view-h');
-        if(vw>0&&vh>0&&(Math.abs(de.clientWidth-vw)>1||Math.abs(de.clientHeight-vh)>1)){
+        if(vw>0&&vh>0&&(Math.abs(de.clientWidth-vw)>$SETTLE_TOLERANCE_PX||Math.abs(de.clientHeight-vh)>$SETTLE_TOLERANCE_PX)){
         var n=window.__ctSafeAreaTries||0;
         if(n<$SETTLE_MAX_RETRIES){window.__ctSafeAreaTries=n+1;
         if(window.__ctSafeAreaTimer)clearTimeout(window.__ctSafeAreaTimer);
@@ -178,7 +188,10 @@ internal object InAppSafeAreaScript {
         window.__ctSafeAreaTries=0;
         de.removeAttribute('data-ct-safe-area');
         void ec.offsetHeight;
-        var h=de.clientHeight,mt=1e9,mb=-1e9;
+        var h=de.clientHeight,pr=(ec.parentElement||de).getBoundingClientRect();
+        var t2=g('--ct-safe-area-inset-top'),b2=g('--ct-safe-area-inset-bottom');
+        if(!(pr.top<t2-$INTRUSION_TOLERANCE_PX||pr.bottom>h-b2+$INTRUSION_TOLERANCE_PX))return;
+        var mt=1e9,mb=-1e9;
         for(var i=0;i<ec.children.length;i++){
         var r=ec.children[i].getBoundingClientRect();
         if(r.width<1||r.height<1)continue;

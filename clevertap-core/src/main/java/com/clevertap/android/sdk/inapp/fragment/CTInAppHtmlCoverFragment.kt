@@ -72,7 +72,10 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
     /**
      * An edge-to-edge in-app keeps the whole window and follows the system bar insets instead: the close button stays
      * inside them and the page gets them as CSS variables. Runs again on rotation, on a foldable changing screens and
-     * when the navigation mode changes. The insets are not consumed.
+     * when the navigation mode changes.
+     *
+     * The insets are consumed here: the page gets them from the CSS variables, so the WebView is kept from applying
+     * them a second time.
      */
     private fun trackSystemInsets(inAppView: View) {
         ViewCompat.setOnApplyWindowInsetsListener(inAppView) { _, windowInsets ->
@@ -83,7 +86,7 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
                 placeCloseButtonInsideInsets()
                 pushSafeAreaToPage()
             }
-            windowInsets
+            WindowInsetsCompat.CONSUMED
         }
         ViewCompat.requestApplyInsets(inAppView)
     }

@@ -29,6 +29,35 @@ constructor(
 ) : WebView(context) {
 
     companion object {
+        private val VIEWPORT_META = Regex("<meta[^>]*name\\s*=\\s*[\"']viewport[\"'][^>]*>", RegexOption.IGNORE_CASE)
+        private val CONTENT_ATTRIBUTE = Regex("content\\s*=\\s*([\"'])(.*?)\\1", RegexOption.IGNORE_CASE)
+        private const val VIEWPORT_FIT_COVER = "viewport-fit=cover"
+
+        /**
+         * Adds `viewport-fit=cover` to the page's viewport meta, or adds a viewport meta that has it, so a page drawn
+         * edge to edge lays out under the system bars rather than inside the safe area. The iOS SDK does the same.
+         *
+         * Example: `<meta name="viewport" content="width=device-width, initial-scale=1">` becomes `<meta
+         * name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+         */
+        internal fun withViewportFitCover(html: String): String {
+            val meta = VIEWPORT_META.find(html)
+            if (meta == null) {
+                val added =
+                    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, $VIEWPORT_FIT_COVER\">"
+                return html.replaceFirst("<head>", "<head>$added")
+            }
+            val content =
+                CONTENT_ATTRIBUTE.find(meta.value)?.takeUnless {
+                    meta.value.contains("viewport-fit", ignoreCase = true)
+                } ?: return html
+            val quote = content.groupValues[1]
+            val value = content.groupValues[2].trim().trimEnd(',')
+            val updatedContent = "content=$quote$value, $VIEWPORT_FIT_COVER$quote"
+            val updatedMeta = meta.value.replaceRange(content.range, updatedContent)
+            return html.replaceRange(meta.range, updatedMeta)
+        }
+
         private const val JAVASCRIPT_INTERFACE_NAME: String = "CleverTap"
         private const val DEFAULT_ASPECT_RATIO = -1.0
         private const val WEB_VIEW_ID = 188293
@@ -105,7 +134,13 @@ constructor(
         val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
-        val inAppHtml = html.replaceFirst("<head>", "<head>$style")
+        val sizedHtml = html.replaceFirst("<head>", "<head>$style")
+        val inAppHtml =
+            if (fillsWindow) {
+                withViewportFitCover(sizedHtml)
+            } else {
+                sizedHtml
+            }
         Logger.v("Density appears to be $d")
 
         setInitialScale((d * 100).toInt())

@@ -184,6 +184,43 @@ class InAppSafeAreaTest {
         assertTrue(script.contains("html[data-ct-safe-area] #elementsContainer{"))
         assertTrue(script.contains("mode==='content'"))
         assertTrue(script.contains("mt<t-4||mb>h-b+4"))
+        // A card centred on a transparent full-screen in-app is never moved, only a creative whose box reaches a bar.
+        assertTrue(script.contains("if(!(pr.top<t2-4||pr.bottom>h-b2+4))return;"))
+        // Chromium rounds the viewport to whole CSS px, so the settle check must allow for it.
+        assertTrue(script.contains("Math.abs(de.clientWidth-vw)>4||Math.abs(de.clientHeight-vh)>4"))
+    }
+
+    // endregion
+
+    // region CTInAppWebView.withViewportFitCover
+
+    @Test
+    fun `viewport-fit cover is appended to the creative's viewport meta`() {
+        val html =
+            "<html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1\" " +
+                "charset=\"utf-8\"></head><body></body></html>"
+
+        val result = CTInAppWebView.withViewportFitCover(html)
+
+        assertTrue(
+            result.contains("content=\"width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover\""),
+        )
+        assertTrue(result.contains("charset=\"utf-8\""))
+    }
+
+    @Test
+    fun `a viewport meta is added when the creative has none`() {
+        val result = CTInAppWebView.withViewportFitCover("<html><head></head><body></body></html>")
+
+        assertTrue(result.startsWith("<html><head><meta name=\"viewport\""))
+        assertTrue(result.contains("viewport-fit=cover"))
+    }
+
+    @Test
+    fun `an existing viewport-fit is left as the creative set it`() {
+        val html = "<head><meta name='viewport' content='width=device-width, viewport-fit=contain'></head>"
+
+        assertEquals(html, CTInAppWebView.withViewportFitCover(html))
     }
 
     // endregion
