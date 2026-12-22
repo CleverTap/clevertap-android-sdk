@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
+import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.RelativeLayout
 import androidx.annotation.RestrictTo
@@ -52,6 +53,13 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
         reDrawInApp()
     }
 
+    /** True when the in-app is drawn edge to edge, so its WebView takes the whole window rather than the safe area. */
+    protected open val fillsWindow: Boolean
+        get() = false
+
+    /** Called each time the in-app's page finishes loading, including the reload after a configuration change. */
+    protected open fun onInAppPageFinished(view: WebView) {}
+
     protected open fun getLayoutParamsForCloseButton(webViewId: Int): RelativeLayout.LayoutParams {
         val closeIvLp =
             RelativeLayout.LayoutParams(
@@ -90,8 +98,9 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
                     heightPercentage = inAppNotification.heightPercentage,
                 )
             webView.isFullscreen = isFullscreen
+            webView.fillsWindow = fillsWindow
             this.webView = webView
-            val webViewClient = InAppWebViewClient(this)
+            val webViewClient = InAppWebViewClient(host = this, onPageFinished = { onInAppPageFinished(it) })
             webView.setWebViewClient(webViewClient)
 
             if (inAppNotification.isJsEnabled) {
@@ -149,6 +158,7 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
     private fun reDrawInApp() {
         val webView = this.webView ?: return
         webView.isFullscreen = isFullscreen
+        webView.fillsWindow = fillsWindow
         webView.updateDimension()
 
         val customUrl = inAppNotification.customInAppUrl

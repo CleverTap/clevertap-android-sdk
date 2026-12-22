@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Build.VERSION
 import android.os.Build.VERSION_CODES
 import android.os.Bundle
@@ -15,6 +16,7 @@ import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.RestrictTo
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
@@ -120,6 +122,10 @@ internal class InAppNotificationActivity :
             return
         }
 
+        if (notification.safeAreaMode?.drawsEdgeToEdge == true) {
+            drawEdgeToEdge()
+        }
+
         if (savedInstanceState == null) {
             createContentFragment(notification, inAppConfig)?.let { contentFragment ->
                 contentFragment.setArguments(notification, inAppConfig)
@@ -131,6 +137,28 @@ internal class InAppNotificationActivity :
             }
         } else if (isAlertVisible) {
             createContentFragment(notification, inAppConfig)
+        }
+    }
+
+    /**
+     * Lets a full-screen AIB in-app draw behind the status bar, the navigation bar and the display cutout. Android 15
+     * does this for apps targeting it; earlier versions need it set. The in-app then keeps its own content clear of the
+     * bars from the window insets.
+     */
+    @Suppress("DEPRECATION") // the bar colours are ignored from Android 15, where the window is already edge to edge
+    private fun drawEdgeToEdge() {
+        val window = window ?: return
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (VERSION.SDK_INT >= VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
+        if (VERSION.SDK_INT >= VERSION_CODES.P) {
+            window.attributes =
+                window.attributes.apply {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
         }
     }
 

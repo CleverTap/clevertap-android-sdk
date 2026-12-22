@@ -181,6 +181,18 @@ public class CTInAppNotification : Parcelable {
     internal var aspectRatio: Double = HTML_DEFAULT_ASPECT_RATIO
         private set
 
+    /**
+     * How this in-app treats the system bars, or `null` when it is not a full-screen Advanced In-App Builder (AIB)
+     * in-app. Only a full-screen AIB in-app (a centred 100% x 100% custom-HTML in-app with no URL, marked as AIB by an
+     * aspect ratio or by the `safeArea` key itself) has a mode, so headers, footers, other custom HTML, URL in-apps and
+     * native templates are never affected.
+     *
+     * Example: `"w": {"pos": "c", "xp": 100, "yp": 100, "aspectRatio": 0.5}` → [SafeAreaMode.CONTENT]; the same with
+     * `"safeArea": "none"` → [SafeAreaMode.NONE]; `"pos": "t"` → `null`.
+     */
+    internal var safeAreaMode: SafeAreaMode? = null
+        private set
+
     internal var showCloseButton: Boolean = false
         private set
 
@@ -304,6 +316,7 @@ public class CTInAppNotification : Parcelable {
         aspectRatio = parcel.readDouble()
         isRequestForPushPermission = parcel.readByte().toInt() != 0x00
         swipeToDismiss = parcel.readByte().toInt() != 0x00
+        safeAreaMode = parcel.readString()?.let { name -> SafeAreaMode.entries.firstOrNull { it.name == name } }
         pipConfigJson = _jsonDescription.optJSONObject("pip")
     }
 
@@ -448,6 +461,7 @@ public class CTInAppNotification : Parcelable {
                 })
                 .toByte(),
         )
+        dest.writeString(safeAreaMode?.name)
     }
 
     /**
@@ -741,11 +755,27 @@ public class CTInAppNotification : Parcelable {
                             }
                         }
                     }
+                    safeAreaMode = resolveSafeAreaMode(displayParams)
                 }
             }
         } catch (_: JSONException) {
             error = "Invalid JSON"
         }
+    }
+
+    /**
+     * The safe-area mode for a full-screen AIB in-app, `null` for anything else. Runs after [inAppType], [aspectRatio]
+     * and [customInAppUrl] are set. An in-app counts as AIB when it has an aspect ratio, as on iOS, or when the
+     * dashboard sent the `safeArea` key, which only the AIB editor does.
+     */
+    private fun resolveSafeAreaMode(displayParams: JSONObject?): SafeAreaMode? {
+        val hasModeKey = displayParams?.has(SafeAreaMode.PAYLOAD_KEY) == true
+        val isAdvancedBuilder = aspectRatio > 0.0 || hasModeKey
+        val isFullScreen = inAppType == CTInAppType.CTInAppTypeCoverHTML
+        if (!isAdvancedBuilder || !isFullScreen || !customInAppUrl.isNullOrEmpty()) {
+            return null
+        }
+        return SafeAreaMode.fromWireValue(displayParams?.optString(SafeAreaMode.PAYLOAD_KEY, ""))
     }
 
     private fun isKeyValid(b: Bundle, key: String?, type: KClass<*>): Boolean {

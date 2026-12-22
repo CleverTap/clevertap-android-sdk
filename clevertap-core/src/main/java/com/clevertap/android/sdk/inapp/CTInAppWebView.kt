@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Point
 import android.os.Build
+import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -36,6 +37,12 @@ constructor(
     @JvmField val dim: Point = Point()
 
     var isFullscreen = false
+
+    /**
+     * True for a full-screen in-app drawn edge to edge, behind the system bars. Its size is then the whole window, not
+     * the window minus the bars.
+     */
+    var fillsWindow = false
 
     @SuppressLint("ResourceType")
     constructor(
@@ -162,7 +169,7 @@ constructor(
 
         val metrics = windowManager.currentWindowMetrics
         val availableWidth =
-            if (isFullscreen) {
+            if (isFullscreen || fillsWindow) {
                 metrics.bounds.width()
             } else {
                 val insets =
@@ -183,7 +190,7 @@ constructor(
 
         val metrics = windowManager.currentWindowMetrics
         val availableHeight =
-            if (isFullscreen) {
+            if (isFullscreen || fillsWindow) {
                 metrics.bounds.height()
             } else {
                 val insets =
@@ -197,14 +204,28 @@ constructor(
 
     @Px
     private fun calculateWidthWithDisplayMetrics(): Int {
-        val metrics = resources.displayMetrics
+        val metrics = displayMetricsForSizing()
         return (metrics.widthPixels * widthPercentage / 100f).toInt()
     }
 
     @Px
     private fun calculateHeightWithDisplayMetrics(): Int {
-        val metrics = resources.displayMetrics
+        val metrics = displayMetricsForSizing()
         return (metrics.heightPixels * heightPercentage / 100f).toInt()
+    }
+
+    /**
+     * Below Android 11 the resources' display metrics leave out the navigation bar, so an in-app drawn behind it uses
+     * the display's real size instead.
+     */
+    @Suppress("DEPRECATION") // defaultDisplay and getRealMetrics are the only way to get the real size below API 30
+    private fun displayMetricsForSizing(): DisplayMetrics {
+        if (!fillsWindow) {
+            return resources.displayMetrics
+        }
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        val display = windowManager?.defaultDisplay ?: return resources.displayMetrics
+        return DisplayMetrics().also { display.getRealMetrics(it) }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
