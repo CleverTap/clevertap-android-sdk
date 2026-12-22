@@ -412,4 +412,54 @@ class InAppTextScalingTest {
             "the message must lose lines once the card is small, but has ${message.maxLines}",
         )
     }
+
+    @Test
+    fun `a card that grows after lines were taken away gets its lines back`() {
+        val root = inflate(R.layout.inapp_header)
+        val message = root.findViewById<TextView>(R.id.header_message)
+        val card = message.parent as ViewGroup
+        root.findViewById<TextView>(R.id.header_title).text = "Hi"
+        message.text = "one\ntwo\nthree\nfour\nfive\nsix"
+        message.textSize = 30f
+
+        // First pass: the card is small, so the message loses lines.
+        InAppTextScaling.apply(root)
+        repeat(8) {
+            measureAndLayout(root, 1080, headerHeightPx)
+            root.viewTreeObserver.dispatchOnGlobalLayout()
+        }
+        assertTrue(message.maxLines < 6, "the message must lose lines in a small card, but has ${message.maxLines}")
+
+        // Later the card becomes big (for example the Interstitial sets its own height): all lines fit again.
+        card.layoutParams = card.layoutParams.apply { height = 1500 }
+        repeat(8) {
+            measureAndLayout(root, 1080, headerHeightPx)
+            root.viewTreeObserver.dispatchOnGlobalLayout()
+        }
+
+        assertEquals(Int.MAX_VALUE, message.maxLines)
+    }
+
+    @Test
+    fun `a card that stays the same size does not get its lines back`() {
+        val root = inflate(R.layout.inapp_header)
+        val message = root.findViewById<TextView>(R.id.header_message)
+        root.findViewById<TextView>(R.id.header_title).text = "Hi"
+        message.text = "one\ntwo\nthree\nfour\nfive\nsix"
+        message.textSize = 30f
+
+        InAppTextScaling.apply(root)
+        repeat(8) {
+            measureAndLayout(root, 1080, headerHeightPx)
+            root.viewTreeObserver.dispatchOnGlobalLayout()
+        }
+        val cutTo = message.maxLines
+        repeat(8) {
+            measureAndLayout(root, 1080, headerHeightPx)
+            root.viewTreeObserver.dispatchOnGlobalLayout()
+        }
+
+        assertTrue(cutTo < 6)
+        assertEquals(cutTo, message.maxLines)
+    }
 }

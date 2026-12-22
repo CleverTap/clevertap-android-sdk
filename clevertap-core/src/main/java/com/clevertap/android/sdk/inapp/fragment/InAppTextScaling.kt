@@ -180,40 +180,11 @@ internal object InAppTextScaling {
         message.maxLines = Int.MAX_VALUE
         message.ellipsize = TextUtils.TruncateAt.END
 
-        var steps = 0
-        var lastState: IntArray? = null
-        val listener =
-            object : ViewTreeObserver.OnGlobalLayoutListener {
-                override fun onGlobalLayout() {
-                    // The layout can change after the first pass (for example text wrapping), so this runs on every
-                    // layout pass and skips the ones that changed nothing. It stops when nothing more can be cut, or
-                    // after MAX_FIT_STEPS, or when the view is detached. A new view (for example after a fold or unfold
-                    // recreates the Activity) is fitted again from the start.
-                    val state = layoutState(root, message, title)
-                    if (state.contentEquals(lastState)) {
-                        return
-                    }
-                    lastState = state
-                    val overflow = overflowPx(message)
-                    if (overflow <= 0) {
-                        return
-                    }
-                    val step =
-                        nextStep(
-                            titleLines = title?.lineCount ?: 0,
-                            titleLineHeight = title?.lineHeight ?: 0,
-                            messageLines = message.lineCount,
-                            messageLineHeight = message.lineHeight,
-                            overflowPx = overflow,
-                        )
-                    if (step == null || steps++ >= MAX_FIT_STEPS) {
-                        root.viewTreeObserver.removeOnGlobalLayoutListener(this)
-                        return
-                    }
-                    step.titleMaxLines?.let { title?.maxLines = it }
-                    step.messageMaxLines?.let { message.maxLines = it }
-                }
-            }
+        val fitter = TextFitter(root, message, title)
+        // The layout can change after the first pass (for example text wrapping), so this runs on every layout pass. It
+        // stays until the view is detached. A new view (for example after a fold or unfold recreates the Activity) is
+        // fitted again from the start.
+        val listener = ViewTreeObserver.OnGlobalLayoutListener { fitter.fit() }
         root.viewTreeObserver.addOnGlobalLayoutListener(listener)
         root.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
@@ -224,6 +195,61 @@ internal object InAppTextScaling {
                 }
             },
         )
+    }
+
+    /** Takes lines away from the message (and the title) one step at a time until the message fits. */
+    private class TextFitter(private val root: View, private val message: TextView, private val title: TextView?) {
+        private var steps = 0
+        private var lastState: IntArray? = null
+        // Height of the card when lines were last taken away, or -1 when none were.
+        private var cutCardHeight = -1
+
+        fun fit() {
+            // Skips the passes that changed nothing.
+            val state = layoutState(root, message, title)
+            if (state.contentEquals(lastState)) {
+                return
+            }
+            lastState = state
+            val cardHeight = (message.parent as? ViewGroup)?.height ?: 0
+            if (cutCardHeight >= 0 && cardHeight > cutCardHeight) {
+                giveLinesBack()
+                return
+            }
+            val step = nextStepFor(overflowPx(message))
+            if (step == null || steps >= MAX_FIT_STEPS) {
+                return
+            }
+            steps++
+            cutCardHeight = cardHeight
+            step.titleMaxLines?.let { title?.maxLines = it }
+            step.messageMaxLines?.let { message.maxLines = it }
+        }
+
+        /**
+         * The card became bigger after lines were taken away (for example the Interstitial sets its own height after
+         * the first pass), so the text may fit again. Lines only ever go away, so they all come back and the fit starts
+         * again. Cutting never makes the card bigger, so this cannot go back and forth.
+         */
+        private fun giveLinesBack() {
+            title?.maxLines = Int.MAX_VALUE
+            message.maxLines = Int.MAX_VALUE
+            steps = 0
+            cutCardHeight = -1
+        }
+
+        private fun nextStepFor(overflow: Int): FitStep? =
+            if (overflow <= 0) {
+                null
+            } else {
+                nextStep(
+                    titleLines = title?.lineCount ?: 0,
+                    titleLineHeight = title?.lineHeight ?: 0,
+                    messageLines = message.lineCount,
+                    messageLineHeight = message.lineHeight,
+                    overflowPx = overflow,
+                )
+            }
     }
 
     /**
