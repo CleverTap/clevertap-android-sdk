@@ -1,4 +1,13 @@
 ## CleverTap Android SDK CHANGE LOG
+### Version 9.1.0 (Date to be set at release)
+
+#### New Features
+* **In-App Text Follows The System Font Size:** Native In-Apps (Cover, Interstitial, Half-Interstitial, Header and Footer) now follow the system font size up to 200%, which helps with accessibility needs. Text that does not fit ends with "…". Nothing scrolls, and at 100% or below nothing changes.
+
+#### Notes
+* **In-App Layout Above 100%:** When the font size is above 100%, the line limits of the In-App layouts are removed and the text is fitted to the space instead. For example, an Interstitial title that is one line at 100% can wrap to more lines at 110%. So the layout changes at any font size above 100%, not only near 200%.
+* **Alert In-Apps:** The alert-style In-App (a system dialog) is not capped and keeps the system font size. The dialog scrolls.
+
 ### Version 9.0.1 (December 11, 2026)
 
 #### Bug Fixes
