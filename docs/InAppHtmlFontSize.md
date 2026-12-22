@@ -4,7 +4,7 @@ When the user raises the system font size, the CleverTap Android SDK makes the t
 
 ### What gets bigger
 
-- Text sized in `rem` or `em`. Example: `font-size: 1.5rem`.
+- Text sized in `rem`, or in `em` when no parent element sets a `px` font size. Example: `font-size: 1.5rem`.
 - Text sized in `px` stays the same. Example: `font-size: 24px`.
 
 ### If your page sets its own root size
@@ -19,4 +19,4 @@ html { font-size: calc(62.5% * var(--ct-font-scale, 1)); }
 
 ### Leave space for bigger text
 
-The in-app has a fixed size and does not scroll. Bigger text can be cut off. Leave room, and add `text-overflow: ellipsis` to buttons. Test your in-app at 100%, 150% and 200%.
+Header and footer in-apps do not scroll, so bigger text can be cut off. Cover, interstitial and half-interstitial in-apps may scroll when the text does not fit. Leave room for bigger text. For one-line button labels, add `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`. Test your in-app at 100%, 150% and 200%.
