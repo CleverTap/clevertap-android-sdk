@@ -75,7 +75,7 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
      * True for the native in-app layouts (Cover, Interstitial, Half-Interstitial, Header, Footer) whose title, message
      * and buttons follow the system font size. The HTML and image-only in-apps are left as they are.
      */
-    protected open val scalesNativeText: Boolean
+    internal open val scalesNativeText: Boolean
         get() = false
 
     /**
