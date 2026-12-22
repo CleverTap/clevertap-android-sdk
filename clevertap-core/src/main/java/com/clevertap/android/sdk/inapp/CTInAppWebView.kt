@@ -13,6 +13,7 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.ManifestInfo
 
 @SuppressLint("ViewConstructor")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -35,6 +36,12 @@ constructor(
 
     @JvmField val dim: Point = Point()
 
+    /**
+     * Whether the page follows the system font size (see [InAppWebFontScale]). It is off unless the app sets the
+     * `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag, so a page sized in `rem` does not change by itself.
+     */
+    var fontScalingEnabled: Boolean = ManifestInfo.getInstance(context).isHtmlFontScalingEnabled
+
     var isFullscreen = false
 
     @SuppressLint("ResourceType")
@@ -53,8 +60,9 @@ constructor(
         isVerticalFadingEdgeEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
         setBackgroundColor(0x00000000)
-        // The text zoom stays at 100 because the device font size reaches the page only through the injected CSS
-        // (see InAppWebFontScale). A text zoom as well would scale the text twice.
+        // The text zoom stays at 100. When font scaling is on, the device font size reaches the page only through the
+        // injected CSS (see InAppWebFontScale), and a text zoom as well would scale the text twice. When it is off, the
+        // page keeps its own size at every font size.
         settings.textZoom = 100
         id = WEB_VIEW_ID
         lockDownLocalAccess()
@@ -99,7 +107,12 @@ constructor(
         val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
-        val fontScaleStyle = InAppWebFontScale.styleFor(resources.configuration.fontScale)
+        val fontScaleStyle =
+            if (fontScalingEnabled) {
+                InAppWebFontScale.styleFor(resources.configuration.fontScale)
+            } else {
+                ""
+            }
         // The body style goes in as before: only after a plain <head>.
         val withBodyStyle =
             if (html.contains("<head>")) {

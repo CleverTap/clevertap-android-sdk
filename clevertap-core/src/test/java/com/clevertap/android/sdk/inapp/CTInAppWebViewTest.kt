@@ -20,7 +20,8 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class CTInAppWebViewTest : BaseTestCase() {
 
-    private fun newWebView() = CTInAppWebView(appCtx, 0, 0, 100, 100)
+    private fun newWebView(fontScaling: Boolean = true) =
+        CTInAppWebView(appCtx, 0, 0, 100, 100).also { it.fontScalingEnabled = fontScaling }
 
     @Test
     fun `local access is off on construction, before any javascript decision`() {
@@ -64,6 +65,25 @@ class CTInAppWebViewTest : BaseTestCase() {
         val loaded = shadowOf(webView).lastLoadDataWithBaseURL.data
         assertTrue(loaded.contains("<head><style>body{"))
         assertFalse(loaded.contains("--ct-font-scale"))
+    }
+
+    @Test
+    fun `font scaling is off unless the app turns it on`() {
+        assertFalse(CTInAppWebView(appCtx, 0, 0, 100, 100).fontScalingEnabled)
+    }
+
+    @Test
+    fun `the page is loaded as before at a bigger font size when font scaling is off`() {
+        setFontScale(2.0f)
+        val webView = newWebView(fontScaling = false)
+
+        webView.loadInAppHtml("<html><head></head><body>hi</body></html>")
+
+        val loaded = shadowOf(webView).lastLoadDataWithBaseURL.data
+        assertTrue(loaded.contains("<head><style>body{"))
+        assertFalse(loaded.contains("--ct-font-scale"))
+        assertFalse(loaded.contains("font-size"))
+        assertEquals(100, webView.settings.textZoom)
     }
 
     @Test

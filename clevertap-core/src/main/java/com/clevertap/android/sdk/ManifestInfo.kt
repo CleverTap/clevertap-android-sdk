@@ -44,6 +44,12 @@ public open class ManifestInfo(
      * `CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS` manifest flag; only set from the manifest.
      */
     @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isFragmentlessInAppBannersEnabled: Boolean = false,
+    /**
+     * Whether custom-html in-apps follow the system font size (up to 200%). Opt-in (default false), set with the
+     * `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag. It is off by default because it also scales every `rem`
+     * length (padding, widths, heights), which can change a campaign that was built with `rem`.
+     */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isHtmlFontScalingEnabled: Boolean = false,
 ) {
 
     @get:RestrictTo(RestrictTo.Scope.LIBRARY)
@@ -117,6 +123,9 @@ public open class ManifestInfo(
         // overlay when the host Activity is not a FragmentActivity. Enabled by the gaming wrapper SDKs
         // (Unreal/Unity) via their merged manifest; regular integrations never set it.
         private const val LABEL_INAPP_FRAGMENTLESS_BANNERS = "CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS"
+
+        // Opt-in (default off): lets custom-html in-apps follow the system font size, see InAppWebFontScale.
+        private const val LABEL_INAPP_HTML_FONT_SCALE_ENABLED = "CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED"
 
         // Module versions from manifest meta-data, sent in af even if the app never uses the module
         public const val LABEL_MODULE_SDK_VERSION_PREFIX: String = "com.clevertap.sdk.version."
@@ -199,6 +208,7 @@ public open class ManifestInfo(
                     packageName = value(LABEL_PACKAGE_NAME),
                     beta = flag(LABEL_BETA),
                     isFragmentlessInAppBannersEnabled = flag(LABEL_INAPP_FRAGMENTLESS_BANNERS),
+                    isHtmlFontScalingEnabled = flag(LABEL_INAPP_HTML_FONT_SCALE_ENABLED),
                     intentServiceName = value(LABEL_INTENT_SERVICE),
                     devDefaultPushChannelId = value(LABEL_DEFAULT_CHANNEL_ID),
                     profileKeys = parseProfileKeys(value(Constants.CLEVERTAP_IDENTIFIER)),

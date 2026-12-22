@@ -1,11 +1,27 @@
 ## Font Size in HTML In-App Notifications
 
-When the user raises the system font size, the CleverTap Android SDK makes the text of your custom HTML in-app bigger, up to 200%. At 100% nothing changes.
+When the user raises the system font size, the CleverTap Android SDK can make the text of your custom HTML in-app bigger, up to 200%. At 100% nothing changes.
+
+### Turn it on
+
+This is off by default, so your live HTML in-apps do not change after an SDK update. To turn it on, add this inside `<application>` in your `AndroidManifest.xml`:
+
+```xml
+<meta-data
+    android:name="CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED"
+    android:value="1" />
+```
+
+It applies to every HTML in-app of the app. Without the flag, or with the value `0`, your HTML in-apps stay the same at every system font size.
+
+Use the value `1` (other values such as `true` do not turn it on). The flag is read when the app is built, so to turn it on or off you need a new app version.
 
 ### What gets bigger
 
 - Text sized in `rem`, or in `em` when no parent element sets a `px` font size. Example: `font-size: 1.5rem`.
 - Text sized in `px` stays the same. Example: `font-size: 24px`.
+- **Every other length in `rem` gets bigger too** (and `em` lengths that inherit from the root), not only text: padding, margins, widths, heights and button sizes. Frameworks such as Tailwind and Bootstrap size their layout in `rem` (for example `p-4`, `w-64`, `h-12`), so a card or a button can double in size and run out of the screen.
+- Keep layout lengths in `px`, `vw` or `%`, and use `rem` only for `font-size`.
 
 ### If your page sets its own root size
 
