@@ -12,15 +12,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class InAppTextScalingFragmentsTest {
 
-    /** `scalesNativeText` is protected, so it is read through its getter. */
-    private fun scalesNativeText(fragment: CTInAppBaseFragment): Boolean {
-        val getter =
-            generateSequence<Class<*>>(fragment.javaClass) { it.superclass }
-                .mapNotNull { type -> type.declaredMethods.firstOrNull { it.name == "getScalesNativeText" } }
-                .first()
-        getter.isAccessible = true
-        return getter.invoke(fragment) as Boolean
-    }
+    private fun scalesNativeText(fragment: CTInAppBaseFragment): Boolean = fragment.scalesNativeText
 
     @Test
     fun `the five native templates scale their text`() {
