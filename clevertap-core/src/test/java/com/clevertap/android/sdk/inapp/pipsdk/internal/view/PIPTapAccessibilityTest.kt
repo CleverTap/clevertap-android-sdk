@@ -195,6 +195,24 @@ class PIPTapAccessibilityTest {
     }
 
     @Test
+    fun `expanded - TalkBack double tap right after a cancelled swipe works the first time (PR review)`() {
+        val ev = expanded(PIPOnTapAction.EXPAND)
+        h.swipeCancelled(ev, fromX = 40f, toX = 280f, y = 200f)
+        assertEquals(0, collapses, "control: a cancelled swipe is not a tap")
+        talkBackDoubleTap(ev)
+        assertEquals(1, collapses, "before the fix the first double tap was ignored")
+    }
+
+    @Test
+    fun `expanded - TalkBack double tap right after a normal swipe works the first time`() {
+        val ev = expanded(PIPOnTapAction.EXPAND)
+        h.swipe(ev, fromX = 40f, toX = 280f, y = 200f)
+        assertEquals(0, collapses, "control: a swipe is not a tap")
+        talkBackDoubleTap(ev)
+        assertEquals(1, collapses)
+    }
+
+    @Test
     fun `every tap outcome except ignore has a TalkBack label`() {
         PIPTapOutcome.entries.forEach { outcome ->
             val label = outcome.accessibilityActionLabel()

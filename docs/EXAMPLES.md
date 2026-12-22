@@ -643,14 +643,16 @@ Call it in these cases too:
   `dismissPipInApp()` when the screen changes. For example, with Jetpack Navigation:
 
   ```kotlin
-  var currentScreen: Int? = null
-  navController.addOnDestinationChangedListener { _, destination, _ ->
+  var currentEntry: String? = null
+  navController.addOnDestinationChangedListener { controller, _, _ ->
       // The listener is also called once with the current screen when it is added (for example
-      // after rotation). Close the PIP only when the user really moves to a different screen.
-      if (currentScreen != null && destination.id != currentScreen) {
+      // after rotation): skip that one. Compare back stack entries, not destination ids, so that
+      // moving from one product page to another product page also counts as a screen change.
+      val entry = controller.currentBackStackEntry?.id
+      if (currentEntry != null && entry != currentEntry) {
           clevertap?.dismissPipInApp()
       }
-      currentScreen = destination.id
+      currentEntry = entry
   }
   ```
 

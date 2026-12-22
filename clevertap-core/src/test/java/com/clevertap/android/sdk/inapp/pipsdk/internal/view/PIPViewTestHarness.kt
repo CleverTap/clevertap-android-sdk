@@ -66,6 +66,15 @@ internal class PIPViewTestHarness {
         idle()
     }
 
+    /** A swipe that Android takes away before the finger lifts (a system gesture, an incoming call): ends in CANCEL. */
+    fun swipeCancelled(root: ViewGroup, fromX: Float, toX: Float, y: Float) {
+        dispatch(root, MotionEvent.ACTION_DOWN, fromX, y)
+        dispatch(root, MotionEvent.ACTION_MOVE, (fromX + toX) / 2, y)
+        dispatch(root, MotionEvent.ACTION_MOVE, toX, y)
+        dispatch(root, MotionEvent.ACTION_CANCEL, toX, y)
+        idle()
+    }
+
     fun visibleToTalkBack(view: View): Boolean = view.createAccessibilityNodeInfo().isVisibleToUser
 
     private fun centreIn(root: View, target: View): Pair<Float, Float> {

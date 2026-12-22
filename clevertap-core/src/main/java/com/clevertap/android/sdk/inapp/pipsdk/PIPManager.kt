@@ -267,7 +267,7 @@ internal class PIPManager(
                     s.pausedByBackground = false
                 }
                 // After the rotation re-attach above, so a re-created host counts as the host
-                s.pageSwitchDetector?.onStarted(activity, isHost = s.activityRef.get() === activity)
+                s.pageSwitchDetector?.onStarted(activity, isHost = s.activityRef.get() === activity, activity.taskId)
             }
 
             override fun onActivityResumed(activity: Activity) {
@@ -286,7 +286,14 @@ internal class PIPManager(
             override fun onActivityStopped(activity: Activity) {
                 val s = session ?: return
                 val isHost = s.activityRef.get() === activity
-                if (s.pageSwitchDetector?.onStopped(activity, isHost, activity.isChangingConfigurations) == true) {
+                val switched =
+                    s.pageSwitchDetector?.onStopped(
+                        activity = activity,
+                        isHost = isHost,
+                        isChangingConfigurations = activity.isChangingConfigurations,
+                        taskId = activity.taskId,
+                    )
+                if (switched == true) {
                     dismissForPageSwitch()
                     return
                 }

@@ -207,27 +207,41 @@ internal class PIPExpandedView(
             },
         )
 
-        // Tap anywhere on the background (not on a button): act on the campaign's On tap option. A swipe ends as a
-        // click on a plain View, so ignore clicks from gestures that moved past the touch slop.
-        setOnClickListener {
-            val swiped = slop.movedPastSlop
-            slop.reset() // an accessibility click (no touch events) must not see an old swipe
-            if (!swiped) {
-                onBackgroundTap()
-            }
-        }
+        // Tap anywhere on the background (not on a button): act on the campaign's On tap option. Swipes never get here:
+        // onTouchEvent ends them as cancelled. So every click is a real tap, or a click without a touch (TalkBack,
+        // Switch Access, keyboard), and always acts.
+        setOnClickListener { onBackgroundTap() }
         bindTapAccessibility(mediaDescription, tapOutcome)
     }
 
-    /** Records whether the finger moved past the touch slop, so [setOnClickListener] can tell a tap from a swipe. */
-    @SuppressLint("ClickableViewAccessibility") // performClick() is still called by super.onTouchEvent
+    /**
+     * Tells a tap from a swipe here, in the touch path, so the click listener never depends on an earlier gesture. A
+     * swipe ends as a cancelled gesture for [View], so no click follows. Every gesture end clears the tracker: before,
+     * a cancelled swipe left it set and the next click without a touch (TalkBack, Switch Access, keyboard) was ignored.
+     */
+    @SuppressLint("ClickableViewAccessibility") // performClick() is still called by super.onTouchEvent for a tap
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> slop.down(event.x, event.y)
-            MotionEvent.ACTION_MOVE,
-            MotionEvent.ACTION_UP -> slop.track(event.x, event.y)
+            MotionEvent.ACTION_MOVE -> slop.track(event.x, event.y)
+            MotionEvent.ACTION_UP -> {
+                slop.track(event.x, event.y)
+                if (slop.movedPastSlop) {
+                    slop.reset()
+                    return endAsCancelled(event)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> slop.reset()
         }
         return super.onTouchEvent(event)
+    }
+
+    /** Hands [View] a CANCEL instead of [event], so it clears its pressed state and does not click. */
+    private fun endAsCancelled(event: MotionEvent): Boolean {
+        val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+        super.onTouchEvent(cancel)
+        cancel.recycle()
+        return true
     }
 
     /** A tap on the background (not on a button): act on the campaign's On tap option, see [resolveTap]. */

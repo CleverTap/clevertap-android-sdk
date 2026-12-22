@@ -14,8 +14,12 @@ import java.util.WeakHashMap
  * see-through or dialog Activity on top (iOS dismisses for sheets too).
  *
  * **Rule 2, multi-window safety net:** the host is stopped (not for a configuration change such as rotation) while
- * another Activity of this app is started. Rule 1 is off in multi-window mode, because there the host also pauses when
- * the user just taps the app's other window; rule 2 still catches a new screen opened over the host.
+ * another Activity of this app is started **in the host's task** (the same window). Rule 1 is off in multi-window mode,
+ * because there the host also pauses when the user just taps the app's other window; rule 2 still catches a new screen
+ * opened over the host. Screens in another task do not count: in split screen the other half is another task, and
+ * pressing Home stops the focused half first, so the other half's screen can still be started when the host stops.
+ * Limit: a new screen that opens in a new task inside the host's window is not seen; the PIP stays behind it, as with
+ * the option off.
  *
  * **Not a page switch:** Home or the app switcher (the host stops, no other screen of this app is started), rotation
  * (the new host instance is the host again by the time it resumes), coming back from the background, another screen of
@@ -27,13 +31,16 @@ import java.util.WeakHashMap
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPPageSwitchDetector {
 
-    /** Other Activities of this app that are started right now. Weak keys, so it can never keep an Activity alive. */
-    private val startedOthers = WeakHashMap<Any, Unit>()
+    /**
+     * Other Activities of this app that are started right now, with their task id. Weak keys, so it can never keep an
+     * Activity alive.
+     */
+    private val startedOthers = WeakHashMap<Any, Int>()
     private var hostPaused = false
 
-    fun onStarted(activity: Any, isHost: Boolean) {
+    fun onStarted(activity: Any, isHost: Boolean, taskId: Int) {
         if (!isHost) {
-            startedOthers[activity] = Unit
+            startedOthers[activity] = taskId
         }
     }
 
@@ -52,12 +59,12 @@ internal class PIPPageSwitchDetector {
         }
     }
 
-    /** True when rule 2 says the user left the host's screen. */
-    fun onStopped(activity: Any, isHost: Boolean, isChangingConfigurations: Boolean): Boolean {
+    /** True when rule 2 says the user left the host's screen. [taskId] is the stopped Activity's task. */
+    fun onStopped(activity: Any, isHost: Boolean, isChangingConfigurations: Boolean, taskId: Int): Boolean {
         if (!isHost) {
             startedOthers.remove(activity)
             return false
         }
-        return !isChangingConfigurations && startedOthers.isNotEmpty()
+        return !isChangingConfigurations && startedOthers.containsValue(taskId)
     }
 }
