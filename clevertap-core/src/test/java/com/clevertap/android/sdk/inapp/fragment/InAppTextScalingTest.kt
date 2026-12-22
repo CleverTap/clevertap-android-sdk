@@ -148,6 +148,8 @@ class InAppTextScalingTest {
         button.assertEndsWithDots(1)
         assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, button.layoutParams.height)
         assertEquals(designHeight, button.minHeight)
+        // The fit reads View.minimumHeight, so a button the card has squeezed still counts with its design height.
+        assertEquals(designHeight, button.minimumHeight)
     }
 
     @Test

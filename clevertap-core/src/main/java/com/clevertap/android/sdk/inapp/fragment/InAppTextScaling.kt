@@ -162,6 +162,9 @@ internal object InAppTextScaling {
             val params = view.layoutParams ?: return
             if (params.height > 0) {
                 view.minHeight = params.height
+                // TextView.setMinHeight does not set View.minimumHeight, which the fit reads to know how much room the
+                // buttons need even when the card has squeezed them.
+                view.minimumHeight = params.height
                 params.height = ViewGroup.LayoutParams.WRAP_CONTENT
                 view.layoutParams = params
             }
