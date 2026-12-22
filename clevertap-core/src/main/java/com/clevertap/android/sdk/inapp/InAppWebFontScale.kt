@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp
 
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.fragment.InAppTextScaling
 import kotlin.math.roundToInt
 
@@ -13,6 +14,7 @@ import kotlin.math.roundToInt
  *
  * The style goes right after a plain `<head>` tag. [addTo] places it in pages that do not have one.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object InAppWebFontScale {
 
     private const val PERCENT = 100
