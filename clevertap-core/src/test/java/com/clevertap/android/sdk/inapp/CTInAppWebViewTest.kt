@@ -99,6 +99,24 @@ class CTInAppWebViewTest : BaseTestCase() {
     }
 
     @Test
+    fun `the font scale skips a head tag that is only written inside a comment`() {
+        setFontScale(1.5f)
+        val webView = newWebView()
+        val pages =
+            listOf(
+                "<!-- <head> --><HEAD lang=\"en\"><title>t</title></HEAD><body>hi</body>",
+                "<html><!-- <head> --><head><title>t</title></head><body>hi</body></html>",
+            )
+        for (html in pages) {
+            webView.loadInAppHtml(html)
+            val loaded = shadowOf(webView).lastLoadDataWithBaseURL.data
+            val fontStyleAt = loaded.indexOf("--ct-font-scale")
+            assertTrue(fontStyleAt > loaded.indexOf("-->"), "the font style must be outside the comment: $loaded")
+            assertTrue(loaded.contains("<title>t</title>"))
+        }
+    }
+
+    @Test
     fun `a page without a plain head is left alone at the default font size`() {
         setFontScale(1.0f)
         val webView = newWebView()

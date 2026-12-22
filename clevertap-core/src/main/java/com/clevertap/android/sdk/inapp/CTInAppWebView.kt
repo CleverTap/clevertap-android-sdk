@@ -100,14 +100,17 @@ constructor(
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
         val fontScaleStyle = InAppWebFontScale.styleFor(resources.configuration.fontScale)
-        val inAppHtml =
+        // The body style goes in as before: only after a plain <head>.
+        val withBodyStyle =
             if (html.contains("<head>")) {
-                html.replaceFirst("<head>", "<head>$style$fontScaleStyle")
+                html.replaceFirst("<head>", "<head>$style")
             } else {
-                // No plain <head>: the body style is skipped as before, only the font scale still has to reach the
-                // page.
-                InAppWebFontScale.addTo(html, fontScaleStyle)
+                html
             }
+        // The font scale looks for the real head tag itself (skipping comments), so it still reaches pages whose head
+        // is not plain, or whose first "<head>" is only written inside a comment. At the default font size this adds
+        // nothing, so the page is loaded exactly as before.
+        val inAppHtml = InAppWebFontScale.addTo(withBodyStyle, fontScaleStyle)
         Logger.v("Density appears to be $d")
 
         setInitialScale((d * 100).toInt())
