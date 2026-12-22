@@ -10,6 +10,7 @@ import android.view.ViewTreeObserver
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.R
 import kotlin.math.ceil
 
@@ -22,6 +23,7 @@ import kotlin.math.ceil
  *
  * At 100% nothing here runs, so the in-apps look exactly as before.
  */
+@RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object InAppTextScaling {
 
     const val MAX_FONT_SCALE = 2.0f
