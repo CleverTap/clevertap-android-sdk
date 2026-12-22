@@ -17,9 +17,9 @@ internal object InAppWebFontScale {
 
     private const val PERCENT = 100
 
-    private val HEAD_TAG = Regex("<head(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
-    private val HTML_TAG = Regex("<html(\\s[^>]*)?>", RegexOption.IGNORE_CASE)
-    private val DOCTYPE = Regex("^\\s*<!doctype[^>]*>", RegexOption.IGNORE_CASE)
+    private val COMMENT = Regex("<!--[\\s\\S]*?-->")
+    // Comments are blanked out before this runs, so only spaces and a byte order mark can come before the DOCTYPE.
+    private val DOCTYPE = Regex("^[\\s\uFEFF]*<!doctype[^>]*>", RegexOption.IGNORE_CASE)
 
     /** The style tag to add to the page, or an empty string when the font scale is 100% or less. */
     fun styleFor(fontScale: Float): String {
@@ -38,14 +38,71 @@ internal object InAppWebFontScale {
     /**
      * Adds [fontScaleStyle] to a page that has no plain `<head>` tag, such as `<HEAD>`, `<head lang="en">` or a page
      * with no head at all. It goes after the head tag, else after the html tag, else after the DOCTYPE, else at the
-     * very start. It never goes before a DOCTYPE, because that would put the page in quirks mode.
+     * very start. It never goes before a DOCTYPE, because that would put the page in quirks mode. Tags that are only
+     * written inside a comment are not real tags, so they are skipped.
      */
     fun addTo(html: String, fontScaleStyle: String): String {
         if (fontScaleStyle.isEmpty()) {
             return html
         }
-        val tag = HEAD_TAG.find(html) ?: HTML_TAG.find(html) ?: DOCTYPE.find(html)
-        val at = tag?.range?.last?.plus(1) ?: 0
+        // Comments are blanked out with spaces of the same length, so the positions still match the real page.
+        val searchable = COMMENT.replace(html) { " ".repeat(it.value.length) }
+        val at =
+            endOfOpeningTag(searchable, "head")
+                ?: endOfOpeningTag(searchable, "html")
+                ?: DOCTYPE.find(searchable)?.range?.last?.plus(1)
+                ?: 0
         return html.substring(0, at) + fontScaleStyle + html.substring(at)
     }
+
+    /**
+     * The position right after the first opening tag called [name] (like `<head>` or `<HTML lang="en">`), or null when
+     * there is none. A ">" inside quotes (for example `data-note=">"`) does not end the tag. This is a loop and not a
+     * regex, so a very long tag cannot overflow the stack.
+     */
+    private fun endOfOpeningTag(html: String, name: String): Int? {
+        var start = html.indexOf("<$name", ignoreCase = true)
+        while (start >= 0) {
+            endOfTagAt(html, start + name.length + 1)?.let {
+                return it
+            }
+            start = html.indexOf("<$name", start + 1, ignoreCase = true)
+        }
+        return null
+    }
+
+    /**
+     * [afterName] is the position right after "<head" or "<html". A name that goes on, like "<header>", is no match.
+     */
+    private fun endOfTagAt(html: String, afterName: Int): Int? {
+        val next = html.getOrNull(afterName)
+        return when {
+            next == '>' -> afterName + 1
+            next != null && next.isWhitespace() -> endOfAttributes(html, afterName)
+            else -> null
+        }
+    }
+
+    /**
+     * The position right after the ">" that ends a tag whose attributes start at [from], or null when it never ends.
+     */
+    private fun endOfAttributes(html: String, from: Int): Int? {
+        var quote: Char? = null
+        for (i in from until html.length) {
+            val c = html[i]
+            quote = quoteAfter(quote, c)
+            if (quote == null && c == '>') {
+                return i + 1
+            }
+        }
+        return null
+    }
+
+    /** The quote that is open after reading [c], given the quote [open] before it (null when none is open). */
+    private fun quoteAfter(open: Char?, c: Char): Char? =
+        when {
+            open == null && (c == '"' || c == '\'') -> c
+            open == c -> null
+            else -> open
+        }
 }
