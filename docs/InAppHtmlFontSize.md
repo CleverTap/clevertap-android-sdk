@@ -31,7 +31,7 @@ If your CSS has a rule like `html { font-size: 62.5%; }`, your rule wins and the
 html { font-size: calc(62.5% * var(--ct-font-scale, 1)); }
 ```
 
-`--ct-font-scale` is 1.5 for 150% and 2 for 200%. The `, 1` keeps your page the same when the SDK does not set it.
+`--ct-font-scale` is the number the SDK multiplies the root size by. Before Android 14 it is the font scale (1.5 for 150% and 2 for 200%). From Android 14 the system grows big text less than small text, so the SDK uses the same curve as native text: about 1.44 for 150% and 1.75 for 200%. The `, 1` keeps your page the same when the SDK does not set it.
 
 ### Leave space for bigger text
 

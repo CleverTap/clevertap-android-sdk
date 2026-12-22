@@ -109,7 +109,7 @@ constructor(
         // any $/\ in the replacement as regex back-references.
         val fontScaleStyle =
             if (fontScalingEnabled) {
-                InAppWebFontScale.styleFor(resources.configuration.fontScale)
+                InAppWebFontScale.styleFor(context)
             } else {
                 ""
             }

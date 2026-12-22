@@ -1,5 +1,9 @@
 package com.clevertap.android.sdk.inapp
 
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import android.util.TypedValue
 import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.inapp.fragment.InAppTextScaling
 import kotlin.math.roundToInt
@@ -11,9 +15,10 @@ import kotlin.math.roundToInt
  * that was built with `rem`.
  *
  * When the phone's font scale is above 100%, the page gets `:root{--ct-font-scale:1.5}html{font-size:150%}`, capped at
- * 200%. Text sized in `rem`/`em`, or with `var(--ct-font-scale)`, then follows the phone's font size. Text sized in
- * `px` does not change. At 100% or less nothing is added, so these in-apps look exactly as before. A scale that rounds
- * to 100% (for example 1.004) also adds nothing. The WebView `textZoom` stays at 100.
+ * 200%. On Android 14+ the number follows the system's own curve (see [rootScale]), for example 1.75 at 200%. Text
+ * sized in `rem`/`em`, or with `var(--ct-font-scale)`, then follows the phone's font size. Text sized in `px` does not
+ * change. At 100% or less nothing is added, so these in-apps look exactly as before. A scale that rounds to 100% (for
+ * example 1.004) also adds nothing. The WebView `textZoom` stays at 100.
  *
  * The style goes right after a plain `<head>` tag. [addTo] places it in pages that do not have one.
  */
@@ -26,7 +31,39 @@ internal object InAppWebFontScale {
     // Comments are blanked out before this runs, so only spaces and a byte order mark can come before the DOCTYPE.
     private val DOCTYPE = Regex("^[\\s\uFEFF]*<!doctype[^>]*>", RegexOption.IGNORE_CASE)
 
-    /** The style tag to add to the page, or an empty string when the font scale is 100% or less. */
+    private const val BASE_FONT_SP = 16f
+
+    /**
+     * The style tag for the phone's current font size, or an empty string when the font scale is 100% or less. See
+     * [rootScale] for how the size is worked out.
+     */
+    fun styleFor(context: Context): String {
+        val fontScale = context.resources.configuration.fontScale
+        if (!InAppTextScaling.shouldScale(fontScale)) {
+            return ""
+        }
+        return styleFor(rootScale(context, fontScale))
+    }
+
+    /**
+     * How much the page's root size (16 CSS px) should grow. The font scale is capped at 200% first.
+     *
+     * From Android 14 the system grows big text less than small text. Here the system itself is asked how big 16sp
+     * gets, so the page body text matches the native in-apps. Before Android 14 text grows by the font scale, so the
+     * capped font scale is used.
+     */
+    fun rootScale(context: Context, fontScale: Float, sdkInt: Int = Build.VERSION.SDK_INT): Float {
+        val capped = InAppTextScaling.cappedFontScale(fontScale)
+        if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return capped
+        }
+        val config = Configuration(context.resources.configuration).apply { this.fontScale = capped }
+        val metrics = context.createConfigurationContext(config).resources.displayMetrics
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, BASE_FONT_SP, metrics) /
+            (BASE_FONT_SP * metrics.density)
+    }
+
+    /** The style tag to add to the page for a root [fontScale], or an empty string when it is 100% or less. */
     fun styleFor(fontScale: Float): String {
         if (!InAppTextScaling.shouldScale(fontScale)) {
             return ""
