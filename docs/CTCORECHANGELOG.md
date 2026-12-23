@@ -1,5 +1,5 @@
 ## CleverTap Android SDK CHANGE LOG
-### Version 9.1.0 (Unreleased)
+### Version 9.1.0 (December 24, 2026)
 
 #### New Features
 * **PIP In-App, What A Tap Does:** The campaign now chooses what a tap on the PIP does: show the controls (the default, as before), run the click action (Redirect), or open the full-screen view (Expand). With Redirect or Expand the controls stay on screen and do not hide. With Redirect and no click action, a tap does nothing.
