@@ -19,7 +19,6 @@ import androidx.core.graphics.Insets
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
-import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPDragHandler
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTapOutcome
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPViewMode
@@ -46,7 +45,8 @@ internal class PIPCompactView(
     private val onExpand: () -> Unit,
     private val onClose: () -> Unit,
     private val onAction: () -> Unit,
-    private val onSnap: (PIPPosition) -> Unit,
+    /** A finger lands on the PIP (any part of it, before any button or drag sees it). */
+    private val onTouchDown: () -> Unit = {},
 ) : FrameLayout(context) {
 
     internal val controlsOverlay: PIPControlsOverlay
@@ -195,10 +195,7 @@ internal class PIPCompactView(
                 getVerticalEdgeMarginPercent = { session.config.verticalEdgeMarginPercent },
                 getSafeInsets = { getSafeInsets() },
                 getBottomOffsetPx = { bottomOffsetPx },
-                onSnapComplete = { newPos ->
-                    session.currentPosition = newPos
-                    onSnap(newPos)
-                },
+                onSnapComplete = { newPos -> session.currentPosition = newPos },
                 // A finger tap goes through performClick, the same path as TalkBack's double tap
                 onTap = { performClick() },
             )
@@ -298,6 +295,7 @@ internal class PIPCompactView(
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         return when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                onTouchDown()
                 // Always store starting position; don't intercept yet so buttons can fire
                 dragHandler.onInterceptDown(ev)
                 false

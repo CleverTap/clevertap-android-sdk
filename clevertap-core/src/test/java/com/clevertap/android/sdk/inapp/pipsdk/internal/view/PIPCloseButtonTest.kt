@@ -46,7 +46,6 @@ class PIPCloseButtonTest {
                 onExpand = { expands++ },
                 onClose = { closes++ },
                 onAction = {},
-                onSnap = {},
             )
             .also { h.attach(it, 200, 112) }
     }

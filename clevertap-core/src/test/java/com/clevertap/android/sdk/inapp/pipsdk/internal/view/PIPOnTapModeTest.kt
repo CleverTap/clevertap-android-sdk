@@ -46,7 +46,6 @@ class PIPOnTapModeTest {
                 onExpand = { expands++ },
                 onClose = {},
                 onAction = { actions++ },
-                onSnap = {},
             )
             .also { h.attach(it, 200, 112) }
     }

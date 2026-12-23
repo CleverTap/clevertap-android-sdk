@@ -62,11 +62,21 @@ internal class PIPSession(
         internal set
 
     /**
-     * True once the entry animation has finished and onShow (the Viewed event) has fired. Stays true across rotation. A
+     * True once onShow (the Viewed event) has fired: when the entry animation ends, or earlier if the user touches or
+     * clicks the PIP while it is still appearing (see `PIPRootContainer.reportShown`). Stays true across rotation. A
      * page switch before this closes the PIP silently: no click without a Viewed.
      */
     var isShown: Boolean = false
         internal set
+
+    /** Marks this PIP as seen. True only the first time, so the Viewed event is reported exactly once. */
+    fun markShown(): Boolean {
+        if (isShown) {
+            return false
+        }
+        isShown = true
+        return true
+    }
 
     /**
      * True from the moment PIPManager dismisses this session. An instant close (page switch, Activity finishing, a new

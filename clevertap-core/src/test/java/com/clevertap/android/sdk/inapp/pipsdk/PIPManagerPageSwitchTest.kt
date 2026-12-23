@@ -183,6 +183,26 @@ class PIPManagerPageSwitchTest {
         assertTrue(manager.isVisible())
     }
 
+    /**
+     * Rotation re-creates the host as a new Activity instance. `PIPManager.onActivityStarted` must re-attach the PIP to
+     * it before telling the detector, so the new instance counts as the host. With the order swapped, the new instance
+     * would be tracked as "another screen" that covers the host, and Home would close the PIP with a wrong page-switch
+     * click.
+     */
+    @Test
+    fun `option on - rotation, then Home, keeps the PIP (the re-created screen is the host)`() {
+        val a = screen()
+        showOn(a)
+        val before = a.get()
+        a.recreate() // rotation
+        assertTrue(a.get() !== before, "control: the screen really was re-created")
+        assertTrue(pipAttachedTo(a), "control: the PIP re-attached to the re-created screen")
+        a.pause().stop() // Home
+        assertEquals(listOf("show"), events)
+        assertTrue(manager.isVisible())
+        assertTrue(pipAttachedTo(a))
+    }
+
     @Test
     fun `option on - Back from the PIP screen to the previous screen is a page switch`() {
         val a = screen()
