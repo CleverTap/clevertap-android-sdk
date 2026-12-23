@@ -82,6 +82,28 @@ class LiveUpdateOrderGuardTest : BaseTestCase() {
     }
 
     @Test
+    fun `an entry older than retention is ignored on read`() {
+        assertTrue(guard.accept(push(event = "end", seq = 5)))
+        now += LiveUpdateOrderGuard.RETENTION_SECONDS + 1
+        // No other activity is written in between: the stale ended entry must not block a restarted run.
+        assertTrue(guard.accept(push(event = "start", seq = 0)))
+        assertTrue(guard.accept(push(seq = 1)))
+    }
+
+    @Test
+    fun `seq and timestamp are compared only like with like`() {
+        // START with only a timestamp, then updates with a small seq: the seq must not lose to the epoch timestamp.
+        assertTrue(guard.accept(push(event = "start", timestamp = now)))
+        assertTrue(guard.accept(push(seq = 1, timestamp = now + 2)))
+        assertTrue(guard.accept(push(seq = 3, timestamp = now + 6)))
+        assertFalse(guard.accept(push(seq = 2, timestamp = now + 4)))
+        // A timestamp-only push after seq updates is ordered by timestamp.
+        assertFalse(guard.accept(push(timestamp = now + 1)))
+        assertTrue(guard.accept(push(timestamp = now + 8)))
+        assertTrue(guard.accept(push(seq = 4)))
+    }
+
+    @Test
     fun `entries older than retention are pruned`() {
         assertTrue(guard.accept(push(seq = 5)))
         now += LiveUpdateOrderGuard.RETENTION_SECONDS + 1
