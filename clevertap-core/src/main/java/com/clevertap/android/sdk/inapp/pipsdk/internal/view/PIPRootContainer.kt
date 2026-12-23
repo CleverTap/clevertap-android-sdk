@@ -93,6 +93,7 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
         session = s
 
         val actionHandler: () -> Unit = {
+            reportShown(s) // a click is always reported after its Viewed
             s.config.callbacks?.onAction()
             // Dismiss PIP after action (same behavior as regular in-apps)
             onDismissRequested?.invoke()
@@ -166,8 +167,10 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                 showExpandCollapseButton = s.config.showExpandCollapseButton,
                 showPlayPauseButton = s.config.showPlayPauseButton,
                 showMuteButton = s.config.showMuteButton,
+                onTap = s.config.onTap,
+                mediaDescription = s.config.mediaContentDescription,
                 onCollapse = { collapseToCompact() },
-                onClose = { onCloseButtonClicked?.invoke() },
+                onClose = { closeButtonClicked(s) },
                 onAction = actionHandler,
             )
         expandedView = ev
@@ -187,9 +190,9 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                 mediaView = mv,
                 session = s,
                 onExpand = { expandToFull() },
-                onClose = { onCloseButtonClicked?.invoke() },
+                onClose = { closeButtonClicked(s) },
                 onAction = actionHandler,
-                onSnap = {}, // session.currentPosition already updated inside PIPCompactView
+                onTouchDown = { reportShown(s) },
             )
         cv.getSafeInsets = { safeInsets }
         compactView = cv
@@ -295,6 +298,9 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
             cv.visibility = View.VISIBLE
             cv.syncMuteIcon(mv.isMuted)
             cv.syncPlayPauseIcon(mv.isPlaying)
+            // Same as iOS: back in the small window, show the controls again for the auto-hide delay. In redirect /
+            // expand mode they are always visible already, so this does nothing there.
+            cv.controlsOverlay.showControls()
             s.config.callbacks?.onCollapse()
         }
     }
@@ -391,12 +397,32 @@ internal class PIPRootContainer(context: Context) : FrameLayout(context) {
                         containerWidth = width,
                         containerHeight = height,
                     ) {
-                        s.config.callbacks?.onShow()
+                        // Closed while still appearing (instant dismiss): no Viewed for a PIP that is already gone
+                        reportShown(s)
                     }
                 }
             }
         layoutListener = listener
         cv.viewTreeObserver.addOnGlobalLayoutListener(listener)
+    }
+
+    /** The close (X) button: Viewed first if the PIP was still appearing, then the click and the dismiss. */
+    private fun closeButtonClicked(s: PIPSession) {
+        reportShown(s)
+        onCloseButtonClicked?.invoke()
+    }
+
+    /**
+     * Reports onShow (the Viewed event) once, at the first of: the entry animation ends, or the user touches or clicks
+     * the PIP while it is still appearing. A user who taps the PIP has seen it, so its click must never arrive without
+     * a Viewed. Example: a 1 s fade-in, X tapped at 0.4 s. The close cancels the fade, so without this the Viewed would
+     * never be sent and the Clicked would have none. Never reports for a PIP that was already dismissed (a page switch
+     * or a new PIP while it was appearing closes it silently).
+     */
+    private fun reportShown(s: PIPSession) {
+        if (!s.isDismissed && s.markShown()) {
+            s.config.callbacks?.onShow()
+        }
     }
 
     private fun repositionCompactIfNeeded() {
