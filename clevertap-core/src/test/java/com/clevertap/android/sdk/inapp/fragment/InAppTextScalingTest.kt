@@ -21,10 +21,11 @@ import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
- * Text scaling for native in-apps (BIS / RBI): the 200% cap, when the changes run, and which lines are taken away first
- * when the message does not fit.
+ * Text scaling for native in-apps: the 200% cap, when the changes run, and which lines are taken away first when the
+ * message does not fit.
  */
 @RunWith(RobolectricTestRunner::class)
 class InAppTextScalingTest {
@@ -250,6 +251,7 @@ class InAppTextScalingTest {
     }
 
     @Test
+    @Config(sdk = [33])
     fun `an inflater above 200 percent sees 200 percent`() {
         listOf(2.01f, 3.0f, 4.0f).forEach { scale ->
             val capped = InAppTextScaling.withCappedFontScale(inflaterWithFontScale(scale))
@@ -273,6 +275,7 @@ class InAppTextScalingTest {
     }
 
     @Test
+    @Config(sdk = [33])
     fun `text inflated with the capped inflater is not larger than at 200 percent`() {
         val at4 = InAppTextScaling.withCappedFontScale(inflaterWithFontScale(4.0f))
         val at2 = inflaterWithFontScale(2.0f)
