@@ -12,9 +12,9 @@ This is off by default, so your live HTML in-apps do not change after an SDK upd
     android:value="1" />
 ```
 
-It applies to every HTML in-app of the app. Without the flag, or with the value `0`, your HTML in-apps stay the same at every system font size.
+It applies to every HTML in-app of the app, including advanced-builder (AIB) in-apps, except an in-app that loads a custom URL: its page is not changed. Without the flag, or with the value `0`, your HTML in-apps stay the same at every system font size.
 
-Use the value `1` (other values such as `true` do not turn it on). The flag is read when the app is built, so to turn it on or off you need a new app version.
+Use the value `1` (other values such as `true` do not turn it on). The flag is read from your manifest when the app runs, and the manifest is part of the app build, so to turn it on or off you need a new app version.
 
 ### What gets bigger
 

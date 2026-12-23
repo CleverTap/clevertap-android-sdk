@@ -4,6 +4,9 @@ import android.content.res.Configuration
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -84,6 +87,32 @@ class CTInAppWebViewTest : BaseTestCase() {
         assertFalse(loaded.contains("--ct-font-scale"))
         assertFalse(loaded.contains("font-size"))
         assertEquals(100, webView.settings.textZoom)
+    }
+
+    @Test
+    fun `the font scale code is not called when font scaling is off`() {
+        setFontScale(2.0f)
+        mockkObject(InAppWebFontScale)
+        try {
+            newWebView(fontScaling = false).loadInAppHtml("<html><head></head><body>hi</body></html>")
+
+            verify(exactly = 0) { InAppWebFontScale.addTo(any(), any()) }
+        } finally {
+            unmockkObject(InAppWebFontScale)
+        }
+    }
+
+    @Test
+    fun `the font scale code is not called at the default font size`() {
+        setFontScale(1.0f)
+        mockkObject(InAppWebFontScale)
+        try {
+            newWebView().loadInAppHtml("<html><head></head><body>hi</body></html>")
+
+            verify(exactly = 0) { InAppWebFontScale.addTo(any(), any()) }
+        } finally {
+            unmockkObject(InAppWebFontScale)
+        }
     }
 
     @Test

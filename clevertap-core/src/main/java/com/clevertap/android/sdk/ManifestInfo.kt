@@ -14,7 +14,9 @@ import org.jetbrains.annotations.TestOnly
  */
 // todo lp Remove context dependency from here
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public open class ManifestInfo(
+public open class ManifestInfo
+@JvmOverloads
+constructor(
     public val accountId: String?,
     public val accountToken: String?,
     accountRegion: String?,
@@ -47,7 +49,8 @@ public open class ManifestInfo(
     /**
      * Whether custom-html in-apps follow the system font size (up to 200%). Opt-in (default false), set with the
      * `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag. It is off by default because it also scales every `rem`
-     * length (padding, widths, heights), which can change a campaign that was built with `rem`.
+     * length (padding, widths, heights), which can change a campaign that was built with `rem`. Only the value `1`
+     * turns it on.
      */
     @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isHtmlFontScalingEnabled: Boolean = false,
 ) {

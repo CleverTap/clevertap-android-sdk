@@ -31,6 +31,11 @@ class ManifestInfoHtmlFontScaleTest : BaseTestCase() {
     }
 
     @Test
+    fun `the constructor of version 9_0_1 with 24 parameters still exists for libraries built against it`() {
+        assertTrue(ManifestInfo::class.java.constructors.any { it.parameterCount == 24 })
+    }
+
+    @Test
     fun `font scaling is on when the flag is 1`() {
         metaData().putString(FLAG, "1")
 

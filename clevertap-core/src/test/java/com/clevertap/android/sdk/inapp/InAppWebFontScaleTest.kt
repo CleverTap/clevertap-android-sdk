@@ -158,7 +158,7 @@ class InAppWebFontScaleTest {
 
     @Test
     fun `addTo handles a very long tag attribute and many attributes`() {
-        val longValue = "a".repeat(300_000)
+        val longValue = "a".repeat(30_000)
         val noHead = "<html data-x=\"$longValue\"><body>x</body></html>"
         assertEquals(
             "<html data-x=\"$longValue\">$style<body>x</body></html>",
@@ -174,10 +174,84 @@ class InAppWebFontScaleTest {
 
     @Test
     fun `addTo handles a big page with many comments`() {
-        val page = "<!-- c -->".repeat(20_000) + "<head></head><body>x</body>"
+        val page = "<!-- c -->".repeat(5_000) + "<head></head><body>x</body>"
         val result = InAppWebFontScale.addTo(page, style)
 
         assertTrue(result.contains("<head>$style</head>"))
         assertEquals(page.length + style.length, result.length)
+    }
+
+    @Test
+    fun `addTo does not put the style inside a script that has html or head after a less than sign`() {
+        val page = "<body><script>if(i<html && j>2){go()}</script></body>"
+
+        val result = InAppWebFontScale.addTo(page, style)
+
+        assertEquals("$style$page", result)
+    }
+
+    @Test
+    fun `addTo does not look for the head tag after the body starts`() {
+        val page = "<body><p>x</p><div><head a=\"b\"></div></body>"
+
+        assertEquals("$style$page", InAppWebFontScale.addTo(page, style))
+    }
+
+    @Test
+    fun `addTo still finds the head tag when a script comes later`() {
+        val page = "<html><head></head><body><script>var html = 1;</script></body></html>"
+
+        assertEquals(
+            "<html><head>$style</head><body><script>var html = 1;</script></body></html>",
+            InAppWebFontScale.addTo(page, style),
+        )
+    }
+
+    @Test
+    fun `addTo treats a comment that never ends as a comment to the end of the page`() {
+        val page = "<p>x</p><!-- <head>"
+
+        assertEquals("$style$page", InAppWebFontScale.addTo(page, style))
+    }
+
+    @Test(timeout = 5_000)
+    fun `addTo stays fast on a page with many comments that never end`() {
+        val page = "<!--".repeat(200_000)
+
+        assertTrue(InAppWebFontScale.addTo(page, style).startsWith(style))
+    }
+
+    @Test(timeout = 5_000)
+    fun `addTo stays fast on a page with many head tags with a quote that never ends`() {
+        val page = "<head a='".repeat(100_000)
+
+        assertTrue(InAppWebFontScale.addTo(page, style).startsWith(style))
+    }
+
+    @Test
+    fun `addTo does not look for the head tag after the first 64 KB`() {
+        val page = "x".repeat(70 * 1024) + "<head></head>"
+
+        assertEquals("$style$page", InAppWebFontScale.addTo(page, style))
+    }
+
+    @Test
+    fun `addTo treats an empty comment that ends at once as a comment`() {
+        assertEquals("<!--><head>$style</head>", InAppWebFontScale.addTo("<!--><head></head>", style))
+        assertEquals("<!---><head>$style</head>", InAppWebFontScale.addTo("<!---><head></head>", style))
+    }
+
+    @Test
+    fun `addTo is not stopped by a script or body text that is not a tag`() {
+        val page = "<meta content=\"<script\"><bodyguard><head>"
+
+        assertEquals("$page$style", InAppWebFontScale.addTo(page, style))
+    }
+
+    @Test
+    fun `addTo still stops at a script tag with attributes`() {
+        val page = "<script src=\"a.js\"></script><head>"
+
+        assertEquals("$style$page", InAppWebFontScale.addTo(page, style))
     }
 }
