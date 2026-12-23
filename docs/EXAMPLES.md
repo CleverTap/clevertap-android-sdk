@@ -645,11 +645,12 @@ Call it in these cases too:
   ```kotlin
   var currentScreen: String? = null
   navController.addOnDestinationChangedListener { _, destination, arguments ->
-      // A screen is its route plus the arguments that make it different. Here that is the
-      // product id; use the arguments that matter in your app. Comparing these, not back stack
-      // entries, also counts product 1 -> product 2 with launchSingleTop, and keeps the PIP
-      // when the user selects the screen they are already on.
-      val screen = "${destination.route}/${arguments?.getString("id")}"
+      // A screen is its destination plus the arguments that make it different. Here that is the
+      // product id; use the arguments that matter in your app. destination.id is set for both XML
+      // and route-based graphs (destination.route is null for an XML destination without app:route).
+      // Comparing these, not back stack entries, also counts product 1 -> product 2 with
+      // launchSingleTop, and keeps the PIP when the user selects the screen they are already on.
+      val screen = "${destination.id}/${arguments?.getString("id")}"
       // The listener is also called once with the current screen when it is added (for
       // example after rotation): skip that one.
       if (currentScreen != null && screen != currentScreen) {
