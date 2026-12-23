@@ -50,6 +50,29 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
     fun all(): List<LiveUpdateTopicEntry> =
         prefs.all.mapNotNull { (topic, value) -> (value as? String)?.let { parse(topic, it) } }
 
+    /**
+     * Remembers that [topic]'s run is closed until [untilSeconds], so a late push for it is dropped instead of being
+     * adopted as a new run. Markers are stored as longs, which [all] skips, and lapsed ones are pruned here.
+     */
+    @Synchronized
+    fun markClosed(topic: String, untilSeconds: Long, nowSeconds: Long) {
+        val editor = prefs.edit()
+        prefs.all.forEach { (key, value) ->
+            if (key.startsWith(CLOSED_PREFIX) && (value as? Long ?: 0) <= nowSeconds) {
+                editor.remove(key)
+            }
+        }
+        editor.putLong(CLOSED_PREFIX + topic, untilSeconds).apply()
+    }
+
+    @Synchronized
+    fun isClosed(topic: String, nowSeconds: Long): Boolean = prefs.getLong(CLOSED_PREFIX + topic, 0) > nowSeconds
+
+    @Synchronized
+    fun clearClosed(topic: String) {
+        prefs.edit().remove(CLOSED_PREFIX + topic).apply()
+    }
+
     private fun parse(topic: String, raw: String): LiveUpdateTopicEntry? =
         try {
             val json = JSONObject(raw)
@@ -72,5 +95,8 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
         private const val KEY_SUBSCRIBED_AT = "s"
         private const val KEY_EXPIRES_AT = "e"
         private const val KEY_UNSUB_ON_DISMISS = "d"
+
+        /** `:` is not allowed in an FCM topic name, so a marker key can never collide with a topic. */
+        private const val CLOSED_PREFIX = "closed:"
     }
 }
