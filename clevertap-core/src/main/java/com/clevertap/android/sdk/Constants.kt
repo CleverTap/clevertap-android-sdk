@@ -384,10 +384,14 @@ public object Constants {
     public const val TOPIC_ACTION_UNSUBSCRIBE: String = "unsubscribe"
     /**
      * On a `subscribe` message: "true" makes a user swipe-away of the run's notification also unsubscribe the topic.
-     * Default false (swipe only raises Dismissed).
+     * Default false (swipe only raises Dismissed). Not supported by `pt_manual_carousel` and the product display
+     * template: they set their own delete intent, so the SDK's swipe hook never runs for them.
      */
     public const val WZRK_TOPIC_UNSUB_ON_DISMISS: String = "wzrk_topic_unsub_on_dismiss"
-    /** Epoch seconds after which the SDK unsubscribes the run's topic; the notification itself is untouched. */
+    /**
+     * Epoch seconds after which the run's topic subscription is over. The SDK unsubscribes an expired run when the next
+     * `subscribe` arrives; a quiet expired topic stays subscribed until then. The notification itself is untouched.
+     */
     public const val WZRK_LIVE_UPDATE_DISMISSAL_DATE: String = "dismissal_date"
     /** Fallback topic lifetime when dismissal_date is absent/invalid: START + 12h. */
     public const val LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS: Long = 12L * 60 * 60
