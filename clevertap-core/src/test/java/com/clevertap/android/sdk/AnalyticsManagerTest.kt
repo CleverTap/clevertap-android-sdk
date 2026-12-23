@@ -352,6 +352,19 @@ class AnalyticsManagerTest {
     }
 
     @Test
+    fun `dedupeCheckKey uses wzrk_pid for a Live Update without wzrk_dd`() {
+        val liveUpdate =
+            Bundle().apply {
+                putString("wzrk_pn", "wzrk_pn")
+                putString("wzrk_id", "duplicate-id")
+                putString("wzrk_pid", "pid")
+                putString("wzrk_la", "true")
+            }
+
+        assertEquals("pid", analyticsManagerSUT.dedupeCheckKey(liveUpdate))
+    }
+
+    @Test
     fun `clevertap dedupe check is based on wzrk_pid only if flag (wzrk_dd) is enabled`() {
 
         // Setup
