@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
+import com.clevertap.android.sdk.inapp.pipsdk.internal.lifecycle.PIPPageSwitchDetector
 import com.clevertap.android.sdk.inapp.pipsdk.internal.renderer.PIPVideoPlayerWrapper
 import com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPRootContainer
 import java.lang.ref.WeakReference
@@ -59,4 +60,37 @@ internal class PIPSession(
      */
     var pausedByBackground: Boolean = false
         internal set
+
+    /**
+     * True once onShow (the Viewed event) has fired: when the entry animation ends, or earlier if the user touches or
+     * clicks the PIP while it is still appearing (see `PIPRootContainer.reportShown`). Stays true across rotation. A
+     * page switch before this closes the PIP silently: no click without a Viewed.
+     */
+    var isShown: Boolean = false
+        internal set
+
+    /** Marks this PIP as seen. True only the first time, so the Viewed event is reported exactly once. */
+    fun markShown(): Boolean {
+        if (isShown) {
+            return false
+        }
+        isShown = true
+        return true
+    }
+
+    /**
+     * True from the moment PIPManager dismisses this session. An instant close (page switch, Activity finishing, a new
+     * PIP replacing this one) removes the views but does not stop a running entry animation, so the animation's end
+     * checks this before reporting onShow: a PIP that closed while still appearing must never send a Viewed.
+     */
+    var isDismissed: Boolean = false
+        internal set
+
+    /** Watches for the user leaving the PIP's screen. Null when the campaign did not ask for it (the default). */
+    val pageSwitchDetector: PIPPageSwitchDetector? =
+        if (config.closeOnPageSwitch) {
+            PIPPageSwitchDetector()
+        } else {
+            null
+        }
 }

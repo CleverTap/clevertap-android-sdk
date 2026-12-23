@@ -19,16 +19,18 @@ import androidx.core.graphics.Insets
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
-import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPDragHandler
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTapOutcome
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPViewMode
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.resolveTap
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
 
 /**
  * Compact draggable PIP window.
  *
  * Layout:
- * - Close button at top-right
+ * - Close button at top-right, above the controls overlay (always visible unless the campaign hides it)
  * - Play/pause button centered (video-only)
  * - Bottom-right row: deeplink, mute, expand
  *
@@ -43,11 +45,16 @@ internal class PIPCompactView(
     private val onExpand: () -> Unit,
     private val onClose: () -> Unit,
     private val onAction: () -> Unit,
-    private val onSnap: (PIPPosition) -> Unit,
+    /** A finger lands on the PIP (any part of it, before any button or drag sees it). */
+    private val onTouchDown: () -> Unit = {},
 ) : FrameLayout(context) {
 
     internal val controlsOverlay: PIPControlsOverlay
     private val dragHandler: PIPDragHandler
+
+    /** What a tap on the media does. Fixed for the PIP's life, so finger taps and the TalkBack label always agree. */
+    private val tapOutcome =
+        resolveTap(session.config.onTap, PIPViewMode.COMPACT, hasAction = session.config.action != null)
     private var closeBtn: ImageView? = null
     private var playPauseBtn: ImageView? = null
     private var deeplinkBtn: ImageView? = null
@@ -64,9 +71,8 @@ internal class PIPCompactView(
         // Media fills the view
         addView(mediaView, LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
-        // Controls overlay (initially hidden)
-        controlsOverlay = PIPControlsOverlay(context)
-        controlsOverlay.alpha = 0f
+        // Controls overlay: hidden until tapped (On tap = controls), or always visible (redirect / expand)
+        controlsOverlay = PIPControlsOverlay(context, alwaysVisible = cfg.onTap.keepsControlsVisible)
 
         val iconSizePx = MIN_ICON_SIZE_DP.dpToPx(context) // provisional; updated by updateIconSizes()
         val centerIconSizePx = (iconSizePx * CENTER_ICON_SCALE).toInt()
@@ -88,12 +94,6 @@ internal class PIPCompactView(
                 setOnClickListener { onClose() }
             }
         closeBtn = clsBtn
-        controlsOverlay.addView(
-            clsBtn,
-            LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
-                setMargins(iconMarginPx, iconMarginPx, iconMarginPx, iconMarginPx)
-            },
-        )
 
         // Play/Pause button — center (video-only, initially hidden)
         val ppBtn =
@@ -176,6 +176,16 @@ internal class PIPCompactView(
 
         addView(controlsOverlay, LayoutParams(MATCH_PARENT, MATCH_PARENT))
 
+        // Close button sits above the controls overlay, not inside it, so it stays visible and tappable while the other
+        // controls are hidden. Inside the overlay (alpha 0) it was invisible to users and to TalkBack, which skips
+        // views whose ancestor has alpha 0.
+        addView(
+            clsBtn,
+            LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
+                setMargins(iconMarginPx, iconMarginPx, iconMarginPx, iconMarginPx)
+            },
+        )
+
         val bottomOffsetPx = PIPDimens.BOTTOM_NAV_OFFSET_DP.dpToPx(context)
         dragHandler =
             PIPDragHandler(
@@ -185,12 +195,24 @@ internal class PIPCompactView(
                 getVerticalEdgeMarginPercent = { session.config.verticalEdgeMarginPercent },
                 getSafeInsets = { getSafeInsets() },
                 getBottomOffsetPx = { bottomOffsetPx },
-                onSnapComplete = { newPos ->
-                    session.currentPosition = newPos
-                    onSnap(newPos)
-                },
-                onTap = { controlsOverlay.showControls() },
+                onSnapComplete = { newPos -> session.currentPosition = newPos },
+                // A finger tap goes through performClick, the same path as TalkBack's double tap
+                onTap = { performClick() },
             )
+
+        setOnClickListener { onMediaTap() }
+        bindTapAccessibility(cfg.mediaContentDescription, tapOutcome)
+    }
+
+    /** A tap on the media surface (not on a button): act on the campaign's On tap option, see [resolveTap]. */
+    private fun onMediaTap() {
+        when (tapOutcome) {
+            PIPTapOutcome.REVEAL_CONTROLS -> controlsOverlay.showControls()
+            PIPTapOutcome.RUN_ACTION -> onAction() // same CTA as the link button
+            PIPTapOutcome.EXPAND -> onExpand()
+            PIPTapOutcome.COLLAPSE, // not produced for the compact view
+            PIPTapOutcome.IGNORE -> Unit
+        }
     }
 
     /** Wires video-specific controls: play/pause (center) and mute (bottom-right row). Call after media is attached. */
@@ -273,6 +295,7 @@ internal class PIPCompactView(
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         return when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                onTouchDown()
                 // Always store starting position; don't intercept yet so buttons can fire
                 dragHandler.onInterceptDown(ev)
                 false
