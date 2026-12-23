@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp.fragment
 
 import android.content.res.Configuration
+import android.os.Build
 import android.text.TextUtils
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
@@ -15,11 +16,12 @@ import com.clevertap.android.sdk.R
 import kotlin.math.ceil
 
 /**
- * Keeps native in-app text readable when the user raises the system font size (BIS / RBI accessibility).
+ * Keeps native in-app text readable when the user raises the system font size (accessibility).
  *
- * - The font scale an in-app sees is capped at [MAX_FONT_SCALE] (200%).
- * - Above 100% the title and message use the space they have and end with "..." when they do not fit.
- * - Buttons show one line and end with "...".
+ * - The font scale an in-app sees is capped at [MAX_FONT_SCALE] (200%). The cap applies from Android 10. Before that it
+ *   is left out, because the theme of the app cannot be copied to the capped font size there.
+ * - Above 100% the title and message use the space they have and end with "…" when they do not fit.
+ * - Buttons show one line and end with "…".
  *
  * At 100% nothing here runs, so the in-apps look exactly as before.
  */
@@ -79,13 +81,17 @@ internal object InAppTextScaling {
 
     /**
      * Returns an inflater whose views see at most [MAX_FONT_SCALE]. The inflater is returned as it is when the font
-     * scale is already within the cap. Only the views inflated with the returned inflater are affected, the Activity
-     * and the rest of the app keep the real font scale.
+     * scale is already within the cap, and before Android 10 (see below). Only the views inflated with the returned
+     * inflater are affected, the Activity and the rest of the app keep the real font scale.
+     *
+     * Before Android 10 a theme cannot be copied to a context that has its own resources: only the platform attributes
+     * are copied and the app's own (AppCompat) attributes are lost, so inflating a layout in a host screen throws. On
+     * those versions the cap is left out. The text still fits the space and ends with "..." as usual.
      */
     fun withCappedFontScale(inflater: LayoutInflater): LayoutInflater {
         val context = inflater.context
         val fontScale = context.resources.configuration.fontScale
-        if (fontScale <= MAX_FONT_SCALE) {
+        if (fontScale <= MAX_FONT_SCALE || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             return inflater
         }
 
@@ -205,17 +211,24 @@ internal object InAppTextScaling {
     /** Takes lines away from the message (and the title) one step at a time until the message fits. */
     private class TextFitter(private val root: View, private val message: TextView, private val title: TextView?) {
         private var steps = 0
-        private var lastState: IntArray? = null
+        // Two states are reused on every pass, so a banner on the host screen does not allocate on each layout pass.
+        // They are two different objects and swap after each pass. If they were the same object, every pass would
+        // look unchanged and the fitting would stop.
+        private var state = LayoutState()
+        private var lastState = LayoutState()
         // Height of the card when lines were last taken away, or -1 when none were.
         private var cutCardHeight = -1
 
         fun fit() {
             // Skips the passes that changed nothing.
-            val state = layoutState(root, message, title)
-            if (state.contentEquals(lastState)) {
+            state.update(root, message, title)
+            if (state.sameAs(lastState)) {
                 return
             }
+            // Something changed: keep this state as the last one and reuse the old object for the next pass.
+            val previous = lastState
             lastState = state
+            state = previous
             val cardHeight = (message.parent as? ViewGroup)?.height ?: 0
             if (cutCardHeight >= 0 && cardHeight > cutCardHeight) {
                 giveLinesBack()
@@ -261,26 +274,53 @@ internal object InAppTextScaling {
      * Everything the overflow depends on: the sizes, the lines, and where each view of the card sits. When it is the
      * same as in the last pass there is nothing new to check.
      */
-    private fun layoutState(root: View, message: TextView, title: TextView?): IntArray {
-        val state =
-            mutableListOf(
-                root.width,
-                root.height,
-                message.lineCount,
-                message.maxLines,
-                title?.lineCount ?: -1,
-                title?.maxLines ?: -1,
-            )
-        val card = message.parent as? ViewGroup
-        if (card != null) {
-            state += card.height
-            for (i in 0 until card.childCount) {
-                val child = card.getChildAt(i)
-                state += child.top
-                state += child.bottom
+    private class LayoutState {
+        // False until the first update, so the first pass is never skipped as "unchanged".
+        private var filled = false
+        private var rootWidth = 0
+        private var rootHeight = 0
+        private var messageLines = 0
+        private var messageMaxLines = 0
+        private var titleLines = 0
+        private var titleMaxLines = 0
+        private var cardHeight = 0
+        // The top and the bottom of each view of the card, one after the other.
+        private var edges = IntArray(0)
+
+        fun update(root: View, message: TextView, title: TextView?) {
+            filled = true
+            rootWidth = root.width
+            rootHeight = root.height
+            messageLines = message.lineCount
+            messageMaxLines = message.maxLines
+            titleLines = title?.lineCount ?: -1
+            titleMaxLines = title?.maxLines ?: -1
+            val card = message.parent as? ViewGroup
+            cardHeight = card?.height ?: -1
+            val count = card?.childCount ?: 0
+            if (edges.size != count * 2) {
+                edges = IntArray(count * 2)
+            }
+            card?.let { group ->
+                for (i in 0 until count) {
+                    val child = group.getChildAt(i)
+                    edges[i * 2] = child.top
+                    edges[i * 2 + 1] = child.bottom
+                }
             }
         }
-        return state.toIntArray()
+
+        fun sameAs(other: LayoutState): Boolean =
+            filled && other.filled && sameSizes(other) && sameLines(other) && edges.contentEquals(other.edges)
+
+        private fun sameSizes(other: LayoutState) =
+            rootWidth == other.rootWidth && rootHeight == other.rootHeight && cardHeight == other.cardHeight
+
+        private fun sameLines(other: LayoutState) =
+            messageLines == other.messageLines &&
+                messageMaxLines == other.messageMaxLines &&
+                titleLines == other.titleLines &&
+                titleMaxLines == other.titleMaxLines
     }
 
     /** Pixels the message goes below the space it has. Positive means it does not fit. */
@@ -291,8 +331,7 @@ internal object InAppTextScaling {
             val sibling = parent.getChildAt(i)
             if (sibling is ViewGroup && sibling.top >= message.top && hasButton(sibling)) {
                 // The buttons need their own space, even when a long message has pushed them down or squeezed them.
-                val params = sibling.layoutParams as? ViewGroup.MarginLayoutParams
-                val needed = naturalHeight(sibling) + (params?.topMargin ?: 0) + (params?.bottomMargin ?: 0)
+                val needed = naturalHeight(sibling) + verticalMargins(sibling)
                 limit = minOf(limit, parent.height - parent.paddingBottom - needed)
             }
         }
