@@ -83,12 +83,35 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
                 windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             if (insets != systemInsets) {
                 systemInsets = insets
+                keepPageClearOfSideInsets()
                 placeCloseButtonInsideInsets()
                 pushSafeAreaToPage()
             }
             WindowInsetsCompat.CONSUMED
         }
         ViewCompat.requestApplyInsets(inAppView)
+    }
+
+    /**
+     * In [SafeAreaMode.CONTENT], keeps the WebView clear of the left and right insets: in landscape the system bars are
+     * hidden, so the camera cutout on the short edge is the only inset, and the page script only moves content clear of
+     * the top and bottom ones. The page then lays out against the narrower width, as the iOS SDK does with its
+     * horizontal safe area. [SafeAreaMode.FULL] keeps the whole width and gets the side insets as CSS variables.
+     *
+     * Example: landscape with the cutout on the left (142 px) → the WebView starts 142 px in; portrait → no change.
+     */
+    private fun keepPageClearOfSideInsets() {
+        if (edgeToEdgeMode != SafeAreaMode.CONTENT) {
+            return
+        }
+        webView?.updateLayoutParams<RelativeLayout.LayoutParams> {
+            // CENTER_IN_PARENT ignores margins and would centre the narrower WebView back into the cutout.
+            removeRule(RelativeLayout.CENTER_IN_PARENT)
+            addRule(RelativeLayout.ALIGN_PARENT_LEFT)
+            addRule(RelativeLayout.ALIGN_PARENT_TOP)
+            leftMargin = systemInsets.left
+            rightMargin = systemInsets.right
+        }
     }
 
     private fun placeCloseButtonInsideInsets() {
@@ -113,15 +136,23 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
         val insetsCss =
             SafeAreaInsetsCss.fromPixels(
                 top = systemInsets.top,
-                right = systemInsets.right,
+                right = sideInsetInPage(systemInsets.right),
                 bottom = systemInsets.bottom,
-                left = systemInsets.left,
+                left = sideInsetInPage(systemInsets.left),
                 viewWidth = webView.width,
                 viewHeight = webView.height,
                 density = resources.displayMetrics.density,
             )
         webView.evaluateJavascript(InAppSafeAreaScript.build(mode = mode, insets = insetsCss), null)
     }
+
+    /** A side inset as the page sees it: none in content mode, where the WebView already sits clear of it. */
+    private fun sideInsetInPage(inset: Int): Int =
+        if (edgeToEdgeMode == SafeAreaMode.CONTENT) {
+            0
+        } else {
+            inset
+        }
 
     private fun closeButtonMargin(): Int =
         getScaledPixels(Constants.INAPP_CLOSE_IV_TOUCH_TARGET_WIDTH) / CLOSE_BUTTON_MARGIN_DIVISOR

@@ -110,8 +110,9 @@ internal data class SafeAreaInsetsCss(
  *   relaid out.
  * - Runs the check again on the page's resize event and when the container or its parent changes size.
  *
- * The side insets are published but not applied: on iOS, narrowing the container in landscape made the builder redraw
- * against a box that was still settling and collapse its close button.
+ * The side insets are not handled here: narrowing the container in landscape made the iOS builder redraw against a box
+ * that was still settling and collapse its close button. In content mode the WebView itself is kept clear of them
+ * instead (see `CTInAppHtmlCoverFragment`), so the page publishes 0 for the sides; in full mode it publishes them.
  *
  * Needs JavaScript enabled on the WebView. An AIB creative needs it anyway to lay itself out.
  */

@@ -118,6 +118,12 @@ constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         updateDimension()
+        if (fillsWindow) {
+            // An edge-to-edge in-app takes the space its parent gives it, so margins that keep it clear of a side
+            // cutout narrow it instead of pushing it off the screen.
+            dim.x = MeasureSpec.getSize(widthMeasureSpec).takeIf { it > 0 } ?: dim.x
+            dim.y = MeasureSpec.getSize(heightMeasureSpec).takeIf { it > 0 } ?: dim.y
+        }
         setMeasuredDimension(dim.x, dim.y)
     }
 
@@ -131,7 +137,15 @@ constructor(
         val mHeight = (dim.y / d).toInt()
         val mWidth = (dim.x / d).toInt()
 
-        val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
+        // An edge-to-edge page follows the WebView's size as it changes (insets arrive after the page loads), so its
+        // body is sized relative to the viewport rather than pinned to the size at load time.
+        val bodySize =
+            if (fillsWindow) {
+                "width: 100%; height: 100%;"
+            } else {
+                "width: ${mWidth}px; height: ${mHeight}px;"
+            }
+        val style = "<style>body{$bodySize margin: 0; padding:0;}</style>"
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
         val sizedHtml = html.replaceFirst("<head>", "<head>$style")
