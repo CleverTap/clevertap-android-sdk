@@ -14,12 +14,12 @@ import java.util.WeakHashMap
  * see-through or dialog Activity on top (iOS dismisses for sheets too).
  *
  * **Rule 2, multi-window safety net:** the host is stopped (not for a configuration change such as rotation) while
- * another Activity of this app is started **in the host's task** (the same window). Rule 1 is off in multi-window mode,
- * because there the host also pauses when the user just taps the app's other window; rule 2 still catches a new screen
- * opened over the host. Screens in another task do not count: in split screen the other half is another task, and
- * pressing Home stops the focused half first, so the other half's screen can still be started when the host stops.
- * Limit: a new screen that opens in a new task inside the host's window is not seen; the PIP stays behind it, as with
- * the option off.
+ * another started Activity of this app **covers** it ([coversHost]: its window contains the host's window, or overlaps
+ * it in the same task). Rule 1 is off in multi-window mode, because there the host also pauses when the user just taps
+ * the app's other window; rule 2 still catches a new screen opened over the host. Screens beside the host do not count:
+ * the other half in split screen, or the side pane with Activity Embedding. That matters because Android does not stop
+ * screens in a fixed order: pressing Home can stop the host first while the screen beside it is still started (split
+ * screen; Activity Embedding on Android 13, where the stop loop runs the other way than on 14+).
  *
  * **Not a page switch:** Home or the app switcher (the host stops, no other screen of this app is started), rotation
  * (the new host instance is the host again by the time it resumes), coming back from the background, another screen of
@@ -31,16 +31,13 @@ import java.util.WeakHashMap
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class PIPPageSwitchDetector {
 
-    /**
-     * Other Activities of this app that are started right now, with their task id. Weak keys, so it can never keep an
-     * Activity alive.
-     */
-    private val startedOthers = WeakHashMap<Any, Int>()
+    /** Other Activities of this app that are started right now. Weak keys, so it can never keep an Activity alive. */
+    private val startedOthers = WeakHashMap<Any, Unit>()
     private var hostPaused = false
 
-    fun onStarted(activity: Any, isHost: Boolean, taskId: Int) {
+    fun onStarted(activity: Any, isHost: Boolean) {
         if (!isHost) {
-            startedOthers[activity] = taskId
+            startedOthers[activity] = Unit
         }
     }
 
@@ -59,12 +56,20 @@ internal class PIPPageSwitchDetector {
         }
     }
 
-    /** True when rule 2 says the user left the host's screen. [taskId] is the stopped Activity's task. */
-    fun onStopped(activity: Any, isHost: Boolean, isChangingConfigurations: Boolean, taskId: Int): Boolean {
+    /**
+     * True when rule 2 says the user left the host's screen. [covers] answers "does this started Activity cover the
+     * host?" ([coversHost]); it is asked only when the host stops for real, and only for Activities still started.
+     */
+    fun onStopped(
+        activity: Any,
+        isHost: Boolean,
+        isChangingConfigurations: Boolean,
+        covers: (other: Any) -> Boolean,
+    ): Boolean {
         if (!isHost) {
             startedOthers.remove(activity)
             return false
         }
-        return !isChangingConfigurations && startedOthers.containsValue(taskId)
+        return !isChangingConfigurations && startedOthers.keys.toList().any(covers)
     }
 }

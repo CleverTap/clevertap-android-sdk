@@ -6,12 +6,15 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.RestrictTo
 import androidx.lifecycle.LifecycleOwner
 import com.clevertap.android.sdk.inapp.images.FileResourceProvider
 import com.clevertap.android.sdk.inapp.pipsdk.internal.lifecycle.PIPLifecycleObserver
+import com.clevertap.android.sdk.inapp.pipsdk.internal.lifecycle.PIPScreenArea
+import com.clevertap.android.sdk.inapp.pipsdk.internal.lifecycle.coversHost
 import com.clevertap.android.sdk.inapp.pipsdk.internal.session.PIPSession
 import com.clevertap.android.sdk.inapp.pipsdk.internal.view.PIPRootContainer
 import java.lang.ref.WeakReference
@@ -267,7 +270,7 @@ internal class PIPManager(
                     s.pausedByBackground = false
                 }
                 // After the rotation re-attach above, so a re-created host counts as the host
-                s.pageSwitchDetector?.onStarted(activity, isHost = s.activityRef.get() === activity, activity.taskId)
+                s.pageSwitchDetector?.onStarted(activity, isHost = s.activityRef.get() === activity)
             }
 
             override fun onActivityResumed(activity: Activity) {
@@ -291,7 +294,7 @@ internal class PIPManager(
                         activity = activity,
                         isHost = isHost,
                         isChangingConfigurations = activity.isChangingConfigurations,
-                        taskId = activity.taskId,
+                        covers = { other -> (other as? Activity)?.covers(host = activity) == true },
                     )
                 if (switched == true) {
                     dismissForPageSwitch()
@@ -421,6 +424,34 @@ internal class PIPManager(
 
 private val Activity.contentView: FrameLayout
     get() = findViewById(android.R.id.content)
+
+/**
+ * Rule 2 of the page-switch detector: does this Activity cover [host]? See [coversHost]. The window areas come from
+ * each Activity's root view; the task id (a call to the system process) is read only when the areas cannot decide.
+ */
+private fun Activity.covers(host: Activity): Boolean =
+    coversHost(screenArea(), host.screenArea()) { taskId == host.taskId }
+
+/**
+ * This Activity's window in screen pixels, from its root view: plain field reads, no call to the system process. Null
+ * before the window's first layout.
+ */
+private fun Activity.screenArea(): PIPScreenArea? {
+    val root = window?.peekDecorView() ?: return null
+    if (!root.isAttachedToWindow || root.width == 0 || root.height == 0) {
+        return null
+    }
+    val xy = IntArray(2)
+    root.getLocationOnScreen(xy)
+    val displayId = root.display?.displayId ?: Display.INVALID_DISPLAY
+    return PIPScreenArea(
+        left = xy[0],
+        top = xy[1],
+        right = xy[0] + root.width,
+        bottom = xy[1] + root.height,
+        displayId = displayId,
+    )
+}
 
 /** Split screen or freeform window (Android 7+, API 24). Android 6 has no multi-window. */
 private fun Activity?.isInMultiWindow(): Boolean =

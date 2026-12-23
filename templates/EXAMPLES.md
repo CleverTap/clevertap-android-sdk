@@ -643,17 +643,19 @@ Call it in these cases too:
   `dismissPipInApp()` when the screen changes. For example, with Jetpack Navigation:
 
   ```kotlin
-  var currentEntry: NavBackStackEntry? = null
-  navController.addOnDestinationChangedListener { controller, _, _ ->
-      // The listener is also called once with the current screen when it is added (for example
-      // after rotation): skip that one. Compare the back stack entry itself, not the destination
-      // or the entry id: moving from one product page to another is a new entry, and with
-      // launchSingleTop the entry keeps its id but is still a new object.
-      val entry = controller.currentBackStackEntry
-      if (currentEntry != null && entry !== currentEntry) {
+  var currentScreen: String? = null
+  navController.addOnDestinationChangedListener { _, destination, arguments ->
+      // A screen is its route plus the arguments that make it different. Here that is the
+      // product id; use the arguments that matter in your app. Comparing these, not back stack
+      // entries, also counts product 1 -> product 2 with launchSingleTop, and keeps the PIP
+      // when the user selects the screen they are already on.
+      val screen = "\${destination.route}/\${arguments?.getString("id")}"
+      // The listener is also called once with the current screen when it is added (for
+      // example after rotation): skip that one.
+      if (currentScreen != null && screen != currentScreen) {
           clevertap?.dismissPipInApp()
       }
-      currentEntry = entry
+      currentScreen = screen
   }
   ```
 

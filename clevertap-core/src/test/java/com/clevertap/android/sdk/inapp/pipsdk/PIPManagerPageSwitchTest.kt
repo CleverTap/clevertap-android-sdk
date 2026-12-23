@@ -21,6 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
 
 /**
  * The real [PIPManager] with real Activity lifecycle callbacks: what "close on page switch" (`closeOnPageSwitch`) does
@@ -217,6 +218,34 @@ class PIPManagerPageSwitchTest {
         Robolectric.buildActivity(OtherActivity::class.java).setup()
         a.stop()
         assertEquals(listOf("show", "pageSwitch", "close"), events)
+    }
+
+    @Test
+    @Config(sdk = [33]) // multi-window needs Android 7+; the core tests' default SDK is older
+    fun `option on - rule 2 decides from window areas, with no getTaskId call to the system process`() {
+        TaskIdCountingActivity.calls = 0
+        val a = Robolectric.buildActivity(TaskIdCountingActivity::class.java).setup()
+        manager.show(a.get(), config(closeOnPageSwitch = true))
+        advanceBy(1_000)
+        shadowOf(a.get()).setInMultiWindowMode(true) // rule 1 is off: only rule 2 can close it
+        a.pause()
+        Robolectric.buildActivity(TaskIdCountingActivity::class.java).setup() // new screen over the host, same window
+        assertEquals(listOf("show"), events, "control: rule 1 did not close it")
+        a.stop()
+        assertEquals(listOf("show", "pageSwitch", "close"), events, "rule 2: the new screen's window covers the host")
+        assertEquals(0, TaskIdCountingActivity.calls, "screen starts and the decision used no getTaskId() system call")
+    }
+
+    /** Counts calls to [getTaskId], which asks the system process (a binder call on the main thread). */
+    class TaskIdCountingActivity : Activity() {
+        override fun getTaskId(): Int {
+            calls++
+            return super.getTaskId()
+        }
+
+        companion object {
+            var calls = 0
+        }
     }
 
     class OtherActivity : Activity()
