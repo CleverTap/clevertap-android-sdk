@@ -16,6 +16,7 @@ import com.clevertap.android.sdk.inapp.pipsdk.PIPAnimationConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPCallbacks
 import com.clevertap.android.sdk.inapp.pipsdk.PIPConfig
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
+import com.clevertap.android.sdk.inapp.pipsdk.PIPOnTapAction
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import org.json.JSONObject
 
@@ -66,6 +67,9 @@ internal object PIPConfigFactory {
         val showMute = optControlEnabled(ctrl, "mute")
         val showExpandCollapse = optControlEnabled(ctrl, "expandCollapse")
 
+        val onTap = parseOnTap(pipJson)
+        val closeOnPageSwitch = pipJson.optBoolean("closeOnPageSwitch", false)
+
         val animConfig = parseAnimationConfig(pipJson)
 
         val action = parseAction(pipJson)
@@ -102,6 +106,8 @@ internal object PIPConfigFactory {
                 showPlayPauseButton = showPlayPause,
                 showMuteButton = showMute,
                 showExpandCollapseButton = showExpandCollapse,
+                onTap = onTap,
+                closeOnPageSwitch = closeOnPageSwitch,
                 cornerRadiusDp = cornerRadiusDp,
                 borderEnabled = borderEnabled,
                 borderColor = borderColor,
@@ -152,6 +158,11 @@ internal object PIPConfigFactory {
             ?: PIPPosition.BOTTOM_RIGHT
     }
 
+    /** A missing or unknown value keeps today's tap-to-reveal behaviour, so older campaigns render as before. */
+    private fun parseOnTap(pipJson: JSONObject): PIPOnTapAction {
+        return ON_TAP_BY_NAME[pipJson.optString("onTap", "").lowercase()] ?: PIPOnTapAction.CONTROLS
+    }
+
     private fun parseAnimationConfig(pipJson: JSONObject): PIPAnimationConfig {
         return pipJson.optJSONObject("animation")?.let { mapAnimationConfig(it) } ?: PIPAnimationConfig()
     }
@@ -187,6 +198,13 @@ internal object PIPConfigFactory {
             "bottom-left" to PIPPosition.BOTTOM_LEFT,
             "bottom-center" to PIPPosition.BOTTOM_CENTER,
             "bottom-right" to PIPPosition.BOTTOM_RIGHT,
+        )
+
+    private val ON_TAP_BY_NAME =
+        mapOf(
+            "controls" to PIPOnTapAction.CONTROLS,
+            "redirect" to PIPOnTapAction.REDIRECT,
+            "expand" to PIPOnTapAction.EXPAND,
         )
 
     private fun mapPosition(position: String): PIPPosition? {

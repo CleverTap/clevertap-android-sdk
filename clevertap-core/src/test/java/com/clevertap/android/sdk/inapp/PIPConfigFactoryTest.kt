@@ -5,6 +5,7 @@ import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.inapp.pipsdk.PIPAnimation
 import com.clevertap.android.sdk.inapp.pipsdk.PIPCallbacks
 import com.clevertap.android.sdk.inapp.pipsdk.PIPMediaType
+import com.clevertap.android.sdk.inapp.pipsdk.PIPOnTapAction
 import com.clevertap.android.sdk.inapp.pipsdk.PIPPosition
 import io.mockk.every
 import io.mockk.mockk
@@ -440,6 +441,59 @@ class PIPConfigFactoryTest {
         val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
         assertNotNull(config)
         assertNotNull(config.action)
+    }
+
+    // ─── On tap & close on page switch ────────────────────────────────────────────
+
+    @Test
+    fun `maps all onTap strings correctly`() {
+        val onTapMap =
+            mapOf(
+                "controls" to PIPOnTapAction.CONTROLS,
+                "redirect" to PIPOnTapAction.REDIRECT,
+                "expand" to PIPOnTapAction.EXPAND,
+                "REDIRECT" to PIPOnTapAction.REDIRECT,
+            )
+        for ((jsonValue, expected) in onTapMap) {
+            val notification = mockNotification(pipJson = JSONObject().put("onTap", jsonValue))
+            val config = PIPConfigFactory.create(notification, mockCallbacks, mockLogger)
+            assertNotNull(config, "Config should not be null for onTap: $jsonValue")
+            assertEquals(expected, config.onTap, "onTap mismatch for: $jsonValue")
+        }
+    }
+
+    @Test
+    fun `missing or unknown onTap falls back to CONTROLS`() {
+        val inputs = listOf(JSONObject(), JSONObject().put("onTap", "zoom"), JSONObject().put("onTap", ""))
+        for (pipJson in inputs) {
+            val config = PIPConfigFactory.create(mockNotification(pipJson = pipJson), mockCallbacks, mockLogger)
+            assertNotNull(config, "Config should not be null for: $pipJson")
+            assertEquals(PIPOnTapAction.CONTROLS, config.onTap, "Fallback mismatch for: $pipJson")
+        }
+    }
+
+    @Test
+    fun `non string onTap falls back to CONTROLS`() {
+        val pipJson = JSONObject().put("onTap", JSONObject().put("type", "redirect"))
+        val config = PIPConfigFactory.create(mockNotification(pipJson = pipJson), mockCallbacks, mockLogger)
+        assertNotNull(config)
+        assertEquals(PIPOnTapAction.CONTROLS, config.onTap)
+    }
+
+    @Test
+    fun `reads closeOnPageSwitch`() {
+        val cases =
+            listOf(
+                JSONObject().put("closeOnPageSwitch", true) to true,
+                JSONObject().put("closeOnPageSwitch", false) to false,
+                JSONObject().put("closeOnPageSwitch", "true") to true,
+                JSONObject() to false,
+            )
+        for ((pipJson, expected) in cases) {
+            val config = PIPConfigFactory.create(mockNotification(pipJson = pipJson), mockCallbacks, mockLogger)
+            assertNotNull(config, "Config should not be null for: $pipJson")
+            assertEquals(expected, config.closeOnPageSwitch, "closeOnPageSwitch mismatch for: $pipJson")
+        }
     }
 
     // ─── Validation failure ───────────────────────────────────────────────────────

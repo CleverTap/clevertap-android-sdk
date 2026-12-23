@@ -1,9 +1,12 @@
 package com.clevertap.android.sdk.inapp.pipsdk.internal.view
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
@@ -14,7 +17,12 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.clevertap.android.sdk.R
+import com.clevertap.android.sdk.inapp.pipsdk.PIPOnTapAction
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTapOutcome
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPTouchSlopTracker
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.PIPViewMode
 import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.dpToPx
+import com.clevertap.android.sdk.inapp.pipsdk.internal.engine.resolveTap
 
 /**
  * Full-screen expanded PIP overlay.
@@ -40,13 +48,15 @@ internal class PIPExpandedView(
     private val showExpandCollapseButton: Boolean = true,
     private val showPlayPauseButton: Boolean = true,
     private val showMuteButton: Boolean = true,
+    private val onTap: PIPOnTapAction = PIPOnTapAction.CONTROLS,
+    mediaDescription: String = "",
     private val onCollapse: () -> Unit,
     private val onClose: () -> Unit,
     private val onAction: () -> Unit,
 ) : FrameLayout(context) {
 
     internal val mediaContainer: FrameLayout
-    private val controlsOverlay: PIPControlsOverlay
+    internal val controlsOverlay: PIPControlsOverlay
     private val closeBtn: ImageView
     private var playPauseBtn: ImageView? = null
     private var muteBtn: ImageView? = null
@@ -54,6 +64,12 @@ internal class PIPExpandedView(
 
     /** Current system insets — updated by the insets listener, used for per-button margins. */
     private var currentInsets = Insets.NONE
+
+    /** What a tap on the background does. Fixed for the view's life, so taps and the TalkBack label always agree. */
+    private val tapOutcome = resolveTap(onTap, PIPViewMode.EXPANDED, hasAction)
+
+    /** Tap-or-swipe rule for gestures on the background, same as the compact view's drag handler. */
+    private val slop = PIPTouchSlopTracker(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -66,8 +82,7 @@ internal class PIPExpandedView(
 
         // Controls overlay — fills full screen with NO padding.
         // Per-button margins handle insets so Gravity centering stays relative to full screen.
-        controlsOverlay = PIPControlsOverlay(context)
-        controlsOverlay.alpha = 0f
+        controlsOverlay = PIPControlsOverlay(context, alwaysVisible = onTap.keepsControlsVisible)
         ViewCompat.setOnApplyWindowInsetsListener(controlsOverlay) { _, windowInsets ->
             val insets =
                 windowInsets.getInsets(
@@ -102,7 +117,9 @@ internal class PIPExpandedView(
                     }
                 setOnClickListener { onClose() }
             }
-        controlsOverlay.addView(
+        // Added to this view after (above) the controls overlay, not inside it, so it stays visible and tappable while
+        // the other controls are hidden (and TalkBack can reach it: it skips views whose ancestor has alpha 0).
+        addView(
             closeBtn,
             LayoutParams(iconSizePx, iconSizePx, Gravity.TOP or Gravity.END).apply {
                 setMargins(iconMarginPx, iconMarginPx, iconMarginPx, iconMarginPx)
@@ -190,8 +207,52 @@ internal class PIPExpandedView(
             },
         )
 
-        // Tap anywhere on scrim to reveal controls
-        setOnClickListener { controlsOverlay.showControls() }
+        // Tap anywhere on the background (not on a button): act on the campaign's On tap option. Swipes never get here:
+        // onTouchEvent ends them as cancelled. So every click is a real tap, or a click without a touch (TalkBack,
+        // Switch Access, keyboard), and always acts.
+        setOnClickListener { onBackgroundTap() }
+        bindTapAccessibility(mediaDescription, tapOutcome)
+    }
+
+    /**
+     * Tells a tap from a swipe here, in the touch path, so the click listener never depends on an earlier gesture. A
+     * swipe ends as a cancelled gesture for [View], so no click follows. Every gesture end clears the tracker: before,
+     * a cancelled swipe left it set and the next click without a touch (TalkBack, Switch Access, keyboard) was ignored.
+     */
+    @SuppressLint("ClickableViewAccessibility") // performClick() is still called by super.onTouchEvent for a tap
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> slop.down(event.x, event.y)
+            MotionEvent.ACTION_MOVE -> slop.track(event.x, event.y)
+            MotionEvent.ACTION_UP -> {
+                slop.track(event.x, event.y)
+                if (slop.movedPastSlop) {
+                    slop.reset()
+                    return endAsCancelled(event)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> slop.reset()
+        }
+        return super.onTouchEvent(event)
+    }
+
+    /** Hands [View] a CANCEL instead of [event], so it clears its pressed state and does not click. */
+    private fun endAsCancelled(event: MotionEvent): Boolean {
+        val cancel = MotionEvent.obtain(event).apply { action = MotionEvent.ACTION_CANCEL }
+        super.onTouchEvent(cancel)
+        cancel.recycle()
+        return true
+    }
+
+    /** A tap on the background (not on a button): act on the campaign's On tap option, see [resolveTap]. */
+    private fun onBackgroundTap() {
+        when (tapOutcome) {
+            PIPTapOutcome.REVEAL_CONTROLS -> controlsOverlay.showControls()
+            PIPTapOutcome.RUN_ACTION -> onAction()
+            PIPTapOutcome.COLLAPSE -> onCollapse()
+            PIPTapOutcome.EXPAND, // not produced for the expanded view
+            PIPTapOutcome.IGNORE -> Unit
+        }
     }
 
     /**

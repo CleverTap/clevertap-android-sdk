@@ -13,6 +13,7 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.ManifestInfo
 
 @SuppressLint("ViewConstructor")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -35,6 +36,13 @@ constructor(
 
     @JvmField val dim: Point = Point()
 
+    /**
+     * Whether the page follows the system font size (see [InAppWebFontScale]). It is off unless the app sets the
+     * `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag (only the value `1` turns it on), so a page sized in
+     * `rem` does not change by itself.
+     */
+    var fontScalingEnabled: Boolean = ManifestInfo.getInstance(context).isHtmlFontScalingEnabled
+
     var isFullscreen = false
 
     @SuppressLint("ResourceType")
@@ -53,7 +61,9 @@ constructor(
         isVerticalFadingEdgeEnabled = false
         overScrollMode = OVER_SCROLL_NEVER
         setBackgroundColor(0x00000000)
-        // set the text zoom in order to ignore device font size changes
+        // The text zoom stays at 100. When font scaling is on, the device font size reaches the page only through the
+        // injected CSS (see InAppWebFontScale), and a text zoom as well would scale the text twice. When it is off, the
+        // page keeps its own size at every font size.
         settings.textZoom = 100
         id = WEB_VIEW_ID
         lockDownLocalAccess()
@@ -96,9 +106,29 @@ constructor(
         val mWidth = (dim.x / d).toInt()
 
         val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
-        // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
-        // any $/\ in the replacement as regex back-references.
-        val inAppHtml = html.replaceFirst("<head>", "<head>$style")
+        val fontScaleStyle =
+            if (fontScalingEnabled) {
+                InAppWebFontScale.styleFor(context)
+            } else {
+                ""
+            }
+        // The body style goes in as before: only after a plain <head>. Literal (non-regex) replacement: avoids
+        // compiling a Regex per render and avoids treating any $/\ in the replacement as regex back-references.
+        val withBodyStyle =
+            if (html.contains("<head>")) {
+                html.replaceFirst("<head>", "<head>$style")
+            } else {
+                html
+            }
+        // The font scale looks for the real head tag itself (skipping comments), so it still reaches pages whose head
+        // is not plain, or whose first "<head>" is only written inside a comment. When the font scale is off or at the
+        // default size there is no style, and the page is loaded exactly as before without calling InAppWebFontScale.
+        val inAppHtml =
+            if (fontScaleStyle.isEmpty()) {
+                withBodyStyle
+            } else {
+                InAppWebFontScale.addTo(withBodyStyle, fontScaleStyle)
+            }
         Logger.v("Density appears to be $d")
 
         setInitialScale((d * 100).toInt())
