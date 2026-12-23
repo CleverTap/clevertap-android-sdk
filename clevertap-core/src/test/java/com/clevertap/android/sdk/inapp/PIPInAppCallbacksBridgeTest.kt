@@ -136,6 +136,23 @@ class PIPInAppCallbacksBridgeTest {
     }
 
     @Test
+    fun `onPageSwitchDismiss raises a close clicked event with the page-switch descriptors`() {
+        val notification = mockk<CTInAppNotification> { every { campaignId } returns "test_campaign_123" }
+        val bridge = PIPInAppCallbacksBridge(notification, mockListener, mockShowFailureHandler, logger)
+        bridge.onPageSwitchDismiss()
+        verify(exactly = 1) {
+            mockListener.inAppNotificationActionTriggered(
+                notification,
+                match { it.type == InAppActionType.CLOSE },
+                "Dismiss PiP on Page Switch",
+                match { it.getString(Constants.KEY_WZRK_ELEMENT_ID) == "pageSwitch" },
+                null,
+            )
+        }
+        verify(exactly = 0) { mockListener.inAppNotificationDidDismiss(any(), any()) }
+    }
+
+    @Test
     fun `onShowFailed forwards the notification and media type to the failure handler`() {
         val notification = mockk<CTInAppNotification> { every { campaignId } returns "test_campaign_123" }
         val bridge = PIPInAppCallbacksBridge(notification, mockListener, mockShowFailureHandler, logger)
