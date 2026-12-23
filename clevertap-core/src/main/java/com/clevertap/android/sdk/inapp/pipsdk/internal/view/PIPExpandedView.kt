@@ -148,7 +148,7 @@ internal class PIPExpandedView(
                 gravity = Gravity.CENTER_VERTICAL
             }
 
-        // Action button (hidden if no action configured)
+        // Action button: hidden if no action is configured, or in redirect mode (a tap on the PIP runs the action)
         val deeplinkBtn =
             ImageView(context).apply {
                 setImageResource(R.drawable.ct_ic_deeplink)
@@ -156,7 +156,7 @@ internal class PIPExpandedView(
                 scaleType = ImageView.ScaleType.FIT_CENTER
 
                 visibility =
-                    if (hasAction) {
+                    if (hasAction && onTap.showsActionButton) {
                         View.VISIBLE
                     } else {
                         View.GONE
