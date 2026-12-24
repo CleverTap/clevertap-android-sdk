@@ -56,15 +56,22 @@ internal class LiveUpdateBroadcastManager(
 
     /** Opens the run, unless the `subscribe` arrives after its `dismissal_date`. Returns whether it was opened. */
     private fun onSubscribe(topic: String, extras: Bundle): Boolean {
+        val now = clock.currentTimeSeconds()
         val entry = newEntry(topic, extras)
-        if (entry.expiresAtSeconds <= clock.currentTimeSeconds()) {
-            // Delivered late (e.g. queued while offline): the run is already over.
-            logger.debug(accountId, "Broadcast subscribe for $topic is past dismissal_date; dropping push.")
-            markClosed(topic)
-            return false
+        if (entry.expiresAtSeconds > now) {
+            openRun(entry)
+            return true
         }
-        openRun(entry)
-        return true
+        // Delivered late (e.g. queued while offline): this subscribe's run is already over.
+        logger.debug(accountId, "Broadcast subscribe for $topic is past dismissal_date; dropping push.")
+        val existing = store.get(topic)
+        if (existing == null) {
+            markClosed(topic)
+        } else if (existing.expiresAtSeconds <= now) {
+            close(topic, "expired")
+        }
+        // An open record that is still live (a later dismissal_date) is left as it is, so its updates keep rendering.
+        return false
     }
 
     /** A push with no action: dropped when its run is closed or past `dismissal_date`, else rendered. */
