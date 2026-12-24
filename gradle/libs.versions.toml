@@ -56,7 +56,7 @@ clevertap_android_sdk = "9.0.1"
 clevertap_rendermax_sdk = "1.0.3"
 clevertap_geofence_sdk = "1.5.0"
 clevertap_hms_sdk = "1.6.0"
-clevertap_push_templates_sdk = "2.8.0"
+clevertap_push_templates_sdk = "2.8.1"
 
 # Glide
 glide = "4.12.0"

@@ -178,12 +178,12 @@ dependencies {
 
     remoteImplementation("com.clevertap.android:clevertap-android-sdk:9.0.1")
     remoteImplementation("com.clevertap.android:clevertap-geofence-sdk:1.5.0")
-    remoteImplementation("com.clevertap.android:push-templates:2.8.0")
+    remoteImplementation("com.clevertap.android:push-templates:2.8.1")
     remoteImplementation("com.clevertap.android:clevertap-hms-sdk:1.6.0")
 
     stagingImplementation("com.clevertap.android:clevertap-android-sdk:9.0.1")
     stagingImplementation("com.clevertap.android:clevertap-geofence-sdk:1.5.0")
-    stagingImplementation("com.clevertap.android:push-templates:2.8.0")
+    stagingImplementation("com.clevertap.android:push-templates:2.8.1")
     stagingImplementation("com.clevertap.android:clevertap-hms-sdk:1.6.0")
 }
 
