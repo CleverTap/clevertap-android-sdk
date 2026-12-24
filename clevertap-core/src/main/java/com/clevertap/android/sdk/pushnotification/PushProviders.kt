@@ -138,10 +138,12 @@ internal constructor(
             // Activity lifecycle. Acts at receipt; a pure control message stops here unrendered.
             // Only pushes carrying wzrk_topic reach the manager, so nothing else loads its store.
             if (LiveUpdateBroadcast.topic(extras) != null) {
-                if (!liveUpdateBroadcastManager.onReceived(extras)) {
+                val render = liveUpdateBroadcastManager.onReceived(extras)
+                // Before the render check: a pure subscribe is never rendered but still needs its expiry job.
+                scheduleBroadcastExpiryIfSubscribe(context, extras)
+                if (!render) {
                     return
                 }
-                scheduleBroadcastExpiryIfSubscribe(context, extras)
             }
 
             val isSilent = extras.getString(Constants.WZRK_PUSH_SILENT, "").equals("true", ignoreCase = true)
@@ -1144,6 +1146,10 @@ internal constructor(
         val topic = LiveUpdateBroadcast.topic(extras) ?: return
         val nowSeconds = clock.currentTimeSeconds()
         val delayMillis = (LiveUpdateBroadcast.expiresAtSeconds(extras, nowSeconds) - nowSeconds) * 1000
+        if (delayMillis <= 0) {
+            // Already expired: the manager dropped this subscribe without subscribing.
+            return
+        }
         CTLiveUpdateExpiryWork.schedule(
             context = context,
             topic = topic,
