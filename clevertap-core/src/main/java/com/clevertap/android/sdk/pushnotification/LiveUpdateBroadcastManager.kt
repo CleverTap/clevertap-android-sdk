@@ -53,7 +53,8 @@ internal class LiveUpdateBroadcastManager(
         logger.debug(accountId, "Broadcast subscribe for $topic is past dismissal_date; dropping push.")
         val existing = store.get(topic)
         when {
-            existing == null -> markClosed(topic)
+            // No record, but the install may still be subscribed server-side.
+            existing == null -> close(topic, "expired", force = true)
             existing.expiresAtSeconds <= now -> close(topic, "expired")
         }
         return false

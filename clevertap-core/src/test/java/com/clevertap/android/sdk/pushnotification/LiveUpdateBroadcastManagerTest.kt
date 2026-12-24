@@ -171,12 +171,15 @@ class LiveUpdateBroadcastManagerTest {
     }
 
     @Test
-    fun `subscribe already past dismissal_date is dropped without subscribing`() {
+    fun `subscribe already past dismissal_date is dropped and unsubscribes without subscribing`() {
+        every { store.remove(TOPIC) } returns null
+
         assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW - 1}")))
 
         verify(exactly = 0) { subscriber.subscribe(any()) }
         verify(exactly = 0) { store.put(any()) }
         verify { store.markClosed(TOPIC, untilSeconds = any(), nowSeconds = NOW) }
+        verify { subscriber.unsubscribe(TOPIC) }
     }
 
     @Test
