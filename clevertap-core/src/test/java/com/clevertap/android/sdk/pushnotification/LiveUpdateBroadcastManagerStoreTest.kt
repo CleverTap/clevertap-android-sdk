@@ -68,12 +68,21 @@ class LiveUpdateBroadcastManagerStoreTest {
     fun `a new subscribe for a closed topic opens it again`() {
         manager.onReceived(push(action = "subscribe", timestamp = START))
         manager.expire(TOPIC)
-        assertTrue(store.isClosed(TOPIC, now))
+        assertTrue(store.closedAt(TOPIC) != null)
 
-        assertTrue(manager.onReceived(push(action = "subscribe", timestamp = START)))
+        assertTrue(manager.onReceived(push(action = "subscribe", timestamp = START + 1)))
 
-        assertFalse(store.isClosed(TOPIC, now))
+        assertTrue(store.closedAt(TOPIC) == null)
         assertTrue(manager.onReceived(push(timestamp = START + 5)))
+    }
+
+    @Test
+    fun `END delivered before its START leaves the topic unsubscribed`() {
+        assertTrue(manager.onReceived(push(action = "unsubscribe", timestamp = START + 30)))
+        assertFalse(manager.onReceived(push(action = "subscribe", timestamp = START)))
+
+        assertNull(store.get(TOPIC))
+        verify(exactly = 0) { subscriber.subscribe(any()) }
     }
 
     private companion object {

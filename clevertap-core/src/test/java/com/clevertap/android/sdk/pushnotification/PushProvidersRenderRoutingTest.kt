@@ -383,6 +383,17 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     }
 
     @Test
+    fun `already-rendered wzrk_pid - topic action does not run again`() {
+        enableExpiryWorker()
+        every { dbAdapter.doesPushNotificationIdExist("pid_1") } returns true
+        val extras = pureSubscribe(dismissalDate = 100).apply { putString(Constants.WZRK_PUSH_ID, "pid_1") }
+
+        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 0) { CTLiveUpdateExpiryWork.schedule(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun `subscribe already past dismissal_date - schedules nothing`() {
         enableExpiryWorker()
 

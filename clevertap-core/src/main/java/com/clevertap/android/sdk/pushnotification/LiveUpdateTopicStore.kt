@@ -51,22 +51,24 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
         prefs.all.mapNotNull { (topic, value) -> (value as? String)?.let { parse(topic, it) } }
 
     /**
-     * Remembers that [topic]'s run is closed until [untilSeconds], so a late push for it is dropped instead of being
-     * adopted as a new run. Markers are stored as longs, which [all] skips, and lapsed ones are pruned here.
+     * Remembers when [topic]'s run closed, so its late pushes are dropped instead of being adopted as a new run.
+     * Markers are stored as longs, which [all] skips; those closed before [pruneBeforeSeconds] are removed here.
      */
     @Synchronized
-    fun markClosed(topic: String, untilSeconds: Long, nowSeconds: Long) {
+    fun markClosed(topic: String, closedAtSeconds: Long, pruneBeforeSeconds: Long) {
         val editor = prefs.edit()
         prefs.all.forEach { (key, value) ->
-            if (key.startsWith(CLOSED_PREFIX) && (value as? Long ?: 0) <= nowSeconds) {
+            if (key.startsWith(CLOSED_PREFIX) && (value as? Long ?: 0) < pruneBeforeSeconds) {
                 editor.remove(key)
             }
         }
-        editor.putLong(CLOSED_PREFIX + topic, untilSeconds).apply()
+        editor.putLong(CLOSED_PREFIX + topic, closedAtSeconds).apply()
     }
 
+    /** When [topic]'s run closed, or null if it has no marker. */
     @Synchronized
-    fun isClosed(topic: String, nowSeconds: Long): Boolean = prefs.getLong(CLOSED_PREFIX + topic, 0) > nowSeconds
+    fun closedAt(topic: String): Long? =
+        CLOSED_PREFIX.plus(topic).takeIf { prefs.contains(it) }?.let { prefs.getLong(it, 0) }
 
     @Synchronized
     fun clearClosed(topic: String) {

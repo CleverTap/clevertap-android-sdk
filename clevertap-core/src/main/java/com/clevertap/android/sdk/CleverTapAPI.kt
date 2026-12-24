@@ -2125,6 +2125,10 @@ internal constructor(
             // persist the new optOut state
             coreState.deviceInfo.saveOptOutState(userOptOut)
             coreState.deviceInfo.saveAllowedSystemEventsState(resolvedAllowSystemEvents)
+            if (userOptOut) {
+                // Topic pushes can't be filtered per user on the server, so end this user's broadcast runs.
+                coreState.pushProviders.liveUpdateBroadcastManager.closeAll("opt_out")
+            }
             null
         }
     }

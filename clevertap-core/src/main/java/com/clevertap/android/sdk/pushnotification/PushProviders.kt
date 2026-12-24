@@ -142,6 +142,15 @@ internal constructor(
                 PushNotificationHandler.surfaceLiveUpdatePayload(extras)
             }
 
+            // Before the topic action, so a push delivered twice doesn't run its action twice.
+            val existingPushId = extras.getString(Constants.WZRK_PUSH_ID)
+            if (existingPushId != null) {
+                if (baseDatabaseManager.loadDBAdapter(context).doesPushNotificationIdExist(existingPushId)) {
+                    config.logger.debug(config.accountId, "Push Notification already rendered, not showing again")
+                    return
+                }
+            }
+
             // Broadcast topic control (wzrk_topic_action); a pure control message stops here unrendered.
             if (LiveUpdateBroadcast.topic(extras) != null) {
                 val render = liveUpdateBroadcastManager.onReceived(extras)
@@ -158,14 +167,6 @@ internal constructor(
                 return
             }
             config.logger.debug(config.accountId, "Handling notification: $extras")
-
-            val existingPushId = extras.getString(Constants.WZRK_PUSH_ID)
-            if (existingPushId != null) {
-                if (baseDatabaseManager.loadDBAdapter(context).doesPushNotificationIdExist(existingPushId)) {
-                    config.logger.debug(config.accountId, "Push Notification already rendered, not showing again")
-                    return
-                }
-            }
 
             // Live Update pushes: a client-supplied factory renders them unless the
             // payload has a pt_id (see below).
@@ -1155,12 +1156,9 @@ internal constructor(
             return
         }
         val topic = LiveUpdateBroadcast.topic(extras) ?: return
-        val nowSeconds = clock.currentTimeSeconds()
-        val delayMillis = (LiveUpdateBroadcast.expiresAtSeconds(extras, nowSeconds) - nowSeconds) * 1000
-        if (delayMillis <= 0) {
-            // Already expired: the manager dropped this subscribe without subscribing.
-            return
-        }
+        // From the stored run, so a subscribe that opened none (expired, stale or invalid topic) schedules nothing.
+        val expiresAtSeconds = liveUpdateBroadcastManager.expiresAtSeconds(topic) ?: return
+        val delayMillis = (expiresAtSeconds - clock.currentTimeSeconds()) * 1000
         CTLiveUpdateExpiryWork.schedule(
             context = context,
             topic = topic,
