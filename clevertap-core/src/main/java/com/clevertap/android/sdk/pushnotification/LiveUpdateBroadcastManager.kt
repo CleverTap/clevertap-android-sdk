@@ -24,45 +24,105 @@ internal class LiveUpdateBroadcastManager(
 
     /**
      * Called on receipt of any CleverTap push that carries `wzrk_topic`, before rendering. Returns whether the push
-     * should still be rendered: a pure control message (a `wzrk_topic_action` without `wzrk_la`) never is.
+     * should still be rendered. A topic action without `wzrk_la` is a control push, like the ping push: never rendered,
+     * whatever else it carries.
      */
     @WorkerThread
     fun onReceived(extras: Bundle): Boolean {
         val topic = LiveUpdateBroadcast.topic(extras) ?: return true
+        val isLiveUpdate = LiveUpdateRouter.isLiveUpdate(extras)
         return when {
             LiveUpdateBroadcast.isSubscribe(extras) ->
-                onSubscribe(topic, extras) && LiveUpdateRouter.isLiveUpdate(extras)
+                onSubscribe(topic, extras) && isControlRendered(extras, isLiveUpdate)
             LiveUpdateBroadcast.isUnsubscribe(extras) -> {
-                // Even with no local record: the device may have been subscribed server-side.
-                close(topic, "unsubscribe", force = true)
-                LiveUpdateRouter.isLiveUpdate(extras)
+                onUnsubscribe(topic, extras)
+                isControlRendered(extras, isLiveUpdate)
             }
             else -> onTopicPush(topic, extras)
         }
     }
 
-    /** Opens the run, unless the `subscribe` arrives after its `dismissal_date`. Returns whether it was opened. */
+    private fun isControlRendered(extras: Bundle, isLiveUpdate: Boolean): Boolean {
+        if (!isLiveUpdate && !extras.getString(Constants.NOTIF_MSG).isNullOrEmpty()) {
+            logger.debug(accountId, "Broadcast control push carries a message; control pushes are never rendered.")
+        }
+        return isLiveUpdate
+    }
+
+    /** Closes every run of this account, e.g. on a user switch or opt-out: topic pushes can't be filtered per user. */
+    @WorkerThread
+    fun closeAll(reason: String) {
+        store.all().filter { it.accountId == null || it.accountId == accountId }.forEach { close(it.topic, reason) }
+    }
+
+    /** When the open run on [topic] expires, or null if there is none. */
+    @WorkerThread fun expiresAtSeconds(topic: String): Long? = store.get(topic)?.expiresAtSeconds
+
+    /**
+     * Opens the run. Returns false (drop the push) when the `subscribe` is past its `dismissal_date`, or older than the
+     * close of the topic's last run, e.g. a START delivered after its END.
+     */
     private fun onSubscribe(topic: String, extras: Bundle): Boolean {
         val now = clock.currentTimeSeconds()
         val entry = newEntry(topic, extras)
-        if (entry.expiresAtSeconds > now) {
-            openRun(entry)
-            return true
+        return when {
+            isOlderThanClose(topic, extras, now) -> {
+                logger.debug(accountId, "Broadcast subscribe for $topic is older than its close; dropping push.")
+                false
+            }
+            !VALID_TOPIC.matches(topic) -> {
+                // FCM rejects any other name, so the install would never join the topic; render it as a 1:1 push.
+                logger.debug(accountId, "Broadcast topic $topic is not a valid FCM topic name; not subscribing.")
+                true
+            }
+            entry.expiresAtSeconds > now -> {
+                openRun(entry)
+                true
+            }
+            else -> {
+                closeLateSubscribe(topic, extras, now)
+                false
+            }
         }
-        // Delivered late, e.g. queued while offline. A record that is still live is left as it is.
+    }
+
+    /** Both sides are backend push timestamps; device time is never compared with them. */
+    private fun isOlderThanClose(topic: String, extras: Bundle, now: Long): Boolean {
+        store.closedAt(topic)?.takeIf { it > now - CLOSED_MARKER_SECONDS } ?: return false
+        val closeSentAt = store.closedSentAt(topic) ?: return false
+        val sentAt = pushTimestamp(extras) ?: return false
+        return sentAt <= closeSentAt
+    }
+
+    /** An `unsubscribe` older than the open run's `subscribe` (late or redelivered) is ignored. */
+    private fun onUnsubscribe(topic: String, extras: Bundle) {
+        val sentAt = pushTimestamp(extras)
+        val openSentAt = store.get(topic)?.sentAtSeconds
+        if (sentAt != null && openSentAt != null && sentAt < openSentAt) {
+            logger.debug(accountId, "Broadcast unsubscribe for $topic is older than its run; ignoring.")
+            return
+        }
+        // Even with no local record: the device may have been subscribed server-side.
+        close(topic = topic, reason = "unsubscribe", force = true, sentAtSeconds = sentAt)
+    }
+
+    /**
+     * A `subscribe` past its `dismissal_date`, e.g. queued while offline. A record that is still live is left as is.
+     */
+    private fun closeLateSubscribe(topic: String, extras: Bundle, now: Long) {
         logger.debug(accountId, "Broadcast subscribe for $topic is past dismissal_date; dropping push.")
         val existing = store.get(topic)
         when {
             // No record, but the install may still be subscribed server-side.
-            existing == null -> close(topic, "expired", force = true)
+            existing == null ->
+                close(topic = topic, reason = "expired", force = true, sentAtSeconds = pushTimestamp(extras))
             existing.expiresAtSeconds <= now -> close(topic, "expired")
         }
-        return false
     }
 
     /** A push with no action: dropped when its run is closed or past `dismissal_date`, else rendered. */
     private fun onTopicPush(topic: String, extras: Bundle): Boolean {
-        if (store.isClosed(topic, clock.currentTimeSeconds())) {
+        if (isClosed(topic)) {
             logger.debug(accountId, "Broadcast topic $topic is already closed; dropping push.")
             return false
         }
@@ -80,6 +140,11 @@ internal class LiveUpdateBroadcastManager(
     fun expire(topic: String) {
         close(topic, "expired")
     }
+
+    private fun isClosed(topic: String): Boolean =
+        store.closedAt(topic)?.let { it > clock.currentTimeSeconds() - CLOSED_MARKER_SECONDS } == true
+
+    private fun pushTimestamp(extras: Bundle): Long? = extras.getString(Constants.LIVE_UPDATE_TIMESTAMP)?.toLongOrNull()
 
     private fun isExpired(topic: String): Boolean =
         store.get(topic)?.let { it.expiresAtSeconds <= clock.currentTimeSeconds() } == true
@@ -124,6 +189,7 @@ internal class LiveUpdateBroadcastManager(
             subscribedAtSeconds = now,
             expiresAtSeconds = LiveUpdateBroadcast.expiresAtSeconds(extras, now),
             unsubscribeOnDismiss = LiveUpdateBroadcast.unsubscribeOnDismiss(extras),
+            sentAtSeconds = pushTimestamp(extras),
         )
     }
 
@@ -135,26 +201,37 @@ internal class LiveUpdateBroadcastManager(
         entries.sortedBy { it.subscribedAtSeconds }.take(entries.size - softCap + 1).forEach { close(it.topic, "cap") }
     }
 
-    /** Closes a run once; [force] unsubscribes even when there is no record of it. */
-    private fun close(topic: String, reason: String, force: Boolean = false) {
-        if (store.remove(topic) == null && !force) {
+    /**
+     * Closes a run once; [force] unsubscribes even when there is no record of it. The close's backend time is
+     * [sentAtSeconds] (the closing push), else the run's own `subscribe`, so only an older or repeated START is
+     * dropped.
+     */
+    private fun close(topic: String, reason: String, force: Boolean = false, sentAtSeconds: Long? = null) {
+        val removed = store.remove(topic)
+        if (removed == null && !force) {
             return
         }
         logger.verbose(accountId, "Live Update broadcast: closing $topic ($reason)")
-        markClosed(topic)
-        subscriber.unsubscribe(topic)
-    }
-
-    private fun markClosed(topic: String) {
         val now = clock.currentTimeSeconds()
-        store.markClosed(topic, untilSeconds = now + CLOSED_MARKER_SECONDS, nowSeconds = now)
+        store.markClosed(
+            topic = topic,
+            closedAtSeconds = now,
+            // Keep the newer time, so a redelivered older unsubscribe can't let an older subscribe through.
+            sentAtSeconds =
+                listOfNotNull(store.closedSentAt(topic), sentAtSeconds ?: removed?.sentAtSeconds).maxOrNull(),
+            pruneBeforeSeconds = now - CLOSED_MARKER_SECONDS,
+        )
+        subscriber.unsubscribe(topic)
     }
 
     companion object {
         /** Well under FCM's 2,000 per-install limit, leaving room for the app's own topics. */
         const val DEFAULT_SOFT_CAP = 500
 
-        /** How long a closed run's late pushes are dropped; a new `subscribe` for the topic clears it sooner. */
+        /** How long a closed run's late pushes are dropped; a newer `subscribe` for the topic clears it sooner. */
         const val CLOSED_MARKER_SECONDS = 7L * 24 * 60 * 60
+
+        /** FCM's topic name rule. */
+        private val VALID_TOPIC = Regex("[a-zA-Z0-9-_.~%]{1,900}")
     }
 }
