@@ -28,20 +28,11 @@ internal object LiveUpdateBroadcast {
     fun unsubscribeOnDismiss(extras: Bundle?): Boolean =
         "true".equals(extras?.getString(Constants.WZRK_TOPIC_UNSUB_ON_DISMISS), ignoreCase = true)
 
-    /**
-     * Epoch seconds at which the subscription expires. `dismissal_date` when valid, else the push's `timestamp` (else
-     * [nowSeconds]) + 12h.
-     */
+    /** `dismissal_date` when valid, else the push's `timestamp` (or [nowSeconds]) + 12h. */
     @JvmStatic
     fun expiresAtSeconds(extras: Bundle?, nowSeconds: Long): Long {
-        extras
-            ?.getString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE)
-            ?.toLongOrNull()
-            ?.takeIf { it > 0 }
-            ?.let {
-                return it
-            }
-        val start = extras?.getString("timestamp")?.toLongOrNull() ?: nowSeconds
-        return start + Constants.LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS
+        val dismissal = extras?.getString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE)?.toLongOrNull()?.takeIf { it > 0 }
+        val start = extras?.getString(Constants.LIVE_UPDATE_TIMESTAMP)?.toLongOrNull() ?: nowSeconds
+        return dismissal ?: (start + Constants.LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS)
     }
 }

@@ -171,12 +171,38 @@ class LiveUpdateBroadcastManagerTest {
     }
 
     @Test
-    fun `subscribe already past dismissal_date is dropped without subscribing`() {
+    fun `subscribe already past dismissal_date is dropped and unsubscribes without subscribing`() {
+        every { store.remove(TOPIC) } returns null
+
         assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW - 1}")))
 
         verify(exactly = 0) { subscriber.subscribe(any()) }
         verify(exactly = 0) { store.put(any()) }
         verify { store.markClosed(TOPIC, untilSeconds = any(), nowSeconds = NOW) }
+        verify { subscriber.unsubscribe(TOPIC) }
+    }
+
+    @Test
+    fun `late subscribe for a topic whose open run has also expired closes it`() {
+        every { store.get(TOPIC) } returns entry(TOPIC, expiresAt = NOW - 10)
+        every { store.remove(TOPIC) } returns entry(TOPIC, expiresAt = NOW - 10)
+
+        assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW - 1}")))
+
+        verify { subscriber.unsubscribe(TOPIC) }
+        verify { store.markClosed(TOPIC, untilSeconds = any(), nowSeconds = NOW) }
+        verify(exactly = 0) { subscriber.subscribe(any()) }
+    }
+
+    @Test
+    fun `late subscribe leaves a topic whose open run is still live untouched`() {
+        every { store.get(TOPIC) } returns entry(TOPIC, expiresAt = NOW + 100)
+
+        assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW - 1}")))
+
+        verify(exactly = 0) { subscriber.unsubscribe(any()) }
+        verify(exactly = 0) { store.remove(any()) }
+        verify(exactly = 0) { store.markClosed(any(), any(), any()) }
     }
 
     @Test

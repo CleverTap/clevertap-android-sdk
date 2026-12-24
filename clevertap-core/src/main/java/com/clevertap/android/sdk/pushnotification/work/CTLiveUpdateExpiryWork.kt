@@ -50,7 +50,7 @@ internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters
                         )
                         .build()
                 // Unique per topic: a re-delivered START replaces, not stacks, the expiry.
-                // Java accessor, so this also works on WorkManager older than 2.10 (SDK-6153)
+                // Java accessor, so this also works on WorkManager older than 2.10.
                 CTWorkManagerAccessor.getInstance(context)
                     .enqueueUniqueWork("ct_la_expiry_$topic", ExistingWorkPolicy.REPLACE, request)
             } catch (t: Throwable) {

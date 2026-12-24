@@ -8,21 +8,9 @@ import com.clevertap.android.sdk.ILogger
 import com.clevertap.android.sdk.utils.Clock
 
 /**
- * Owns the FCM topic subscription lifetime of broadcast pushes. Driven only by the explicit subscription keys —
- * `wzrk_topic_action` (`subscribe` / `unsubscribe`) + `wzrk_topic` — never by the Live Activity lifecycle
- * (`wzrk_la_event`), which stays on the 1:1 path with its own events:
- * - `subscribe` → subscribe to `wzrk_topic` and record the run (+ its expiry and dismiss behaviour);
- * - `unsubscribe` → unsubscribe and drop the run;
- * - user swipe-away → unsubscribe only if the run opted in via `wzrk_topic_unsub_on_dismiss`;
- * - any other push for a run past its `dismissal_date` → unsubscribe and drop the push (catches late pushes without
- *   scheduled work; the optional expiry worker calls [expire] on time);
- * - a closed run leaves a marker for [CLOSED_MARKER_SECONDS], so its late pushes are dropped instead of re-adopted, and
- *   a `subscribe` already past its `dismissal_date` is dropped without subscribing;
- * - before every subscribe → prune expired runs and evict the oldest past [softCap], since FCM caps an install at 2,000
- *   topic subscriptions and every broadcast uses a new topic.
- *
- * Raises no events. A swiped-away run that did not opt in stays subscribed, so its next update re-posts the
- * notification.
+ * Owns the FCM topic subscription of broadcast Live Updates, driven only by `wzrk_topic_action` + `wzrk_topic`, never
+ * by `wzrk_la_event`. A run closes on `unsubscribe`, at `dismissal_date`, or on swipe when it opted in, and its late
+ * pushes are then dropped. Subscriptions are capped at [softCap] (FCM allows 2,000 per install). Raises no events.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class LiveUpdateBroadcastManager(
@@ -45,8 +33,7 @@ internal class LiveUpdateBroadcastManager(
             LiveUpdateBroadcast.isSubscribe(extras) ->
                 onSubscribe(topic, extras) && LiveUpdateRouter.isLiveUpdate(extras)
             LiveUpdateBroadcast.isUnsubscribe(extras) -> {
-                // Unsubscribe even with no local record: the device may have been subscribed
-                // server-side (batchAdd) or the record lost.
+                // Even with no local record: the device may have been subscribed server-side.
                 close(topic, "unsubscribe", force = true)
                 LiveUpdateRouter.isLiveUpdate(extras)
             }
@@ -56,15 +43,21 @@ internal class LiveUpdateBroadcastManager(
 
     /** Opens the run, unless the `subscribe` arrives after its `dismissal_date`. Returns whether it was opened. */
     private fun onSubscribe(topic: String, extras: Bundle): Boolean {
+        val now = clock.currentTimeSeconds()
         val entry = newEntry(topic, extras)
-        if (entry.expiresAtSeconds <= clock.currentTimeSeconds()) {
-            // Delivered late (e.g. queued while offline): the run is already over.
-            logger.debug(accountId, "Broadcast subscribe for $topic is past dismissal_date; dropping push.")
-            markClosed(topic)
-            return false
+        if (entry.expiresAtSeconds > now) {
+            openRun(entry)
+            return true
         }
-        openRun(entry)
-        return true
+        // Delivered late, e.g. queued while offline. A record that is still live is left as it is.
+        logger.debug(accountId, "Broadcast subscribe for $topic is past dismissal_date; dropping push.")
+        val existing = store.get(topic)
+        when {
+            // No record, but the install may still be subscribed server-side.
+            existing == null -> close(topic, "expired", force = true)
+            existing.expiresAtSeconds <= now -> close(topic, "expired")
+        }
+        return false
     }
 
     /** A push with no action: dropped when its run is closed or past `dismissal_date`, else rendered. */
@@ -89,7 +82,7 @@ internal class LiveUpdateBroadcastManager(
     }
 
     private fun isExpired(topic: String): Boolean =
-        store.get(topic)?.let { it.expiresAtSeconds <= clock.currentTimeSeconds() } ?: false
+        store.get(topic)?.let { it.expiresAtSeconds <= clock.currentTimeSeconds() } == true
 
     /** Called when the user swipes away a notification that carries `wzrk_topic`. */
     @WorkerThread
@@ -115,11 +108,7 @@ internal class LiveUpdateBroadcastManager(
         subscriber.subscribe(entry.topic)
     }
 
-    /**
-     * A topic push for a run this install has no record of (subscribed server-side, or the record was lost) is adopted,
-     * so expiry and the dismiss flag still apply to it. No subscribe call: the push arriving on the topic proves the
-     * install is already subscribed.
-     */
+    /** Records a run subscribed server-side (or whose record was lost) so expiry and the swipe flag still apply. */
     private fun adoptIfUnknown(topic: String, extras: Bundle) {
         if (store.get(topic) == null) {
             store.put(newEntry(topic, extras))
