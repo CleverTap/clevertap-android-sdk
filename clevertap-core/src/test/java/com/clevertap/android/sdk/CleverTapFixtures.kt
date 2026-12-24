@@ -32,6 +32,7 @@ class CleverTapFixtures {
          * @param provider1 Provider 1 configuration (default: HMS configuration)
          * @param provider2 Provider 2 configuration (default: null)
          * @param encryptionInTransit Encryption in transit (default: "0")
+         * @param inAppFontScaling In-app font scaling enabled (default: true)
          */
         fun createManifestInfo(
             accountId: String = Constant.ACC_ID,
@@ -58,6 +59,7 @@ class CleverTapFixtures {
                 "hps,hps_token,com.clevertap.android.hms.HmsPushProvider,com.huawei.hms.push.HmsMessageService",
             provider2: String? = null,
             encryptionInTransit: String? = "0",
+            inAppFontScaling: Boolean = true,
         ): ManifestInfo {
             return ManifestInfo(
                 accountId,
@@ -83,6 +85,7 @@ class CleverTapFixtures {
                 provider1,
                 provider2,
                 encryptionInTransit,
+                isInAppFontScalingEnabled = inAppFontScaling,
             )
         }
 

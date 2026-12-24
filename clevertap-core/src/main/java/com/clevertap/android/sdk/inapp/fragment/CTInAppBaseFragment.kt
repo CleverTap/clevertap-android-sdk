@@ -79,11 +79,19 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
         get() = false
 
     /**
+     * True when this in-app's native text follows the font size: it is a native layout (see [scalesNativeText]) and the
+     * instance has in-app font scaling on (see [CleverTapInstanceConfig.isInAppFontScalingEnabled]). When the instance
+     * has it off, the in-app is drawn as before at every system font size.
+     */
+    private val followsFontScale: Boolean
+        get() = scalesNativeText && (!::config.isInitialized || config.isInAppFontScalingEnabled())
+
+    /**
      * Caps the font scale at 200% for the in-app layout only. The Activity and the rest of the app keep the real one.
      */
     override fun onGetLayoutInflater(savedInstanceState: Bundle?): LayoutInflater {
         val inflater = super.onGetLayoutInflater(savedInstanceState)
-        return if (scalesNativeText) {
+        return if (followsFontScale) {
             InAppTextScaling.withCappedFontScale(inflater)
         } else {
             inflater
@@ -166,7 +174,7 @@ internal abstract class CTInAppBaseFragment : Fragment(), InAppWebInteraction {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        if (scalesNativeText && InAppTextScaling.shouldScale(resources.configuration.fontScale)) {
+        if (followsFontScale && InAppTextScaling.shouldScale(resources.configuration.fontScale)) {
             InAppTextScaling.apply(view)
         }
         ViewCompat.setAccessibilityPaneTitle(view, getString(R.string.ct_inapp_message_shown))

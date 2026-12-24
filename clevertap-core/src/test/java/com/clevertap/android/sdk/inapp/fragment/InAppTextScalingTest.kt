@@ -189,6 +189,97 @@ class InAppTextScalingTest {
     }
 
     @Test
+    fun `footer buttons lose their top and bottom padding but keep the sides`() {
+        val root = inflate(R.layout.inapp_footer)
+        val ids = listOf(R.id.footer_button_1, R.id.footer_button_2)
+        ids.forEach { root.findViewById<Button>(it).setPadding(30, 12, 40, 14) }
+
+        InAppTextScaling.apply(root)
+
+        ids.forEach { id ->
+            val button = root.findViewById<Button>(id)
+            assertEquals(
+                listOf(30, 0, 40, 0),
+                listOf(button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom),
+                "button $id",
+            )
+        }
+    }
+
+    @Test
+    fun `header buttons keep all their padding but still get one line and dots`() {
+        val root = inflate(R.layout.inapp_header)
+        val ids = listOf(R.id.header_button_1, R.id.header_button_2)
+        ids.forEach { root.findViewById<Button>(it).setPadding(30, 12, 40, 14) }
+
+        InAppTextScaling.apply(root)
+
+        ids.forEach { id ->
+            val button = root.findViewById<Button>(id)
+            assertEquals(
+                listOf(30, 12, 40, 14),
+                listOf(button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom),
+                "button $id",
+            )
+            button.assertEndsWithDots(1)
+        }
+    }
+
+    @Test
+    fun `footer title and message top margins are halved`() {
+        val root = inflate(R.layout.inapp_footer)
+        val ids = listOf(R.id.footer_title, R.id.footer_message)
+        val before = ids.map { topMargin(root, it) }
+
+        InAppTextScaling.apply(root)
+
+        assertEquals(before.map { it / 2 }, ids.map { topMargin(root, it) })
+        assertTrue(before.all { it > 0 })
+    }
+
+    @Test
+    fun `header title and message margins are not changed`() {
+        val root = inflate(R.layout.inapp_header)
+        val ids = listOf(R.id.header_title, R.id.header_message)
+        val before = ids.map { topMargin(root, it) }
+
+        InAppTextScaling.apply(root)
+
+        assertEquals(before, ids.map { topMargin(root, it) })
+    }
+
+    private fun topMargin(root: View, id: Int) =
+        (root.findViewById<TextView>(id).layoutParams as ViewGroup.MarginLayoutParams).topMargin
+
+    @Test
+    fun `interstitial title and message margins are not changed`() {
+        val root = inflate(R.layout.inapp_interstitial)
+        val ids = listOf(R.id.interstitial_title, R.id.interstitial_message)
+        fun margins() = ids.map {
+            (root.findViewById<TextView>(it).layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        }
+        val before = margins()
+
+        InAppTextScaling.apply(root)
+
+        assertEquals(before, margins())
+    }
+
+    @Test
+    fun `buttons that can grow keep all their padding`() {
+        val root = inflate(R.layout.inapp_interstitial)
+        val button = root.findViewById<Button>(R.id.interstitial_button1)
+        button.setPadding(30, 12, 40, 14)
+
+        InAppTextScaling.apply(root)
+
+        assertEquals(
+            listOf(30, 12, 40, 14),
+            listOf(button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom),
+        )
+    }
+
+    @Test
     fun `the old layout limits on title and message are lifted so the text can use the space`() {
         // The interstitial layout limits the title to 1 line and the message to 3 lines.
         val root = inflate(R.layout.inapp_interstitial)

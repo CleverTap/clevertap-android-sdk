@@ -175,4 +175,35 @@ class InAppTextScalingRealFlowTest {
             assertTrue(big > normal, "${template.name}: $big should be bigger than $normal")
         }
     }
+
+    @Test
+    @Config(sdk = [33])
+    fun `when the instance turns font scaling off the text is not capped and keeps growing`() {
+        config.setInAppFontScalingEnabled(false)
+        Template.values().forEach { template ->
+            val atTwo = sizeAt(template, 2.0f, 33)
+            val atFour = sizeAt(template, 4.0f, 33)
+            assertTrue(atFour > atTwo, "${template.name}: $atFour should be bigger than $atTwo")
+        }
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `when the instance turns font scaling off the line limits of the layout are kept`() {
+        config.setInAppFontScalingEnabled(false)
+        Template.values().forEach { template ->
+            val atDefault = titleAt(template, 1.0f, 33).maxLines
+            val atTwo = titleAt(template, 2.0f, 33).maxLines
+            assertEquals(atDefault, atTwo, "${template.name}: the max lines of the title must not change")
+        }
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `when the instance keeps font scaling on the line limits of the title are removed above 100 percent`() {
+        // Interstitial has a one-line title at 100% in its layout, so it shows that the limit is lifted.
+        val atDefault = titleAt(Template.INTERSTITIAL, 1.0f, 33).maxLines
+        val atTwo = titleAt(Template.INTERSTITIAL, 2.0f, 33).maxLines
+        assertTrue(atTwo > atDefault, "max lines $atTwo should be bigger than $atDefault")
+    }
 }
