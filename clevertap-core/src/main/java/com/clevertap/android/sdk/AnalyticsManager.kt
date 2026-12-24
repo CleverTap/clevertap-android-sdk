@@ -15,6 +15,7 @@ import com.clevertap.android.sdk.inbox.CTInboxMessage
 import com.clevertap.android.sdk.inbox.EventSuppressor
 import com.clevertap.android.sdk.profile.ProfileCommand
 import com.clevertap.android.sdk.profile.traversal.ProfileOperation
+import com.clevertap.android.sdk.pushnotification.LiveUpdateRouter
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewPayload
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
 import com.clevertap.android.sdk.response.CleverTapResponse
@@ -1089,13 +1090,16 @@ internal open class AnalyticsManager(
 
     fun dedupeCheckKey(extras: Bundle): String? {
         // This flag is used so that we can release in phased manner, eventually the check has to go away.
+        // Every update of a Live Update run shares wzrk_id, so keying on it would drop the Viewed/Clicked of updates
+        // that arrive close together; key Live Updates on wzrk_pid (one per push), as wzrk_dd does.
         @Suppress("DEPRECATION")
         val check =
-            when (val doDedupeCheck = extras.get(Constants.WZRK_DEDUPE)) {
-                is String -> "true".equals(doDedupeCheck, ignoreCase = true)
-                is Boolean -> doDedupeCheck
-                else -> false
-            }
+            LiveUpdateRouter.isLiveUpdate(extras) ||
+                when (val doDedupeCheck = extras.get(Constants.WZRK_DEDUPE)) {
+                    is String -> "true".equals(doDedupeCheck, ignoreCase = true)
+                    is Boolean -> doDedupeCheck
+                    else -> false
+                }
         return extras.getString(
             if (check) {
                 Constants.WZRK_PUSH_ID
