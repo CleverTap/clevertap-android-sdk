@@ -216,7 +216,9 @@ internal class LiveUpdateBroadcastManager(
         store.markClosed(
             topic = topic,
             closedAtSeconds = now,
-            sentAtSeconds = sentAtSeconds ?: removed?.sentAtSeconds,
+            // Keep the newer time, so a redelivered older unsubscribe can't let an older subscribe through.
+            sentAtSeconds =
+                listOfNotNull(store.closedSentAt(topic), sentAtSeconds ?: removed?.sentAtSeconds).maxOrNull(),
             pruneBeforeSeconds = now - CLOSED_MARKER_SECONDS,
         )
         subscriber.unsubscribe(topic)

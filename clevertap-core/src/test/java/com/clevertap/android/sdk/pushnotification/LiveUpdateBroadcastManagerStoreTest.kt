@@ -95,6 +95,17 @@ class LiveUpdateBroadcastManagerStoreTest {
         verify(exactly = 1) { subscriber.subscribe(TOPIC) }
     }
 
+    @Test
+    fun `a redelivered older unsubscribe keeps the newer close time`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START + 150, dismissal = START + 5_000))
+        manager.onReceived(push(action = "unsubscribe", timestamp = START + 200))
+        // Run 1's unsubscribe and run 2's subscribe, both redelivered after run 2 closed.
+        manager.onReceived(push(action = "unsubscribe", timestamp = START + 100))
+        assertFalse(manager.onReceived(push(action = "subscribe", timestamp = START + 150, dismissal = START + 5_000)))
+
+        verify(exactly = 1) { subscriber.subscribe(TOPIC) }
+    }
+
     private companion object {
         const val START = 1_793_943_903L
         const val TOPIC = "ct_la_topic"
