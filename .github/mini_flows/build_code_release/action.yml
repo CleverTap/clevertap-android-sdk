@@ -18,6 +18,10 @@ runs:
           --max-workers=4 \
           --build-cache
 
+    - name: Verify release AAR has no debug-only test controls
+      shell: bash
+      run: ./gradlew :clevertap-core:verifyReleaseHasNoDebugTimeControl --build-cache
+
     - name: Upload All AAR Files
       if: always()
       uses: actions/upload-artifact@v4

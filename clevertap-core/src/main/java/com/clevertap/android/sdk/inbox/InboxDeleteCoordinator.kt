@@ -81,7 +81,7 @@ internal class InboxDeleteCoordinator(
                 coreMetaData = coreMetaData,
                 packageName = packageName,
                 logger = logger,
-                clock = clock,
+                // No clock passed: the call's `ep` stays on device time (Clock.REAL), not the SDK clock used for TTLs.
                 dispatcher = httpDispatcher,
             )
         when (call.execute()) {

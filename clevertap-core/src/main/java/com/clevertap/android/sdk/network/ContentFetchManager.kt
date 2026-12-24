@@ -33,7 +33,7 @@ internal class ContentFetchManager(
     private val queueHeaderBuilder: QueueHeaderBuilder,
     private val ctApiWrapper: CtApiWrapper,
     private val parallelRequests: Int = DEFAULT_PARALLEL_REQUESTS,
-    private val clock: Clock = Clock.SYSTEM,
+    private val clock: Clock = Clock.REAL, // stamps `ep` on requests to the backend, so device time
     private val dispatchers: DispatcherProvider = CtDefaultDispatchers(),
 ) {
     companion object {
