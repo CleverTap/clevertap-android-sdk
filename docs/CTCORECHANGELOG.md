@@ -1,4 +1,27 @@
 ## CleverTap Android SDK CHANGE LOG
+### Version 9.1.0 (December 24, 2026)
+
+#### New Features
+* **PIP In-App, What A Tap Does:** The campaign now chooses what a tap on the PIP does: show the controls (the default, as before), run the click action (Redirect), or open the full-screen view (Expand). With Redirect or Expand the controls stay on screen and do not hide. With Redirect and no click action, a tap does nothing.
+* **PIP In-App, Close On Screen Change:** The campaign can close the PIP when the user moves to another screen (Activity) of the app, for example from Home to a product page, Back to the previous screen, or a deep link. Home, another app, the lock screen and rotation keep the PIP. Screen changes inside one Activity (Fragments, Jetpack Compose, React Native, Flutter) are not detected: call `dismissPipInApp()` when your app changes screen. See [Dismissing a PIP In-App](EXAMPLES.md#dismissing-a-picture-in-picture-pip-in-app-notification).
+* **Native In-App Text Limit:** Native In-App text is now capped at 200% of the system font size, and text that does not fit ends with "…". At 100% or below nothing changes.
+* **HTML In-App Font Size (Opt-In):** HTML In-Apps can now follow the system font size up to 200%. Turn it on with the `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag set to `1`. It is off by default, so existing HTML In-Apps are unaffected. Text sized in `rem` (and in `em`, when no parent sets a `px` size) grows. Text sized in `px` does not. On Android 14 and above the size follows the system's own curve, so body text (16px) matches native In-Apps. Smaller text grows a little less and bigger text a little more than native.
+
+#### Improvements
+* **PIP In-App, Close Button:** The close button now stays on screen while the other controls are hidden, so the PIP can always be closed with one tap.
+* **PIP In-App, Accessibility:** TalkBack now reads the PIP as one item, using the campaign's alt text, and says what a double tap does, for example "Double-tap to Show controls". On Android 10 and above the controls stay on screen longer when the user's accessibility settings ask for more time, for example 10 seconds with TalkBack on. For everyone else they still hide after 3 seconds.
+
+#### Bug Fixes
+* **PIP In-App, Swipe Handled As A Tap:** Fixes a swipe, or a system gesture such as Back, that starts on the PIP being handled as a tap. It no longer shows the controls or runs the tap action.
+* **PIP In-App, Viewed After Close:** Fixes `Notification Viewed` being sent for a PIP that closed while it was still appearing, for example when the app's screen closed during the PIP's entry animation.
+
+#### Notes
+* **In-App Layout Above 100%:** When the font size is above 100%, the line limits of the In-App layouts are removed and the text is fitted to the space instead. For example, an Interstitial title that is one line at 100% can wrap to more lines at 110%. So the layout changes at any font size above 100%, not only near 200%.
+* **Button Text Above 100%:** When the font size is above 100%, button text is limited to one line and ends with "…" if it does not fit, even where two lines fitted before.
+* **Android 9 And Older:** Before Android 10 the 200% limit is not applied, because the SDK cannot copy the app's theme to the limited font size there. At a font size above 200% the text still fits the space and ends with "…", but it can be bigger than 200%.
+* **Alert In-Apps:** The alert-style In-App (a system dialog) is not capped and keeps the system font size. The dialog scrolls.
+* **`rem` Lengths Grow Too:** With the flag on, every `rem` length grows, not only text: padding, margins, widths, heights and button sizes. Keep layout in `px`, `vw` or `%` and use `rem` only for `font-size`. Test your HTML In-Apps at a large font size before you turn the flag on.
+
 ### Version 9.0.1 (December 11, 2026)
 
 #### Bug Fixes
