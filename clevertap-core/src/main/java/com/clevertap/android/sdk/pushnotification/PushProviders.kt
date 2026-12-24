@@ -142,9 +142,7 @@ internal constructor(
                 PushNotificationHandler.surfaceLiveUpdatePayload(extras)
             }
 
-            // Broadcast topic subscription control (wzrk_topic_action), independent of the Live
-            // Activity lifecycle. Acts at receipt; a pure control message stops here unrendered.
-            // Only pushes carrying wzrk_topic reach the manager, so nothing else loads its store.
+            // Broadcast topic control (wzrk_topic_action); a pure control message stops here unrendered.
             if (LiveUpdateBroadcast.topic(extras) != null) {
                 val render = liveUpdateBroadcastManager.onReceived(extras)
                 // Before the render check: a pure subscribe is never rendered but still needs its expiry job.
@@ -173,8 +171,7 @@ internal constructor(
             // payload has a pt_id (see below).
             // Mirrors the iOS wzrk_la marker; the SDK owns the notification id + lifecycle events.
             if (isLiveUpdate) {
-                // A stale update (older seq/timestamp than one already shown for this activity, or
-                // anything after its End) is dropped unrendered and raises no event — iOS parity.
+                // A stale update (older than the one shown, or after End) is dropped with no event.
                 if (!liveUpdateOrderGuard.accept(extras)) {
                     config.logger.debug(
                         config.accountId,
@@ -1152,11 +1149,7 @@ internal constructor(
         return result
     }
 
-    /**
-     * Opt-in ([CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled]): a `subscribe` message schedules its topic
-     * unsubscription at `dismissal_date` (else START + 12h). Off by default — a late topic push is then caught at
-     * receipt instead. dismissal_date governs only the topic subscription; the notification itself is untouched.
-     */
+    /** With the opt-in expiry worker on, schedules a `subscribe`'s topic unsubscription at its `dismissal_date`. */
     private fun scheduleBroadcastExpiryIfSubscribe(context: Context, extras: Bundle) {
         if (!CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled() || !LiveUpdateBroadcast.isSubscribe(extras)) {
             return

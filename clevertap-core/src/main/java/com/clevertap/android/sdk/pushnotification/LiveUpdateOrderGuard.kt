@@ -8,20 +8,9 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.utils.Clock
 
 /**
- * Drops stale Live Updates. FCM guarantees no delivery order, and topic fan-out plus direct sends can interleave, so an
- * older update may land after a newer one. iOS ActivityKit drops such updates natively (by `timestamp`); Android has no
- * equivalent, so the SDK does it here.
- *
- * Per `wzrk_activityId` it remembers the newest `wzrk_la_seq` and the newest `timestamp` accepted, and whether the
- * activity has ended. The two are on different scales (a counter vs epoch seconds), so they are kept apart and compared
- * like with like: `wzrk_la_seq` when both pushes have it, else `timestamp`:
- * - an update/start older than the newest accepted is dropped (equal is allowed; `wzrk_pid` dedupe covers exact
- *   duplicates);
- * - once an `end` is accepted, every later non-end push for that activity is dropped;
- * - an `end` itself is never dropped (iOS parity).
- *
- * A push without `wzrk_activityId` or an order value is always accepted (no guard). Persisted so it holds across
- * process death; entries older than [RETENTION_SECONDS] are ignored on read and pruned on write.
+ * Drops stale Live Updates, since FCM doesn't keep delivery order. Per `wzrk_activityId` it keeps the newest
+ * `wzrk_la_seq` and `timestamp` (compared only like with like) and whether it ended: an older update is dropped, and so
+ * is anything after an `end`. An `end` is never dropped, and a push with no order value is never guarded.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class LiveUpdateOrderGuard(

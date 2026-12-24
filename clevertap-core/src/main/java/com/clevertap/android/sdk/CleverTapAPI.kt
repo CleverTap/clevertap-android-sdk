@@ -3929,12 +3929,9 @@ internal constructor(
             liveUpdateNotificationFactory
 
         /**
-         * Opt-in: when enabled, each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes
-         * this install from the run's FCM topic at its `dismissal_date`, even if the app is not running. Disabled by
-         * default: the topic is then unsubscribed by its `unsubscribe` message, or when a push for the expired run (or
-         * the next broadcast `subscribe`) arrives. No effect on SDK init.
-         *
-         * Call this in [Application.onCreate].
+         * Opt-in: each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes the run's FCM
+         * topic at its `dismissal_date`, even if the app isn't running. Off by default, when an expired topic is
+         * unsubscribed on its next push or the next `subscribe`. Call it in [Application.onCreate].
          *
          * @param enabled `true` to schedule the unsubscribe job
          */

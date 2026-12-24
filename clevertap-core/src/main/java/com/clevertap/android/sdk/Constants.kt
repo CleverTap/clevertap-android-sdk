@@ -363,48 +363,34 @@ public object Constants {
     public const val LIVE_UPDATE_STATE_UPDATED: String = "Updated"
     public const val LIVE_UPDATE_STATE_ENDED: String = "Ended"
     public const val LIVE_UPDATE_STATE_DISMISSED: String = "Dismissed"
-    // --- Live Updates: broadcast mode ---
-    // A broadcast START arrives 1:1 on the device token; the SDK then subscribes to its FCM topic,
-    // on which every later update/end for that run is delivered.
-    /**
-     * "0" = 1:1 (default when absent), "1" = broadcast. Analytics only — flows into evtData; the SDK's topic handling
-     * is driven by [WZRK_TOPIC_ACTION], never by this.
-     */
+    // Live Updates: broadcast mode
+    /** "1" = broadcast, "0" or absent = 1:1. Analytics only; topic handling is driven by [WZRK_TOPIC_ACTION]. */
     public const val WZRK_LIVE_UPDATE_ACTIVITY_TYPE: String = "wzrk_activityType"
     public const val LIVE_UPDATE_ACTIVITY_TYPE_BROADCAST: String = "1"
-    /** FCM topic for this broadcast run. A new topic per broadcast. */
+    /** FCM topic of a broadcast run; a new one per run. */
     public const val WZRK_LIVE_UPDATE_TOPIC: String = "wzrk_topic"
     /**
-     * Topic subscription control, independent of the Live Activity lifecycle (`wzrk_la_event`):
-     * [TOPIC_ACTION_SUBSCRIBE] or [TOPIC_ACTION_UNSUBSCRIBE] the install to/from `wzrk_topic`. May ride a Live Update
-     * push or come alone (then it is never rendered).
+     * [TOPIC_ACTION_SUBSCRIBE] or [TOPIC_ACTION_UNSUBSCRIBE] for `wzrk_topic`. May ride a Live Update or come alone, in
+     * which case it is never rendered.
      */
     public const val WZRK_TOPIC_ACTION: String = "wzrk_topic_action"
     public const val TOPIC_ACTION_SUBSCRIBE: String = "subscribe"
     public const val TOPIC_ACTION_UNSUBSCRIBE: String = "unsubscribe"
     /**
-     * On a `subscribe` message: "true" makes a user swipe-away of the run's notification also unsubscribe the topic.
-     * Default false (swipe only raises Dismissed). Not supported by `pt_manual_carousel` and the product display
-     * template: they set their own delete intent, so the SDK's swipe hook never runs for them.
+     * "true" on a `subscribe`: a swipe also unsubscribes the topic. Not supported by `pt_manual_carousel` or product
+     * display, which set their own delete intent.
      */
     public const val WZRK_TOPIC_UNSUB_ON_DISMISS: String = "wzrk_topic_unsub_on_dismiss"
     /**
-     * Epoch seconds after which the run's topic subscription is over. The SDK unsubscribes an expired run on its next
-     * push, on the next `subscribe`, or on time when the optional expiry worker is on; otherwise a quiet expired topic
-     * stays subscribed. The notification itself is untouched.
+     * Epoch seconds after which the run's topic is unsubscribed: on its next push or `subscribe`, or on time with the
+     * expiry worker. The notification is untouched.
      */
     public const val WZRK_LIVE_UPDATE_DISMISSAL_DATE: String = "dismissal_date"
     /** Fallback topic lifetime when dismissal_date is absent/invalid: START + 12h. */
     public const val LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS: Long = 12L * 60 * 60
-    /**
-     * Optional monotonic sequence of a Live Update within its activity; orders out-of-order deliveries. Falls back to
-     * [LIVE_UPDATE_TIMESTAMP] when absent.
-     */
+    /** Optional per-activity sequence that orders Live Updates; [LIVE_UPDATE_TIMESTAMP] is the fallback. */
     public const val WZRK_LIVE_UPDATE_SEQ: String = "wzrk_la_seq"
-    /**
-     * Epoch seconds the backend stamped on the push; the ordering fallback (iOS ActivityKit drops updates whose
-     * timestamp is older than the activity's current one).
-     */
+    /** Epoch seconds the backend stamped on the push; the ordering fallback. */
     public const val LIVE_UPDATE_TIMESTAMP: String = "timestamp"
     // Note: a missing Live Update channel falls back to the shared push fallback channel
     // (FCM_FALLBACK_NOTIFICATION_CHANNEL_ID via CTXtensions.getOrCreateChannel), not a bespoke one.
