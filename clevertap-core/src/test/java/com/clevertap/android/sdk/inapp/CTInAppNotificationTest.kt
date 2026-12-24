@@ -358,6 +358,7 @@ class CTInAppNotificationTest {
         assertEquals(expected.heightPercentage, actual.heightPercentage)
         assertEquals(expected.widthPercentage, actual.widthPercentage)
         assertEquals(expected.aspectRatio, actual.aspectRatio, absoluteTolerance = Double.MIN_VALUE)
+        assertEquals(expected.safeAreaMode, actual.safeAreaMode)
         assertEquals(expected.showCloseButton, actual.showCloseButton)
         assertEquals(expected.html, actual.html)
         assertEquals(expected.id, actual.id)

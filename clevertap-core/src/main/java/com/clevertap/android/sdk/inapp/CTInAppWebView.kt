@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Point
 import android.os.Build
+import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -28,6 +29,52 @@ constructor(
 ) : WebView(context) {
 
     companion object {
+        private val VIEWPORT_META = Regex("<meta[^>]*name\\s*=\\s*[\"']viewport[\"'][^>]*>", RegexOption.IGNORE_CASE)
+        private val CONTENT_ATTRIBUTE = Regex("content\\s*=\\s*([\"'])(.*?)\\1", RegexOption.IGNORE_CASE)
+        private const val VIEWPORT_FIT_COVER = "viewport-fit=cover"
+
+        /**
+         * The style the SDK puts at the top of the page's head to size its body. An edge-to-edge page follows the
+         * WebView's size as it changes (insets arrive after the page loads), so its body is sized relative to the
+         * viewport rather than pinned to the size at load time; the root gets a height too, or a percentage body height
+         * has nothing to resolve against and a page that does not size its root itself collapses to nothing. The page's
+         * own styles come after this one, so they still win.
+         *
+         * Example: edge to edge → `html{height:100%}body{width:100%;height:100%;...}`; otherwise → `body{width: 411px;
+         * height: 891px; ...}`.
+         */
+        internal fun sizingStyle(fillsWindow: Boolean, widthCss: Int, heightCss: Int): String =
+            if (fillsWindow) {
+                "<style>html{height:100%}body{width:100%;height:100%;margin:0;padding:0;}</style>"
+            } else {
+                "<style>body{width: ${widthCss}px; height: ${heightCss}px; margin: 0; padding:0;}</style>"
+            }
+
+        /**
+         * Adds `viewport-fit=cover` to the page's viewport meta, or adds a viewport meta that has it, so a page drawn
+         * edge to edge lays out under the system bars rather than inside the safe area. The iOS SDK does the same.
+         *
+         * Example: `<meta name="viewport" content="width=device-width, initial-scale=1">` becomes `<meta
+         * name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+         */
+        internal fun withViewportFitCover(html: String): String {
+            val meta = VIEWPORT_META.find(html)
+            if (meta == null) {
+                val added =
+                    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, $VIEWPORT_FIT_COVER\">"
+                return html.replaceFirst("<head>", "<head>$added")
+            }
+            val content =
+                CONTENT_ATTRIBUTE.find(meta.value)?.takeUnless {
+                    meta.value.contains("viewport-fit", ignoreCase = true)
+                } ?: return html
+            val quote = content.groupValues[1]
+            val value = content.groupValues[2].trim().trimEnd(',')
+            val updatedContent = "content=$quote$value, $VIEWPORT_FIT_COVER$quote"
+            val updatedMeta = meta.value.replaceRange(content.range, updatedContent)
+            return html.replaceRange(meta.range, updatedMeta)
+        }
+
         private const val JAVASCRIPT_INTERFACE_NAME: String = "CleverTap"
         private const val DEFAULT_ASPECT_RATIO = -1.0
         private const val WEB_VIEW_ID = 188293
@@ -36,6 +83,12 @@ constructor(
     @JvmField val dim: Point = Point()
 
     var isFullscreen = false
+
+    /**
+     * True for a full-screen in-app drawn edge to edge, behind the system bars. Its size is then the whole window, not
+     * the window minus the bars.
+     */
+    var fillsWindow = false
 
     @SuppressLint("ResourceType")
     constructor(
@@ -82,6 +135,12 @@ constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         updateDimension()
+        if (fillsWindow) {
+            // An edge-to-edge in-app takes the space its parent gives it, so margins that keep it clear of a side
+            // cutout narrow it instead of pushing it off the screen.
+            dim.x = MeasureSpec.getSize(widthMeasureSpec).takeIf { it > 0 } ?: dim.x
+            dim.y = MeasureSpec.getSize(heightMeasureSpec).takeIf { it > 0 } ?: dim.y
+        }
         setMeasuredDimension(dim.x, dim.y)
     }
 
@@ -95,10 +154,16 @@ constructor(
         val mHeight = (dim.y / d).toInt()
         val mWidth = (dim.x / d).toInt()
 
-        val style = "<style>body{width: ${mWidth}px; height: ${mHeight}px; margin: 0; padding:0;}</style>"
+        val style = sizingStyle(fillsWindow = fillsWindow, widthCss = mWidth, heightCss = mHeight)
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
-        val inAppHtml = html.replaceFirst("<head>", "<head>$style")
+        val sizedHtml = html.replaceFirst("<head>", "<head>$style")
+        val inAppHtml =
+            if (fillsWindow) {
+                withViewportFitCover(sizedHtml)
+            } else {
+                sizedHtml
+            }
         Logger.v("Density appears to be $d")
 
         setInitialScale((d * 100).toInt())
@@ -162,7 +227,7 @@ constructor(
 
         val metrics = windowManager.currentWindowMetrics
         val availableWidth =
-            if (isFullscreen) {
+            if (isFullscreen || fillsWindow) {
                 metrics.bounds.width()
             } else {
                 val insets =
@@ -183,7 +248,7 @@ constructor(
 
         val metrics = windowManager.currentWindowMetrics
         val availableHeight =
-            if (isFullscreen) {
+            if (isFullscreen || fillsWindow) {
                 metrics.bounds.height()
             } else {
                 val insets =
@@ -197,14 +262,28 @@ constructor(
 
     @Px
     private fun calculateWidthWithDisplayMetrics(): Int {
-        val metrics = resources.displayMetrics
+        val metrics = displayMetricsForSizing()
         return (metrics.widthPixels * widthPercentage / 100f).toInt()
     }
 
     @Px
     private fun calculateHeightWithDisplayMetrics(): Int {
-        val metrics = resources.displayMetrics
+        val metrics = displayMetricsForSizing()
         return (metrics.heightPixels * heightPercentage / 100f).toInt()
+    }
+
+    /**
+     * Below Android 11 the resources' display metrics leave out the navigation bar, so an in-app drawn behind it uses
+     * the display's real size instead.
+     */
+    @Suppress("DEPRECATION") // defaultDisplay and getRealMetrics are the only way to get the real size below API 30
+    private fun displayMetricsForSizing(): DisplayMetrics {
+        if (!fillsWindow) {
+            return resources.displayMetrics
+        }
+        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        val display = windowManager?.defaultDisplay ?: return resources.displayMetrics
+        return DisplayMetrics().also { display.getRealMetrics(it) }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
