@@ -99,6 +99,7 @@ internal abstract class CTInAppBasePartialHtmlFragment :
                     widthPercentage = inAppNotification.widthPercentage,
                     heightPercentage = inAppNotification.heightPercentage,
                     aspectRatio = inAppNotification.aspectRatio,
+                    fontScalingEnabled = config.isInAppFontScalingEnabled(),
                 )
             this.webView = webView
             val webViewClient = InAppWebViewClient(this)

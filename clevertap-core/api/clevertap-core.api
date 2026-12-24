@@ -440,6 +440,7 @@ public final class com/clevertap/android/sdk/CleverTapInstanceConfig : android/o
 	public final fun getSpikyProxyDomain ()Ljava/lang/String;
 	public final fun isAnalyticsOnly ()Z
 	public final fun isEncryptionInTransitEnabled ()Z
+	public final fun isInAppFontScalingEnabled ()Z
 	public final fun isSslPinningEnabled ()Z
 	public final synthetic fun ktGetAccountId ()Ljava/lang/String;
 	public final synthetic fun ktGetAccountRegion ()Ljava/lang/String;
@@ -457,11 +458,13 @@ public final class com/clevertap/android/sdk/CleverTapInstanceConfig : android/o
 	public final synthetic fun ktGetSpikyProxyDomain ()Ljava/lang/String;
 	public final synthetic fun ktIsAnalyticsOnly ()Z
 	public final synthetic fun ktIsEncryptionInTransitEnabled ()Z
+	public final synthetic fun ktIsInAppFontScalingEnabled ()Z
 	public final synthetic fun ktIsSslPinningEnabled ()Z
 	public final synthetic fun ktSetAnalyticsOnly (Z)V
 	public final synthetic fun ktSetCustomHandshakeDomain (Ljava/lang/String;)V
 	public final synthetic fun ktSetDebugLevel (I)V
 	public final synthetic fun ktSetEnableCustomCleverTapId (Z)V
+	public final synthetic fun ktSetInAppFontScalingEnabled (Z)V
 	public final synthetic fun ktSetProxyDomain (Ljava/lang/String;)V
 	public final synthetic fun ktSetSpikyProxyDomain (Ljava/lang/String;)V
 	public final fun setAnalyticsOnly (Z)V
@@ -474,6 +477,7 @@ public final class com/clevertap/android/sdk/CleverTapInstanceConfig : android/o
 	public final fun setEncryptionInTransit (Z)V
 	public final fun setEncryptionLevel (Lcom/clevertap/android/sdk/cryption/EncryptionLevel;)V
 	public final fun setIdentityKeys ([Ljava/lang/String;)V
+	public final fun setInAppFontScalingEnabled (Z)V
 	public final fun setProxyDomain (Ljava/lang/String;)V
 	public final fun setSpikyProxyDomain (Ljava/lang/String;)V
 	public final fun useGoogleAdId (Z)V

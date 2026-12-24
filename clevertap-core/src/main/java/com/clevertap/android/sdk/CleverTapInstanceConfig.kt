@@ -41,6 +41,7 @@ public class CleverTapInstanceConfig : Parcelable {
     private var debugLevelValue = 0
     private var disableAppLaunchedEventValue = false
     private var enableCustomCleverTapIdValue = false
+    private var inAppFontScalingValue = true
     private var fcmSenderIdValue: String? = null
     private var defaultInstance = false
     private lateinit var loggerValue: Logger
@@ -71,6 +72,7 @@ public class CleverTapInstanceConfig : Parcelable {
         sslPinning = config.sslPinning
         backgroundSyncValue = config.backgroundSyncValue
         enableCustomCleverTapIdValue = config.enableCustomCleverTapIdValue
+        inAppFontScalingValue = config.inAppFontScalingValue
         fcmSenderIdValue = config.fcmSenderIdValue
         packageNameValue = config.packageNameValue
         beta = config.beta
@@ -104,6 +106,7 @@ public class CleverTapInstanceConfig : Parcelable {
         fcmSenderIdValue = manifest.fcmSenderId
         packageNameValue = manifest.packageName
         enableCustomCleverTapIdValue = manifest.useCustomId()
+        inAppFontScalingValue = manifest.isInAppFontScalingEnabled
         beta = manifest.enableBeta()
         /*
          * For default instance, use manifest meta, otherwise use from setter field
@@ -203,6 +206,9 @@ public class CleverTapInstanceConfig : Parcelable {
             if (json.has(KEY_ENABLE_CUSTOM_CT_ID)) {
                 enableCustomCleverTapIdValue = json.getBoolean(KEY_ENABLE_CUSTOM_CT_ID)
             }
+            if (json.has(KEY_INAPP_FONT_SCALING)) {
+                inAppFontScalingValue = json.getBoolean(KEY_INAPP_FONT_SCALING)
+            }
             if (json.has(KEY_FCM_SENDER_ID)) {
                 fcmSenderIdValue = json.getString(KEY_FCM_SENDER_ID)
             }
@@ -253,6 +259,7 @@ public class CleverTapInstanceConfig : Parcelable {
         identityKeysValue = parcel.createStringArray()
         encryptionLevelValue = parcel.readInt()
         encryptionInTransitValue = parcel.readString()
+        inAppFontScalingValue = parcel.readFlag()
         try {
             val allowedTypesJsonArray = JSONArray(parcel.readString())
             for (i in 0 until allowedTypesJsonArray.length()) {
@@ -559,8 +566,34 @@ public class CleverTapInstanceConfig : Parcelable {
         dest.writeStringArray(identityKeysValue)
         dest.writeInt(encryptionLevelValue)
         dest.writeString(encryptionInTransitValue)
+        dest.writeFlag(inAppFontScalingValue)
         dest.writeString(pushTypesJson().toString())
     }
+
+    /**
+     * Whether in-apps of this instance follow the system font size, up to 200%. The initial value comes from the
+     * manifest's `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` meta-data and is `true` when the manifest does not set it.
+     *
+     * @return `true` if in-app text follows the system font size
+     */
+    public fun isInAppFontScalingEnabled(): Boolean = inAppFontScalingValue
+
+    /**
+     * Turns the in-app font size scaling on or off for this instance. The value set here wins over the manifest's
+     * `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` meta-data. When it is `true`, native in-apps follow the system font size up
+     * to 200%, and HTML in-apps also scale every `rem` length (padding, widths, heights). When it is `false`, in-apps
+     * keep their size at every system font size.
+     *
+     * @param enabled `true` to follow the system font size, `false` to keep the in-app size fixed
+     */
+    public fun setInAppFontScalingEnabled(enabled: Boolean) {
+        inAppFontScalingValue = enabled
+    }
+
+    /** Kotlin property syntax, equivalent to [isInAppFontScalingEnabled] / [setInAppFontScalingEnabled]. */
+    public var isInAppFontScalingEnabled: Boolean
+        @JvmSynthetic @JvmName("ktIsInAppFontScalingEnabled") inline get() = isInAppFontScalingEnabled()
+        @JvmSynthetic @JvmName("ktSetInAppFontScalingEnabled") inline set(value) = setInAppFontScalingEnabled(value)
 
     /**
      * Whether a custom CleverTap ID may be supplied. The initial value comes from the manifest's
@@ -724,6 +757,7 @@ public class CleverTapInstanceConfig : Parcelable {
                     put(KEY_BETA, isBeta)
                     put(KEY_ENCRYPTION_LEVEL, encryptionLevel)
                     put(KEY_ENCRYPTION_IN_TRANSIT, encryptionInTransitValue)
+                    put(KEY_INAPP_FONT_SCALING, inAppFontScalingValue)
                     put(KEY_PUSH_TYPES, pushTypesJson())
                 }
                 .toString()
@@ -773,6 +807,7 @@ public class CleverTapInstanceConfig : Parcelable {
         private const val KEY_SSL_PINNING = "sslPinning"
         private const val KEY_BACKGROUND_SYNC = "backgroundSync"
         private const val KEY_ENABLE_CUSTOM_CT_ID = "getEnableCustomCleverTapId"
+        private const val KEY_INAPP_FONT_SCALING = "inAppFontScalingEnabled"
         private const val KEY_BETA = "beta"
         private const val KEY_IDENTITY_TYPES = "identityTypes"
         private const val KEY_PACKAGE_NAME = "packageName"
