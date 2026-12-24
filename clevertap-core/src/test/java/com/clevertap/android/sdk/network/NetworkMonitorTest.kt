@@ -15,6 +15,7 @@ import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowConnectivityManager
+import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.shadows.ShadowNetworkInfo
 
@@ -200,5 +201,25 @@ class NetworkMonitorTest : BaseTestCase() {
         val monitor = createNetworkMonitor()
         assertFalse(monitor.isNetworkOnline()) // offline treat hona chahiye
         monitor.cleanup()
+    }
+
+    @Test
+    fun test_onNetworkChanged_runsWhenTheStateChanges_notWhenTheSameStateArrivesAgain() {
+        val monitor = createNetworkMonitor()
+        var changes = 0
+        monitor.onNetworkChanged = Runnable { changes++ }
+        val callback = shadowCM.networkCallbacks.first()
+        val network = ShadowNetwork.newInstance(1)
+        val wifi = ShadowNetworkCapabilities.newInstance()
+        shadowOf(wifi).addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+
+        callback.onCapabilitiesChanged(network, wifi)
+        callback.onCapabilitiesChanged(network, wifi)
+        val afterSameStateTwice = changes
+        callback.onLost(network)
+        monitor.cleanup()
+
+        assertEquals(1, afterSameStateTwice)
+        assertEquals(2, changes)
     }
 }

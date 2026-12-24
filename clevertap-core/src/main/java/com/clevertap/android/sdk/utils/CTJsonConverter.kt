@@ -79,6 +79,27 @@ internal object CTJsonConverter {
             "BluetoothVersion",
             "Radio",
             "LIAMC",
+            "lowPower",
+            "thermal",
+            "darkMode",
+            "textSize",
+            "reduceMotion",
+            "pushStatus",
+            "batt",
+            "chg",
+            "ram",
+            "cpu",
+            "boldText",
+            "instSrc",
+            "exitRsn",
+            "exitStatus",
+            "exitImp",
+            "exitTs",
+            "anrType",
+            "anrTimeout",
+            "anrUser",
+            "metered",
+            "lowData",
         )
 
     @JvmStatic
@@ -116,6 +137,9 @@ internal object CTJsonConverter {
             evtData.put("dpi", deviceInfo.dpi)
             evtData.put("dt", DeviceInfo.getDeviceType(deviceInfo.context))
             evtData.put("locale", deviceInfo.locale)
+
+            putDeviceState(evtData = evtData, deviceInfo = deviceInfo)
+            putDeviceSpecs(evtData = evtData, deviceInfo = deviceInfo)
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 evtData.put("abckt", deviceInfo.appBucket)
@@ -182,11 +206,44 @@ internal object CTJsonConverter {
         }
     }
 
+    // Same keys as iOS. putOpt leaves out values that can't be read.
+    // Per resume values. One snapshot, so a display update between two reads can't mix old and new values
+    // in one payload.
+    private fun putDeviceState(evtData: JSONObject, deviceInfo: DeviceInfo) {
+        val deviceState = deviceInfo.deviceState
+        evtData.putOpt("lowPower", deviceState.lowPower)
+        evtData.putOpt("thermal", deviceState.thermal)
+        evtData.putOpt("darkMode", deviceState.darkMode)
+        evtData.putOpt("textSize", deviceState.textSize)
+        evtData.putOpt("boldText", deviceState.boldText)
+        evtData.putOpt("reduceMotion", deviceState.reduceMotion)
+        evtData.putOpt("pushStatus", deviceState.pushStatus)
+        evtData.putOpt("batt", deviceState.batt)
+        evtData.putOpt("chg", deviceState.chg)
+    }
+
+    // Read once per launch, sent with every request like the other af fields.
+    private fun putDeviceSpecs(evtData: JSONObject, deviceInfo: DeviceInfo) {
+        evtData.putOpt("ram", deviceInfo.ramTier)
+        evtData.putOpt("cpu", deviceInfo.cpuCores)
+        evtData.putOpt("instSrc", deviceInfo.installSource)
+        evtData.putOpt("exitRsn", deviceInfo.lastExitReason)
+        evtData.putOpt("exitStatus", deviceInfo.lastExitStatus)
+        evtData.putOpt("exitImp", deviceInfo.lastExitImportance)
+        evtData.putOpt("exitTs", deviceInfo.lastExitTimestampSeconds)
+        evtData.putOpt("anrType", deviceInfo.lastAnrType)
+        evtData.putOpt("anrTimeout", deviceInfo.lastAnrTimeoutMs)
+        evtData.putOpt("anrUser", deviceInfo.isLastAnrUserPerceptible)
+    }
+
     private fun putNetworkInfo(evtData: JSONObject, deviceInfo: DeviceInfo) {
-        deviceInfo.isWifiConnected?.let { evtData.put("wifi", it) }
-        deviceInfo.isBluetoothEnabled?.let { evtData.put("BluetoothEnabled", it) }
+        val networkInfo = deviceInfo.networkSnapshot
+        evtData.putOpt("wifi", networkInfo.wifi)
+        evtData.putOpt("BluetoothEnabled", networkInfo.bluetoothEnabled)
+        evtData.putOpt("Radio", networkInfo.radio)
+        evtData.putOpt("metered", networkInfo.metered)
+        evtData.putOpt("lowData", networkInfo.lowData)
         deviceInfo.bluetoothVersion?.let { evtData.put("BluetoothVersion", it) }
-        deviceInfo.networkType?.let { evtData.put("Radio", it) }
     }
 
     // Validation
