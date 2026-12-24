@@ -159,8 +159,10 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
         val webView = webView ?: return
         if (webView.width == 0 || webView.height == 0 || webView.isLayoutRequested) {
             // Not laid out at its current margins yet: the page needs the WebView's final size to know when it has
-            // settled.
-            webView.doOnLayout { pushSafeAreaToPage() }
+            // settled. Posted, because layout listeners run before View.layout() clears the layout-requested flag:
+            // pushing from inside the listener would see the flag still set and wait again, for a layout that may
+            // never come.
+            webView.doOnLayout { webView.post { pushSafeAreaToPage() } }
             return
         }
         val published = publishedInsets(mode)
