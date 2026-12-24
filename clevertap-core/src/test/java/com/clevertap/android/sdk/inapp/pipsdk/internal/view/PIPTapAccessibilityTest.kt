@@ -148,7 +148,7 @@ class PIPTapAccessibilityTest {
 
     @Test
     fun `compact buttons stay separate TalkBack items once the controls show`() {
-        val cv = compact(PIPOnTapAction.REDIRECT)
+        val cv = compact(PIPOnTapAction.EXPAND) // controls always visible, and the link button is shown
         val link = h.find(cv, R.string.ct_action_button_content_description)!!
         assertTrue(h.visibleToTalkBack(link))
         assertTrue(link.createAccessibilityNodeInfo().isClickable)

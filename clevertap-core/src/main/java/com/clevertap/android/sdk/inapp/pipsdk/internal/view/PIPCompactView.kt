@@ -123,7 +123,7 @@ internal class PIPCompactView(
                 contentDescription = context.getString(R.string.ct_action_button_content_description)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 visibility =
-                    if (cfg.action != null) {
+                    if (cfg.action != null && cfg.onTap.showsActionButton) {
                         View.VISIBLE
                     } else {
                         View.GONE

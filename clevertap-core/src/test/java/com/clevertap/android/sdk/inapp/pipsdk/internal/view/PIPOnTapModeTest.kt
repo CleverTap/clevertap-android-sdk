@@ -1,5 +1,6 @@
 package com.clevertap.android.sdk.inapp.pipsdk.internal.view
 
+import android.view.View
 import android.view.ViewGroup
 import com.clevertap.android.sdk.R
 import com.clevertap.android.sdk.inapp.CTInAppAction
@@ -118,6 +119,42 @@ class PIPOnTapModeTest {
         h.tap(cv, assertNotNull(h.find(cv, R.string.ct_pip_expand_button_content_description)))
         assertEquals(1, expands)
         assertEquals(0, actions)
+    }
+
+    @Test
+    fun `link button - hidden in redirect mode (the PIP itself is the link), compact and expanded`() {
+        val cv = compact(PIPOnTapAction.REDIRECT)
+        assertEquals(View.GONE, assertNotNull(h.find(cv, R.string.ct_action_button_content_description)).visibility)
+        val ev = expanded(PIPOnTapAction.REDIRECT)
+        assertEquals(View.GONE, assertNotNull(h.find(ev, R.string.ct_action_button_content_description)).visibility)
+    }
+
+    @Test
+    fun `link button - shown in controls and expand modes, compact and expanded, as before`() {
+        for (mode in listOf(PIPOnTapAction.CONTROLS, PIPOnTapAction.EXPAND)) {
+            val cv = compact(mode)
+            assertEquals(
+                View.VISIBLE,
+                assertNotNull(h.find(cv, R.string.ct_action_button_content_description)).visibility,
+                "compact $mode",
+            )
+            val ev = expanded(mode)
+            assertEquals(
+                View.VISIBLE,
+                assertNotNull(h.find(ev, R.string.ct_action_button_content_description)).visibility,
+                "expanded $mode",
+            )
+        }
+    }
+
+    @Test
+    fun `link button - hidden in every mode when the campaign has no click action, as before`() {
+        for (mode in PIPOnTapAction.entries) {
+            val cv = compact(mode, withAction = false)
+            assertEquals(View.GONE, assertNotNull(h.find(cv, R.string.ct_action_button_content_description)).visibility)
+            val ev = expanded(mode, withAction = false)
+            assertEquals(View.GONE, assertNotNull(h.find(ev, R.string.ct_action_button_content_description)).visibility)
+        }
     }
 
     @Test
