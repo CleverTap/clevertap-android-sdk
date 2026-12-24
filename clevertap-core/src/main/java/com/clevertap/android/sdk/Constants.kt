@@ -389,12 +389,23 @@ public object Constants {
      */
     public const val WZRK_TOPIC_UNSUB_ON_DISMISS: String = "wzrk_topic_unsub_on_dismiss"
     /**
-     * Epoch seconds after which the run's topic subscription is over. The SDK unsubscribes an expired run when the next
-     * `subscribe` arrives; a quiet expired topic stays subscribed until then. The notification itself is untouched.
+     * Epoch seconds after which the run's topic subscription is over. The SDK unsubscribes an expired run on its next
+     * push, on the next `subscribe`, or on time when the optional expiry worker is on; otherwise a quiet expired topic
+     * stays subscribed. The notification itself is untouched.
      */
     public const val WZRK_LIVE_UPDATE_DISMISSAL_DATE: String = "dismissal_date"
     /** Fallback topic lifetime when dismissal_date is absent/invalid: START + 12h. */
     public const val LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS: Long = 12L * 60 * 60
+    /**
+     * Optional monotonic sequence of a Live Update within its activity; orders out-of-order deliveries. Falls back to
+     * [LIVE_UPDATE_TIMESTAMP] when absent.
+     */
+    public const val WZRK_LIVE_UPDATE_SEQ: String = "wzrk_la_seq"
+    /**
+     * Epoch seconds the backend stamped on the push; the ordering fallback (iOS ActivityKit drops updates whose
+     * timestamp is older than the activity's current one).
+     */
+    public const val LIVE_UPDATE_TIMESTAMP: String = "timestamp"
     // Note: a missing Live Update channel falls back to the shared push fallback channel
     // (FCM_FALLBACK_NOTIFICATION_CHANNEL_ID via CTXtensions.getOrCreateChannel), not a bespoke one.
 

@@ -35,6 +35,7 @@ import com.clevertap.android.sdk.interfaces.AudibleNotification
 import com.clevertap.android.sdk.isNotificationChannelEnabled
 import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpWorker
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
+import com.clevertap.android.sdk.pushnotification.work.CTLiveUpdateExpiryWork
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManagerAccessor
 import com.clevertap.android.sdk.task.CTExecutorFactory
@@ -88,6 +89,14 @@ internal constructor(
         )
     }
 
+    /** Drops stale / out-of-order Live Updates (FCM guarantees no delivery order). */
+    private val liveUpdateOrderGuard: LiveUpdateOrderGuard by lazy {
+        LiveUpdateOrderGuard(
+            prefs = StorageHelper.getPreferences(context, LiveUpdateOrderGuard.PREFS_NAMESPACE),
+            clock = clock,
+        )
+    }
+
     private var tokenRefreshListener: DevicePushTokenRefreshListener? = null
 
     init {
@@ -136,8 +145,13 @@ internal constructor(
             // Broadcast topic subscription control (wzrk_topic_action), independent of the Live
             // Activity lifecycle. Acts at receipt; a pure control message stops here unrendered.
             // Only pushes carrying wzrk_topic reach the manager, so nothing else loads its store.
-            if (LiveUpdateBroadcast.topic(extras) != null && !liveUpdateBroadcastManager.onReceived(extras)) {
-                return
+            if (LiveUpdateBroadcast.topic(extras) != null) {
+                val render = liveUpdateBroadcastManager.onReceived(extras)
+                // Before the render check: a pure subscribe is never rendered but still needs its expiry job.
+                scheduleBroadcastExpiryIfSubscribe(context, extras)
+                if (!render) {
+                    return
+                }
             }
 
             val isSilent = extras.getString(Constants.WZRK_PUSH_SILENT, "").equals("true", ignoreCase = true)
@@ -159,6 +173,16 @@ internal constructor(
             // payload has a pt_id (see below).
             // Mirrors the iOS wzrk_la marker; the SDK owns the notification id + lifecycle events.
             if (isLiveUpdate) {
+                // A stale update (older seq/timestamp than one already shown for this activity, or
+                // anything after its End) is dropped unrendered and raises no event — iOS parity.
+                if (!liveUpdateOrderGuard.accept(extras)) {
+                    config.logger.debug(
+                        config.accountId,
+                        "Live Update is older than the one already shown for this activity; dropping.",
+                    )
+                    return
+                }
+
                 // Mode is decided by whether the payload carries a pt_id (surfaced from `data` at
                 // the gate): pt_id present => Mode B (SDK/Push Template renders, and it takes
                 // precedence over a client factory); pt_id absent => Mode A (client factory renders
@@ -1126,6 +1150,30 @@ internal constructor(
             }
         }
         return result
+    }
+
+    /**
+     * Opt-in ([CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled]): a `subscribe` message schedules its topic
+     * unsubscription at `dismissal_date` (else START + 12h). Off by default — a late topic push is then caught at
+     * receipt instead. dismissal_date governs only the topic subscription; the notification itself is untouched.
+     */
+    private fun scheduleBroadcastExpiryIfSubscribe(context: Context, extras: Bundle) {
+        if (!CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled() || !LiveUpdateBroadcast.isSubscribe(extras)) {
+            return
+        }
+        val topic = LiveUpdateBroadcast.topic(extras) ?: return
+        val nowSeconds = clock.currentTimeSeconds()
+        val delayMillis = (LiveUpdateBroadcast.expiresAtSeconds(extras, nowSeconds) - nowSeconds) * 1000
+        if (delayMillis <= 0) {
+            // Already expired: the manager dropped this subscribe without subscribing.
+            return
+        }
+        CTLiveUpdateExpiryWork.schedule(
+            context = context,
+            topic = topic,
+            accountId = config.accountId,
+            delayMillis = delayMillis,
+        )
     }
 
     /**

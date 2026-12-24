@@ -151,6 +151,61 @@ class LiveUpdateBroadcastManagerTest {
         verify { subscriber.subscribe(TOPIC) }
     }
 
+    @Test
+    fun `push for a run past dismissal_date is dropped and unsubscribes`() {
+        every { store.get(TOPIC) } returns entry(TOPIC, expiresAt = NOW)
+        every { store.remove(TOPIC) } returns entry(TOPIC, expiresAt = NOW)
+
+        assertFalse(manager.onReceived(push()))
+        verify { subscriber.unsubscribe(TOPIC) }
+    }
+
+    @Test
+    fun `expire unsubscribes once and ignores an already closed run`() {
+        every { store.remove(TOPIC) } returnsMany listOf(entry(TOPIC), null)
+
+        manager.expire(TOPIC)
+        manager.expire(TOPIC)
+
+        verify(exactly = 1) { subscriber.unsubscribe(TOPIC) }
+    }
+
+    @Test
+    fun `subscribe already past dismissal_date is dropped without subscribing`() {
+        assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW - 1}")))
+
+        verify(exactly = 0) { subscriber.subscribe(any()) }
+        verify(exactly = 0) { store.put(any()) }
+        verify { store.markClosed(TOPIC, untilSeconds = any(), nowSeconds = NOW) }
+    }
+
+    @Test
+    fun `push for a closed topic is dropped and not adopted`() {
+        every { store.isClosed(TOPIC, NOW) } returns true
+
+        assertFalse(manager.onReceived(push()))
+
+        verify(exactly = 0) { store.put(any()) }
+    }
+
+    @Test
+    fun `closing a run marks the topic closed and a new subscribe clears it`() {
+        every { store.remove(TOPIC) } returns entry(TOPIC)
+        every { store.all() } returns emptyList()
+
+        manager.expire(TOPIC)
+        verify {
+            store.markClosed(
+                TOPIC,
+                untilSeconds = NOW + LiveUpdateBroadcastManager.CLOSED_MARKER_SECONDS,
+                nowSeconds = NOW,
+            )
+        }
+
+        manager.onReceived(push(action = "subscribe", dismissal = "${NOW + 60}"))
+        verify { store.clearClosed(TOPIC) }
+    }
+
     private companion object {
         const val NOW = 1_793_943_903L
         const val TOPIC = "ct_la_topic"
