@@ -157,10 +157,9 @@ internal class InAppNotificationActivity :
         )
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
         window.statusBarColor = Color.TRANSPARENT
+        // Navigation bar contrast enforcement is left on: with 3-button navigation Android draws a light scrim behind
+        // the buttons so they stay visible over any creative; the gesture handle adapts its own colour.
         window.navigationBarColor = Color.TRANSPARENT
-        if (VERSION.SDK_INT >= VERSION_CODES.Q) {
-            window.isNavigationBarContrastEnforced = false
-        }
         if (VERSION.SDK_INT >= VERSION_CODES.P) {
             window.attributes =
                 window.attributes.apply {

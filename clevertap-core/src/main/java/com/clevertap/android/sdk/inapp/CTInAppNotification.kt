@@ -755,7 +755,7 @@ public class CTInAppNotification : Parcelable {
                             }
                         }
                     }
-                    safeAreaMode = resolveSafeAreaMode(displayParams)
+                    safeAreaMode = resolveSafeAreaMode(jsonObject)
                 }
             }
         } catch (_: JSONException) {
@@ -766,16 +766,21 @@ public class CTInAppNotification : Parcelable {
     /**
      * The safe-area mode for a full-screen AIB in-app, `null` for anything else. Runs after [inAppType], [aspectRatio]
      * and [customInAppUrl] are set. An in-app counts as AIB when it has an aspect ratio, as on iOS, or when the
-     * dashboard sent the `safeArea` key, which only the AIB editor does.
+     * dashboard sent the `safeArea` key, which only the AIB editor does. The key sits at the root of the in-app payload
+     * ([inAppJson]), next to `tap_outside_dismiss`, where the iOS SDK reads it too.
+     *
+     * JavaScript must be on: the page gets the insets, and in content mode is moved clear of the system UI, by a
+     * script. Without it the in-app keeps today's letterboxed layout rather than run edge to edge with nothing moved.
      */
-    private fun resolveSafeAreaMode(displayParams: JSONObject?): SafeAreaMode? {
-        val hasModeKey = displayParams?.has(SafeAreaMode.PAYLOAD_KEY) == true
+    private fun resolveSafeAreaMode(inAppJson: JSONObject): SafeAreaMode? {
+        val hasModeKey = inAppJson.has(SafeAreaMode.PAYLOAD_KEY)
         val isAdvancedBuilder = aspectRatio > 0.0 || hasModeKey
         val isFullScreen = inAppType == CTInAppType.CTInAppTypeCoverHTML
-        if (!isAdvancedBuilder || !isFullScreen || !customInAppUrl.isNullOrEmpty()) {
+        val isScriptedInlineHtml = customInAppUrl.isNullOrEmpty() && isJsEnabled
+        if (!isAdvancedBuilder || !isFullScreen || !isScriptedInlineHtml) {
             return null
         }
-        return SafeAreaMode.fromWireValue(displayParams?.optString(SafeAreaMode.PAYLOAD_KEY, ""))
+        return SafeAreaMode.fromWireValue(inAppJson.optString(SafeAreaMode.PAYLOAD_KEY, ""))
     }
 
     private fun isKeyValid(b: Bundle, key: String?, type: KClass<*>): Boolean {

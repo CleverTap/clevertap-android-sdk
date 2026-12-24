@@ -34,6 +34,23 @@ constructor(
         private const val VIEWPORT_FIT_COVER = "viewport-fit=cover"
 
         /**
+         * The style the SDK puts at the top of the page's head to size its body. An edge-to-edge page follows the
+         * WebView's size as it changes (insets arrive after the page loads), so its body is sized relative to the
+         * viewport rather than pinned to the size at load time; the root gets a height too, or a percentage body height
+         * has nothing to resolve against and a page that does not size its root itself collapses to nothing. The page's
+         * own styles come after this one, so they still win.
+         *
+         * Example: edge to edge → `html{height:100%}body{width:100%;height:100%;...}`; otherwise → `body{width: 411px;
+         * height: 891px; ...}`.
+         */
+        internal fun sizingStyle(fillsWindow: Boolean, widthCss: Int, heightCss: Int): String =
+            if (fillsWindow) {
+                "<style>html{height:100%}body{width:100%;height:100%;margin:0;padding:0;}</style>"
+            } else {
+                "<style>body{width: ${widthCss}px; height: ${heightCss}px; margin: 0; padding:0;}</style>"
+            }
+
+        /**
          * Adds `viewport-fit=cover` to the page's viewport meta, or adds a viewport meta that has it, so a page drawn
          * edge to edge lays out under the system bars rather than inside the safe area. The iOS SDK does the same.
          *
@@ -137,15 +154,7 @@ constructor(
         val mHeight = (dim.y / d).toInt()
         val mWidth = (dim.x / d).toInt()
 
-        // An edge-to-edge page follows the WebView's size as it changes (insets arrive after the page loads), so its
-        // body is sized relative to the viewport rather than pinned to the size at load time.
-        val bodySize =
-            if (fillsWindow) {
-                "width: 100%; height: 100%;"
-            } else {
-                "width: ${mWidth}px; height: ${mHeight}px;"
-            }
-        val style = "<style>body{$bodySize margin: 0; padding:0;}</style>"
+        val style = sizingStyle(fillsWindow = fillsWindow, widthCss = mWidth, heightCss = mHeight)
         // Literal (non-regex) replacement: avoids compiling a Regex per render and avoids treating
         // any $/\ in the replacement as regex back-references.
         val sizedHtml = html.replaceFirst("<head>", "<head>$style")

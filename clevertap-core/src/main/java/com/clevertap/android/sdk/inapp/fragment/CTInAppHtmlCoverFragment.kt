@@ -25,8 +25,14 @@ private const val CLOSE_BUTTON_MARGIN_DIVISOR = 4
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
 
-    /** The latest system bar insets, in device pixels. Kept so a page that loads after they arrive still gets them. */
-    private var systemInsets: Insets = Insets.NONE
+    /**
+     * Where the system UI covers the page, edge by edge, in device pixels; see [controlInsets]. Kept so a page that
+     * loads after the insets arrive still gets them.
+     */
+    private var controlInsets: Insets = Insets.NONE
+
+    /** The display cutout, in device pixels. */
+    private var cutoutInsets: Insets = Insets.NONE
 
     /** The safe-area mode when this in-app is drawn edge to edge, `null` when it keeps to the safe area. */
     private val edgeToEdgeMode: SafeAreaMode?
@@ -70,7 +76,7 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
     }
 
     /**
-     * An edge-to-edge in-app keeps the whole window and follows the system bar insets instead: the close button stays
+     * An edge-to-edge in-app keeps the whole window and follows the system insets instead: the close button stays
      * inside them and the page gets them as CSS variables. Runs again on rotation, on a foldable changing screens and
      * when the navigation mode changes.
      *
@@ -79,11 +85,12 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
      */
     private fun trackSystemInsets(inAppView: View) {
         ViewCompat.setOnApplyWindowInsetsListener(inAppView) { _, windowInsets ->
-            val insets =
-                windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            if (insets != systemInsets) {
-                systemInsets = insets
-                keepPageClearOfSideInsets()
+            val controls = controlInsetsOf(windowInsets)
+            val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            if (controls != controlInsets || cutout != cutoutInsets) {
+                controlInsets = controls
+                cutoutInsets = cutout
+                keepPageClearOfSideControls()
                 placeCloseButtonInsideInsets()
                 pushSafeAreaToPage()
             }
@@ -93,32 +100,54 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
     }
 
     /**
-     * In [SafeAreaMode.CONTENT], keeps the WebView clear of the left and right insets: in landscape the system bars are
-     * hidden, so the camera cutout on the short edge is the only inset, and the page script only moves content clear of
-     * the top and bottom ones. The page then lays out against the narrower width, as the iOS SDK does with its
-     * horizontal safe area. [SafeAreaMode.FULL] keeps the whole width and gets the side insets as CSS variables.
+     * Where the system UI covers the page, edge by edge, as the iOS safe area does: the status bar and camera cutout at
+     * the top, and elsewhere only system controls that take taps (a 3-button navigation bar at the bottom, or on a side
+     * in landscape). The gesture navigation handle lets taps through to the page, so it counts as 0, like the iOS home
+     * indicator; so does a camera cutout on a side, which iOS leaves alone too.
      *
-     * Example: landscape with the cutout on the left (142 px) → the WebView starts 142 px in; portrait → no change.
+     * Example (portrait): gesture navigation → top 142, bottom 0; 3-button navigation → top 142, bottom 126.
      */
-    private fun keepPageClearOfSideInsets() {
+    private fun controlInsetsOf(windowInsets: WindowInsetsCompat): Insets {
+        val tappable = windowInsets.getInsets(WindowInsetsCompat.Type.tappableElement())
+        val statusBar = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
+        val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        return Insets.of(
+            tappable.left,
+            maxOf(statusBar.top, tappable.top, cutout.top),
+            tappable.right,
+            tappable.bottom,
+        )
+    }
+
+    /**
+     * In [SafeAreaMode.CONTENT], keeps the WebView clear of a navigation bar on the left or right, where 3-button
+     * navigation puts it in landscape; the page script only moves content clear of the top and bottom. The page then
+     * lays out against the narrower width. [SafeAreaMode.FULL] keeps the whole width and gets the side insets as CSS
+     * variables.
+     *
+     * Example: landscape with 3-button navigation on the right (126 px) → the WebView ends 126 px short of the right
+     * edge; gesture navigation or portrait → no change.
+     */
+    private fun keepPageClearOfSideControls() {
         if (edgeToEdgeMode != SafeAreaMode.CONTENT) {
             return
         }
         webView?.updateLayoutParams<RelativeLayout.LayoutParams> {
-            // CENTER_IN_PARENT ignores margins and would centre the narrower WebView back into the cutout.
+            // CENTER_IN_PARENT ignores margins and would centre the narrower WebView back under the bar.
             removeRule(RelativeLayout.CENTER_IN_PARENT)
             addRule(RelativeLayout.ALIGN_PARENT_LEFT)
             addRule(RelativeLayout.ALIGN_PARENT_TOP)
-            leftMargin = systemInsets.left
-            rightMargin = systemInsets.right
+            leftMargin = controlInsets.left
+            rightMargin = controlInsets.right
         }
     }
 
+    /** The SDK's close button also stays clear of a camera cutout on the right, as it does on iOS. */
     private fun placeCloseButtonInsideInsets() {
         val margin = closeButtonMargin()
         closeImageView?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = systemInsets.top + margin
-            rightMargin = systemInsets.right + margin
+            topMargin = controlInsets.top + margin
+            rightMargin = maxOf(controlInsets.right, cutoutInsets.right) + margin
         }
     }
 
@@ -128,17 +157,19 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
         }
         val mode = edgeToEdgeMode ?: return
         val webView = webView ?: return
-        if (webView.width == 0 || webView.height == 0) {
-            // Not laid out yet: the page needs the WebView's size to know when it has settled.
+        if (webView.width == 0 || webView.height == 0 || webView.isLayoutRequested) {
+            // Not laid out at its current margins yet: the page needs the WebView's final size to know when it has
+            // settled.
             webView.doOnLayout { pushSafeAreaToPage() }
             return
         }
+        val published = publishedInsets(mode)
         val insetsCss =
             SafeAreaInsetsCss.fromPixels(
-                top = systemInsets.top,
-                right = sideInsetInPage(systemInsets.right),
-                bottom = systemInsets.bottom,
-                left = sideInsetInPage(systemInsets.left),
+                top = published.top,
+                right = published.right,
+                bottom = published.bottom,
+                left = published.left,
                 viewWidth = webView.width,
                 viewHeight = webView.height,
                 density = resources.displayMetrics.density,
@@ -146,12 +177,15 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
         webView.evaluateJavascript(InAppSafeAreaScript.build(mode = mode, insets = insetsCss), null)
     }
 
-    /** A side inset as the page sees it: none in content mode, where the WebView already sits clear of it. */
-    private fun sideInsetInPage(inset: Int): Int =
-        if (edgeToEdgeMode == SafeAreaMode.CONTENT) {
-            0
+    /**
+     * The insets the page gets. Content mode: the control insets, with 0 for the sides, which the WebView already sits
+     * clear of. Full mode: the control insets plus any camera cutout, so the creative knows everything that covers it.
+     */
+    private fun publishedInsets(mode: SafeAreaMode): Insets =
+        if (mode == SafeAreaMode.CONTENT) {
+            Insets.of(0, controlInsets.top, 0, controlInsets.bottom)
         } else {
-            inset
+            Insets.max(controlInsets, cutoutInsets)
         }
 
     private fun closeButtonMargin(): Int =

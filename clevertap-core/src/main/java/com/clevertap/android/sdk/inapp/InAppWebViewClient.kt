@@ -11,15 +11,12 @@ import com.clevertap.android.sdk.Logger
 import java.lang.ref.WeakReference
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal class InAppWebViewClient(
-    host: InAppWebInteraction,
-    private val onPageFinished: ((WebView) -> Unit)? = null,
-) : WebViewClient() {
+internal class InAppWebViewClient(host: InAppWebInteraction) : WebViewClient() {
     private val hostWr = WeakReference(host)
 
     override fun onPageFinished(view: WebView, url: String?) {
         super.onPageFinished(view, url)
-        onPageFinished?.invoke(view)
+        hostWr.get()?.onInAppPageFinished(view)
     }
 
     @Deprecated("Deprecated in Java")

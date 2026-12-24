@@ -1,4 +1,9 @@
 ## CleverTap Android SDK CHANGE LOG
+### Unreleased
+
+#### New Features
+* **Full-Screen Advanced Builder In-Apps Run Edge To Edge:** Full-screen In-Apps made with the Advanced In-App Builder now draw behind the status bar, the navigation bar and the camera cutout, as on iOS. By default (`content`) the SDK moves the creative's text, images and buttons clear of the system UI, but only at an edge where one would otherwise be covered: the status bar and camera at the top, and a 3-button navigation bar at the bottom or side. The gesture navigation handle lets taps through, so nothing is moved for it. The background still fills the screen. The campaign can instead choose `full` (nothing is moved; the creative uses the `--ct-safe-area-inset-top/-right/-bottom/-left` CSS variables itself) or `none` (the In-App stays between the system bars, as before). The In-App needs JavaScript enabled; without it, it stays between the system bars. Headers, footers and other HTML In-Apps are not affected.
+
 ### Version 9.0.1 (December 11, 2026)
 
 #### Bug Fixes

@@ -75,6 +75,14 @@ class InAppSafeAreaTest {
     }
 
     @Test
+    fun `safeArea key is read from the root of the payload, not from the window params`() {
+        val inApp = customHtml(aspectRatio = 0.5)
+        inApp.getJSONObject("w").put(SafeAreaMode.PAYLOAD_KEY, "full")
+
+        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(inApp, true).safeAreaMode)
+    }
+
+    @Test
     fun `full-screen custom-html in-app with no aspect ratio and no key has no mode`() {
         val notification = CTInAppNotification(customHtml(), true)
 
@@ -96,6 +104,15 @@ class InAppSafeAreaTest {
             CTInAppNotification(customHtml(widthPercent = 90, heightPercent = 85, aspectRatio = 0.5), true)
 
         assertEquals(CTInAppType.CTInAppTypeInterstitialHTML, notification.inAppType)
+        assertNull(notification.safeAreaMode)
+    }
+
+    @Test
+    fun `full-screen advanced builder in-app with javascript off has no mode`() {
+        val notification =
+            CTInAppNotification(customHtml(aspectRatio = 0.5, safeArea = "full", jsEnabled = false), true)
+
+        assertEquals(CTInAppType.CTInAppTypeCoverHTML, notification.inAppType)
         assertNull(notification.safeAreaMode)
     }
 
@@ -183,11 +200,75 @@ class InAppSafeAreaTest {
         assertTrue(script.contains("'--ct-safe-area-mode','full'"))
         assertTrue(script.contains("html[data-ct-safe-area] #elementsContainer{"))
         assertTrue(script.contains("mode==='content'"))
-        assertTrue(script.contains("mt<t-4||mb>h-b+4"))
-        // A card centred on a transparent full-screen in-app is never moved, only a creative whose box reaches a bar.
-        assertTrue(script.contains("if(!(pr.top<t2-4||pr.bottom>h-b2+4))return;"))
         // Chromium rounds the viewport to whole CSS px, so the settle check must allow for it.
         assertTrue(script.contains("Math.abs(de.clientWidth-vw)>4||Math.abs(de.clientHeight-vh)>4"))
+    }
+
+    @Test
+    fun `script checks and moves the top and the bottom separately`() {
+        val script =
+            InAppSafeAreaScript.build(
+                mode = SafeAreaMode.CONTENT,
+                insets = SafeAreaInsetsCss(32f, 0f, 48f, 0f, 480f, 1040f),
+            )
+
+        // An edge counts only when both the creative's box and one of its elements reach into it, so a card centred
+        // on a transparent full-screen in-app is never moved.
+        assertTrue(script.contains("var ht=pr[0]<t-4&&mt<t-4;"))
+        assertTrue(script.contains("var hb=pr[1]>h-b+4&&mb>h-b+4;"))
+        // Moved only by as much as the creative's box reaches into the inset: a card that starts 16 px down under a
+        // 54 px status bar moves 38 px, not 54.
+        assertTrue(script.contains("'--ct-safe-area-shift-top',ht?(t-pr[0])+'px':'0px'"))
+        assertTrue(script.contains("'--ct-safe-area-shift-bottom',hb?(b-(h-pr[1]))+'px':'0px'"))
+        assertTrue(script.contains("top:var(--ct-safe-area-shift-top,0px)!important;"))
+        assertTrue(
+            script.contains(
+                "height:calc(100% - var(--ct-safe-area-shift-top,0px) - var(--ct-safe-area-shift-bottom,0px))",
+            ),
+        )
+    }
+
+    @Test
+    fun `script measures where layout puts each box, ignoring an entrance animation's transform`() {
+        val script =
+            InAppSafeAreaScript.build(
+                mode = SafeAreaMode.CONTENT,
+                insets = SafeAreaInsetsCss(32f, 0f, 0f, 0f, 480f, 1040f),
+            )
+
+        assertTrue(script.contains("for(var o=e;o;o=o.offsetParent)y+=o.offsetTop;"))
+        assertFalse(script.contains("ec.children[i].getBoundingClientRect()"))
+    }
+
+    @Test
+    fun `script stops waiting for the page to settle after the last retry and checks anyway`() {
+        val script =
+            InAppSafeAreaScript.build(
+                mode = SafeAreaMode.CONTENT,
+                insets = SafeAreaInsetsCss(32f, 0f, 0f, 0f, 480f, 1040f),
+            )
+
+        // The retry budget is part of the wait condition, so once it is spent the check below runs.
+        assertTrue(script.contains("if(vw>0&&vh>0&&n<32&&"))
+    }
+
+    // endregion
+
+    // region CTInAppWebView.sizingStyle
+
+    @Test
+    fun `edge-to-edge page gets a root height so a percentage body height resolves`() {
+        val style = CTInAppWebView.sizingStyle(fillsWindow = true, widthCss = 411, heightCss = 891)
+
+        assertTrue(style.contains("html{height:100%}"))
+        assertTrue(style.contains("body{width:100%;height:100%;"))
+    }
+
+    @Test
+    fun `letterboxed page keeps its body pinned to the size at load time`() {
+        val style = CTInAppWebView.sizingStyle(fillsWindow = false, widthCss = 411, heightCss = 891)
+
+        assertEquals("<style>body{width: 411px; height: 891px; margin: 0; padding:0;}</style>", style)
     }
 
     // endregion
@@ -232,6 +313,7 @@ class InAppSafeAreaTest {
         aspectRatio: Double? = null,
         safeArea: String? = null,
         url: String? = null,
+        jsEnabled: Boolean = true,
     ): JSONObject {
         val window =
             JSONObject()
@@ -241,9 +323,16 @@ class InAppSafeAreaTest {
                 .put("xp", widthPercent)
                 .put("yp", heightPercent)
         aspectRatio?.let { window.put("aspectRatio", it) }
-        safeArea?.let { window.put(SafeAreaMode.PAYLOAD_KEY, it) }
         val data = JSONObject().put("html", "<html><head></head><body></body></html>")
         url?.let { data.put("url", it) }
-        return JSONObject().put("type", "custom-html").put("ti", 1742969683).put("w", window).put("d", data)
+        val inApp =
+            JSONObject()
+                .put("type", "custom-html")
+                .put("ti", 1742969683)
+                .put("isJsEnabled", jsEnabled)
+                .put("w", window)
+                .put("d", data)
+        safeArea?.let { inApp.put(SafeAreaMode.PAYLOAD_KEY, it) }
+        return inApp
     }
 }
