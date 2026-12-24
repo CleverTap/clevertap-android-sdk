@@ -52,6 +52,7 @@ import com.clevertap.android.sdk.pushnotification.CTPushNotificationListener
 import com.clevertap.android.sdk.pushnotification.CoreNotificationRenderer
 import com.clevertap.android.sdk.pushnotification.ICleverTapLiveUpdateNotificationFactory
 import com.clevertap.android.sdk.pushnotification.INotificationRenderer
+import com.clevertap.android.sdk.pushnotification.LiveUpdateBroadcast
 import com.clevertap.android.sdk.pushnotification.LiveUpdateRouter
 import com.clevertap.android.sdk.pushnotification.NotificationInfo
 import com.clevertap.android.sdk.pushnotification.PushConstants
@@ -2685,6 +2686,8 @@ internal constructor(
 
         @Volatile private var liveUpdateNotificationFactory: ICleverTapLiveUpdateNotificationFactory? = null
 
+        @Volatile private var liveUpdateBroadcastUnsubscribeWorkerEnabled = false
+
         private val notificationRenderedListeners = HashMap<String?, NotificationRenderedListener?>()
 
         private var clevertapClock: Clock = Clock.SYSTEM
@@ -3387,6 +3390,10 @@ internal constructor(
                     notification,
                     Constants.LIVE_UPDATE_STATE_DISMISSED,
                 )
+                // Broadcast: unsubscribe on swipe only if the run opted in (wzrk_topic_unsub_on_dismiss).
+                if (LiveUpdateBroadcast.topic(notification) != null) {
+                    instance.coreState.pushProviders.liveUpdateBroadcastManager.onDismissed(notification)
+                }
                 null
             }
         }
@@ -3920,6 +3927,23 @@ internal constructor(
         @JvmStatic
         public fun getLiveUpdateNotificationFactory(): ICleverTapLiveUpdateNotificationFactory? =
             liveUpdateNotificationFactory
+
+        /**
+         * Opt-in: each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes the run's FCM
+         * topic at its `dismissal_date`, even if the app isn't running. Off by default, when an expired topic is
+         * unsubscribed on its next push or the next `subscribe`. Call it in [Application.onCreate].
+         *
+         * @param enabled `true` to schedule the unsubscribe job
+         */
+        @JvmStatic
+        public fun setLiveUpdateBroadcastUnsubscribeWorkerEnabled(enabled: Boolean) {
+            liveUpdateBroadcastUnsubscribeWorkerEnabled = enabled
+        }
+
+        /** Returns the value set with [setLiveUpdateBroadcastUnsubscribeWorkerEnabled]; `false` by default. */
+        @JvmStatic
+        public fun isLiveUpdateBroadcastUnsubscribeWorkerEnabled(): Boolean =
+            liveUpdateBroadcastUnsubscribeWorkerEnabled
 
         /**
          * Sets the handler that receives Signed Call push payloads. Used by the Signed Call SDK.

@@ -13,13 +13,16 @@ import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.db.BaseDatabaseManager
 import com.clevertap.android.sdk.db.DBAdapter
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
+import com.clevertap.android.sdk.pushnotification.work.CTLiveUpdateExpiryWork
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
 import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.sdk.validation.ValidationResultStack
 import com.clevertap.android.shared.test.BaseTestCase
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.runs
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
@@ -61,12 +64,14 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     @After
     fun tearDown() {
         unmockkObject(CleverTapAPI.Companion)
+        unmockkObject(CTLiveUpdateExpiryWork.Companion)
     }
 
     /** Builds a real PushProviders via its internal constructor (skips provider discovery in init()). */
     private fun buildSut(
         config: CleverTapInstanceConfig = cleverTapInstanceConfig,
         theRenderer: INotificationRenderer = renderer,
+        clock: Clock = mockk(relaxed = true),
     ): PushProviders {
         val sut =
             PushProviders(
@@ -76,7 +81,7 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
                 mockk<ValidationResultStack>(relaxed = true),
                 analyticsManager,
                 mockk<CTWorkManager>(relaxed = true),
-                mockk<Clock>(relaxed = true),
+                clock,
                 pushPreviewStore,
             )
         sut.pushNotificationRenderer = theRenderer
@@ -273,5 +278,119 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
         // Mock renderer is not a CoreNotificationRenderer -> self-validating template render exemption.
         verify(exactly = 0) { dbAdapter.storeUninstallTimestamp() }
         verify(atLeast = 1) { renderer.getTitle(any(), any()) }
+    }
+
+    // --- Broadcast: topic keys must not change how a push renders (any PT, core, or factory) ---
+
+    private fun broadcastLiveUpdate(event: String, action: String? = null) =
+        baseBundle().apply {
+            putString(Constants.WZRK_LIVE_UPDATE, "true")
+            putString(Constants.WZRK_LIVE_UPDATE_ID, "run_1")
+            putString(Constants.WZRK_LIVE_UPDATE_EVENT, event)
+            putString(Constants.WZRK_LIVE_UPDATE_TOPIC, "ct_la_topic_1")
+            action?.let { putString(Constants.WZRK_TOPIC_ACTION, it) }
+        }
+
+    @Test
+    fun `broadcast start + subscribe via factory (Mode A) - renders and raises Started`() {
+        createChannel("la_ch")
+        mockkObject(CleverTapAPI.Companion)
+        val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
+        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
+        every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
+        val extras =
+            broadcastLiveUpdate(
+                    event = Constants.WZRK_LIVE_UPDATE_EVENT_START,
+                    action = Constants.TOPIC_ACTION_SUBSCRIBE,
+                )
+                .apply { putString("wzrk_cid", "la_ch") }
+
+        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 1) { factory.onCreateNotification(appCtx, extras) }
+        verify(exactly = 1) {
+            analyticsManager.raiseLiveUpdateLifecycleEvent(extras, Constants.LIVE_UPDATE_STATE_STARTED)
+        }
+    }
+
+    @Test
+    fun `broadcast topic update with any pt_id (Mode B) - proceeds to the template renderer`() {
+        mockkObject(CleverTapAPI.Companion)
+        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns mockk(relaxed = true)
+        val extras =
+            broadcastLiveUpdate(event = Constants.WZRK_LIVE_UPDATE_EVENT_UPDATE).apply {
+                putString("pt_id", "pt_manual_carousel")
+            }
+
+        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
+
+        // pt_id wins over the registered factory, exactly as for 1:1.
+        verify(atLeast = 1) { renderer.getTitle(any(), any()) }
+    }
+
+    @Test
+    fun `broadcast end + unsubscribe via core renderer - proceeds to render`() {
+        mockkObject(CleverTapAPI.Companion)
+        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns null
+        val extras =
+            broadcastLiveUpdate(
+                event = Constants.WZRK_LIVE_UPDATE_EVENT_END,
+                action = Constants.TOPIC_ACTION_UNSUBSCRIBE,
+            )
+
+        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(atLeast = 1) { renderer.getTitle(any(), any()) }
+    }
+
+    @Test
+    fun `subscription-only control message - never rendered`() {
+        val extras =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE_TOPIC, "ct_la_topic_1")
+                putString(Constants.WZRK_TOPIC_ACTION, Constants.TOPIC_ACTION_UNSUBSCRIBE)
+            }
+
+        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 0) { renderer.getMessage(any()) }
+        verify(exactly = 0) { analyticsManager.raiseLiveUpdateLifecycleEvent(any(), any()) }
+    }
+
+    private fun pureSubscribe(dismissalDate: Long) =
+        baseBundle().apply {
+            putString(Constants.WZRK_LIVE_UPDATE_TOPIC, "ct_la_topic_1")
+            putString(Constants.WZRK_TOPIC_ACTION, Constants.TOPIC_ACTION_SUBSCRIBE)
+            putString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE, "$dismissalDate")
+        }
+
+    private fun enableExpiryWorker() {
+        mockkObject(CleverTapAPI.Companion)
+        every { CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled() } returns true
+        mockkObject(CTLiveUpdateExpiryWork.Companion)
+        every { CTLiveUpdateExpiryWork.schedule(any(), any(), any(), any()) } just runs
+    }
+
+    @Test
+    fun `pure subscribe with the expiry worker on - schedules the expiry job, not rendered`() {
+        enableExpiryWorker()
+
+        // The relaxed Clock reads 0 s, so dismissal_date 100 is 100 s away.
+        buildSut()._createNotification(appCtx, pureSubscribe(dismissalDate = 100), Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 1) { CTLiveUpdateExpiryWork.schedule(appCtx, "ct_la_topic_1", any(), 100_000L) }
+        verify(exactly = 0) { renderer.getMessage(any()) }
+    }
+
+    @Test
+    fun `subscribe already past dismissal_date - schedules nothing`() {
+        enableExpiryWorker()
+
+        val clock = mockk<Clock> { every { currentTimeSeconds() } returns 1_000L }
+
+        buildSut(clock = clock)
+            ._createNotification(appCtx, pureSubscribe(dismissalDate = 500), Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 0) { CTLiveUpdateExpiryWork.schedule(any(), any(), any(), any()) }
     }
 }
