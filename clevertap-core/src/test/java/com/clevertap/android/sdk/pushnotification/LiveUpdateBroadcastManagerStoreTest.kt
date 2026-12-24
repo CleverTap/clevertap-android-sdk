@@ -37,7 +37,7 @@ class LiveUpdateBroadcastManagerStoreTest {
             logger = mockk<ILogger>(relaxed = true),
         )
 
-    private fun push(action: String? = null, timestamp: Long) =
+    private fun push(action: String? = null, timestamp: Long, dismissal: Long = START + 60) =
         Bundle().apply {
             putString(Constants.WZRK_LIVE_UPDATE, "true")
             putString(Constants.WZRK_LIVE_UPDATE_EVENT, if (action == "subscribe") "start" else "update")
@@ -48,7 +48,7 @@ class LiveUpdateBroadcastManagerStoreTest {
                 putString(Constants.WZRK_TOPIC_ACTION, action)
             }
             if (action == "subscribe") {
-                putString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE, "${START + 60}")
+                putString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE, "$dismissal")
             }
         }
 
@@ -83,6 +83,16 @@ class LiveUpdateBroadcastManagerStoreTest {
 
         assertNull(store.get(TOPIC))
         verify(exactly = 0) { subscriber.subscribe(any()) }
+    }
+
+    @Test
+    fun `a newer run queued behind an expired subscribe still opens`() {
+        now = START + 1_000
+        // Run 1's subscribe arrives after its dismissal_date, then run 2's, sent before the device reconnected.
+        assertFalse(manager.onReceived(push(action = "subscribe", timestamp = START)))
+        assertTrue(manager.onReceived(push(action = "subscribe", timestamp = START + 500, dismissal = START + 5_000)))
+
+        verify(exactly = 1) { subscriber.subscribe(TOPIC) }
     }
 
     private companion object {

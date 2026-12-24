@@ -181,7 +181,7 @@ class LiveUpdateBroadcastManagerTest {
 
         verify(exactly = 0) { subscriber.subscribe(any()) }
         verify(exactly = 0) { store.put(any()) }
-        verify { store.markClosed(TOPIC, closedAtSeconds = NOW, pruneBeforeSeconds = any()) }
+        verify { store.markClosed(TOPIC, closedAtSeconds = NOW, sentAtSeconds = NOW, pruneBeforeSeconds = any()) }
         verify { subscriber.unsubscribe(TOPIC) }
     }
 
@@ -193,7 +193,7 @@ class LiveUpdateBroadcastManagerTest {
         assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW - 1}")))
 
         verify { subscriber.unsubscribe(TOPIC) }
-        verify { store.markClosed(TOPIC, closedAtSeconds = NOW, pruneBeforeSeconds = any()) }
+        verify { store.markClosed(TOPIC, closedAtSeconds = NOW, sentAtSeconds = any(), pruneBeforeSeconds = any()) }
         verify(exactly = 0) { subscriber.subscribe(any()) }
     }
 
@@ -205,7 +205,7 @@ class LiveUpdateBroadcastManagerTest {
 
         verify(exactly = 0) { subscriber.unsubscribe(any()) }
         verify(exactly = 0) { store.remove(any()) }
-        verify(exactly = 0) { store.markClosed(any(), any(), any()) }
+        verify(exactly = 0) { store.markClosed(any(), any(), any(), any()) }
     }
 
     @Test
@@ -227,6 +227,7 @@ class LiveUpdateBroadcastManagerTest {
             store.markClosed(
                 TOPIC,
                 closedAtSeconds = NOW,
+                sentAtSeconds = any(),
                 pruneBeforeSeconds = NOW - LiveUpdateBroadcastManager.CLOSED_MARKER_SECONDS,
             )
         }
@@ -238,6 +239,7 @@ class LiveUpdateBroadcastManagerTest {
     @Test
     fun `START delivered after its END does not re-open the topic`() {
         every { store.closedAt(TOPIC) } returns NOW
+        every { store.closedSentAt(TOPIC) } returns NOW
 
         assertFalse(manager.onReceived(push(action = "subscribe", laEvent = "start", timestamp = NOW - 5)))
 
@@ -248,6 +250,7 @@ class LiveUpdateBroadcastManagerTest {
     @Test
     fun `subscribe newer than the close re-opens the topic`() {
         every { store.closedAt(TOPIC) } returns NOW - 10
+        every { store.closedSentAt(TOPIC) } returns NOW - 10
         every { store.all() } returns emptyList()
 
         assertTrue(manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW + 60}")))
@@ -260,7 +263,32 @@ class LiveUpdateBroadcastManagerTest {
     fun `unsubscribe records the push timestamp as the close time`() {
         manager.onReceived(push(action = "unsubscribe", laEvent = "end", timestamp = NOW - 3))
 
-        verify { store.markClosed(TOPIC, closedAtSeconds = NOW - 3, pruneBeforeSeconds = any()) }
+        verify { store.markClosed(TOPIC, closedAtSeconds = NOW, sentAtSeconds = NOW - 3, pruneBeforeSeconds = any()) }
+    }
+
+    @Test
+    fun `a close with no backend time does not block a subscribe from a backend clock behind the device`() {
+        every { store.closedAt(TOPIC) } returns NOW
+        every { store.closedSentAt(TOPIC) } returns null
+        every { store.all() } returns emptyList()
+
+        val opened =
+            manager.onReceived(
+                push(action = "subscribe", laEvent = "start", dismissal = "${NOW + 60}", timestamp = NOW - 100),
+            )
+
+        assertTrue(opened)
+        verify { subscriber.subscribe(TOPIC) }
+    }
+
+    @Test
+    fun `unsubscribe older than the open run is ignored`() {
+        every { store.get(TOPIC) } returns entry(TOPIC).copy(sentAtSeconds = NOW)
+
+        manager.onReceived(push(action = "unsubscribe", laEvent = "end", timestamp = NOW - 10))
+
+        verify(exactly = 0) { subscriber.unsubscribe(any()) }
+        verify(exactly = 0) { store.remove(any()) }
     }
 
     @Test

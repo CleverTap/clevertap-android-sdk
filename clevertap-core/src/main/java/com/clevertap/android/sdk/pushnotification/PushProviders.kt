@@ -142,7 +142,8 @@ internal constructor(
                 PushNotificationHandler.surfaceLiveUpdatePayload(extras)
             }
 
-            // Before the topic action, so a push delivered twice doesn't run its action twice.
+            // Before the topic action, so a rendered push delivered twice doesn't run it again. Unrendered control
+            // pushes store no pid; the manager orders those by their timestamps.
             val existingPushId = extras.getString(Constants.WZRK_PUSH_ID)
             if (existingPushId != null) {
                 if (baseDatabaseManager.loadDBAdapter(context).doesPushNotificationIdExist(existingPushId)) {
