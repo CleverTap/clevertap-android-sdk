@@ -1,17 +1,23 @@
 # For CleverTap SDK's
--keep class com.clevertap.android.sdk.pushnotification.fcm.FcmPushProvider{*;}
--keep class com.google.firebase.messaging.FirebaseMessagingService{*;}
--keep class com.clevertap.android.sdk.pushnotification.CTNotificationIntentService{*;}
--keep class androidx.media3.exoplayer.ExoPlayer{*;}
--keep class androidx.media3.exoplayer.hls.HlsMediaSource{*;}
--keep class androidx.media3.ui.PlayerView{*;}
--keep class com.google.android.gms.ads.identifier.AdvertisingIdClient{*;}
-# DeviceInfo reads isLimitAdTrackingEnabled() and getId() on AdvertisingIdClient.Info by name (SDK-6447).
--keep class com.google.android.gms.ads.identifier.AdvertisingIdClient$Info{*;}
--keep class com.google.android.gms.common.GooglePlayServicesUtil{*;}
--keep class com.google.android.play.core.review.ReviewManagerFactory{*;}
--keepnames class * implements android.os.Parcelable {
-    public static final ** CREATOR;
+# The SDK loads these classes by name (Class.forName), so the names must stay. Members can be shrunk.
+-keepnames class com.google.firebase.messaging.FirebaseMessagingService
+-keepnames class com.clevertap.android.sdk.pushnotification.CTNotificationIntentService
+-keepnames class androidx.media3.exoplayer.ExoPlayer
+-keepnames class androidx.media3.exoplayer.hls.HlsMediaSource
+-keepnames class androidx.media3.ui.PlayerView
+-keepnames class com.google.android.gms.common.GooglePlayServicesUtil
+-keepnames class com.google.android.play.core.review.ReviewManagerFactory
+# PushProviders creates the provider with getConstructor(listener, context, config).
+-keep class com.clevertap.android.sdk.pushnotification.fcm.FcmPushProvider {
+    <init>(com.clevertap.android.sdk.pushnotification.CTPushProviderListener, android.content.Context, com.clevertap.android.sdk.CleverTapInstanceConfig);
+}
+# DeviceInfo calls getAdvertisingIdInfo(Context) on AdvertisingIdClient, then isLimitAdTrackingEnabled() and getId() on AdvertisingIdClient.Info by name (SDK-6447).
+-keep class com.google.android.gms.ads.identifier.AdvertisingIdClient {
+    *** getAdvertisingIdInfo(android.content.Context);
+}
+-keep class com.google.android.gms.ads.identifier.AdvertisingIdClient$Info {
+    *** getId();
+    *** isLimitAdTrackingEnabled();
 }
 -dontwarn com.clevertap.android.sdk.**
 -keepattributes Exceptions,InnerClasses,Signature,Deprecated,
