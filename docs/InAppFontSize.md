@@ -1,6 +1,6 @@
 ## Font Size in In-App Notifications
 
-When the user raises the system font size, the CleverTap Android SDK makes the text of your in-app notifications bigger, up to 200%. At 100% nothing changes. This works for native in-apps (Cover, Interstitial, Half-Interstitial, Header, Footer) and for custom HTML in-apps, including advanced-builder (AIB) in-apps.
+When the user raises the system font size, the CleverTap Android SDK makes the text of your in-app notifications bigger, up to 200%. At 100% nothing changes. This works for native in-apps (Cover, Interstitial, Half-Interstitial, Header, Footer) and for custom HTML in-apps. Advanced-builder (AIB) in-apps get the same style, but their text does not grow yet (see the HTML section below).
 
 ### It is on by default
 
