@@ -10,6 +10,8 @@ Starting with this version the font size follows the system setting without any 
 
 Use one of these two ways. Both turn it off for every in-app (native and HTML) of the instance.
 
+**Turning it off also turns off the native 200% limit.** If you only want to avoid a problem in an HTML in-app, test your native in-apps at 200% first.
+
 **1. In the manifest.** Add this inside `<application>` in your `AndroidManifest.xml`:
 
 ```xml
@@ -34,7 +36,7 @@ config.setInAppFontScalingEnabled(false);
 CleverTapAPI cleverTapAPI = CleverTapAPI.instanceWithConfig(context, config);
 ```
 
-When it is off, your in-apps keep the same size at every system font size, as in earlier versions.
+When it is off, HTML in-apps keep their size at every system font size, as in earlier versions. Native in-app text follows the system font size as before, **without the 200% limit and without the "…" ending**, so very large text can be cut in the fixed-height Header and Footer.
 
 ### Native in-apps
 
