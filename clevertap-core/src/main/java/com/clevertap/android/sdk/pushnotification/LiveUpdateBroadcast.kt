@@ -24,9 +24,10 @@ internal object LiveUpdateBroadcast {
     fun isUnsubscribe(extras: Bundle?): Boolean =
         Constants.TOPIC_ACTION_UNSUBSCRIBE.equals(extras?.getString(Constants.WZRK_TOPIC_ACTION), ignoreCase = true)
 
+    /** True unless the push sends `wzrk_topic_unsub_on_dismiss=false`. */
     @JvmStatic
     fun unsubscribeOnDismiss(extras: Bundle?): Boolean =
-        "true".equals(extras?.getString(Constants.WZRK_TOPIC_UNSUB_ON_DISMISS), ignoreCase = true)
+        !"false".equals(extras?.getString(Constants.WZRK_TOPIC_UNSUB_ON_DISMISS), ignoreCase = true)
 
     /** `dismissal_date` when valid, else the push's `timestamp` (or [nowSeconds]) + 12h. */
     @JvmStatic

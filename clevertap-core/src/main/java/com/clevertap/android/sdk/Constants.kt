@@ -377,8 +377,9 @@ public object Constants {
     public const val TOPIC_ACTION_SUBSCRIBE: String = "subscribe"
     public const val TOPIC_ACTION_UNSUBSCRIBE: String = "unsubscribe"
     /**
-     * "true" on a `subscribe`: a swipe also unsubscribes the topic. Not supported by `pt_manual_carousel` or product
-     * display, which set their own delete intent.
+     * A swipe unsubscribes the run's topic by default; "false" on the `subscribe` keeps it, so later updates re-post
+     * the notification. Swipe is not detected for `pt_manual_carousel` or product display, which set their own delete
+     * intent.
      */
     public const val WZRK_TOPIC_UNSUB_ON_DISMISS: String = "wzrk_topic_unsub_on_dismiss"
     /**

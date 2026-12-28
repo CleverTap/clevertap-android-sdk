@@ -127,7 +127,7 @@ class LiveUpdateBroadcastManagerTest {
     }
 
     @Test
-    fun `swipe unsubscribes only when the run opted in`() {
+    fun `swipe unsubscribes unless the run opted out`() {
         every { store.get(TOPIC) } returns entry(TOPIC, unsubOnDismiss = false)
         manager.onDismissed(push())
         verify(exactly = 0) { subscriber.unsubscribe(any()) }
@@ -323,6 +323,21 @@ class LiveUpdateBroadcastManagerTest {
         verify { subscriber.unsubscribe("mine") }
         verify { subscriber.unsubscribe("unknown") }
         verify(exactly = 0) { subscriber.unsubscribe("other") }
+    }
+
+    @Test
+    fun `swipe unsubscribes by default and wzrk_topic_unsub_on_dismiss=false opts out`() {
+        every { store.all() } returns emptyList()
+        val saved = mutableListOf<LiveUpdateTopicEntry>()
+        every { store.put(capture(saved)) } returns Unit
+
+        manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${NOW + 60}"))
+        manager.onReceived(
+            push(action = "subscribe", laEvent = "start", dismissal = "${NOW + 60}", unsubOnDismiss = "false"),
+        )
+
+        assertTrue(saved[0].unsubscribeOnDismiss)
+        assertFalse(saved[1].unsubscribeOnDismiss)
     }
 
     private companion object {

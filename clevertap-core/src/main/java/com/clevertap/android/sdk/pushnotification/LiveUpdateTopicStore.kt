@@ -13,7 +13,7 @@ internal data class LiveUpdateTopicEntry(
     val subscribedAtSeconds: Long,
     val expiresAtSeconds: Long,
     /** A user swipe-away of the run's notification also unsubscribes (`wzrk_topic_unsub_on_dismiss`). */
-    val unsubscribeOnDismiss: Boolean = false,
+    val unsubscribeOnDismiss: Boolean = true,
     /** Backend `timestamp` of the push that opened the run, compared only with other push timestamps. */
     val sentAtSeconds: Long? = null,
 )
@@ -21,7 +21,7 @@ internal data class LiveUpdateTopicEntry(
 /**
  * Persists the broadcast topics this install is subscribed to. FCM topics are per install (not per CleverTap account),
  * so this is one store per process, keyed by topic. It is the source of truth for "is this run still open" — an entry
- * is removed exactly once, by unsub, expiry or (when opted in) dismissal.
+ * is removed exactly once, by unsub, expiry or dismissal.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
@@ -98,7 +98,7 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
                 accountId = json.optString(KEY_ACCOUNT_ID).takeIf { it.isNotEmpty() },
                 subscribedAtSeconds = json.optLong(KEY_SUBSCRIBED_AT),
                 expiresAtSeconds = json.optLong(KEY_EXPIRES_AT),
-                unsubscribeOnDismiss = json.optBoolean(KEY_UNSUB_ON_DISMISS),
+                unsubscribeOnDismiss = json.optBoolean(KEY_UNSUB_ON_DISMISS, true),
                 sentAtSeconds = KEY_SENT_AT.takeIf { json.has(it) }?.let { json.optLong(it) },
             )
         } catch (t: Throwable) {

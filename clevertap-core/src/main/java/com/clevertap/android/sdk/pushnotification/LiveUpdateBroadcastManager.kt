@@ -9,8 +9,8 @@ import com.clevertap.android.sdk.utils.Clock
 
 /**
  * Owns the FCM topic subscription of broadcast Live Updates, driven only by `wzrk_topic_action` + `wzrk_topic`, never
- * by `wzrk_la_event`. A run closes on `unsubscribe`, at `dismissal_date`, or on swipe when it opted in, and its late
- * pushes are then dropped. Subscriptions are capped at [softCap] (FCM allows 2,000 per install). Raises no events.
+ * by `wzrk_la_event`. A run closes on `unsubscribe`, at `dismissal_date`, or on swipe (unless it opted out), and its
+ * late pushes are then dropped. Subscriptions are capped at [softCap] (FCM allows 2,000 per install). Raises no events.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class LiveUpdateBroadcastManager(
