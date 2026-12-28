@@ -30,18 +30,17 @@ class InAppSafeAreaTest {
     }
 
     @Test
-    fun `missing empty or unknown wire value falls back to content`() {
-        assertEquals(SafeAreaMode.CONTENT, SafeAreaMode.fromWireValue(null))
-        assertEquals(SafeAreaMode.CONTENT, SafeAreaMode.fromWireValue(""))
-        assertEquals(SafeAreaMode.CONTENT, SafeAreaMode.fromWireValue("edge"))
+    fun `missing empty or unknown wire value falls back to none`() {
+        assertEquals(SafeAreaMode.NONE, SafeAreaMode.fromWireValue(null))
+        assertEquals(SafeAreaMode.NONE, SafeAreaMode.fromWireValue(""))
+        assertEquals(SafeAreaMode.NONE, SafeAreaMode.fromWireValue("edge"))
     }
 
     @Test
-    fun `only none keeps the in-app inside the safe area, and only in portrait as on iOS`() {
-        assertTrue(SafeAreaMode.CONTENT.drawsEdgeToEdge(landscape = false))
-        assertTrue(SafeAreaMode.FULL.drawsEdgeToEdge(landscape = false))
-        assertFalse(SafeAreaMode.NONE.drawsEdgeToEdge(landscape = false))
-        assertTrue(SafeAreaMode.NONE.drawsEdgeToEdge(landscape = true))
+    fun `only none keeps the in-app inside the safe area`() {
+        assertTrue(SafeAreaMode.CONTENT.drawsEdgeToEdge())
+        assertTrue(SafeAreaMode.FULL.drawsEdgeToEdge())
+        assertFalse(SafeAreaMode.NONE.drawsEdgeToEdge())
     }
 
     @Test
@@ -56,15 +55,16 @@ class InAppSafeAreaTest {
     // region CTInAppNotification.safeAreaMode
 
     @Test
-    fun `full-screen advanced builder in-app without the key defaults to content`() {
-        val notification = CTInAppNotification(customHtml(aspectRatio = 0.5), true)
+    fun `full-screen in-app without the key defaults to none, with or without an aspect ratio`() {
+        val notification = CTInAppNotification(customHtml(), true)
 
         assertEquals(CTInAppType.CTInAppTypeCoverHTML, notification.inAppType)
-        assertEquals(SafeAreaMode.CONTENT, notification.safeAreaMode)
+        assertEquals(SafeAreaMode.NONE, notification.safeAreaMode)
+        assertEquals(SafeAreaMode.NONE, CTInAppNotification(customHtml(aspectRatio = 0.5), true).safeAreaMode)
     }
 
     @Test
-    fun `full-screen advanced builder in-app takes the mode from the safeArea key`() {
+    fun `full-screen in-app takes the mode from the safeArea key`() {
         assertEquals(
             SafeAreaMode.FULL,
             CTInAppNotification(customHtml(aspectRatio = 0.5, safeArea = "full"), true).safeAreaMode,
@@ -76,10 +76,16 @@ class InAppSafeAreaTest {
     }
 
     @Test
-    fun `safeArea key marks a full-screen custom-html in-app as advanced builder without an aspect ratio`() {
-        val notification = CTInAppNotification(customHtml(safeArea = "content"), true)
+    fun `full-screen in-app without an aspect ratio takes the mode from the key`() {
+        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(customHtml(safeArea = "content"), true).safeAreaMode)
+    }
 
-        assertEquals(SafeAreaMode.CONTENT, notification.safeAreaMode)
+    @Test
+    fun `unknown or non-string safeArea value is none`() {
+        assertEquals(SafeAreaMode.NONE, CTInAppNotification(customHtml(safeArea = "edge"), true).safeAreaMode)
+        val inApp = customHtml()
+        inApp.put(SafeAreaMode.PAYLOAD_KEY, true)
+        assertEquals(SafeAreaMode.NONE, CTInAppNotification(inApp, true).safeAreaMode)
     }
 
     @Test
@@ -87,15 +93,7 @@ class InAppSafeAreaTest {
         val inApp = customHtml(aspectRatio = 0.5)
         inApp.getJSONObject("w").put(SafeAreaMode.PAYLOAD_KEY, "full")
 
-        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(inApp, true).safeAreaMode)
-    }
-
-    @Test
-    fun `full-screen custom-html in-app with no aspect ratio and no key has no mode`() {
-        val notification = CTInAppNotification(customHtml(), true)
-
-        assertEquals(CTInAppType.CTInAppTypeCoverHTML, notification.inAppType)
-        assertNull(notification.safeAreaMode)
+        assertEquals(SafeAreaMode.NONE, CTInAppNotification(inApp, true).safeAreaMode)
     }
 
     @Test

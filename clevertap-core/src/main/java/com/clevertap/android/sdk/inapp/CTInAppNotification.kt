@@ -182,13 +182,12 @@ public class CTInAppNotification : Parcelable {
         private set
 
     /**
-     * How this in-app treats the system bars, or `null` when it is not a full-screen Advanced In-App Builder (AIB)
-     * in-app. Only a full-screen AIB in-app (a centred 100% x 100% custom-HTML in-app with no URL, marked as AIB by an
-     * aspect ratio or by the `safeArea` key itself) has a mode, so headers, footers, other custom HTML, URL in-apps and
-     * native templates are never affected.
+     * How this in-app treats the system bars, or `null` when it cannot be drawn edge to edge. Only a full-screen
+     * custom-HTML in-app (centred, 100% x 100%, no URL, JavaScript on) has a mode, so headers, footers, URL in-apps and
+     * native templates are never affected. Without the `safeArea` key the mode is [SafeAreaMode.NONE], today's layout.
      *
-     * Example: `"w": {"pos": "c", "xp": 100, "yp": 100, "aspectRatio": 0.5}` → [SafeAreaMode.CONTENT]; the same with
-     * `"safeArea": "none"` → [SafeAreaMode.NONE]; `"pos": "t"` → `null`.
+     * Example: `"w": {"pos": "c", "xp": 100, "yp": 100}` → [SafeAreaMode.NONE]; the same with `"safeArea": "content"` →
+     * [SafeAreaMode.CONTENT]; `"pos": "t"` → `null`.
      */
     internal var safeAreaMode: SafeAreaMode? = null
         private set
@@ -764,20 +763,18 @@ public class CTInAppNotification : Parcelable {
     }
 
     /**
-     * The safe-area mode for a full-screen AIB in-app, `null` for anything else. Runs after [inAppType], [aspectRatio]
-     * and [customInAppUrl] are set. An in-app counts as AIB when it has an aspect ratio, as on iOS, or when the
-     * dashboard sent the `safeArea` key, which only the AIB editor does. The key sits at the root of the in-app payload
-     * ([inAppJson]), next to `tap_outside_dismiss`, where the iOS SDK reads it too.
+     * The safe-area mode for a full-screen custom-HTML in-app, `null` for anything else. Runs after [inAppType] and
+     * [customInAppUrl] are set. The key sits at the root of the in-app payload ([inAppJson]), next to
+     * `tap_outside_dismiss`, where the iOS SDK reads it too. Only the AIB editor sends it; a missing or unknown value
+     * is [SafeAreaMode.NONE], so live campaigns keep today's layout.
      *
      * JavaScript must be on: the page gets the insets, and in content mode is moved clear of the system UI, by a
      * script. Without it the in-app keeps today's letterboxed layout rather than run edge to edge with nothing moved.
      */
     private fun resolveSafeAreaMode(inAppJson: JSONObject): SafeAreaMode? {
-        val hasModeKey = inAppJson.has(SafeAreaMode.PAYLOAD_KEY)
-        val isAdvancedBuilder = aspectRatio > 0.0 || hasModeKey
         val isFullScreen = inAppType == CTInAppType.CTInAppTypeCoverHTML
         val isScriptedInlineHtml = customInAppUrl.isNullOrEmpty() && isJsEnabled
-        if (!isAdvancedBuilder || !isFullScreen || !isScriptedInlineHtml) {
+        if (!isFullScreen || !isScriptedInlineHtml) {
             return null
         }
         return SafeAreaMode.fromWireValue(inAppJson.optString(SafeAreaMode.PAYLOAD_KEY, ""))

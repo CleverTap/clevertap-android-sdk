@@ -18,8 +18,7 @@ internal enum class SafeAreaMode(val wireValue: String, val pageValue: Int) {
      * The in-app runs edge to edge and the SDK moves the creative's element layer (`#elementsContainer`) down just far
      * enough for its top element to clear the status bar and camera cutout, as on iOS. Android also moves it up clear
      * of a 3-button navigation bar, whose buttons take the taps; the gesture handle lets taps through, so it is not
-     * avoided, like the iOS home indicator. The background stays edge to edge. The default, and the behaviour the iOS
-     * SDK ships.
+     * avoided, like the iOS home indicator. The background stays edge to edge.
      */
     CONTENT("content", 0),
 
@@ -30,27 +29,27 @@ internal enum class SafeAreaMode(val wireValue: String, val pageValue: Int) {
     FULL("full", 1),
 
     /**
-     * In portrait the in-app stays inside the safe area, letterboxed between the system bars, as before. In landscape
-     * the system UI sits at the sides, so, as on iOS, it runs edge to edge and nothing is moved.
+     * The in-app keeps today's layout in every orientation: inside the safe area, letterboxed between the system bars,
+     * with no script and no page variables. The default, so a campaign sent without the key is unchanged.
      */
     NONE("none", 2);
 
-    /** True when the in-app draws behind the system UI in this orientation. */
-    fun drawsEdgeToEdge(landscape: Boolean): Boolean = this != NONE || landscape
+    /** True when the in-app draws behind the system UI. */
+    fun drawsEdgeToEdge(): Boolean = this != NONE
 
     companion object {
         /** Key at the root of the in-app payload that carries the mode, as on iOS. */
         const val PAYLOAD_KEY: String = "safeArea"
 
         /**
-         * Maps the payload value to a mode. A missing or unknown value is [CONTENT], so a campaign sent before the key
-         * existed behaves the way it does on iOS.
+         * Maps the payload value to a mode. A missing or unknown value is [NONE], so a campaign sent before the key
+         * existed, or with a value this SDK does not know, keeps today's layout.
          *
-         * Example: `"full"` → [FULL], `"FULL "` → [FULL], `""` → [CONTENT], `"edge"` → [CONTENT].
+         * Example: `"full"` → [FULL], `"FULL "` → [FULL], `""` → [NONE], `"edge"` → [NONE].
          */
         fun fromWireValue(value: String?): SafeAreaMode {
             val normalized = value?.trim()?.lowercase()
-            return entries.firstOrNull { it.wireValue == normalized } ?: CONTENT
+            return entries.firstOrNull { it.wireValue == normalized } ?: NONE
         }
     }
 }

@@ -122,8 +122,7 @@ internal class InAppNotificationActivity :
             return
         }
 
-        val landscape = orientation == Configuration.ORIENTATION_LANDSCAPE
-        if (notification.safeAreaMode?.drawsEdgeToEdge(landscape = landscape) == true) {
+        if (notification.safeAreaMode?.drawsEdgeToEdge() == true) {
             drawEdgeToEdge()
         }
 

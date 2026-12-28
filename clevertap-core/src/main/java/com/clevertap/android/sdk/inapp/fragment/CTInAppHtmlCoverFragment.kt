@@ -1,6 +1,5 @@
 package com.clevertap.android.sdk.inapp.fragment
 
-import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -35,15 +34,9 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
     /** The system UI that takes taps (a 3-button navigation bar), in device pixels; 0 with gesture navigation. */
     private var tappableInsets: Insets = Insets.NONE
 
-    /**
-     * The safe-area mode when this in-app is drawn edge to edge, `null` when it keeps to the safe area. Rotation
-     * recreates the activity, so the orientation is fixed for the fragment's life.
-     */
+    /** The safe-area mode when this in-app is drawn edge to edge, `null` when it keeps to the safe area. */
     private val edgeToEdgeMode: SafeAreaMode?
-        get() {
-            val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-            return inAppNotification.safeAreaMode?.takeIf { it.drawsEdgeToEdge(landscape = landscape) }
-        }
+        get() = inAppNotification.safeAreaMode?.takeIf { it.drawsEdgeToEdge() }
 
     override val fillsWindow: Boolean
         get() = edgeToEdgeMode != null
