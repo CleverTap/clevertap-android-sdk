@@ -22,6 +22,8 @@ Use one of these two ways. Both turn it off for every in-app (native and HTML) o
 
 The value `0` or `false` turns it off. Any other value, or no flag at all, keeps it on. The manifest is part of the app build, so to change it you need a new app version.
 
+**Note:** The manifest value is applied when the instance is created, so create the instance in `Application.onCreate`. Applying it to a config saved by an older SDK is not supported yet.
+
 **2. In code, for one instance.** Set it on the `CleverTapInstanceConfig` before you create the instance. The value set in code wins over the manifest, so you can also use it to turn it on for one instance when the manifest turns it off.
 
 ```kotlin
@@ -47,7 +49,7 @@ When it is off, HTML in-apps keep their size at every system font size, as in ea
 
 ### HTML in-apps
 
-It applies to every HTML in-app of the app, except an in-app that loads a custom URL: its page is not changed. Advanced-builder (AIB) in-apps get the same style, but their text does not grow yet, because it is sized in `px`.
+It applies to every HTML in-app of the CleverTap instance, except an in-app that loads a custom URL: its page is not changed. Advanced-builder (AIB) in-apps get the same style, but their text does not grow yet, because it is sized in `px`.
 
 ### What gets bigger
 
