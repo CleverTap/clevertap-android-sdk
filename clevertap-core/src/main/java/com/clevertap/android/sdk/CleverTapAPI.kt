@@ -3802,7 +3802,7 @@ internal constructor(
                     val appContext = context ?: return null
                     val configJson = StorageHelper.getString(appContext, "instance:$accountId", "") ?: return null
                     if (configJson.isNotEmpty()) {
-                        val config = CleverTapInstanceConfig.createInstanceFromJson(configJson)
+                        val config = CleverTapInstanceConfig.createInstanceFromJson(configJson, appContext)
                         Logger.v("Inflated Instance Config: $configJson")
                         config?.let { instanceWithConfig(appContext, it, cleverTapID) }
                     } else {

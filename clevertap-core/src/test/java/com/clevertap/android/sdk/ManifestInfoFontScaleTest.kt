@@ -83,6 +83,57 @@ class ManifestInfoFontScaleTest : BaseTestCase() {
         assertTrue(ManifestInfo.getInstance(appCtx).isInAppFontScalingEnabled)
     }
 
+    /** A saved config JSON of a config with font scaling [saved], without the key when [saved] is null. */
+    private fun savedJson(saved: Boolean?): String {
+        val config = CleverTapInstanceConfig.createInstance(appCtx, "acct", "token")!!
+        val json = org.json.JSONObject(config.toJSONString()!!)
+        json.remove("inAppFontScalingEnabled")
+        saved?.let { json.put("inAppFontScalingEnabled", it) }
+        return json.toString()
+    }
+
+    @Test
+    fun `a saved config without the key takes the manifest value when the manifest turns it off`() {
+        metaData().putString(FLAG, "false")
+        resetManifestInfo()
+
+        val config = CleverTapInstanceConfig.createInstanceFromJson(savedJson(null), appCtx)!!
+
+        assertFalse(config.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `a saved config without the key is on when the manifest does not have the flag`() {
+        val config = CleverTapInstanceConfig.createInstanceFromJson(savedJson(null), appCtx)!!
+
+        assertTrue(config.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `a saved config without the key and without a context is on`() {
+        metaData().putString(FLAG, "false")
+        resetManifestInfo()
+
+        val config = CleverTapInstanceConfig.createInstanceFromJson(savedJson(null))!!
+
+        assertTrue(config.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `a saved config with the key keeps its own value whatever the manifest says`() {
+        metaData().putString(FLAG, "false")
+        resetManifestInfo()
+        assertTrue(
+            CleverTapInstanceConfig.createInstanceFromJson(savedJson(true), appCtx)!!.isInAppFontScalingEnabled(),
+        )
+
+        metaData().putString(FLAG, "1")
+        resetManifestInfo()
+        assertFalse(
+            CleverTapInstanceConfig.createInstanceFromJson(savedJson(false), appCtx)!!.isInAppFontScalingEnabled(),
+        )
+    }
+
     private fun metaData(): Bundle {
         val info = shadowOf(appCtx.packageManager).getInternalMutablePackageInfo(appCtx.packageName).applicationInfo!!
         if (info.metaData == null) {
