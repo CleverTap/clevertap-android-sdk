@@ -2127,7 +2127,7 @@ internal constructor(
             coreState.deviceInfo.saveAllowedSystemEventsState(resolvedAllowSystemEvents)
             if (userOptOut) {
                 // Topic pushes can't be filtered per user on the server, so end this user's broadcast runs.
-                coreState.pushProviders.liveUpdateBroadcastManager.closeAll("opt_out")
+                coreState.pushProviders.endLiveUpdateBroadcastRuns(reason = "opt_out", recordEndedNow = false)
             }
             null
         }

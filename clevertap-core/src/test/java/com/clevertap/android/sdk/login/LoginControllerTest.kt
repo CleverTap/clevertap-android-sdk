@@ -152,7 +152,12 @@ class LoginControllerTest : BaseTestCase() {
             loginController.asyncProfileSwitchUser(mapOf("Name" to "John Doe"), "12345", "54321")
         }
 
-        verify(exactly = 1) { pushProviders.liveUpdateBroadcastManager.closeAll("user_switch") }
+        // Ended is recorded and flushed under the previous user, before the device id changes.
+        verifyOrder {
+            pushProviders.endLiveUpdateBroadcastRuns("user_switch", true)
+            baseEventQueueManager.flushQueueSync(context, EventGroup.PUSH_NOTIFICATION_VIEWED, null, true)
+            deviceInfo.forceUpdateDeviceId("12345")
+        }
     }
 
     @Test

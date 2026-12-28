@@ -71,8 +71,9 @@ internal open class LoginController(
                 coreMetaData.isCurrentUserOptedOut = false
                 // unregister the device token on the current user
                 checkNotNull(pushProviders).forcePushDeviceToken(false)
-                // Topic pushes reach every subscribed install, so the previous user's broadcast runs end here.
-                pushProviders.liveUpdateBroadcastManager.closeAll("user_switch")
+                // Topic pushes reach every subscribed install, so the previous user's broadcast runs end here, with
+                // Ended recorded before the flush below so it goes out under that user.
+                pushProviders.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
 
                 // try and flush and then reset the queues
                 baseEventQueueManager.flushQueueSync(

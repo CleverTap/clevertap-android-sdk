@@ -318,8 +318,9 @@ class LiveUpdateBroadcastManagerTest {
         every { store.all() } returns listOf(mine, unknown, other)
         every { store.remove(any()) } answers { entry(firstArg()) }
 
-        manager.closeAll("user_switch")
+        val closed = manager.closeAll("user_switch")
 
+        assertEquals(listOf("mine", "unknown"), closed.map { it.topic })
         verify { subscriber.unsubscribe("mine") }
         verify { subscriber.unsubscribe("unknown") }
         verify(exactly = 0) { subscriber.unsubscribe("other") }

@@ -49,11 +49,13 @@ internal class LiveUpdateBroadcastManager(
         return isLiveUpdate
     }
 
-    /** Closes every run of this account, e.g. on a user switch or opt-out: topic pushes can't be filtered per user. */
+    /**
+     * Closes every run of this account, e.g. on a user switch or opt-out: topic pushes can't be filtered per user.
+     * Returns the runs it closed.
+     */
     @WorkerThread
-    fun closeAll(reason: String) {
-        store.all().filter { it.accountId == null || it.accountId == accountId }.forEach { close(it.topic, reason) }
-    }
+    fun closeAll(reason: String): List<LiveUpdateTopicEntry> =
+        store.all().filter { it.accountId == null || it.accountId == accountId }.onEach { close(it.topic, reason) }
 
     /** When the open run on [topic] expires, or null if there is none. */
     @WorkerThread fun expiresAtSeconds(topic: String): Long? = store.get(topic)?.expiresAtSeconds
@@ -190,8 +192,16 @@ internal class LiveUpdateBroadcastManager(
             expiresAtSeconds = LiveUpdateBroadcast.expiresAtSeconds(extras, now),
             unsubscribeOnDismiss = LiveUpdateBroadcast.unsubscribeOnDismiss(extras),
             sentAtSeconds = pushTimestamp(extras),
+            wzrk = wzrkKeys(extras),
         )
     }
+
+    private fun wzrkKeys(extras: Bundle): Map<String, String> =
+        extras
+            .keySet()
+            .filter { it.startsWith(Constants.WZRK_PREFIX) && it != Constants.WZRK_TOPIC_ACTION }
+            .mapNotNull { key -> extras.getString(key)?.let { key to it } }
+            .toMap()
 
     private fun evictOverCap() {
         val entries = store.all()

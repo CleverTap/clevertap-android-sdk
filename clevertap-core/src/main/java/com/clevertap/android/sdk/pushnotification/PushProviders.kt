@@ -12,6 +12,7 @@ import android.os.Build.VERSION_CODES
 import android.os.Bundle
 import android.text.TextUtils
 import androidx.annotation.RestrictTo
+import androidx.annotation.WorkerThread
 import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -87,6 +88,33 @@ internal constructor(
             accountId = config.accountId,
             logger = config.logger,
         )
+    }
+
+    /**
+     * Ends this account's open broadcast runs, e.g. on a user switch or opt-out: unsubscribes each topic, cancels its
+     * notification and records Ended. [recordEndedNow] adds Ended on the calling thread (the SDK's serial executor), so
+     * a user switch records it under the previous user, before the device id changes.
+     */
+    @WorkerThread
+    fun endLiveUpdateBroadcastRuns(reason: String, recordEndedNow: Boolean) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        liveUpdateBroadcastManager.closeAll(reason).forEach { run ->
+            LiveUpdateRouter.stableId(run.activityId)?.let { notificationManager?.cancel(it) }
+            recordBroadcastRunEnded(run, recordEndedNow)
+        }
+    }
+
+    private fun recordBroadcastRunEnded(run: LiveUpdateTopicEntry, now: Boolean) {
+        val extras =
+            Bundle().apply {
+                run.wzrk.forEach { (key, value) -> putString(key, value) }
+                putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_END)
+            }
+        if (now) {
+            analyticsManager.raiseLiveUpdateLifecycleEventNow(extras, Constants.LIVE_UPDATE_STATE_ENDED)
+        } else {
+            analyticsManager.raiseLiveUpdateLifecycleEvent(extras, Constants.LIVE_UPDATE_STATE_ENDED)
+        }
     }
 
     /** Drops stale / out-of-order Live Updates (FCM guarantees no delivery order). */

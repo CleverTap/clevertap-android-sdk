@@ -26,6 +26,7 @@ import io.mockk.runs
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -380,6 +381,34 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
 
         verify(exactly = 1) { CTLiveUpdateExpiryWork.schedule(appCtx, "ct_la_topic_1", any(), 100_000L) }
         verify(exactly = 0) { renderer.getMessage(any()) }
+    }
+
+    @Test
+    fun `ending broadcast runs cancels the card and records Ended with the run's keys`() {
+        val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        createChannel("la_ch")
+        val cardId = checkNotNull(LiveUpdateRouter.stableId("run_1"))
+        nm.notify(cardId, factoryNotification("la_ch"))
+        val sut = buildSut()
+        val subscribe =
+            pureSubscribe(dismissalDate = 100).apply {
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "run_1")
+                putString(Constants.WZRK_PUSH_ID, "pid_start")
+            }
+        sut._createNotification(appCtx, subscribe, Constants.EMPTY_NOTIFICATION_ID)
+
+        sut.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
+
+        assertTrue(nm.activeNotifications.none { it.id == cardId })
+        verify(exactly = 1) {
+            analyticsManager.raiseLiveUpdateLifecycleEventNow(
+                match {
+                    it.getString(Constants.WZRK_LIVE_UPDATE_ID) == "run_1" &&
+                        it.getString(Constants.WZRK_LIVE_UPDATE_EVENT) == Constants.WZRK_LIVE_UPDATE_EVENT_END
+                },
+                Constants.LIVE_UPDATE_STATE_ENDED,
+            )
+        }
     }
 
     @Test

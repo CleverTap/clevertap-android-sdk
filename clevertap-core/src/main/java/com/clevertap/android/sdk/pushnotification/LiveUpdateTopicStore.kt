@@ -16,6 +16,8 @@ internal data class LiveUpdateTopicEntry(
     val unsubscribeOnDismiss: Boolean = true,
     /** Backend `timestamp` of the push that opened the run, compared only with other push timestamps. */
     val sentAtSeconds: Long? = null,
+    /** The `wzrk_*` keys of the push that opened the run, for events the SDK raises without a push. */
+    val wzrk: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -36,6 +38,7 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
                 .put(KEY_EXPIRES_AT, entry.expiresAtSeconds)
                 .put(KEY_UNSUB_ON_DISMISS, entry.unsubscribeOnDismiss)
                 .put(KEY_SENT_AT, entry.sentAtSeconds)
+                .put(KEY_WZRK, JSONObject(entry.wzrk))
         prefs.edit().putString(entry.topic, json.toString()).apply()
     }
 
@@ -100,6 +103,11 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
                 expiresAtSeconds = json.optLong(KEY_EXPIRES_AT),
                 unsubscribeOnDismiss = json.optBoolean(KEY_UNSUB_ON_DISMISS, true),
                 sentAtSeconds = KEY_SENT_AT.takeIf { json.has(it) }?.let { json.optLong(it) },
+                wzrk =
+                    json
+                        .optJSONObject(KEY_WZRK)
+                        ?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } }
+                        .orEmpty(),
             )
         } catch (t: Throwable) {
             null
@@ -113,6 +121,7 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
         private const val KEY_EXPIRES_AT = "e"
         private const val KEY_UNSUB_ON_DISMISS = "d"
         private const val KEY_SENT_AT = "t"
+        private const val KEY_WZRK = "w"
 
         /** `:` is not allowed in an FCM topic name, so a marker key can never collide with a topic. */
         private const val CLOSED_PREFIX = "closed:"

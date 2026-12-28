@@ -106,6 +106,15 @@ class LiveUpdateBroadcastManagerStoreTest {
         verify(exactly = 1) { subscriber.subscribe(TOPIC) }
     }
 
+    @Test
+    fun `a run keeps its subscribe push's wzrk keys, without the topic action`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+
+        val wzrk = store.get(TOPIC)?.wzrk.orEmpty()
+        assertTrue(wzrk[Constants.WZRK_LIVE_UPDATE_ID] == "match")
+        assertTrue(Constants.WZRK_TOPIC_ACTION !in wzrk)
+    }
+
     private companion object {
         const val START = 1_793_943_903L
         const val TOPIC = "ct_la_topic"
