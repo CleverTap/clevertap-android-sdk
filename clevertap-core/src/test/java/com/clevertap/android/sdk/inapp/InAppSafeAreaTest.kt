@@ -37,10 +37,18 @@ class InAppSafeAreaTest {
     }
 
     @Test
-    fun `only none keeps the in-app inside the safe area`() {
-        assertTrue(SafeAreaMode.CONTENT.drawsEdgeToEdge)
-        assertTrue(SafeAreaMode.FULL.drawsEdgeToEdge)
-        assertFalse(SafeAreaMode.NONE.drawsEdgeToEdge)
+    fun `only none keeps the in-app inside the safe area, and only in portrait as on iOS`() {
+        assertTrue(SafeAreaMode.CONTENT.drawsEdgeToEdge(landscape = false))
+        assertTrue(SafeAreaMode.FULL.drawsEdgeToEdge(landscape = false))
+        assertFalse(SafeAreaMode.NONE.drawsEdgeToEdge(landscape = false))
+        assertTrue(SafeAreaMode.NONE.drawsEdgeToEdge(landscape = true))
+    }
+
+    @Test
+    fun `page gets the same mode numbers as on iOS`() {
+        assertEquals(0, SafeAreaMode.CONTENT.pageValue)
+        assertEquals(1, SafeAreaMode.FULL.pageValue)
+        assertEquals(2, SafeAreaMode.NONE.pageValue)
     }
 
     // endregion
@@ -164,29 +172,32 @@ class InAppSafeAreaTest {
                 right = 0,
                 bottom = 126,
                 left = 42,
+                controlBottom = 126,
                 viewWidth = 1260,
                 viewHeight = 2730,
                 density = 2.625f,
             )
 
-        assertEquals(SafeAreaInsetsCss(32f, 0f, 48f, 16f, 480f, 1040f), insets)
+        assertEquals(SafeAreaInsetsCss(32f, 0f, 48f, 16f, 48f, 480f, 1040f), insets)
     }
 
     @Test
-    fun `script publishes every inset the mode and the view size`() {
+    fun `script publishes the same variables as iOS, in whole css px`() {
         val script =
             InAppSafeAreaScript.build(
                 mode = SafeAreaMode.CONTENT,
-                insets = SafeAreaInsetsCss(32f, 0f, 48f, 16f, 480f, 1040f),
+                insets = SafeAreaInsetsCss(32.4f, 0f, 18.6f, 16f, 0f, 411.43f, 914.29f),
             )
 
-        assertTrue(script.contains("'--ct-safe-area-inset-top','32.0px'"))
-        assertTrue(script.contains("'--ct-safe-area-inset-right','0.0px'"))
-        assertTrue(script.contains("'--ct-safe-area-inset-bottom','48.0px'"))
-        assertTrue(script.contains("'--ct-safe-area-inset-left','16.0px'"))
-        assertTrue(script.contains("'--ct-safe-area-mode','content'"))
-        assertTrue(script.contains("'--ct-view-w','480.0'"))
-        assertTrue(script.contains("'--ct-view-h','1040.0'"))
+        assertTrue(script.contains("'--ct-safe-area-inset-top','32px'"))
+        assertTrue(script.contains("'--ct-safe-area-inset-right','0px'"))
+        assertTrue(script.contains("'--ct-safe-area-inset-bottom','19px'"))
+        assertTrue(script.contains("'--ct-safe-area-inset-left','16px'"))
+        assertTrue(script.contains("'--ct-control-inset-bottom','0px'"))
+        assertTrue(script.contains("'--ct-inapp-fullscreen','1'"))
+        assertTrue(script.contains("'--ct-safe-area-mode','0'"))
+        assertTrue(script.contains("'--ct-view-w','411'"))
+        assertTrue(script.contains("'--ct-view-h','914'"))
     }
 
     @Test
@@ -194,50 +205,60 @@ class InAppSafeAreaTest {
         val script =
             InAppSafeAreaScript.build(
                 mode = SafeAreaMode.FULL,
-                insets = SafeAreaInsetsCss(32f, 0f, 48f, 0f, 480f, 1040f),
+                insets = SafeAreaInsetsCss(32f, 0f, 48f, 0f, 48f, 480f, 1040f),
             )
 
-        assertTrue(script.contains("'--ct-safe-area-mode','full'"))
-        assertTrue(script.contains("html[data-ct-safe-area] #elementsContainer{"))
-        assertTrue(script.contains("mode==='content'"))
+        assertTrue(script.contains("'--ct-safe-area-mode','1'"))
+        assertTrue(
+            script.contains(
+                "html[data-ct-safe-area] #elementsContainer{position:absolute!important;'\n" +
+                    "+'top:var(--ct-el-top,0px)!important;height:calc(100% - var(--ct-el-shift,0px))!important;}'",
+            ),
+        )
+        assertTrue(script.contains("g('--ct-inapp-fullscreen')===1&&g('--ct-safe-area-mode')===0"))
         // Chromium rounds the viewport to whole CSS px, so the settle check must allow for it.
         assertTrue(script.contains("Math.abs(de.clientWidth-vw)>4||Math.abs(de.clientHeight-vh)>4"))
     }
 
     @Test
-    fun `script checks and moves the top and the bottom separately`() {
+    fun `script moves the top just far enough to clear the inset, as on iOS`() {
         val script =
             InAppSafeAreaScript.build(
                 mode = SafeAreaMode.CONTENT,
-                insets = SafeAreaInsetsCss(32f, 0f, 48f, 0f, 480f, 1040f),
+                insets = SafeAreaInsetsCss(54f, 0f, 24f, 0f, 0f, 480f, 1040f),
             )
 
-        // An edge counts only when both the creative's box and one of its elements reach into it, so a card centred
-        // on a transparent full-screen in-app is never moved.
-        assertTrue(script.contains("var ht=pr[0]<t-4&&mt<t-4;"))
-        assertTrue(script.contains("var hb=pr[1]>h-b+4&&mb>h-b+4;"))
-        // Moved only by as much as the creative's box reaches into the inset: a card that starts 16 px down under a
-        // 54 px status bar moves 38 px, not 54.
-        assertTrue(script.contains("'--ct-safe-area-shift-top',ht?(t-pr[0])+'px':'0px'"))
-        assertTrue(script.contains("'--ct-safe-area-shift-bottom',hb?(b-(h-pr[1]))+'px':'0px'"))
-        assertTrue(script.contains("top:var(--ct-safe-area-shift-top,0px)!important;"))
-        assertTrue(
-            script.contains(
-                "height:calc(100% - var(--ct-safe-area-shift-top,0px) - var(--ct-safe-area-shift-bottom,0px))",
-            ),
-        )
+        // Judged on screen only; an element 16 px down under a 54 px status bar moves 38 px, never more than 54.
+        assertTrue(script.contains("var kr=ec.children[i].getBoundingClientRect();"))
+        assertTrue(script.contains("if(t>0&&mt>=0&&mt<t-4)st=Math.min(t,Math.max(0,Math.round(t-mt)));"))
+        assertTrue(script.contains("de.style.setProperty('--ct-el-top',(ec.offsetTop+st)+'px');"))
     }
 
     @Test
-    fun `script measures where layout puts each box, ignoring an entrance animation's transform`() {
+    fun `script moves the bottom clear of a 3-button navigation bar only`() {
         val script =
             InAppSafeAreaScript.build(
                 mode = SafeAreaMode.CONTENT,
-                insets = SafeAreaInsetsCss(32f, 0f, 0f, 0f, 480f, 1040f),
+                insets = SafeAreaInsetsCss(54f, 0f, 48f, 0f, 48f, 480f, 1040f),
             )
 
-        assertTrue(script.contains("for(var o=e;o;o=o.offsetParent)y+=o.offsetTop;"))
-        assertFalse(script.contains("ec.children[i].getBoundingClientRect()"))
+        // The bottom is judged against the tappable bar, not the gesture handle in --ct-safe-area-inset-bottom.
+        assertTrue(script.contains("b=g('--ct-control-inset-bottom')"))
+        assertTrue(script.contains("if(b>0&&mb<=h&&mb>h-b+4)sb=Math.min(b,Math.max(0,Math.round(mb-(h-b))));"))
+        assertTrue(script.contains("de.style.setProperty('--ct-el-shift',(st+sb)+'px');"))
+    }
+
+    @Test
+    fun `script keeps checking while an entrance animation is still moving the layer, as on iOS`() {
+        val script =
+            InAppSafeAreaScript.build(
+                mode = SafeAreaMode.CONTENT,
+                insets = SafeAreaInsetsCss(54f, 0f, 0f, 0f, 0f, 480f, 1040f),
+            )
+
+        assertTrue(script.contains("if(mt<0||mb>h||lt===undefined||Math.abs(mt-lt)>1||Math.abs(mb-lb)>1){"))
+        assertTrue(script.contains("if((window.__ctRecheck||0)<48){"))
+        assertTrue(script.contains("window.__ctRecheckTimer=setTimeout(window.__ctApplySafeArea,250);"))
     }
 
     @Test
@@ -245,7 +266,7 @@ class InAppSafeAreaTest {
         val script =
             InAppSafeAreaScript.build(
                 mode = SafeAreaMode.CONTENT,
-                insets = SafeAreaInsetsCss(32f, 0f, 0f, 0f, 480f, 1040f),
+                insets = SafeAreaInsetsCss(32f, 0f, 0f, 0f, 0f, 480f, 1040f),
             )
 
         // The retry budget is part of the wait condition, so once it is spent the check below runs.

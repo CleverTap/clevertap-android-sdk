@@ -1,36 +1,42 @@
 package com.clevertap.android.sdk.inapp
 
 import androidx.annotation.RestrictTo
+import kotlin.math.roundToInt
 
 /**
- * How a full-screen Advanced In-App Builder (AIB) in-app treats the system bars (status bar, navigation bar, display
+ * How a full-screen Advanced In-App Builder (AIB) in-app treats the system UI (status bar, navigation bar, display
  * cutout). The dashboard picks it per campaign with the `safeArea` key at the root of the in-app payload, as on iOS.
  *
  * Only a full-screen AIB in-app has a mode; see [CTInAppNotification.safeAreaMode].
+ *
+ * @property wireValue the payload value.
+ * @property pageValue the value of the page's `--ct-safe-area-mode` CSS variable, the same number iOS publishes.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-internal enum class SafeAreaMode(val wireValue: String) {
+internal enum class SafeAreaMode(val wireValue: String, val pageValue: Int) {
     /**
-     * The in-app runs edge to edge and the SDK moves the creative's element layer (`#elementsContainer`) clear of the
-     * system UI, edge by edge, but only at an edge where one of its elements would otherwise be covered: the status bar
-     * and camera cutout at the top, a 3-button navigation bar at the bottom or side. The gesture navigation handle lets
-     * taps through, so it is not avoided, as on iOS. The background stays edge to edge. The default, and the behaviour
-     * the iOS SDK ships.
+     * The in-app runs edge to edge and the SDK moves the creative's element layer (`#elementsContainer`) down just far
+     * enough for its top element to clear the status bar and camera cutout, as on iOS. Android also moves it up clear
+     * of a 3-button navigation bar, whose buttons take the taps; the gesture handle lets taps through, so it is not
+     * avoided, like the iOS home indicator. The background stays edge to edge. The default, and the behaviour the iOS
+     * SDK ships.
      */
-    CONTENT("content"),
+    CONTENT("content", 0),
 
     /**
      * The in-app runs edge to edge and nothing in the creative is moved. The creative keeps its own content clear of
      * the system UI with the `--ct-safe-area-inset-*` CSS variables.
      */
-    FULL("full"),
+    FULL("full", 1),
 
-    /** The in-app stays inside the safe area, letterboxed between the system bars, as before. */
-    NONE("none");
+    /**
+     * In portrait the in-app stays inside the safe area, letterboxed between the system bars, as before. In landscape
+     * the system UI sits at the sides, so, as on iOS, it runs edge to edge and nothing is moved.
+     */
+    NONE("none", 2);
 
-    /** True when the in-app draws behind the system bars. */
-    val drawsEdgeToEdge: Boolean
-        get() = this != NONE
+    /** True when the in-app draws behind the system UI in this orientation. */
+    fun drawsEdgeToEdge(landscape: Boolean): Boolean = this != NONE || landscape
 
     companion object {
         /** Key at the root of the in-app payload that carries the mode, as on iOS. */
@@ -50,8 +56,13 @@ internal enum class SafeAreaMode(val wireValue: String) {
 }
 
 /**
- * The insets a full-screen in-app keeps clear of, in CSS pixels. The in-app WebView sets its initial scale to the
- * screen density, so one CSS pixel is one dp: a 63 px status bar on a 2.625x screen is 24 CSS px.
+ * What the page gets, in CSS pixels. The in-app WebView sets its initial scale to the screen density, so one CSS pixel
+ * is one dp: a 63 px status bar on a 2.625x screen is 24 CSS px.
+ *
+ * @property top the safe-area insets: everything that covers the WebView (status bar, navigation bar or gesture handle,
+ *   camera cutout), like the iOS `safeAreaInsets`. Published as `--ct-safe-area-inset-*`.
+ * @property controlBottom the part of the bottom that takes taps (a 3-button navigation bar), which content mode moves
+ *   the creative clear of; 0 with gesture navigation.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal data class SafeAreaInsetsCss(
@@ -59,17 +70,19 @@ internal data class SafeAreaInsetsCss(
     val right: Float,
     val bottom: Float,
     val left: Float,
+    val controlBottom: Float,
     val viewWidth: Float,
     val viewHeight: Float,
 ) {
     companion object {
         /** Converts device-pixel insets and WebView size to CSS pixels. */
-        @Suppress("LongParameterList") // the four edges and the view size are all needed, in device pixels
+        @Suppress("LongParameterList") // the edges and the view size are all needed, in device pixels
         fun fromPixels(
             top: Int,
             right: Int,
             bottom: Int,
             left: Int,
+            controlBottom: Int,
             viewWidth: Int,
             viewHeight: Int,
             density: Float,
@@ -85,6 +98,7 @@ internal data class SafeAreaInsetsCss(
                 right = right / scale,
                 bottom = bottom / scale,
                 left = left / scale,
+                controlBottom = controlBottom / scale,
                 viewWidth = viewWidth / scale,
                 viewHeight = viewHeight / scale,
             )
@@ -94,33 +108,34 @@ internal data class SafeAreaInsetsCss(
 
 /**
  * Builds the script that publishes the safe-area insets to a full-screen AIB page and, in [SafeAreaMode.CONTENT], moves
- * the creative clear of the system UI. A port of the iOS SDK's `pushSafeAreaInsetsToWebView`, extended to the bottom
- * inset, which the fragment sets only for a 3-button navigation bar: its buttons take the taps, where the gesture
- * handle (like the iOS home indicator) lets them through and publishes 0.
+ * the creative clear of the system UI. A port of the iOS SDK's `pushSafeAreaInsetsToWebView` (iOS PR #626), with the
+ * same variables, stylesheet rule and checks.
  *
- * What the script does:
- * - Sets `--ct-safe-area-inset-top/-right/-bottom/-left` (CSS px) and `--ct-safe-area-mode` on the root element, in
- *   every mode, so a creative can use them itself.
- * - In [SafeAreaMode.CONTENT] only, and only for a creative whose own box (the container's parent, `#content`) reaches
- *   under an inset (a card centred on a transparent full-screen in-app is left exactly as drawn), checks the direct
- *   children of `#elementsContainer`, top and bottom separately. Only an edge where a child reaches more than
- *   [INTRUSION_TOLERANCE_PX] into the inset is moved, and only by as much as the creative's box reaches into it:
- *   `--ct-safe-area-shift-top/-bottom` are set to that overlap (0 for the other edge) and `data-ct-safe-area` on the
- *   root element turns on a stylesheet rule that starts `#elementsContainer` at the top inset and ends it at the bottom
- *   one. Boxes are measured where layout puts them (`offsetTop`/`offsetHeight`), ignoring transforms, so a creative's
- *   entrance animation (a card sliding in for 10 s) is judged by where it comes to rest, not where it is mid-slide. A
- *   creative whose only covered element is at the top is therefore moved exactly as on iOS, and its bottom stays where
- *   it was drawn. The background layers are siblings of the container, so they stay edge to edge. The rule is an
- *   `!important` stylesheet rule because the builder's own script keeps rewriting the container's inline size.
+ * What the script does, as on iOS:
+ * - Sets `--ct-safe-area-inset-top/-right/-bottom/-left` (whole CSS px), `--ct-safe-area-mode` (0 content, 1 full, 2
+ *   none), `--ct-inapp-fullscreen` and the view size on the root element, in every mode, so a creative can use them.
+ * - In [SafeAreaMode.CONTENT] only, measures the on-screen boxes of the direct children of `#elementsContainer`. When
+ *   the topmost one reaches more than [INTRUSION_TOLERANCE_PX] under the top inset, the container is moved down just
+ *   far enough to clear it, never more than the inset: `--ct-el-top` / `--ct-el-shift` are set and `data-ct-safe-area`
+ *   on the root element turns on an `!important` stylesheet rule (the builder's own script keeps rewriting the
+ *   container's inline size). A creative that already clears the status bar, or a card centred on the screen, is left
+ *   exactly as drawn. The background layers are siblings of the container, so they stay edge to edge.
+ * - A layer still off screen is mid-animation, so it is judged only once on screen, and checked again every
+ *   [RECHECK_DELAY_MS] up to [RECHECKS] times while it keeps moving: an eased entry can still be arriving seconds
+ *   later.
  * - Waits until the document has been laid out at the WebView's size before deciding, retrying every
- *   [SETTLE_RETRY_DELAY_MS] up to [SETTLE_MAX_RETRIES] times, because insets change on rotation before the page is
- *   relaid out. After the last retry it decides anyway, so a page whose size never matches is still checked.
+ *   [SETTLE_RETRY_DELAY_MS] up to [SETTLE_MAX_RETRIES] times, because insets change before the page is relaid out.
  * - Runs the check again on the page's resize event and when the container or its parent changes size.
  *
- * The side insets are not handled here: narrowing the container in landscape made the iOS builder redraw against a box
- * that was still settling and collapse its close button. In content mode a side 3-button navigation bar is kept clear
- * by narrowing the WebView itself (see `CTInAppHtmlCoverFragment`), so the page publishes 0 for the sides; in full mode
- * it publishes them.
+ * Where Android differs, and why:
+ * - The bottom: the same check and move, against [SafeAreaInsetsCss.controlBottom], so a creative's buttons stay above
+ *   a 3-button navigation bar. iOS has no such bar; with gesture navigation it is 0 and nothing moves, as on iOS.
+ * - [SETTLE_TOLERANCE_PX] is 4 px, not 1: Chromium rounds its viewport to whole CSS px, so 1 px never passes.
+ * - After the last settle retry the check runs anyway, so a page whose size never matches is still checked.
+ *
+ * The side insets are published but never move anything, as on iOS: narrowing the container makes the builder redraw
+ * and mis-size its close button. Content mode keeps the WebView itself clear of a side 3-button navigation bar (see
+ * `CTInAppHtmlCoverFragment`).
  *
  * Needs JavaScript enabled on the WebView, so only an in-app with `isJsEnabled` gets a mode. An AIB creative needs it
  * anyway to lay itself out.
@@ -145,49 +160,52 @@ internal object InAppSafeAreaScript {
 
     const val SETTLE_MAX_RETRIES: Int = 32
 
+    /** Cadence of the re-check while the creative's layer is still moving, as on iOS. */
+    const val RECHECK_DELAY_MS: Int = 250
+
+    /** Most re-checks while the layer keeps moving (12 s at [RECHECK_DELAY_MS]), as on iOS. */
+    const val RECHECKS: Int = 48
+
     /**
-     * The script for [mode] and [insets]. Running it again with new values (rotation, a foldable changing screens)
-     * updates the variables and re-runs the check; the listeners are installed once per page.
+     * The script for [mode] and [insets]. Running it again with new values (an inset change, a foldable changing
+     * screens) updates the variables and re-runs the check; the listeners are installed once per page.
      */
     fun build(mode: SafeAreaMode, insets: SafeAreaInsetsCss): String =
         """
         (function(){try{
-        var de=document.documentElement,s=de.style;
-        s.setProperty('--ct-safe-area-inset-top','${insets.top}px');
-        s.setProperty('--ct-safe-area-inset-right','${insets.right}px');
-        s.setProperty('--ct-safe-area-inset-bottom','${insets.bottom}px');
-        s.setProperty('--ct-safe-area-inset-left','${insets.left}px');
-        s.setProperty('--ct-safe-area-mode','${mode.wireValue}');
-        s.setProperty('--ct-view-w','${insets.viewWidth}');
-        s.setProperty('--ct-view-h','${insets.viewHeight}');
+        var s=document.documentElement.style;
+        s.setProperty('--ct-safe-area-inset-top','${insets.top.roundToInt()}px');
+        s.setProperty('--ct-safe-area-inset-right','${insets.right.roundToInt()}px');
+        s.setProperty('--ct-safe-area-inset-bottom','${insets.bottom.roundToInt()}px');
+        s.setProperty('--ct-safe-area-inset-left','${insets.left.roundToInt()}px');
+        s.setProperty('--ct-control-inset-bottom','${insets.controlBottom.roundToInt()}px');
+        s.setProperty('--ct-inapp-fullscreen','1');
+        s.setProperty('--ct-safe-area-mode','${mode.pageValue}');
+        s.setProperty('--ct-view-w','${insets.viewWidth.roundToInt()}');
+        s.setProperty('--ct-view-h','${insets.viewHeight.roundToInt()}');
         """
             .trimIndent() + "\n" + applyScript + "\n}catch(e){}})()"
 
-    /**
-     * Installs the stylesheet rule and the check (once per page) and runs the check. Expects `de` to be the root
-     * element, as set by [build].
-     */
+    /** Installs the stylesheet rule and the check (once per page) and runs the check. */
     private val applyScript: String =
         """
-        window.__ctSafeAreaTries=0;
+        window.__ctSafeAreaTries=0;window.__ctRecheck=0;window.__ctLastTop=undefined;window.__ctLastBottom=undefined;
         if(window.__ctSafeAreaTimer){clearTimeout(window.__ctSafeAreaTimer);window.__ctSafeAreaTimer=0;}
         if(!document.getElementById('ct-safe-area-style')){
         var y=document.createElement('style');y.id='ct-safe-area-style';
         y.textContent='html[data-ct-safe-area] #$ELEMENTS_CONTAINER_ID{position:absolute!important;'
-        +'left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;'
-        +'top:var(--ct-safe-area-shift-top,0px)!important;'
-        +'height:calc(100% - var(--ct-safe-area-shift-top,0px) - var(--ct-safe-area-shift-bottom,0px))!important;}';
-        (document.head||de).appendChild(y);}
+        +'top:var(--ct-el-top,0px)!important;height:calc(100% - var(--ct-el-shift,0px))!important;}';
+        (document.head||document.documentElement).appendChild(y);}
         if(!window.__ctApplySafeArea){
         window.__ctApplySafeArea=function(){
         if(window.__ctSafeAreaBusy)return;
         window.__ctSafeAreaBusy=1;try{
-        var v=getComputedStyle(de);
+        var de=document.documentElement,v=getComputedStyle(de);
         var g=function(n){return parseFloat(v.getPropertyValue(n))||0;};
-        var t=g('--ct-safe-area-inset-top'),b=g('--ct-safe-area-inset-bottom');
-        var mode=v.getPropertyValue('--ct-safe-area-mode').trim();
+        var t=g('--ct-safe-area-inset-top'),b=g('--ct-control-inset-bottom');
         var ec=document.getElementById('$ELEMENTS_CONTAINER_ID');
-        if(!((t>0||b>0)&&ec&&mode==='content')){de.removeAttribute('data-ct-safe-area');return;}
+        if(!((t>0||b>0)&&ec&&g('--ct-inapp-fullscreen')===1&&g('--ct-safe-area-mode')===0)){
+        de.removeAttribute('data-ct-safe-area');return;}
         var vw=g('--ct-view-w'),vh=g('--ct-view-h'),n=window.__ctSafeAreaTries||0;
         if(vw>0&&vh>0&&n<$SETTLE_MAX_RETRIES&&
         (Math.abs(de.clientWidth-vw)>$SETTLE_TOLERANCE_PX||Math.abs(de.clientHeight-vh)>$SETTLE_TOLERANCE_PX)){
@@ -198,22 +216,25 @@ internal object InAppSafeAreaScript {
         window.__ctSafeAreaTries=0;
         de.removeAttribute('data-ct-safe-area');
         void ec.offsetHeight;
-        var box=function(e){
-        if(typeof e.offsetTop!=='number'){var q=e.getBoundingClientRect();return [q.top,q.bottom,Math.min(q.width,q.height)];}
-        var y=-(window.scrollY||0);for(var o=e;o;o=o.offsetParent)y+=o.offsetTop;
-        return [y,y+e.offsetHeight,Math.min(e.offsetWidth,e.offsetHeight)];};
-        var h=de.clientHeight,pr=box(ec.parentElement||de);
-        var mt=1e9,mb=-1e9;
+        var h=de.clientHeight,mt=1e9,mb=-1e9;
         for(var i=0;i<ec.children.length;i++){
-        var r=box(ec.children[i]);
-        if(r[2]<1)continue;
-        if(r[0]<mt)mt=r[0];
-        if(r[1]>mb)mb=r[1];}
-        var ht=pr[0]<t-$INTRUSION_TOLERANCE_PX&&mt<t-$INTRUSION_TOLERANCE_PX;
-        var hb=pr[1]>h-b+$INTRUSION_TOLERANCE_PX&&mb>h-b+$INTRUSION_TOLERANCE_PX;
-        de.style.setProperty('--ct-safe-area-shift-top',ht?(t-pr[0])+'px':'0px');
-        de.style.setProperty('--ct-safe-area-shift-bottom',hb?(b-(h-pr[1]))+'px':'0px');
-        if(ht||hb){de.setAttribute('data-ct-safe-area','');}
+        var kr=ec.children[i].getBoundingClientRect();
+        if(kr.width<1||kr.height<1)continue;
+        if(kr.top<mt)mt=kr.top;
+        if(kr.bottom>mb)mb=kr.bottom;}
+        var lt=window.__ctLastTop,lb=window.__ctLastBottom;window.__ctLastTop=mt;window.__ctLastBottom=mb;
+        var st=0,sb=0;
+        if(t>0&&mt>=0&&mt<t-$INTRUSION_TOLERANCE_PX)st=Math.min(t,Math.max(0,Math.round(t-mt)));
+        if(b>0&&mb<=h&&mb>h-b+$INTRUSION_TOLERANCE_PX)sb=Math.min(b,Math.max(0,Math.round(mb-(h-b))));
+        if(st>0||sb>0){
+        de.style.setProperty('--ct-el-top',(ec.offsetTop+st)+'px');
+        de.style.setProperty('--ct-el-shift',(st+sb)+'px');
+        de.setAttribute('data-ct-safe-area','');}
+        if(mt<0||mb>h||lt===undefined||Math.abs(mt-lt)>1||Math.abs(mb-lb)>1){
+        if((window.__ctRecheck||0)<$RECHECKS){
+        window.__ctRecheck=(window.__ctRecheck||0)+1;
+        if(window.__ctRecheckTimer)clearTimeout(window.__ctRecheckTimer);
+        window.__ctRecheckTimer=setTimeout(window.__ctApplySafeArea,$RECHECK_DELAY_MS);}}
         }catch(e){}finally{window.__ctSafeAreaBusy=0;}};
         window.addEventListener('resize',window.__ctApplySafeArea);}
         if(!window.__ctSafeAreaObs&&window.ResizeObserver){
