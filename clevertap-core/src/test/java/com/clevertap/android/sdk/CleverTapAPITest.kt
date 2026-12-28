@@ -118,36 +118,6 @@ class CleverTapAPITest : BaseTestCase() {
     }
 
     @Test
-    fun `an instance restored from a config saved by an older SDK takes the font scaling value of the manifest`() {
-        val info =
-            org.robolectric.Shadows.shadowOf(application.packageManager)
-                .getInternalMutablePackageInfo(application.packageName)
-                .applicationInfo!!
-        if (info.metaData == null) info.metaData = android.os.Bundle()
-        info.metaData.putString("CLEVERTAP_INAPP_FONT_SCALE_ENABLED", "false")
-        resetManifestInfo()
-        val saved =
-            org.json.JSONObject(cleverTapInstanceConfig.toJSONString()!!).apply { remove("inAppFontScalingEnabled") }
-        StorageHelper.putString(application, "instance:" + cleverTapInstanceConfig.accountId, saved.toString())
-
-        try {
-            val restored = CleverTapAPI.getGlobalInstance(application, cleverTapInstanceConfig.accountId)
-
-            assertFalse(restored!!.coreState.config.isInAppFontScalingEnabled())
-        } finally {
-            info.metaData.remove("CLEVERTAP_INAPP_FONT_SCALE_ENABLED")
-            resetManifestInfo()
-        }
-    }
-
-    private fun resetManifestInfo() {
-        ManifestInfo::class.java.getDeclaredField("instance").apply {
-            isAccessible = true
-            set(null, null)
-        }
-    }
-
-    @Test
     fun test_setLocationForGeofences() {
         val location =
             Location("").apply {

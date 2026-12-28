@@ -901,20 +901,11 @@ public class CleverTapInstanceConfig : Parcelable {
                 isDefault = isDefaultInstance,
             )
 
-        /**
-         * Restores a config from its [toJSONString] form; `null` if the JSON is invalid. A config saved by an older SDK
-         * has no in-app font scaling key. When a [context] is given, the manifest value is used for it, as for a new
-         * config. Without a [context] it is on.
-         */
+        /** Restores a config from its [toJSONString] form; `null` if the JSON is invalid. */
         @RestrictTo(Scope.LIBRARY_GROUP)
-        internal fun createInstanceFromJson(jsonString: String?, context: Context? = null): CleverTapInstanceConfig? =
+        internal fun createInstanceFromJson(jsonString: String?): CleverTapInstanceConfig? =
             try {
-                val config = CleverTapInstanceConfig(jsonString)
-                if (context != null && !JSONObject(jsonString).has(KEY_INAPP_FONT_SCALING)) {
-                    runCatching { ManifestInfo.getInstance(context).isInAppFontScalingEnabled }
-                        .onSuccess { config.inAppFontScalingValue = it }
-                }
-                config
+                CleverTapInstanceConfig(jsonString)
             } catch (t: Throwable) {
                 null
             }
