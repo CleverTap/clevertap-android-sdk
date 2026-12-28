@@ -30,17 +30,18 @@ class InAppSafeAreaTest {
     }
 
     @Test
-    fun `missing empty or unknown wire value falls back to none`() {
-        assertEquals(SafeAreaMode.NONE, SafeAreaMode.fromWireValue(null))
-        assertEquals(SafeAreaMode.NONE, SafeAreaMode.fromWireValue(""))
-        assertEquals(SafeAreaMode.NONE, SafeAreaMode.fromWireValue("edge"))
+    fun `missing empty or unknown wire value falls back to content`() {
+        assertEquals(SafeAreaMode.CONTENT, SafeAreaMode.fromWireValue(null))
+        assertEquals(SafeAreaMode.CONTENT, SafeAreaMode.fromWireValue(""))
+        assertEquals(SafeAreaMode.CONTENT, SafeAreaMode.fromWireValue("edge"))
     }
 
     @Test
-    fun `only none keeps the in-app inside the safe area`() {
-        assertTrue(SafeAreaMode.CONTENT.drawsEdgeToEdge())
-        assertTrue(SafeAreaMode.FULL.drawsEdgeToEdge())
-        assertFalse(SafeAreaMode.NONE.drawsEdgeToEdge())
+    fun `only none keeps the in-app inside the safe area, and only in portrait as on iOS`() {
+        assertTrue(SafeAreaMode.CONTENT.drawsEdgeToEdge(landscape = false))
+        assertTrue(SafeAreaMode.FULL.drawsEdgeToEdge(landscape = false))
+        assertFalse(SafeAreaMode.NONE.drawsEdgeToEdge(landscape = false))
+        assertTrue(SafeAreaMode.NONE.drawsEdgeToEdge(landscape = true))
     }
 
     @Test
@@ -55,16 +56,25 @@ class InAppSafeAreaTest {
     // region CTInAppNotification.safeAreaMode
 
     @Test
-    fun `full-screen in-app without the key defaults to none, with or without an aspect ratio`() {
+    fun `full-screen advanced builder in-app without the key defaults to content, as on iOS`() {
+        // The staging payload of a full-screen AIB in-app: no aspectRatio, no format.
         val notification = CTInAppNotification(customHtml(), true)
 
         assertEquals(CTInAppType.CTInAppTypeCoverHTML, notification.inAppType)
-        assertEquals(SafeAreaMode.NONE, notification.safeAreaMode)
-        assertEquals(SafeAreaMode.NONE, CTInAppNotification(customHtml(aspectRatio = 0.5), true).safeAreaMode)
+        assertEquals(SafeAreaMode.CONTENT, notification.safeAreaMode)
+        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(customHtml(aspectRatio = 0.5), true).safeAreaMode)
     }
 
     @Test
-    fun `full-screen in-app takes the mode from the safeArea key`() {
+    fun `unknown or non-string safeArea value is content`() {
+        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(customHtml(safeArea = "edge"), true).safeAreaMode)
+        val inApp = customHtml()
+        inApp.put(SafeAreaMode.PAYLOAD_KEY, false)
+        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(inApp, true).safeAreaMode)
+    }
+
+    @Test
+    fun `full-screen advanced builder in-app takes the mode from the safeArea key`() {
         assertEquals(
             SafeAreaMode.FULL,
             CTInAppNotification(customHtml(aspectRatio = 0.5, safeArea = "full"), true).safeAreaMode,
@@ -76,24 +86,21 @@ class InAppSafeAreaTest {
     }
 
     @Test
-    fun `full-screen in-app without an aspect ratio takes the mode from the key`() {
-        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(customHtml(safeArea = "content"), true).safeAreaMode)
-    }
-
-    @Test
-    fun `unknown or non-string safeArea value is none`() {
-        assertEquals(SafeAreaMode.NONE, CTInAppNotification(customHtml(safeArea = "edge"), true).safeAreaMode)
-        val inApp = customHtml()
-        inApp.put(SafeAreaMode.PAYLOAD_KEY, true)
-        assertEquals(SafeAreaMode.NONE, CTInAppNotification(inApp, true).safeAreaMode)
-    }
-
-    @Test
     fun `safeArea key is read from the root of the payload, not from the window params`() {
         val inApp = customHtml(aspectRatio = 0.5)
         inApp.getJSONObject("w").put(SafeAreaMode.PAYLOAD_KEY, "full")
 
-        assertEquals(SafeAreaMode.NONE, CTInAppNotification(inApp, true).safeAreaMode)
+        assertEquals(SafeAreaMode.CONTENT, CTInAppNotification(inApp, true).safeAreaMode)
+    }
+
+    @Test
+    fun `custom html editor in-app has no mode, as on iOS`() {
+        val inApp = customHtml(safeArea = "full")
+        inApp.put(SafeAreaMode.FORMAT_KEY, "custom-html")
+        val notification = CTInAppNotification(inApp, true)
+
+        assertEquals(CTInAppType.CTInAppTypeCoverHTML, notification.inAppType)
+        assertNull(notification.safeAreaMode)
     }
 
     @Test
@@ -226,9 +233,9 @@ class InAppSafeAreaTest {
                 insets = SafeAreaInsetsCss(54f, 0f, 24f, 0f, 0f, 480f, 1040f),
             )
 
-        // Judged on screen only; an element 16 px down under a 54 px status bar moves 38 px, never more than 54.
+        // An element 16 px down under a 54 px status bar moves 38 px; one still off screen asks for no more than 54.
         assertTrue(script.contains("var kr=ec.children[i].getBoundingClientRect();"))
-        assertTrue(script.contains("if(t>0&&mt>=0&&mt<t-4)st=Math.min(t,Math.max(0,Math.round(t-mt)));"))
+        assertTrue(script.contains("if(t>0&&mt<t-4)st=Math.min(t,Math.max(0,Math.round(t-mt)));"))
         assertTrue(script.contains("de.style.setProperty('--ct-el-top',(ec.offsetTop+st)+'px');"))
     }
 
@@ -242,7 +249,7 @@ class InAppSafeAreaTest {
 
         // The bottom is judged against the tappable bar, not the gesture handle in --ct-safe-area-inset-bottom.
         assertTrue(script.contains("b=g('--ct-control-inset-bottom')"))
-        assertTrue(script.contains("if(b>0&&mb<=h&&mb>h-b+4)sb=Math.min(b,Math.max(0,Math.round(mb-(h-b))));"))
+        assertTrue(script.contains("if(b>0&&mb>h-b+4)sb=Math.min(b,Math.max(0,Math.round(mb-(h-b))));"))
         assertTrue(script.contains("de.style.setProperty('--ct-el-shift',(st+sb)+'px');"))
     }
 
@@ -254,9 +261,25 @@ class InAppSafeAreaTest {
                 insets = SafeAreaInsetsCss(54f, 0f, 0f, 0f, 0f, 480f, 1040f),
             )
 
-        assertTrue(script.contains("if(mt<0||mb>h||lt===undefined||Math.abs(mt-lt)>1||Math.abs(mb-lb)>1){"))
+        assertTrue(
+            script.contains("if(lt===undefined||Math.abs(mt-lt)>1||Math.abs(mb-lb)>1||window.__ctAnimRunning()){"),
+        )
         assertTrue(script.contains("if((window.__ctRecheck||0)<48){"))
         assertTrue(script.contains("window.__ctRecheckTimer=setTimeout(window.__ctApplySafeArea,250);"))
+    }
+
+    @Test
+    fun `script checks again when a CSS entry animation lands and while a finite one runs, as on iOS`() {
+        val script =
+            InAppSafeAreaScript.build(
+                mode = SafeAreaMode.CONTENT,
+                insets = SafeAreaInsetsCss(54f, 0f, 0f, 0f, 0f, 480f, 1040f),
+            )
+
+        assertTrue(script.contains("window.addEventListener('animationend',window.__ctApplySafeArea,true);"))
+        assertTrue(script.contains("window.addEventListener('transitionend',window.__ctApplySafeArea,true);"))
+        // An endless animation (a pulsing button) never holds the check open.
+        assertTrue(script.contains("if(tm&&tm.iterations===Infinity)continue;"))
     }
 
     @Test

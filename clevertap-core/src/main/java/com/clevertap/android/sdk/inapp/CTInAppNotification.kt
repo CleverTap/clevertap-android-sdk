@@ -182,12 +182,14 @@ public class CTInAppNotification : Parcelable {
         private set
 
     /**
-     * How this in-app treats the system bars, or `null` when it cannot be drawn edge to edge. Only a full-screen
-     * custom-HTML in-app (centred, 100% x 100%, no URL, JavaScript on) has a mode, so headers, footers, URL in-apps and
-     * native templates are never affected. Without the `safeArea` key the mode is [SafeAreaMode.NONE], today's layout.
+     * How this in-app treats the system bars, or `null` when it keeps its usual layout. Only a full-screen Advanced
+     * In-App Builder (AIB) in-app has a mode: a centred 100% x 100% custom-HTML in-app with no URL, JavaScript on, and
+     * no `"format": "custom-html"` (which the custom HTML editor sends; AIB sends no format), the same rule iOS uses
+     * for the in-apps whose overlay runs under the system bars. Headers, footers, custom-HTML-editor in-apps, URL
+     * in-apps and native templates are never affected.
      *
-     * Example: `"w": {"pos": "c", "xp": 100, "yp": 100}` → [SafeAreaMode.NONE]; the same with `"safeArea": "content"` →
-     * [SafeAreaMode.CONTENT]; `"pos": "t"` → `null`.
+     * Example: `"w": {"pos": "c", "xp": 100, "yp": 100}` → [SafeAreaMode.CONTENT]; the same with `"safeArea": "none"` →
+     * [SafeAreaMode.NONE]; with `"format": "custom-html"` or `"pos": "t"` → `null`.
      */
     internal var safeAreaMode: SafeAreaMode? = null
         private set
@@ -763,10 +765,10 @@ public class CTInAppNotification : Parcelable {
     }
 
     /**
-     * The safe-area mode for a full-screen custom-HTML in-app, `null` for anything else. Runs after [inAppType] and
-     * [customInAppUrl] are set. The key sits at the root of the in-app payload ([inAppJson]), next to
-     * `tap_outside_dismiss`, where the iOS SDK reads it too. Only the AIB editor sends it; a missing or unknown value
-     * is [SafeAreaMode.NONE], so live campaigns keep today's layout.
+     * The safe-area mode for a full-screen AIB in-app, `null` for anything else. Runs after [inAppType] and
+     * [customInAppUrl] are set. The `safeArea` key sits at the root of the in-app payload ([inAppJson]), next to
+     * `tap_outside_dismiss`, where the iOS SDK reads it too; a missing or unknown value is [SafeAreaMode.CONTENT], as
+     * on iOS.
      *
      * JavaScript must be on: the page gets the insets, and in content mode is moved clear of the system UI, by a
      * script. Without it the in-app keeps today's letterboxed layout rather than run edge to edge with nothing moved.
@@ -774,7 +776,8 @@ public class CTInAppNotification : Parcelable {
     private fun resolveSafeAreaMode(inAppJson: JSONObject): SafeAreaMode? {
         val isFullScreen = inAppType == CTInAppType.CTInAppTypeCoverHTML
         val isScriptedInlineHtml = customInAppUrl.isNullOrEmpty() && isJsEnabled
-        if (!isFullScreen || !isScriptedInlineHtml) {
+        val isCustomHtmlEditor = inAppJson.optString(SafeAreaMode.FORMAT_KEY) == Constants.KEY_CUSTOM_HTML
+        if (!isFullScreen || !isScriptedInlineHtml || isCustomHtmlEditor) {
             return null
         }
         return SafeAreaMode.fromWireValue(inAppJson.optString(SafeAreaMode.PAYLOAD_KEY, ""))

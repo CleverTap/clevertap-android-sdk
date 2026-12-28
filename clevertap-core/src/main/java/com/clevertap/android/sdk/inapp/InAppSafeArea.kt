@@ -18,7 +18,8 @@ internal enum class SafeAreaMode(val wireValue: String, val pageValue: Int) {
      * The in-app runs edge to edge and the SDK moves the creative's element layer (`#elementsContainer`) down just far
      * enough for its top element to clear the status bar and camera cutout, as on iOS. Android also moves it up clear
      * of a 3-button navigation bar, whose buttons take the taps; the gesture handle lets taps through, so it is not
-     * avoided, like the iOS home indicator. The background stays edge to edge.
+     * avoided, like the iOS home indicator. The background stays edge to edge. The default, and the behaviour the iOS
+     * SDK ships.
      */
     CONTENT("content", 0),
 
@@ -29,27 +30,34 @@ internal enum class SafeAreaMode(val wireValue: String, val pageValue: Int) {
     FULL("full", 1),
 
     /**
-     * The in-app keeps today's layout in every orientation: inside the safe area, letterboxed between the system bars,
-     * with no script and no page variables. The default, so a campaign sent without the key is unchanged.
+     * In portrait the in-app stays inside the safe area, letterboxed between the system bars, as before. In landscape
+     * the system UI sits at the sides, so, as on iOS, it runs edge to edge and nothing is moved.
      */
     NONE("none", 2);
 
-    /** True when the in-app draws behind the system UI. */
-    fun drawsEdgeToEdge(): Boolean = this != NONE
+    /** True when the in-app draws behind the system UI in this orientation. */
+    fun drawsEdgeToEdge(landscape: Boolean): Boolean = this != NONE || landscape
 
     companion object {
         /** Key at the root of the in-app payload that carries the mode, as on iOS. */
         const val PAYLOAD_KEY: String = "safeArea"
 
         /**
-         * Maps the payload value to a mode. A missing or unknown value is [NONE], so a campaign sent before the key
-         * existed, or with a value this SDK does not know, keeps today's layout.
+         * Key at the root of the in-app payload that the custom HTML editor sets to `custom-html`. Advanced Builder
+         * in-apps send no format; iOS keeps custom-HTML-editor in-apps inside the safe area by this key, and so does
+         * Android.
+         */
+        const val FORMAT_KEY: String = "format"
+
+        /**
+         * Maps the payload value to a mode. A missing or unknown value is [CONTENT], the default on both platforms, so
+         * a campaign sent before the key existed behaves the way it does on iOS.
          *
-         * Example: `"full"` → [FULL], `"FULL "` → [FULL], `""` → [NONE], `"edge"` → [NONE].
+         * Example: `"full"` → [FULL], `"FULL "` → [FULL], `""` → [CONTENT], `"edge"` → [CONTENT].
          */
         fun fromWireValue(value: String?): SafeAreaMode {
             val normalized = value?.trim()?.lowercase()
-            return entries.firstOrNull { it.wireValue == normalized } ?: NONE
+            return entries.firstOrNull { it.wireValue == normalized } ?: CONTENT
         }
     }
 }
@@ -119,9 +127,11 @@ internal data class SafeAreaInsetsCss(
  *   on the root element turns on an `!important` stylesheet rule (the builder's own script keeps rewriting the
  *   container's inline size). A creative that already clears the status bar, or a card centred on the screen, is left
  *   exactly as drawn. The background layers are siblings of the container, so they stay edge to edge.
- * - A layer still off screen is mid-animation, so it is judged only once on screen, and checked again every
- *   [RECHECK_DELAY_MS] up to [RECHECKS] times while it keeps moving: an eased entry can still be arriving seconds
- *   later.
+ * - An entry animation is followed to where it lands: the check runs again on every `animationend` and `transitionend`
+ *   in the page (the exact signal for CSS motion), and every [RECHECK_DELAY_MS], up to [RECHECKS] times, while the
+ *   layer still moves or a finite animation is still running (`document.getAnimations()`; an endless one is ignored).
+ *   The sampling is the fallback for motion driven from script, which fires no event. While the layer is still off
+ *   screen the shift is clamped to the inset, so it never asks for more.
  * - Waits until the document has been laid out at the WebView's size before deciding, retrying every
  *   [SETTLE_RETRY_DELAY_MS] up to [SETTLE_MAX_RETRIES] times, because insets change before the page is relaid out.
  * - Runs the check again on the page's resize event and when the container or its parent changes size.
@@ -196,6 +206,15 @@ internal object InAppSafeAreaScript {
         +'top:var(--ct-el-top,0px)!important;height:calc(100% - var(--ct-el-shift,0px))!important;}';
         (document.head||document.documentElement).appendChild(y);}
         if(!window.__ctApplySafeArea){
+        window.__ctAnimRunning=function(){try{
+        if(!document.getAnimations)return false;
+        var a=document.getAnimations();
+        for(var i=0;i<a.length;i++){
+        if(a[i].playState!=='running')continue;
+        var tm=null;try{tm=a[i].effect&&a[i].effect.getTiming();}catch(e){}
+        if(tm&&tm.iterations===Infinity)continue;
+        return true;}
+        }catch(e){}return false;};
         window.__ctApplySafeArea=function(){
         if(window.__ctSafeAreaBusy)return;
         window.__ctSafeAreaBusy=1;try{
@@ -223,19 +242,21 @@ internal object InAppSafeAreaScript {
         if(kr.bottom>mb)mb=kr.bottom;}
         var lt=window.__ctLastTop,lb=window.__ctLastBottom;window.__ctLastTop=mt;window.__ctLastBottom=mb;
         var st=0,sb=0;
-        if(t>0&&mt>=0&&mt<t-$INTRUSION_TOLERANCE_PX)st=Math.min(t,Math.max(0,Math.round(t-mt)));
-        if(b>0&&mb<=h&&mb>h-b+$INTRUSION_TOLERANCE_PX)sb=Math.min(b,Math.max(0,Math.round(mb-(h-b))));
+        if(t>0&&mt<t-$INTRUSION_TOLERANCE_PX)st=Math.min(t,Math.max(0,Math.round(t-mt)));
+        if(b>0&&mb>h-b+$INTRUSION_TOLERANCE_PX)sb=Math.min(b,Math.max(0,Math.round(mb-(h-b))));
         if(st>0||sb>0){
         de.style.setProperty('--ct-el-top',(ec.offsetTop+st)+'px');
         de.style.setProperty('--ct-el-shift',(st+sb)+'px');
         de.setAttribute('data-ct-safe-area','');}
-        if(mt<0||mb>h||lt===undefined||Math.abs(mt-lt)>1||Math.abs(mb-lb)>1){
+        if(lt===undefined||Math.abs(mt-lt)>1||Math.abs(mb-lb)>1||window.__ctAnimRunning()){
         if((window.__ctRecheck||0)<$RECHECKS){
         window.__ctRecheck=(window.__ctRecheck||0)+1;
         if(window.__ctRecheckTimer)clearTimeout(window.__ctRecheckTimer);
         window.__ctRecheckTimer=setTimeout(window.__ctApplySafeArea,$RECHECK_DELAY_MS);}}
         }catch(e){}finally{window.__ctSafeAreaBusy=0;}};
-        window.addEventListener('resize',window.__ctApplySafeArea);}
+        window.addEventListener('resize',window.__ctApplySafeArea);
+        window.addEventListener('animationend',window.__ctApplySafeArea,true);
+        window.addEventListener('transitionend',window.__ctApplySafeArea,true);}
         if(!window.__ctSafeAreaObs&&window.ResizeObserver){
         var oe=document.getElementById('$ELEMENTS_CONTAINER_ID');
         if(oe){window.__ctSafeAreaObs=new ResizeObserver(function(){
