@@ -12,6 +12,7 @@ import android.os.Build.VERSION_CODES
 import android.os.Bundle
 import android.text.TextUtils
 import androidx.annotation.RestrictTo
+import androidx.annotation.WorkerThread
 import androidx.core.app.NotificationCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -35,6 +36,7 @@ import com.clevertap.android.sdk.interfaces.AudibleNotification
 import com.clevertap.android.sdk.isNotificationChannelEnabled
 import com.clevertap.android.sdk.pushnotification.amp.CTPushAmpWorker
 import com.clevertap.android.sdk.pushnotification.preview.PushPreviewStore
+import com.clevertap.android.sdk.pushnotification.work.CTLiveUpdateExpiryWork
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManager
 import com.clevertap.android.sdk.pushnotification.work.CTWorkManagerAccessor
 import com.clevertap.android.sdk.task.CTExecutorFactory
@@ -76,6 +78,62 @@ internal constructor(
     private val tokenLock = Any()
 
     private val pushRenderingLock = Any()
+
+    /** Owns the FCM topic lifetime of broadcast Live Updates (one prefs store per install). */
+    val liveUpdateBroadcastManager: LiveUpdateBroadcastManager by lazy {
+        LiveUpdateBroadcastManager(
+            store = LiveUpdateTopicStore(StorageHelper.getPreferences(context, LiveUpdateTopicStore.PREFS_NAMESPACE)),
+            subscriber = FcmLiveUpdateTopicSubscriber(accountId = config.accountId, logger = config.logger),
+            clock = clock,
+            accountId = config.accountId,
+            logger = config.logger,
+            isShowing = { activityId -> isNotificationShowing(LiveUpdateRouter.stableId(activityId)) },
+        )
+    }
+
+    private fun isNotificationShowing(notificationId: Int?): Boolean {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        return notificationId != null &&
+            notificationManager?.activeNotifications?.any { it.id == notificationId } == true
+    }
+
+    /**
+     * Ends this account's open broadcast runs, e.g. on a user switch or opt-out: unsubscribes each topic, cancels its
+     * notification and records Ended, unless the run had expired or its `end` was already shown. [recordEndedNow] adds
+     * Ended on the calling thread (the SDK's serial executor), so a user switch records it under the previous user,
+     * before the device id changes.
+     */
+    @WorkerThread
+    fun endLiveUpdateBroadcastRuns(reason: String, recordEndedNow: Boolean) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        liveUpdateBroadcastManager.closeAll(reason).forEach { run ->
+            LiveUpdateRouter.stableId(run.activityId)?.let { notificationManager?.cancel(it) }
+            if (!run.ended && run.expiresAtSeconds > clock.currentTimeSeconds()) {
+                recordBroadcastRunEnded(run, recordEndedNow)
+            }
+        }
+    }
+
+    private fun recordBroadcastRunEnded(run: LiveUpdateTopicEntry, now: Boolean) {
+        val extras =
+            Bundle().apply {
+                run.wzrk.forEach { (key, value) -> putString(key, value) }
+                putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_END)
+            }
+        if (now) {
+            analyticsManager.raiseLiveUpdateLifecycleEventNow(extras, Constants.LIVE_UPDATE_STATE_ENDED)
+        } else {
+            analyticsManager.raiseLiveUpdateLifecycleEvent(extras, Constants.LIVE_UPDATE_STATE_ENDED)
+        }
+    }
+
+    /** Drops stale / out-of-order Live Updates (FCM guarantees no delivery order). */
+    private val liveUpdateOrderGuard: LiveUpdateOrderGuard by lazy {
+        LiveUpdateOrderGuard(
+            prefs = StorageHelper.getPreferences(context, LiveUpdateOrderGuard.PREFS_NAMESPACE),
+            clock = clock,
+        )
+    }
 
     private var tokenRefreshListener: DevicePushTokenRefreshListener? = null
 
@@ -122,13 +180,8 @@ internal constructor(
                 PushNotificationHandler.surfaceLiveUpdatePayload(extras)
             }
 
-            val isSilent = extras.getString(Constants.WZRK_PUSH_SILENT, "").equals("true", ignoreCase = true)
-            if (isSilent) {
-                analyticsManager.pushNotificationViewedEvent(extras)
-                return
-            }
-            config.logger.debug(config.accountId, "Handling notification: $extras")
-
+            // Before the topic action, so a rendered push delivered twice doesn't run it again. Unrendered control
+            // pushes store no pid; the manager orders those by their timestamps.
             val existingPushId = extras.getString(Constants.WZRK_PUSH_ID)
             if (existingPushId != null) {
                 if (baseDatabaseManager.loadDBAdapter(context).doesPushNotificationIdExist(existingPushId)) {
@@ -137,10 +190,36 @@ internal constructor(
                 }
             }
 
+            // Broadcast topic control (wzrk_topic_action); a pure control message stops here unrendered.
+            if (LiveUpdateBroadcast.topic(extras) != null) {
+                val render = liveUpdateBroadcastManager.onReceived(extras)
+                // Before the render check: a pure subscribe is never rendered but still needs its expiry job.
+                scheduleBroadcastExpiryIfSubscribe(context, extras)
+                if (!render) {
+                    return
+                }
+            }
+
+            val isSilent = extras.getString(Constants.WZRK_PUSH_SILENT, "").equals("true", ignoreCase = true)
+            if (isSilent) {
+                analyticsManager.pushNotificationViewedEvent(extras)
+                return
+            }
+            config.logger.debug(config.accountId, "Handling notification: $extras")
+
             // Live Update pushes: a client-supplied factory renders them unless the
             // payload has a pt_id (see below).
             // Mirrors the iOS wzrk_la marker; the SDK owns the notification id + lifecycle events.
             if (isLiveUpdate) {
+                // A stale update (older than the one shown, or after End) is dropped with no event.
+                if (!liveUpdateOrderGuard.accept(extras)) {
+                    config.logger.debug(
+                        config.accountId,
+                        "Live Update is older than the one already shown for this activity; dropping.",
+                    )
+                    return
+                }
+
                 // Mode is decided by whether the payload carries a pt_id (surfaced from `data` at
                 // the gate): pt_id present => Mode B (SDK/Push Template renders, and it takes
                 // precedence over a client factory); pt_id absent => Mode A (client factory renders
@@ -1110,6 +1189,23 @@ internal constructor(
         return result
     }
 
+    /** With the opt-in expiry worker on, schedules a `subscribe`'s topic unsubscription at its `dismissal_date`. */
+    private fun scheduleBroadcastExpiryIfSubscribe(context: Context, extras: Bundle) {
+        if (!CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled() || !LiveUpdateBroadcast.isSubscribe(extras)) {
+            return
+        }
+        val topic = LiveUpdateBroadcast.topic(extras) ?: return
+        // From the stored run, so a subscribe that opened none (expired, stale or invalid topic) schedules nothing.
+        val expiresAtSeconds = liveUpdateBroadcastManager.expiresAtSeconds(topic) ?: return
+        val delayMillis = (expiresAtSeconds - clock.currentTimeSeconds()) * 1000
+        CTLiveUpdateExpiryWork.schedule(
+            context = context,
+            topic = topic,
+            accountId = config.accountId,
+            delayMillis = delayMillis,
+        )
+    }
+
     /**
      * Attaches the CleverTap dismissal delete intent to a Live Update notification so a swipe-away raises the
      * "Dismissed" event — but only if the notification does not already carry a delete intent set by the client (Mode A
@@ -1122,7 +1218,15 @@ internal constructor(
         notificationId: Int,
     ) {
         if (notification.deleteIntent == null) {
-            notification.deleteIntent = liveUpdateDismissIntent(context, extras, notificationId)
+            // The intent also fires when the card's timeout removes it; its deadline tells that apart from a swipe.
+            val postTimeoutAtMillis =
+                if (VERSION.SDK_INT >= VERSION_CODES.O && notification.timeoutAfter > 0) {
+                    clock.currentTimeMillis() + notification.timeoutAfter
+                } else {
+                    null
+                }
+            val timeoutAtMillis = liveUpdateBroadcastManager.timeoutAtMillis(extras, postTimeoutAtMillis)
+            notification.deleteIntent = liveUpdateDismissIntent(context, extras, notificationId, timeoutAtMillis)
         } else {
             config.logger.debug(
                 config.accountId,
@@ -1132,10 +1236,16 @@ internal constructor(
         }
     }
 
-    private fun liveUpdateDismissIntent(context: Context, extras: Bundle, notificationId: Int): PendingIntent {
+    private fun liveUpdateDismissIntent(
+        context: Context,
+        extras: Bundle,
+        notificationId: Int,
+        timeoutAtMillis: Long?,
+    ): PendingIntent {
         val dismissIntent = Intent(context, CTLiveUpdateDismissReceiver::class.java)
         dismissIntent.putExtras(extras)
         dismissIntent.putExtra(Constants.KEY_CT_TYPE, CTLiveUpdateDismissReceiver.TYPE_DISMISS)
+        timeoutAtMillis?.let { dismissIntent.putExtra(CTLiveUpdateDismissReceiver.EXTRA_TIMEOUT_AT_MILLIS, it) }
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
         if (VERSION.SDK_INT >= VERSION_CODES.M) {
             flags = flags or PendingIntent.FLAG_IMMUTABLE
@@ -1151,6 +1261,9 @@ internal constructor(
             // first-render tracking. See LiveUpdateLifecycle.
             val state = LiveUpdateLifecycle.state(extras.getString(Constants.WZRK_LIVE_UPDATE_EVENT))
             analyticsManager.raiseLiveUpdateLifecycleEvent(extras, state)
+            LiveUpdateBroadcast.topic(extras)
+                ?.takeIf { state == Constants.LIVE_UPDATE_STATE_ENDED }
+                ?.let { liveUpdateBroadcastManager.markEnded(it) }
         }
 
         val ttl = extras.getString(Constants.WZRK_TIME_TO_LIVE)
