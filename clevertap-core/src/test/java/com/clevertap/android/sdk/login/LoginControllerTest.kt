@@ -145,6 +145,22 @@ class LoginControllerTest : BaseTestCase() {
     }
 
     @Test
+    fun `asyncProfileSwitchUser closes the previous user's broadcast runs`() {
+        mockkStatic(CTExecutorFactory::class) {
+            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(cleverTapInstanceConfig)
+
+            loginController.asyncProfileSwitchUser(mapOf("Name" to "John Doe"), "12345", "54321")
+        }
+
+        // Ended is recorded and flushed under the previous user, before the device id changes.
+        verifyOrder {
+            pushProviders.endLiveUpdateBroadcastRuns("user_switch", true)
+            baseEventQueueManager.flushQueueSync(context, EventGroup.PUSH_NOTIFICATION_VIEWED, null, true)
+            deviceInfo.forceUpdateDeviceId("12345")
+        }
+    }
+
+    @Test
     fun `asyncProfileSwitchUser drops the previous user's waiting in-apps before the first events of the new user`() {
         // App Launched and the profile push run at once and can save an in-app for the new user.
         // The clear must come before them, or it would remove that in-app too.

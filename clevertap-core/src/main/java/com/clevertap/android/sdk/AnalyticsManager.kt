@@ -751,18 +751,40 @@ internal open class AnalyticsManager(
      */
     @WorkerThread
     fun raiseLiveUpdateLifecycleEvent(extras: Bundle?, state: String) {
+        raiseLiveUpdateLifecycleEvent(extras = extras, state = state, now = false)
+    }
+
+    /**
+     * As [raiseLiveUpdateLifecycleEvent], but adds the event to the queue on the calling thread, which must be the
+     * SDK's serial executor. For a flow that has to record it before it changes the user. Skips the opt-out drop check.
+     */
+    @WorkerThread
+    fun raiseLiveUpdateLifecycleEventNow(extras: Bundle?, state: String) {
+        raiseLiveUpdateLifecycleEvent(extras = extras, state = state, now = true)
+    }
+
+    private fun raiseLiveUpdateLifecycleEvent(extras: Bundle?, state: String, now: Boolean) {
         if (extras == null || extras.isEmpty) {
             return
         }
         try {
             val notif = wzrkBundleToJson(extras)
             val event = AnalyticsManagerBundler.liveUpdateEventJson(notif, state)
-            baseEventQueueManager.queueEvent(
-                context = context,
-                event = event,
-                eventType = Constants.NV_EVENT,
-                flattenedEventData = getFlattenedEventProperties(notif),
-            )
+            if (now) {
+                baseEventQueueManager.addToQueue(
+                    context = context,
+                    event = event,
+                    eventType = Constants.NV_EVENT,
+                    flattenedEventData = getFlattenedEventProperties(notif),
+                )
+            } else {
+                baseEventQueueManager.queueEvent(
+                    context = context,
+                    event = event,
+                    eventType = Constants.NV_EVENT,
+                    flattenedEventData = getFlattenedEventProperties(notif),
+                )
+            }
             // Log only the state + the (non-sensitive) in-place activity id, not the whole payload —
             // the bundle can carry title/message/deep-link PII that shouldn't hit Logcat (CWE-532).
             config.logger.debug(

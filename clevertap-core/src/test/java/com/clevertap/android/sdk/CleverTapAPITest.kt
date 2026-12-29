@@ -535,6 +535,7 @@ class CleverTapAPITest : BaseTestCase() {
             coreState.deviceInfo.saveOptOutState(true)
             coreState.deviceInfo.saveAllowedSystemEventsState(false)
         }
+        verify(exactly = 1) { coreState.pushProviders.endLiveUpdateBroadcastRuns("opt_out", false) }
     }
 
     @Test
@@ -561,6 +562,7 @@ class CleverTapAPITest : BaseTestCase() {
             coreState.deviceInfo.saveOptOutState(false)
             coreState.deviceInfo.saveAllowedSystemEventsState(true)
         }
+        verify(exactly = 0) { coreState.pushProviders.endLiveUpdateBroadcastRuns(any(), any()) }
     }
 
     @Test
