@@ -14,6 +14,11 @@ import java.lang.ref.WeakReference
 internal class InAppWebViewClient(host: InAppWebInteraction) : WebViewClient() {
     private val hostWr = WeakReference(host)
 
+    override fun onPageFinished(view: WebView, url: String?) {
+        super.onPageFinished(view, url)
+        hostWr.get()?.onInAppPageFinished(view)
+    }
+
     @Deprecated("Deprecated in Java")
     override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
         hostWr.get()?.openActionUrl(url) ?: Logger.v("InAppWebViewClient : Android view is gone, not opening url")

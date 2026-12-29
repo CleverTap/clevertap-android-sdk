@@ -182,6 +182,19 @@ public class CTInAppNotification : Parcelable {
     internal var aspectRatio: Double = HTML_DEFAULT_ASPECT_RATIO
         private set
 
+    /**
+     * How this in-app treats the system bars, or `null` when it keeps its usual layout. Only a full-screen Advanced
+     * In-App Builder (AIB) in-app has a mode: a centred 100% x 100% custom-HTML in-app with no URL, JavaScript on, and
+     * no `"format": "custom-html"` (which the custom HTML editor sends; AIB sends no format), the same rule iOS uses
+     * for the in-apps whose overlay runs under the system bars. Headers, footers, custom-HTML-editor in-apps, URL
+     * in-apps and native templates are never affected.
+     *
+     * Example: `"w": {"pos": "c", "xp": 100, "yp": 100}` → [SafeAreaMode.CONTENT]; the same with `"safeArea": "none"` →
+     * [SafeAreaMode.NONE]; with `"format": "custom-html"` or `"pos": "t"` → `null`.
+     */
+    internal var safeAreaMode: SafeAreaMode? = null
+        private set
+
     internal var showCloseButton: Boolean = false
         private set
 
@@ -305,6 +318,7 @@ public class CTInAppNotification : Parcelable {
         aspectRatio = parcel.readDouble()
         isRequestForPushPermission = parcel.readByte().toInt() != 0x00
         swipeToDismiss = parcel.readByte().toInt() != 0x00
+        safeAreaMode = parcel.readString()?.let { name -> SafeAreaMode.entries.firstOrNull { it.name == name } }
         pipConfigJson = _jsonDescription.optJSONObject("pip")
     }
 
@@ -449,6 +463,7 @@ public class CTInAppNotification : Parcelable {
                 })
                 .toByte(),
         )
+        dest.writeString(safeAreaMode?.name)
     }
 
     /**
@@ -742,11 +757,31 @@ public class CTInAppNotification : Parcelable {
                             }
                         }
                     }
+                    safeAreaMode = resolveSafeAreaMode(jsonObject)
                 }
             }
         } catch (_: JSONException) {
             error = "Invalid JSON"
         }
+    }
+
+    /**
+     * The safe-area mode for a full-screen AIB in-app, `null` for anything else. Runs after [inAppType] and
+     * [customInAppUrl] are set. The `safeArea` key sits at the root of the in-app payload ([inAppJson]), next to
+     * `tap_outside_dismiss`, where the iOS SDK reads it too; a missing or unknown value is [SafeAreaMode.CONTENT], as
+     * on iOS.
+     *
+     * JavaScript must be on: the page gets the insets, and in content mode is moved clear of the system UI, by a
+     * script. Without it the in-app keeps today's letterboxed layout rather than run edge to edge with nothing moved.
+     */
+    private fun resolveSafeAreaMode(inAppJson: JSONObject): SafeAreaMode? {
+        val isFullScreen = inAppType == CTInAppType.CTInAppTypeCoverHTML
+        val isScriptedInlineHtml = customInAppUrl.isNullOrEmpty() && isJsEnabled
+        val isCustomHtmlEditor = inAppJson.optString(SafeAreaMode.FORMAT_KEY) == Constants.KEY_CUSTOM_HTML
+        if (!isFullScreen || !isScriptedInlineHtml || isCustomHtmlEditor) {
+            return null
+        }
+        return SafeAreaMode.fromWireValue(inAppJson.optString(SafeAreaMode.PAYLOAD_KEY, ""))
     }
 
     private fun isKeyValid(b: Bundle, key: String?, type: KClass<*>): Boolean {
