@@ -11,6 +11,7 @@ import com.clevertap.android.sdk.copy
 import com.clevertap.android.sdk.inapp.CTInAppNotificationMedia.Companion.create
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData
 import com.clevertap.android.sdk.inapp.customtemplates.CustomTemplateInAppData.CREATOR.createFromJson
+import com.clevertap.android.sdk.utils.Clock
 import com.clevertap.android.sdk.utils.getStringOrNull
 import com.clevertap.android.sdk.utils.toValidColorOrFallback
 import kotlin.reflect.KClass
@@ -846,7 +847,7 @@ public class CTInAppNotification : Parcelable {
         @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
         @JvmStatic
         internal fun defaultTtl(): Long {
-            return (System.currentTimeMillis() + 2 * Constants.ONE_DAY_IN_MILLIS) / 1000
+            return (Clock.SYSTEM.currentTimeMillis() + 2 * Constants.ONE_DAY_IN_MILLIS) / 1000
         }
 
         /**
