@@ -412,6 +412,25 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     }
 
     @Test
+    fun `ending an expired broadcast run - cancels its card, records no Ended`() {
+        val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        createChannel("la_ch")
+        val cardId = checkNotNull(LiveUpdateRouter.stableId("run_1"))
+        nm.notify(cardId, factoryNotification("la_ch"))
+        var nowSeconds = 0L
+        val clock = mockk<Clock>(relaxed = true) { every { currentTimeSeconds() } answers { nowSeconds } }
+        val sut = buildSut(clock = clock)
+        val subscribe = pureSubscribe(dismissalDate = 100).apply { putString(Constants.WZRK_LIVE_UPDATE_ID, "run_1") }
+        sut._createNotification(appCtx, subscribe, Constants.EMPTY_NOTIFICATION_ID)
+
+        nowSeconds = 101
+        sut.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
+
+        assertTrue(nm.activeNotifications.none { it.id == cardId })
+        verify(exactly = 0) { analyticsManager.raiseLiveUpdateLifecycleEventNow(any(), any()) }
+    }
+
+    @Test
     fun `ending a broadcast run whose end was shown - records no second Ended`() {
         createChannel("la_ch")
         mockkObject(CleverTapAPI.Companion)

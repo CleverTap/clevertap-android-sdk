@@ -20,6 +20,8 @@ internal data class LiveUpdateTopicEntry(
     val wzrk: Map<String, String> = emptyMap(),
     /** The run's `end` push was shown, so the SDK must not record Ended for it again. */
     val ended: Boolean = false,
+    /** When the auto-dismiss timeout of the run's latest post that had one removes the card (device time, ms). */
+    val timeoutAtMillis: Long? = null,
 )
 
 /**
@@ -42,6 +44,7 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
                 .put(KEY_SENT_AT, entry.sentAtSeconds)
                 .put(KEY_WZRK, JSONObject(entry.wzrk))
                 .put(KEY_ENDED, entry.ended)
+                .put(KEY_TIMEOUT_AT, entry.timeoutAtMillis)
         prefs.edit().putString(entry.topic, json.toString()).apply()
     }
 
@@ -112,6 +115,7 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
                         ?.let { w -> w.keys().asSequence().associateWith { w.optString(it) } }
                         .orEmpty(),
                 ended = json.optBoolean(KEY_ENDED),
+                timeoutAtMillis = KEY_TIMEOUT_AT.takeIf { json.has(it) }?.let { json.optLong(it) },
             )
         } catch (t: Throwable) {
             null
@@ -127,6 +131,7 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
         private const val KEY_SENT_AT = "t"
         private const val KEY_WZRK = "w"
         private const val KEY_ENDED = "x"
+        private const val KEY_TIMEOUT_AT = "o"
 
         /** `:` is not allowed in an FCM topic name, so a marker key can never collide with a topic. */
         private const val CLOSED_PREFIX = "closed:"

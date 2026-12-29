@@ -153,11 +153,11 @@ class LiveUpdateBroadcastManagerStoreTest {
     }
 
     @Test
-    fun `closeAll closes runs past dismissal_date quietly and doesn't return them`() {
+    fun `closeAll also returns runs past dismissal_date, so their cards can be cancelled`() {
         manager.onReceived(push(action = "subscribe", timestamp = START))
 
         now = START + 61
-        assertTrue(manager.closeAll("user_switch").isEmpty())
+        assertEquals(listOf(TOPIC), manager.closeAll("user_switch").map { it.topic })
 
         verify(exactly = 1) { subscriber.unsubscribe(TOPIC) }
     }
@@ -194,6 +194,23 @@ class LiveUpdateBroadcastManagerStoreTest {
 
         assertNull(store.get(TOPIC))
         verify(exactly = 1) { subscriber.unsubscribe(TOPIC) }
+    }
+
+    @Test
+    fun `a post with no timeout keeps the run's last timeout deadline`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        val update = push(timestamp = START + 1)
+
+        assertEquals(5_000L, manager.timeoutAtMillis(update, 5_000L))
+        assertEquals(5_000L, manager.timeoutAtMillis(update, null))
+        assertEquals(9_000L, manager.timeoutAtMillis(update, 9_000L))
+        assertEquals(9_000L, manager.timeoutAtMillis(update, null))
+    }
+
+    @Test
+    fun `a push with no run keeps its own timeout deadline`() {
+        assertEquals(null, manager.timeoutAtMillis(push(timestamp = START), null))
+        assertEquals(5_000L, manager.timeoutAtMillis(push(timestamp = START), 5_000L))
     }
 
     private companion object {

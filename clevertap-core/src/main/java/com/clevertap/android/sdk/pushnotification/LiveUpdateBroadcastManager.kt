@@ -53,15 +53,24 @@ internal class LiveUpdateBroadcastManager(
 
     /**
      * Closes every run of this account, e.g. on a user switch or opt-out: topic pushes can't be filtered per user.
-     * Returns the runs it closed; expired runs are closed quietly first, so they are not among them.
+     * Returns the runs it closed, including expired ones whose card may still show.
      */
     @WorkerThread
-    fun closeAll(reason: String): List<LiveUpdateTopicEntry> {
-        pruneExpired()
-        return store
-            .all()
-            .filter { it.accountId == null || it.accountId == accountId }
-            .onEach { close(it.topic, reason) }
+    fun closeAll(reason: String): List<LiveUpdateTopicEntry> =
+        store.all().filter { it.accountId == null || it.accountId == accountId }.onEach { close(it.topic, reason) }
+
+    /**
+     * The timeout deadline for the dismiss intent of a post of the push's run. A post with no timeout gets the run's
+     * last one, since Android may still remove the card at an earlier post's timeout.
+     */
+    @WorkerThread
+    fun timeoutAtMillis(extras: Bundle, postTimeoutAtMillis: Long?): Long? {
+        val entry = LiveUpdateBroadcast.topic(extras)?.let { store.get(it) }
+        return when {
+            entry == null -> postTimeoutAtMillis
+            postTimeoutAtMillis == null -> entry.timeoutAtMillis
+            else -> postTimeoutAtMillis.also { store.put(entry.copy(timeoutAtMillis = it)) }
+        }
     }
 
     /** Called once the run's `end` push is shown, so ending the run later doesn't record Ended again. */

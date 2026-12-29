@@ -99,16 +99,16 @@ internal constructor(
 
     /**
      * Ends this account's open broadcast runs, e.g. on a user switch or opt-out: unsubscribes each topic, cancels its
-     * notification and records Ended, unless its `end` was already shown. [recordEndedNow] adds Ended on the calling
-     * thread (the SDK's serial executor), so a user switch records it under the previous user, before the device id
-     * changes.
+     * notification and records Ended, unless the run had expired or its `end` was already shown. [recordEndedNow] adds
+     * Ended on the calling thread (the SDK's serial executor), so a user switch records it under the previous user,
+     * before the device id changes.
      */
     @WorkerThread
     fun endLiveUpdateBroadcastRuns(reason: String, recordEndedNow: Boolean) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         liveUpdateBroadcastManager.closeAll(reason).forEach { run ->
             LiveUpdateRouter.stableId(run.activityId)?.let { notificationManager?.cancel(it) }
-            if (!run.ended) {
+            if (!run.ended && run.expiresAtSeconds > clock.currentTimeSeconds()) {
                 recordBroadcastRunEnded(run, recordEndedNow)
             }
         }
@@ -1219,12 +1219,13 @@ internal constructor(
     ) {
         if (notification.deleteIntent == null) {
             // The intent also fires when the card's timeout removes it; its deadline tells that apart from a swipe.
-            val timeoutAtMillis =
+            val postTimeoutAtMillis =
                 if (VERSION.SDK_INT >= VERSION_CODES.O && notification.timeoutAfter > 0) {
                     clock.currentTimeMillis() + notification.timeoutAfter
                 } else {
                     null
                 }
+            val timeoutAtMillis = liveUpdateBroadcastManager.timeoutAtMillis(extras, postTimeoutAtMillis)
             notification.deleteIntent = liveUpdateDismissIntent(context, extras, notificationId, timeoutAtMillis)
         } else {
             config.logger.debug(
