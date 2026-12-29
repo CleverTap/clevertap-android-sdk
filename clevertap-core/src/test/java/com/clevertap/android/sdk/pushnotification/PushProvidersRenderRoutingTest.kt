@@ -412,6 +412,52 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
     }
 
     @Test
+    fun `ending a broadcast run whose end was shown - records no second Ended`() {
+        createChannel("la_ch")
+        mockkObject(CleverTapAPI.Companion)
+        val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
+        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
+        every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
+        val sut = buildSut()
+        val subscribe = pureSubscribe(dismissalDate = 100).apply { putString(Constants.WZRK_LIVE_UPDATE_ID, "run_1") }
+        sut._createNotification(appCtx, subscribe, Constants.EMPTY_NOTIFICATION_ID)
+        val end = broadcastLiveUpdate(Constants.WZRK_LIVE_UPDATE_EVENT_END).apply { putString("wzrk_cid", "la_ch") }
+        sut._createNotification(appCtx, end, Constants.EMPTY_NOTIFICATION_ID)
+
+        sut.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
+
+        verify(exactly = 1) { analyticsManager.raiseLiveUpdateLifecycleEvent(end, Constants.LIVE_UPDATE_STATE_ENDED) }
+        verify(exactly = 0) { analyticsManager.raiseLiveUpdateLifecycleEventNow(any(), any()) }
+    }
+
+    @Test
+    fun `Live Update older than the one shown - not rendered and raises no event`() {
+        createChannel("la_ch")
+        mockkObject(CleverTapAPI.Companion)
+        val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
+        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
+        every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
+        fun update(seq: Int, pid: String) =
+            baseBundle().apply {
+                putString(Constants.WZRK_LIVE_UPDATE, "true")
+                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
+                putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_UPDATE)
+                putString(Constants.WZRK_PUSH_ID, pid)
+                putString(Constants.WZRK_LIVE_UPDATE_SEQ, "$seq")
+                putString("wzrk_cid", "la_ch")
+            }
+        val sut = buildSut()
+
+        sut._createNotification(appCtx, update(seq = 3, pid = "pid_3"), Constants.EMPTY_NOTIFICATION_ID)
+        val stale = update(seq = 2, pid = "pid_2")
+        sut._createNotification(appCtx, stale, Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 1) { factory.onCreateNotification(any(), any()) }
+        verify(exactly = 0) { factory.onCreateNotification(any(), stale) }
+        verify(exactly = 0) { analyticsManager.raiseLiveUpdateLifecycleEvent(stale, any()) }
+    }
+
+    @Test
     fun `already-rendered wzrk_pid - topic action does not run again`() {
         enableExpiryWorker()
         every { dbAdapter.doesPushNotificationIdExist("pid_1") } returns true

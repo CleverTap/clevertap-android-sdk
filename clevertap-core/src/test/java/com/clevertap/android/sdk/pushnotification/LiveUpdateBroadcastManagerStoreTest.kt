@@ -9,6 +9,7 @@ import com.clevertap.android.sdk.utils.Clock
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,7 +28,12 @@ class LiveUpdateBroadcastManagerStoreTest {
                 .getSharedPreferences(LiveUpdateTopicStore.PREFS_NAMESPACE, Context.MODE_PRIVATE),
         )
     private val subscriber = mockk<LiveUpdateTopicSubscriber>(relaxed = true)
-    private val clock = mockk<Clock> { every { currentTimeSeconds() } answers { now } }
+    private val clock =
+        mockk<Clock> {
+            every { currentTimeSeconds() } answers { now }
+            every { currentTimeMillis() } answers { now * 1000 }
+        }
+    private val showing = mutableSetOf<String>()
     private val manager =
         LiveUpdateBroadcastManager(
             store = store,
@@ -35,12 +41,13 @@ class LiveUpdateBroadcastManagerStoreTest {
             clock = clock,
             accountId = "acc",
             logger = mockk<ILogger>(relaxed = true),
+            isShowing = { it in showing },
         )
 
-    private fun push(action: String? = null, timestamp: Long, dismissal: Long = START + 60) =
+    private fun push(action: String? = null, timestamp: Long, dismissal: Long = START + 60, event: String? = null) =
         Bundle().apply {
             putString(Constants.WZRK_LIVE_UPDATE, "true")
-            putString(Constants.WZRK_LIVE_UPDATE_EVENT, if (action == "subscribe") "start" else "update")
+            putString(Constants.WZRK_LIVE_UPDATE_EVENT, event ?: "start".takeIf { action == "subscribe" } ?: "update")
             putString(Constants.WZRK_LIVE_UPDATE_TOPIC, TOPIC)
             putString(Constants.WZRK_LIVE_UPDATE_ID, "match")
             putString("timestamp", "$timestamp")
@@ -113,6 +120,80 @@ class LiveUpdateBroadcastManagerStoreTest {
         val wzrk = store.get(TOPIC)?.wzrk.orEmpty()
         assertTrue(wzrk[Constants.WZRK_LIVE_UPDATE_ID] == "match")
         assertTrue(Constants.WZRK_TOPIC_ACTION !in wzrk)
+    }
+
+    @Test
+    fun `an end past dismissal_date still updates the card this install shows`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        showing += "match"
+
+        now = START + 61
+        assertTrue(manager.onReceived(push(timestamp = START + 50, event = "end")))
+
+        assertNull(store.get(TOPIC))
+        verify(exactly = 1) { subscriber.unsubscribe(TOPIC) }
+    }
+
+    @Test
+    fun `an end past dismissal_date with no card showing is dropped`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+
+        now = START + 61
+        assertFalse(manager.onReceived(push(timestamp = START + 50, event = "end")))
+    }
+
+    @Test
+    fun `an end after an unsubscribe still updates the card this install shows`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        manager.onReceived(push(action = "unsubscribe", timestamp = START + 5))
+        showing += "match"
+
+        assertTrue(manager.onReceived(push(timestamp = START + 6, event = "end")))
+        assertFalse(manager.onReceived(push(timestamp = START + 7)))
+    }
+
+    @Test
+    fun `closeAll closes runs past dismissal_date quietly and doesn't return them`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+
+        now = START + 61
+        assertTrue(manager.closeAll("user_switch").isEmpty())
+
+        verify(exactly = 1) { subscriber.unsubscribe(TOPIC) }
+    }
+
+    @Test
+    fun `closeAll returns a run whose end was shown as ended`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        manager.markEnded(TOPIC)
+
+        assertEquals(listOf(true), manager.closeAll("user_switch").map { it.ended })
+    }
+
+    @Test
+    fun `a removal at the card's timeout doesn't unsubscribe`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+
+        manager.onDismissed(
+            push(timestamp = START).apply { putLong(CTLiveUpdateDismissReceiver.EXTRA_TIMEOUT_AT_MILLIS, now * 1000) },
+        )
+
+        assertTrue(store.get(TOPIC) != null)
+        verify(exactly = 0) { subscriber.unsubscribe(any()) }
+    }
+
+    @Test
+    fun `a swipe before the card's timeout unsubscribes`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+
+        manager.onDismissed(
+            push(timestamp = START).apply {
+                putLong(CTLiveUpdateDismissReceiver.EXTRA_TIMEOUT_AT_MILLIS, (now + 600) * 1000)
+            },
+        )
+
+        assertNull(store.get(TOPIC))
+        verify(exactly = 1) { subscriber.unsubscribe(TOPIC) }
     }
 
     private companion object {

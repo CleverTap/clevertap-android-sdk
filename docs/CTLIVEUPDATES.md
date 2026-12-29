@@ -119,7 +119,7 @@ Each event is tied back to its campaign and activity automatically, so you get a
 
 # Ending and dismissing
 
-The campaign's final push ends the activity: the notification stops being ongoing, drops any status-bar chip or running timer, and becomes dismissable, and an `Ended` event is raised. Whenever the user swipes the notification away, before or after the end, a `Dismissed` event is raised; before the end, the next update shows it again. For the progress-centric notification you can also set an auto-dismiss (`pt_dismiss`, Android 8 and above) so Android removes the card after a set time even if the final push never arrives.
+The campaign's final push ends the activity: the notification stops being ongoing, drops any status-bar chip or running timer, and becomes dismissable, and an `Ended` event is raised. Whenever the user swipes the notification away, before or after the end, a `Dismissed` event is raised; before the end, the next update shows it again. A broadcast activity (sent to an FCM topic) is the exception: a swipe also unsubscribes the device from the topic, so later updates don't arrive, unless the campaign sends `wzrk_topic_unsub_on_dismiss=false`. For the progress-centric notification you can also set an auto-dismiss (`pt_dismiss`, Android 8 and above) so Android removes the card after a set time even if the final push never arrives; an auto-dismiss never unsubscribes a broadcast activity.
 
 # Requirements
 

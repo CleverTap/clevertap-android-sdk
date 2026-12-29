@@ -20,6 +20,8 @@ internal class LiveUpdateBroadcastManager(
     private val accountId: String,
     private val logger: ILogger,
     private val softCap: Int = DEFAULT_SOFT_CAP,
+    /** Whether this install shows the card of a `wzrk_activityId`. */
+    private val isShowing: (activityId: String) -> Boolean = { false },
 ) {
 
     /**
@@ -51,11 +53,22 @@ internal class LiveUpdateBroadcastManager(
 
     /**
      * Closes every run of this account, e.g. on a user switch or opt-out: topic pushes can't be filtered per user.
-     * Returns the runs it closed.
+     * Returns the runs it closed; expired runs are closed quietly first, so they are not among them.
      */
     @WorkerThread
-    fun closeAll(reason: String): List<LiveUpdateTopicEntry> =
-        store.all().filter { it.accountId == null || it.accountId == accountId }.onEach { close(it.topic, reason) }
+    fun closeAll(reason: String): List<LiveUpdateTopicEntry> {
+        pruneExpired()
+        return store
+            .all()
+            .filter { it.accountId == null || it.accountId == accountId }
+            .onEach { close(it.topic, reason) }
+    }
+
+    /** Called once the run's `end` push is shown, so ending the run later doesn't record Ended again. */
+    @WorkerThread
+    fun markEnded(topic: String) {
+        store.get(topic)?.let { store.put(it.copy(ended = true)) }
+    }
 
     /** When the open run on [topic] expires, or null if there is none. */
     @WorkerThread fun expiresAtSeconds(topic: String): Long? = store.get(topic)?.expiresAtSeconds
@@ -122,19 +135,34 @@ internal class LiveUpdateBroadcastManager(
         }
     }
 
-    /** A push with no action: dropped when its run is closed or past `dismissal_date`, else rendered. */
+    /**
+     * A push with no action: dropped when its run is closed or past `dismissal_date`, else rendered. An `end` for a
+     * card this install still shows is rendered anyway, so the card never stays on its last mid-run state.
+     */
     private fun onTopicPush(topic: String, extras: Bundle): Boolean {
-        if (isClosed(topic)) {
-            logger.debug(accountId, "Broadcast topic $topic is already closed; dropping push.")
-            return false
+        val dropReason =
+            if (isClosed(topic)) {
+                "already closed"
+            } else {
+                adoptIfUnknown(topic, extras)
+                "past dismissal_date".takeIf { isExpired(topic) }?.also { close(topic, "expired") }
+            }
+        val isEnd =
+            Constants.WZRK_LIVE_UPDATE_EVENT_END.equals(
+                extras.getString(Constants.WZRK_LIVE_UPDATE_EVENT),
+                ignoreCase = true,
+            )
+        return when {
+            dropReason == null -> true
+            isEnd && extras.getString(Constants.WZRK_LIVE_UPDATE_ID)?.let(isShowing) == true -> {
+                logger.debug(accountId, "Broadcast topic $topic is $dropReason; still showing its end.")
+                true
+            }
+            else -> {
+                logger.debug(accountId, "Broadcast topic $topic is $dropReason; dropping push.")
+                false
+            }
         }
-        adoptIfUnknown(topic, extras)
-        if (isExpired(topic)) {
-            logger.debug(accountId, "Broadcast topic $topic is past dismissal_date; dropping push.")
-            close(topic, "expired")
-            return false
-        }
-        return true
     }
 
     /** Unsubscribes a run at its `dismissal_date` (optional worker). No-op if already closed. */
@@ -151,13 +179,21 @@ internal class LiveUpdateBroadcastManager(
     private fun isExpired(topic: String): Boolean =
         store.get(topic)?.let { it.expiresAtSeconds <= clock.currentTimeSeconds() } == true
 
-    /** Called when the user swipes away a notification that carries `wzrk_topic`. */
+    /**
+     * Called when a notification that carries `wzrk_topic` is removed. Android fires the same intent when the card's
+     * auto-dismiss timeout removes it; that is not a swipe, so it doesn't unsubscribe.
+     */
     @WorkerThread
     fun onDismissed(extras: Bundle) {
         val topic = LiveUpdateBroadcast.topic(extras) ?: return
-        if (store.get(topic)?.unsubscribeOnDismiss == true) {
+        if (store.get(topic)?.unsubscribeOnDismiss == true && !isTimeout(extras)) {
             close(topic, "dismiss")
         }
+    }
+
+    private fun isTimeout(extras: Bundle): Boolean {
+        val key = CTLiveUpdateDismissReceiver.EXTRA_TIMEOUT_AT_MILLIS
+        return extras.containsKey(key) && clock.currentTimeMillis() >= extras.getLong(key) - TIMEOUT_SLACK_MILLIS
     }
 
     /** Unsubscribes every run whose expiry has passed. */
@@ -240,6 +276,9 @@ internal class LiveUpdateBroadcastManager(
 
         /** How long a closed run's late pushes are dropped; a newer `subscribe` for the topic clears it sooner. */
         const val CLOSED_MARKER_SECONDS = 7L * 24 * 60 * 60
+
+        /** A removal this close to the card's timeout is taken as the timeout. */
+        private const val TIMEOUT_SLACK_MILLIS = 1_000L
 
         /** FCM's topic name rule. */
         private val VALID_TOPIC = Regex("[a-zA-Z0-9-_.~%]{1,900}")

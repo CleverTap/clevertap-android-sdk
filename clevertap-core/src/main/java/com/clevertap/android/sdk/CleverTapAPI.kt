@@ -3394,7 +3394,7 @@ internal constructor(
                     notification,
                     Constants.LIVE_UPDATE_STATE_DISMISSED,
                 )
-                // Broadcast: unsubscribe on swipe only if the run opted in (wzrk_topic_unsub_on_dismiss).
+                // Broadcast: a swipe unsubscribes unless the run sent wzrk_topic_unsub_on_dismiss=false.
                 if (LiveUpdateBroadcast.topic(notification) != null) {
                     instance.coreState.pushProviders.liveUpdateBroadcastManager.onDismissed(notification)
                 }

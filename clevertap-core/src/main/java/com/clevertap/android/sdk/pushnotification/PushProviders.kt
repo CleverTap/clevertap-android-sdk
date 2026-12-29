@@ -87,20 +87,30 @@ internal constructor(
             clock = clock,
             accountId = config.accountId,
             logger = config.logger,
+            isShowing = { activityId -> isNotificationShowing(LiveUpdateRouter.stableId(activityId)) },
         )
+    }
+
+    private fun isNotificationShowing(notificationId: Int?): Boolean {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        return notificationId != null &&
+            notificationManager?.activeNotifications?.any { it.id == notificationId } == true
     }
 
     /**
      * Ends this account's open broadcast runs, e.g. on a user switch or opt-out: unsubscribes each topic, cancels its
-     * notification and records Ended. [recordEndedNow] adds Ended on the calling thread (the SDK's serial executor), so
-     * a user switch records it under the previous user, before the device id changes.
+     * notification and records Ended, unless its `end` was already shown. [recordEndedNow] adds Ended on the calling
+     * thread (the SDK's serial executor), so a user switch records it under the previous user, before the device id
+     * changes.
      */
     @WorkerThread
     fun endLiveUpdateBroadcastRuns(reason: String, recordEndedNow: Boolean) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         liveUpdateBroadcastManager.closeAll(reason).forEach { run ->
             LiveUpdateRouter.stableId(run.activityId)?.let { notificationManager?.cancel(it) }
-            recordBroadcastRunEnded(run, recordEndedNow)
+            if (!run.ended) {
+                recordBroadcastRunEnded(run, recordEndedNow)
+            }
         }
     }
 
@@ -1208,7 +1218,14 @@ internal constructor(
         notificationId: Int,
     ) {
         if (notification.deleteIntent == null) {
-            notification.deleteIntent = liveUpdateDismissIntent(context, extras, notificationId)
+            // The intent also fires when the card's timeout removes it; its deadline tells that apart from a swipe.
+            val timeoutAtMillis =
+                if (VERSION.SDK_INT >= VERSION_CODES.O && notification.timeoutAfter > 0) {
+                    clock.currentTimeMillis() + notification.timeoutAfter
+                } else {
+                    null
+                }
+            notification.deleteIntent = liveUpdateDismissIntent(context, extras, notificationId, timeoutAtMillis)
         } else {
             config.logger.debug(
                 config.accountId,
@@ -1218,10 +1235,16 @@ internal constructor(
         }
     }
 
-    private fun liveUpdateDismissIntent(context: Context, extras: Bundle, notificationId: Int): PendingIntent {
+    private fun liveUpdateDismissIntent(
+        context: Context,
+        extras: Bundle,
+        notificationId: Int,
+        timeoutAtMillis: Long?,
+    ): PendingIntent {
         val dismissIntent = Intent(context, CTLiveUpdateDismissReceiver::class.java)
         dismissIntent.putExtras(extras)
         dismissIntent.putExtra(Constants.KEY_CT_TYPE, CTLiveUpdateDismissReceiver.TYPE_DISMISS)
+        timeoutAtMillis?.let { dismissIntent.putExtra(CTLiveUpdateDismissReceiver.EXTRA_TIMEOUT_AT_MILLIS, it) }
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
         if (VERSION.SDK_INT >= VERSION_CODES.M) {
             flags = flags or PendingIntent.FLAG_IMMUTABLE
@@ -1237,6 +1260,9 @@ internal constructor(
             // first-render tracking. See LiveUpdateLifecycle.
             val state = LiveUpdateLifecycle.state(extras.getString(Constants.WZRK_LIVE_UPDATE_EVENT))
             analyticsManager.raiseLiveUpdateLifecycleEvent(extras, state)
+            LiveUpdateBroadcast.topic(extras)
+                ?.takeIf { state == Constants.LIVE_UPDATE_STATE_ENDED }
+                ?.let { liveUpdateBroadcastManager.markEnded(it) }
         }
 
         val ttl = extras.getString(Constants.WZRK_TIME_TO_LIVE)
