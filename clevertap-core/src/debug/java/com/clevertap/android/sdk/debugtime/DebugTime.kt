@@ -106,10 +106,19 @@ internal object DebugTime {
     private const val DISABLED_REASON =
         "controls are disabled because this app is not debuggable (or the SDK's startup provider was removed)"
 
+    // One writer at a time: the state change and its saved copy must match, or a slower caller could save an older
+    // state over a newer one.
+    private val commandLock = Any()
+
     private fun run(command: DebugTimeCommand) {
-        command.applyTo(state)
+        synchronized(commandLock) {
+            command.applyTo(state)
+            if (command.movesClock) {
+                save()
+            }
+        }
+        // Outside the lock: listeners only schedule work, and must not hold up the next command.
         if (command.movesClock) {
-            save()
             notifyClockChanged()
         }
         if (state.isActive) {

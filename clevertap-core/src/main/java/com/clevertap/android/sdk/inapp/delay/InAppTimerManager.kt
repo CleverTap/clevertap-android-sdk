@@ -103,6 +103,19 @@ internal class InAppTimerManager(
         id: String,
         delayInMs: Long,
         callback: (TimerResult) -> Unit,
+    ): Job = startTimer(id = id, delayInMs = delayInMs, waitMs = delayInMs, scheduledAt = null, callback = callback)
+
+    /**
+     * Starts a timer that waits [waitMs] and reports [delayInMs] / [scheduledAt] as its own. They differ only for a
+     * timer restarted after an SDK clock change, which keeps its original start and delay so its deadline never moves.
+     * A null [scheduledAt] means "now".
+     */
+    private fun startTimer(
+        id: String,
+        delayInMs: Long,
+        waitMs: Long,
+        scheduledAt: Long?,
+        callback: (TimerResult) -> Unit,
     ): Job =
         synchronized(scheduleLock) {
             // Keep existing active job if present
@@ -113,13 +126,18 @@ internal class InAppTimerManager(
                     return it
                 }
 
-            val timer = ActiveTimer(delayInMs = delayInMs, scheduledAt = clock.currentTimeMillis(), callback = callback)
+            val timer =
+                ActiveTimer(
+                    delayInMs = delayInMs,
+                    scheduledAt = scheduledAt ?: clock.currentTimeMillis(),
+                    callback = callback,
+                )
             // Started only after both maps hold it, so even a zero delay can't finish before it is tracked.
             scope
                 .launch(start = CoroutineStart.LAZY) {
                     val self = coroutineContext.job
                     try {
-                        delay(delayInMs)
+                        delay(waitMs)
 
                         // Mark before the callback: a cancel can still land while the callback runs (it has no
                         // suspension point), and the job then ends as cancelled even though the timer did fire.
@@ -149,12 +167,13 @@ internal class InAppTimerManager(
                     }
                 }
                 .also { job ->
+                    timer.job = job
                     activeJobs[id] = job
                     activeTimers[id] = timer
                     job.start()
                     logger.verbose(
                         accountId,
-                        "$logTag Scheduled timer with id '$id' for ${delayInMs}ms delay",
+                        "$logTag Scheduled timer with id '$id' for ${waitMs}ms delay",
                     )
                 }
         }
@@ -171,20 +190,31 @@ internal class InAppTimerManager(
 
     internal suspend fun restartTimersForClockChange() {
         lifecycleMutex.withLock {
-            val now = clock.currentTimeMillis()
             var fired = 0
             var restarted = 0
             activeTimers.toMap().forEach { (id, timer) ->
-                val job = activeJobs[id] ?: return@forEach
+                // The timer's own job, never activeJobs[id]: a newer timer with the same id may have replaced it.
+                if (!timer.job.isActive) {
+                    // Already fired, failed or cancelled since the snapshot; nothing to restart.
+                    return@forEach
+                }
                 timer.restartingForClockChange = true
-                job.cancelAndJoin()
+                timer.job.cancelAndJoin()
                 if (timer.fired) {
                     // Its delay ended before the clock moved and its callback has run; never fire it again.
                     return@forEach
                 }
-                val remainingMs = timer.delayInMs - (now - timer.scheduledAt)
+                // Read the clock only after the old job stopped, and measure from the timer's original start, so the
+                // deadline (scheduledAt + delayInMs) holds even if the clock moved again in between.
+                val remainingMs = timer.delayInMs - (clock.currentTimeMillis() - timer.scheduledAt)
                 if (remainingMs > 0) {
-                    scheduleTimer(id, remainingMs, timer.callback)
+                    startTimer(
+                        id = id,
+                        delayInMs = timer.delayInMs,
+                        waitMs = remainingMs,
+                        scheduledAt = timer.scheduledAt,
+                        callback = timer.callback,
+                    )
                     restarted++
                 } else {
                     cancelledJobs.remove(id)
@@ -322,6 +352,9 @@ internal class InAppTimerManager(
         @Volatile var restartingForClockChange: Boolean = false
 
         @Volatile var fired: Boolean = false
+
+        // Set before the job starts and before the timer is put in activeTimers.
+        lateinit var job: Job
     }
 
     private data class CancelledJobData(

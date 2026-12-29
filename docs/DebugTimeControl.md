@@ -27,6 +27,16 @@ An app using the Maven artifact never has the controls.
 dependencies {
     debugImplementation(files("libs/clevertap-android-sdk-debug-<version>.aar"))
     releaseImplementation("com.clevertap.android:clevertap-android-sdk:<version>")
+
+    // A local AAR brings none of the SDK's own dependencies, so the debug build has to add them. Without them the SDK
+    // fails to start (for example, it needs ProcessLifecycleOwner from lifecycle-process). Use the versions listed in
+    // the <dependencies> of the release POM for the same SDK version on Maven Central.
+    debugImplementation("androidx.appcompat:appcompat:<version>")
+    debugImplementation("androidx.recyclerview:recyclerview:<version>")
+    debugImplementation("androidx.swiperefreshlayout:swiperefreshlayout:<version>")
+    debugImplementation("androidx.lifecycle:lifecycle-process:<version>")
+    debugImplementation("androidx.work:work-runtime:<version>")
+    debugImplementation("com.android.installreferrer:installreferrer:<version>")
 }
 ```
 
@@ -51,12 +61,15 @@ Call it **only from `src/debug` or `androidTest`**. The class doesn't exist in t
 ```kotlin
 // src/debug/.../TimeTestHooks.kt in the test app
 CleverTapDebugTime.shift(20.minutes)   // the delayed in-app fires now
+// wait for the in-app to appear (for example with Espresso or UI Automator), then:
 CleverTapDebugTime.reset()
 ```
 ```java
 CleverTapDebugTime.shift(20, TimeUnit.MINUTES);
+// wait for the in-app to appear, then:
 CleverTapDebugTime.reset();
 ```
+Don't call `reset()` straight after `shift(...)`. The timer re-check runs on a background thread after `shift` returns. If `reset()` gets there first, the re-check reads device time, and the in-app waits for the real remaining delay instead of firing.
 
 - **Disabled app:** if the app isn't debuggable, every method that moves the clock throws `IllegalStateException`, so a test can never silently carry on with real time.
 - **Timer re-check timing:** timers are re-checked on a background thread right after the call returns, so wait for the UI (for example, wait for the in-app view) rather than asserting instantly.
@@ -168,4 +181,4 @@ So a clock shift never sends events dated in the future or past.
 
 Always finish with `reset`.
 
-**Shifting from the foreground.** If you shift by more than 20 min while the app is in the foreground, the app's next resume can start a new session. The link briefly pauses the current screen, and the shifted time then counts as time away. If a test must stay in one session, either keep each shift under 20 min (several shifts are fine) or shift while the app is backgrounded.
+**Shifting from the foreground.** If you shift by more than 20 min while the app is in the foreground, the app's next resume can start a new session. The link briefly pauses the current screen, and the shifted time then counts as time away. If a test must stay in one session, keep each foreground shift under 20 min (several shifts are fine). Shifting while the app is backgrounded has the same limit: everything you shift while it is away counts as time away, so keep the total under 20 min (the "New session" recipe uses this on purpose, with 21 min).

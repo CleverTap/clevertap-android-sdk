@@ -77,10 +77,9 @@ class DebugTimeTest {
 
     @Test
     fun `the SDK clock follows the command and the setting is saved`() {
-        handle("set", "epochMs" to "1767225600000")
-        handle("freeze")
+        handle("freeze", "epochMs" to "1767225600000")
 
-        assertEquals(1_767_225_600_000L, SdkTimeSource.currentTimeMillis() / 1_000L * 1_000L)
+        assertEquals(1_767_225_600_000L, SdkTimeSource.currentTimeMillis())
         val prefs = context.getSharedPreferences("clevertap_debug_time", Context.MODE_PRIVATE)
         assertTrue(prefs.contains("frozen_at_ms"))
     }

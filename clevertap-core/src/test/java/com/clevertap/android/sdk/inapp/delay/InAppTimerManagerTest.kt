@@ -1003,6 +1003,61 @@ class InAppTimerManagerTest {
         }
 
     @Test
+    fun `onSdkClockChanged - repeated shifts keep the original deadline and start time`() = testScope.runTest {
+        val results = mutableListOf<InAppTimerManager.TimerResult>()
+        timerManager = createTimerManager()
+        moveAppToForeground()
+
+        // 10 s timer at clock 1000: deadline 11000
+        timerManager.scheduleTimer("timer-1", 10_000L) { results.add(it) }
+
+        testClock.advanceTime(4_000L)
+        timerManager.onSdkClockChanged()
+        runCurrent()
+        testClock.advanceTime(3_000L)
+        timerManager.onSdkClockChanged()
+        runCurrent()
+
+        // Clock is at 8000, so 3 s are left
+        advanceTimeBy(2_999L)
+        assertEquals(emptyList(), results)
+        advanceTimeBy(2L)
+        assertEquals(
+            listOf<InAppTimerManager.TimerResult>(InAppTimerManager.TimerResult.Completed("timer-1", 1000L)),
+            results,
+        )
+
+        destroyApp()
+    }
+
+    @Test
+    fun `onSdkClockChanged - a restarted timer sent to the background resumes against its original deadline`() =
+        testScope.runTest {
+            var callbackResult: InAppTimerManager.TimerResult? = null
+            timerManager = createTimerManager()
+            moveAppToForeground()
+
+            // 10 s timer at clock 1000; the clock moves 4 s, so 6 s are left
+            timerManager.scheduleTimer("timer-1", 10_000L) { callbackResult = it }
+            testClock.advanceTime(4_000L)
+            timerManager.onSdkClockChanged()
+            runCurrent()
+
+            moveAppToBackground()
+            testClock.advanceTime(5_000L)
+            moveAppToForeground(runPendingCoroutines = false)
+            runCurrent()
+
+            // Clock is at 10000: 1 s left of the original deadline
+            advanceTimeBy(999L)
+            assertNull(callbackResult)
+            advanceTimeBy(2L)
+            assertTrue(callbackResult is InAppTimerManager.TimerResult.Completed)
+
+            destroyApp()
+        }
+
+    @Test
     fun `onSdkClockChanged - no timers is a no-op`() = testScope.runTest {
         timerManager = createTimerManager()
         moveAppToForeground()
