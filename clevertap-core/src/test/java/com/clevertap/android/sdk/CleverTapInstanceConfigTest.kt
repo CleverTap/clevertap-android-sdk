@@ -1,10 +1,12 @@
 package com.clevertap.android.sdk
 
+import android.os.Parcel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.clevertap.android.sdk.pushnotification.PushType
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -242,4 +244,91 @@ class CleverTapInstanceConfigTest {
             "Encryption Level should be preserved",
         )
     }
+
+    @Test
+    fun `test in-app font scaling is on when the manifest does not turn it off`() {
+        val config = createConfig(CleverTapFixtures.createManifestInfo())
+
+        assertTrue(config.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `test in-app font scaling is off when the manifest turns it off`() {
+        val config = createConfig(CleverTapFixtures.createManifestInfo(inAppFontScaling = false))
+
+        assertFalse(config.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `test setter for in-app font scaling wins over the manifest`() {
+        val manifestOn = createConfig(CleverTapFixtures.createManifestInfo(inAppFontScaling = true))
+        manifestOn.setInAppFontScalingEnabled(false)
+        assertFalse(manifestOn.isInAppFontScalingEnabled())
+
+        val manifestOff = createConfig(CleverTapFixtures.createManifestInfo(inAppFontScaling = false))
+        manifestOff.setInAppFontScalingEnabled(true)
+        assertTrue(manifestOff.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `test in-app font scaling is kept by the Kotlin property syntax`() {
+        val config = createConfig(CleverTapFixtures.createManifestInfo())
+
+        config.isInAppFontScalingEnabled = false
+
+        assertFalse(config.isInAppFontScalingEnabled)
+    }
+
+    @Test
+    fun `test in-app font scaling is copied to another config`() {
+        val original = createConfig(CleverTapFixtures.createManifestInfo())
+        original.setInAppFontScalingEnabled(false)
+
+        assertFalse(CleverTapInstanceConfig(original).isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `test in-app font scaling is preserved after json serialization and deserialization`() {
+        listOf(true, false).forEach { value ->
+            val original = createConfig(CleverTapFixtures.createManifestInfo())
+            original.setInAppFontScalingEnabled(value)
+
+            val fromJson = CleverTapInstanceConfig.createInstanceFromJson(original.toJSONString())!!
+
+            assertEquals(value, fromJson.isInAppFontScalingEnabled(), "value $value should be preserved")
+        }
+    }
+
+    @Test
+    fun `test in-app font scaling is on for a json saved by an older SDK without the key`() {
+        val original = createConfig(CleverTapFixtures.createManifestInfo())
+        val json = JSONObject(original.toJSONString()!!).apply { remove("inAppFontScalingEnabled") }
+
+        val fromJson = CleverTapInstanceConfig.createInstanceFromJson(json.toString())!!
+
+        assertTrue(fromJson.isInAppFontScalingEnabled())
+    }
+
+    @Test
+    fun `test in-app font scaling is preserved after the config goes through a parcel`() {
+        listOf(true, false).forEach { value ->
+            val original = createConfig(CleverTapFixtures.createManifestInfo())
+            original.setInAppFontScalingEnabled(value)
+
+            val parcel = Parcel.obtain()
+            try {
+                original.writeToParcel(parcel, 0)
+                parcel.setDataPosition(0)
+                val fromParcel = CleverTapInstanceConfig.CREATOR.createFromParcel(parcel)
+
+                assertEquals(value, fromParcel.isInAppFontScalingEnabled(), "value $value should be preserved")
+                assertEquals(original.accountId, fromParcel.accountId)
+            } finally {
+                parcel.recycle()
+            }
+        }
+    }
+
+    private fun createConfig(manifest: ManifestInfo): CleverTapInstanceConfig =
+        CleverTapInstanceConfig.createInstanceWithManifest(manifest, ACCOUNT_ID, ACCOUNT_TOKEN, ACCOUNT_REGION, true)
 }

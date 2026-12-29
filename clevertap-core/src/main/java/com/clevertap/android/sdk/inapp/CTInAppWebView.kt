@@ -13,7 +13,6 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.CTWebInterface
 import com.clevertap.android.sdk.Logger
-import com.clevertap.android.sdk.ManifestInfo
 
 @SuppressLint("ViewConstructor")
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
@@ -25,7 +24,14 @@ constructor(
     private val heightDp: Int,
     private val widthPercentage: Int,
     private val heightPercentage: Int,
-    private val aspectRatio: Double,
+    /**
+     * Whether the page follows the system font size (see [InAppWebFontScale]). The caller passes the value of the
+     * instance's `CleverTapInstanceConfig.isInAppFontScalingEnabled()`, which already starts from the
+     * `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` manifest flag. It has no default, so a new in-app type cannot forget it. A
+     * page sized in `rem` changes with it.
+     */
+    val fontScalingEnabled: Boolean,
+    private val aspectRatio: Double = DEFAULT_ASPECT_RATIO,
 ) : WebView(context) {
 
     companion object {
@@ -36,23 +42,7 @@ constructor(
 
     @JvmField val dim: Point = Point()
 
-    /**
-     * Whether the page follows the system font size (see [InAppWebFontScale]). It is off unless the app sets the
-     * `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag (only the value `1` turns it on), so a page sized in
-     * `rem` does not change by itself.
-     */
-    var fontScalingEnabled: Boolean = ManifestInfo.getInstance(context).isHtmlFontScalingEnabled
-
     var isFullscreen = false
-
-    @SuppressLint("ResourceType")
-    constructor(
-        context: Context,
-        widthDp: Int,
-        heightDp: Int,
-        widthPercentage: Int,
-        heightPercentage: Int,
-    ) : this(context, widthDp, heightDp, widthPercentage, heightPercentage, DEFAULT_ASPECT_RATIO)
 
     init {
         isHorizontalScrollBarEnabled = false

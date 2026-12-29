@@ -10,10 +10,10 @@ import com.clevertap.android.sdk.inapp.fragment.InAppTextScaling
 import kotlin.math.roundToInt
 
 /**
- * Hands the phone's font size to HTML and advanced-builder (AIB) in-apps as CSS. The app has to turn this on with the
- * `CLEVERTAP_INAPP_HTML_FONT_SCALE_ENABLED` manifest flag (see [CTInAppWebView.fontScalingEnabled]). Without it nothing
- * here runs, because the font scale also changes every `rem` length (padding, widths, heights) and could change a page
- * that was built with `rem`.
+ * Hands the phone's font size to HTML and advanced-builder (AIB) in-apps as CSS. It is on by default and the app can
+ * turn it off with the `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` manifest flag set to `0` or `false` (see
+ * [CTInAppWebView.fontScalingEnabled]). When it is off nothing here runs. When it is on, the font scale also changes
+ * every `rem` length (padding, widths, heights), which can change a page that was built with `rem`.
  *
  * When the phone's font scale is above 100%, the page gets `:root{--ct-font-scale:1.5}html{font-size:150%}`, capped at
  * 200%. On Android 14+ the number follows the system's own curve (see [rootScale]), for example 1.75 at 200%. Text
