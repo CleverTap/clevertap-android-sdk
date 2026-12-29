@@ -22,7 +22,7 @@ Use one of these two ways. Both turn it off for every in-app (native and HTML) o
 
 The value `0` or `false` turns it off. Any other value, or no flag at all, keeps it on. The manifest is part of the app build, so to change it you need a new app version.
 
-**Note:** The manifest value is applied when the instance is created, so create the instance in `Application.onCreate`. Applying it to a config saved by an older SDK is not supported yet.
+**Note:** The manifest value is applied when the instance is created, so create the instance in `Application.onCreate`. If a push starts the app before the instance is created, a value saved earlier, by any SDK version, is used instead.
 
 **2. In code, for one instance.** Set it on the `CleverTapInstanceConfig` before you create the instance. The value set in code wins over the manifest, so you can also use it to turn it on for one instance when the manifest turns it off.
 
@@ -42,7 +42,7 @@ When it is off, HTML in-apps keep their size at every system font size, as in ea
 
 ### Native in-apps
 
-- The text follows the system font size up to 200%. Above 200% it stops growing.
+- The text follows the system font size. From Android 10 it stops growing at 200%. Before Android 10 there is no 200% limit.
 - Above 100%, the line limits of the layout are removed so the text can use the space it needs. Text that still does not fit ends with "…".
 - Button labels stay on one line and end with "…" when they do not fit.
 - Image-only in-apps and in-apps shown as a system alert dialog are not changed.
@@ -56,6 +56,7 @@ It applies to every HTML in-app of the CleverTap instance, except an in-app that
 - Text sized in `rem`, or in `em` when no parent element sets a `px` font size. Example: `font-size: 1.5rem`.
 - Text sized in `px` stays the same. Example: `font-size: 24px`.
 - **Every other length in `rem` gets bigger too** (and `em` lengths that inherit from the root), not only text: padding, margins, widths, heights and button sizes. Frameworks such as Tailwind and Bootstrap size their layout in `rem` (for example `p-4`, `w-64`, `h-12`), so a card or a button can double in size and run out of the screen.
+- **Text with no font size of its own** (for example `<h1>` and `<p>`), font sizes in `%`, and the default margins of elements such as `<p>` and `<h1>` grow too, because the SDK sets the root font size. A page without any `rem` can still change.
 - Keep layout lengths in `px`, `vw` or `%`, and use `rem` only for `font-size`.
 
 ### If your page sets its own root size

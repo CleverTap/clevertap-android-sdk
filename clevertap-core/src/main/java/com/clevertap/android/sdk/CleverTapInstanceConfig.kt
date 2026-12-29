@@ -581,11 +581,12 @@ public class CleverTapInstanceConfig : Parcelable {
     /**
      * Turns the in-app font size scaling on or off for this instance. The value set here wins over the manifest's
      * `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` meta-data. When it is `true`, native in-apps follow the system font size up
-     * to 200%, and HTML in-apps also scale every `rem` length (padding, widths, heights). When it is `false`, HTML
-     * in-apps keep their size at every system font size, and native in-apps follow the system font size without the
-     * 200% limit and without the "…" ending.
+     * to 200% (from Android 10), and HTML in-apps also scale every `rem` length (padding, widths, heights) and text
+     * with no font size of its own. When it is `false`, HTML in-apps keep their size at every system font size, and
+     * native in-apps follow the system font size without the 200% limit and without the "…" ending.
      *
-     * @param enabled `true` to follow the system font size, `false` to keep the in-app size fixed
+     * @param enabled `true` to follow the system font size, `false` to go back to the behaviour before 9.1.0: HTML
+     *   in-apps keep their size and native text follows the system font size without a limit
      */
     public fun setInAppFontScalingEnabled(enabled: Boolean) {
         inAppFontScalingValue = enabled
