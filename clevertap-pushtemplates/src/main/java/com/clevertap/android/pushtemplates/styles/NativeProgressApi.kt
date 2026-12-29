@@ -22,6 +22,9 @@ import java.lang.reflect.Method
  * All-or-nothing on purpose: one missing API makes the whole set unavailable, so a notification is never built half
  * native. Only the reflective handles are cached; each notification still creates its own ProgressStyle / Segment /
  * Point instances.
+ *
+ * R8 keep rules: every member looked up here is kept by `clevertap-pushtemplates/consumer-rules.pro`. When a lookup is
+ * added or changed, change that file too, or R8 apps get the RemoteViews fallback without any error.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object NativeProgressApi {
