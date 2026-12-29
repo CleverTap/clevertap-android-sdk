@@ -22,7 +22,7 @@ Use one of these two ways. Both turn it off for every in-app (native and HTML) o
 
 The value `0` or `false` turns it off. Any other value, or no flag at all, keeps it on. The manifest is part of the app build, so to change it you need a new app version.
 
-**Note:** The manifest value is applied when the instance is created, so create the instance in `Application.onCreate`. If a push starts the app before the instance is created, a value saved earlier, by any SDK version, is used instead.
+**Note:** The manifest value is applied when the instance is created, so create the instance in `Application.onCreate`. If a push starts the app before the instance is created, the saved config is used instead of the manifest. A config saved by 9.0.1 or earlier has no value for this, so scaling is on.
 
 **2. In code, for one instance.** Set it on the `CleverTapInstanceConfig` before you create the instance. The value set in code wins over the manifest, so you can also use it to turn it on for one instance when the manifest turns it off.
 

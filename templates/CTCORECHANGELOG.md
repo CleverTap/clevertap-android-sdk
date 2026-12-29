@@ -20,7 +20,7 @@
 * **Button Text Above 100%:** When the font size is above 100%, button text is limited to one line and ends with "…" if it does not fit, even where two lines fitted before.
 * **Android 9 And Older:** Before Android 10 the 200% limit is not applied, because the SDK cannot copy the app's theme to the limited font size there. At a font size above 200% the text still fits the space and ends with "…", but it can be bigger than 200%.
 * **Alert In-Apps:** The alert-style In-App (a system dialog) is not capped and keeps the system font size. The dialog scrolls.
-* **`rem` Lengths Grow Too:** With the flag on, every `rem` length grows, not only text: padding, margins, widths, heights and button sizes. Keep layout in `px`, `vw` or `%` and use `rem` only for `font-size`. Text with no font size of its own (for example `<h1>` and `<p>`), font sizes in `%` and the default margins of `<p>` and `<h1>` grow too. Test your HTML In-Apps at a large font size before you turn the flag on.
+* **`rem` Lengths Grow Too:** With the flag on, every `rem` length grows, not only text: padding, margins, widths, heights and button sizes. Keep layout in `px`, `vw` or `%` and use `rem` only for `font-size`. Text with no font size of its own (for example `<h1>` and `<p>`), font sizes in `%` and the default margins of `<p>` and `<h1>` grow too. Test your HTML In-Apps at a large font size before you release your app with this version.
 
 ### Version 9.0.1 (December 11, 2026)
 
