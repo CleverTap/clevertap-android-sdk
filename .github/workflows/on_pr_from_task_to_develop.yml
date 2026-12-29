@@ -181,3 +181,37 @@ jobs:
 
       - name: Build Release AARs
         uses: ./.github/mini_flows/build_code_release
+
+  # R8 check: a release app with the SDK modules and no optional libraries. Fails if a -dontwarn is missing.
+  consumer-rules-check:
+    needs: [lint]
+    if: >-
+      startsWith(github.head_ref, 'feat/') ||
+      startsWith(github.head_ref, 'feature/') ||
+      startsWith(github.head_ref, 'fix/') ||
+      startsWith(github.head_ref, 'docs/') ||
+      startsWith(github.head_ref, 'style/') ||
+      startsWith(github.head_ref, 'refactor/') ||
+      startsWith(github.head_ref, 'perf/') ||
+      startsWith(github.head_ref, 'test/') ||
+      startsWith(github.head_ref, 'build/') ||
+      startsWith(github.head_ref, 'ci/') ||
+      startsWith(github.head_ref, 'chore/') ||
+      startsWith(github.head_ref, 'task/') ||
+      startsWith(github.head_ref, 'release/') ||
+      startsWith(github.head_ref, 'revert/') ||
+      startsWith(github.head_ref, 'SDK-') ||
+      startsWith(github.head_ref, 'bug/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    name: Consumer Rules Check
+    steps:
+      - name: Checkout the code from Repo
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: ./.github/mini_flows/setup_jdk
+
+      - name: Build the consumer rules check app
+        run: ./gradlew :consumer-rules-check:assembleRelease --build-cache

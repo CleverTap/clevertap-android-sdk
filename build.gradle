@@ -31,7 +31,7 @@ plugins {
 // checked-in `<module>/api/<module>.api`; run `./gradlew apiDump` to accept an intentional change.
 // @RestrictTo members/types are SDK-internal (used across our own modules) and are excluded.
 apiValidation {
-    ignoredProjects += ["sample", "instantapp", "test_shared"]
+    ignoredProjects += ["sample", "instantapp", "test_shared", "consumer-rules-check"]
     nonPublicMarkers += ["androidx.annotation.RestrictTo"]
 }
 // Java/Flutter/React Native interop guard over the public API dumps: ./gradlew apiInteropCheck

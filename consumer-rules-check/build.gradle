@@ -1,0 +1,50 @@
+// R8 check app. It is not published and it has no code.
+// It builds a release (R8) app that has only the SDK modules and none of the optional libraries
+// (Media3, Glide, Firebase, Material, Play Review). R8 then reports every optional class the SDK
+// needs a -dontwarn for, and the build fails if one is missing. Run: ./gradlew :consumer-rules-check:assembleRelease
+// There are two variants: bare (core, HMS, push templates) and geofence (adds geofence and Play Services Location).
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.clevertap.consumerrulescheck'
+    compileSdk libs.versions.android.compileSdk.get().toInteger()
+    defaultConfig {
+        applicationId "com.clevertap.consumerrulescheck"
+        minSdkVersion libs.versions.android.minSdk.get().toInteger()
+        targetSdkVersion libs.versions.android.compileSdk.get().toInteger()
+        versionCode 1
+        versionName "1"
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            // The Android default rules file is not used on purpose: it has -dontwarn androidx.**,
+            // which would hide the missing Media3 classes.
+            proguardFiles 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    // Two variants, so that the check also covers an app without geofence and without Play Services.
+    // Play Services Location brings Play Services classes that the core consumer rules have -dontwarn lines for.
+    // If it was always in the app, those lines could be removed and the build would still pass.
+    flavorDimensions 'deps'
+    productFlavors {
+        bare {}
+        geofence {}
+    }
+}
+
+dependencies {
+    // When a new SDK module is added, add it here too, or its consumer rules are not checked.
+    implementation project(':clevertap-core')
+    implementation project(':clevertap-hms')
+    implementation project(':clevertap-pushtemplates')
+    // Geofence needs Play Services Location to work, so the two come together and only in the geofence variant
+    geofenceImplementation project(':clevertap-geofence')
+    geofenceImplementation libs.play.services.location
+}
