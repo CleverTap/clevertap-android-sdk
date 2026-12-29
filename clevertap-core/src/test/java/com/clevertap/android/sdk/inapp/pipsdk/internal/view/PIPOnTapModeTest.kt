@@ -29,17 +29,28 @@ class PIPOnTapModeTest {
     private var expands = 0
     private var collapses = 0
 
-    private fun config(onTap: PIPOnTapAction, withAction: Boolean = true, drag: Boolean = true) =
+    private fun config(
+        onTap: PIPOnTapAction,
+        withAction: Boolean = true,
+        drag: Boolean = true,
+        expandCollapse: Boolean = true,
+    ) =
         PIPConfig(
             mediaUrl = "https://example.com/a.png",
             mediaType = PIPMediaType.IMAGE,
             action = if (withAction) CTInAppAction.createOpenUrlAction("https://example.com/sale") else null,
             onTap = onTap,
             dragEnabled = drag,
+            showExpandCollapseButton = expandCollapse,
         )
 
-    private fun compact(onTap: PIPOnTapAction, withAction: Boolean = true, drag: Boolean = true): PIPCompactView {
-        val session = PIPSession(config(onTap, withAction, drag), PIPPosition.BOTTOM_RIGHT, h.activity)
+    private fun compact(
+        onTap: PIPOnTapAction,
+        withAction: Boolean = true,
+        drag: Boolean = true,
+        expandCollapse: Boolean = true,
+    ): PIPCompactView {
+        val session = PIPSession(config(onTap, withAction, drag, expandCollapse), PIPPosition.BOTTOM_RIGHT, h.activity)
         return PIPCompactView(
                 context = h.activity,
                 mediaView = PIPMediaView(h.activity),
@@ -51,11 +62,16 @@ class PIPOnTapModeTest {
             .also { h.attach(it, 200, 112) }
     }
 
-    private fun expanded(onTap: PIPOnTapAction, withAction: Boolean = true): PIPExpandedView =
+    private fun expanded(
+        onTap: PIPOnTapAction,
+        withAction: Boolean = true,
+        expandCollapse: Boolean = true,
+    ): PIPExpandedView =
         PIPExpandedView(
                 context = h.activity,
                 showCloseButton = true,
                 hasAction = withAction,
+                showExpandCollapseButton = expandCollapse,
                 onTap = onTap,
                 onCollapse = { collapses++ },
                 onClose = {},
@@ -154,6 +170,44 @@ class PIPOnTapModeTest {
             assertEquals(View.GONE, assertNotNull(h.find(cv, R.string.ct_action_button_content_description)).visibility)
             val ev = expanded(mode, withAction = false)
             assertEquals(View.GONE, assertNotNull(h.find(ev, R.string.ct_action_button_content_description)).visibility)
+        }
+    }
+
+    private fun expandButton(cv: PIPCompactView) =
+        assertNotNull(h.find(cv, R.string.ct_pip_expand_button_content_description))
+
+    private fun collapseButton(ev: PIPExpandedView) =
+        assertNotNull(h.find(ev, R.string.ct_pip_collapse_button_content_description))
+
+    @Test
+    fun `expand and collapse buttons - hidden in expand mode even when ticked (a tap expands and collapses)`() {
+        // The dashboard sends expandCollapse = true in expand mode, so that SDKs older than 9.1.0 keep an expand
+        // button.
+        assertEquals(View.GONE, expandButton(compact(PIPOnTapAction.EXPAND, expandCollapse = true)).visibility)
+        assertEquals(View.GONE, collapseButton(expanded(PIPOnTapAction.EXPAND, expandCollapse = true)).visibility)
+    }
+
+    @Test
+    fun `expand mode without the buttons - a tap still expands, and a tap in the expanded view still collapses`() {
+        tapMedia(compact(PIPOnTapAction.EXPAND, expandCollapse = true))
+        assertEquals(1, expands)
+        tapBackground(expanded(PIPOnTapAction.EXPAND, expandCollapse = true))
+        assertEquals(1, collapses)
+    }
+
+    @Test
+    fun `expand and collapse buttons - shown in controls and redirect modes when ticked, as before`() {
+        for (mode in listOf(PIPOnTapAction.CONTROLS, PIPOnTapAction.REDIRECT)) {
+            assertEquals(View.VISIBLE, expandButton(compact(mode)).visibility, "compact $mode")
+            assertEquals(View.VISIBLE, collapseButton(expanded(mode)).visibility, "expanded $mode")
+        }
+    }
+
+    @Test
+    fun `expand and collapse buttons - hidden in every mode when not ticked, as before`() {
+        for (mode in PIPOnTapAction.entries) {
+            assertEquals(View.GONE, expandButton(compact(mode, expandCollapse = false)).visibility, "compact $mode")
+            assertEquals(View.GONE, collapseButton(expanded(mode, expandCollapse = false)).visibility, "expanded $mode")
         }
     }
 

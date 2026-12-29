@@ -154,7 +154,7 @@ internal class PIPCompactView(
                 contentDescription = context.getString(R.string.ct_pip_expand_button_content_description)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 visibility =
-                    if (cfg.showExpandCollapseButton) {
+                    if (cfg.showExpandCollapseButton && cfg.onTap.showsExpandCollapseButton) {
                         View.VISIBLE
                     } else {
                         View.GONE

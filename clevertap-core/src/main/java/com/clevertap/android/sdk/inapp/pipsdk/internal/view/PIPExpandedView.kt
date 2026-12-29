@@ -180,7 +180,7 @@ internal class PIPExpandedView(
             LinearLayout.LayoutParams(iconSizePx, iconSizePx).apply { marginStart = iconGapPx },
         )
 
-        // Collapse button (hidden if expandCollapse control disabled)
+        // Collapse button: hidden if the expandCollapse control is off, or in expand mode (a tap collapses)
         val collapseBtn =
             ImageView(context).apply {
                 setImageResource(R.drawable.ct_ic_collapse)
@@ -188,7 +188,7 @@ internal class PIPExpandedView(
                 scaleType = ImageView.ScaleType.FIT_CENTER
 
                 visibility =
-                    if (showExpandCollapseButton) {
+                    if (showExpandCollapseButton && onTap.showsExpandCollapseButton) {
                         View.VISIBLE
                     } else {
                         View.GONE
