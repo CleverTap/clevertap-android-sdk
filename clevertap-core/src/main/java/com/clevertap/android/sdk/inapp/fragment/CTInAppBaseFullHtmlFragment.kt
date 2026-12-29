@@ -92,6 +92,7 @@ internal abstract class CTInAppBaseFullHtmlFragment : CTInAppBaseFullFragment() 
                     heightDp = inAppNotification.height,
                     widthPercentage = inAppNotification.widthPercentage,
                     heightPercentage = inAppNotification.heightPercentage,
+                    fontScalingEnabled = config.isInAppFontScalingEnabled(),
                 )
             webView.isFullscreen = isFullscreen
             webView.fillsWindow = fillsWindow

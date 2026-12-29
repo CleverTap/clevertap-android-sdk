@@ -72,6 +72,13 @@ internal object InAppTextScaling {
             R.id.footer_button_2,
         )
 
+    /**
+     * The footer buttons lose their top and bottom padding and the footer title and message halve their top margins,
+     * because the bigger text does not fit the fixed footer area. The header is not changed: it fits.
+     */
+    private val footerButtonIds = setOf(R.id.footer_button_1, R.id.footer_button_2)
+    private val footerTextIds = setOf(R.id.footer_title, R.id.footer_message)
+
     /** The next change to make when the message does not fit. A null value means "leave as is". */
     data class FitStep(val titleMaxLines: Int?, val messageMaxLines: Int?)
 
@@ -145,7 +152,19 @@ internal object InAppTextScaling {
     /** Applies the button limits and starts fitting the title and message. Call once after the view is created. */
     fun apply(root: View) {
         applyButtonLimits(root)
+        halveFooterMargins(root)
         fitTextToSpace(root)
+    }
+
+    private fun halveFooterMargins(view: View) {
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) halveFooterMargins(view.getChildAt(i))
+        }
+        val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+        if (view.id in footerTextIds && params != null) {
+            params.topMargin /= 2
+            view.layoutParams = params
+        }
     }
 
     /** Buttons: 1 line and "...". The height grows with the text, except in Header/Footer where the area is fixed. */
@@ -174,6 +193,16 @@ internal object InAppTextScaling {
                 params.height = ViewGroup.LayoutParams.WRAP_CONTENT
                 view.layoutParams = params
             }
+        } else {
+            trimFooterButtonPadding(view)
+        }
+    }
+
+    private fun trimFooterButtonPadding(view: View) {
+        if (view.id in footerButtonIds) {
+            // The footer button has a fixed height. Its own top and bottom padding would take room from the bigger
+            // label and cut it, so only the sides keep their padding.
+            view.setPadding(view.paddingLeft, 0, view.paddingRight, 0)
         }
     }
 

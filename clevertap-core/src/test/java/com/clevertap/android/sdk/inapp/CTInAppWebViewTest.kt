@@ -24,7 +24,7 @@ import org.robolectric.Shadows.shadowOf
 class CTInAppWebViewTest : BaseTestCase() {
 
     private fun newWebView(fontScaling: Boolean = true) =
-        CTInAppWebView(appCtx, 0, 0, 100, 100).also { it.fontScalingEnabled = fontScaling }
+        CTInAppWebView(appCtx, 0, 0, 100, 100, fontScalingEnabled = fontScaling)
 
     @Test
     fun `local access is off on construction, before any javascript decision`() {
@@ -71,8 +71,9 @@ class CTInAppWebViewTest : BaseTestCase() {
     }
 
     @Test
-    fun `font scaling is off unless the app turns it on`() {
-        assertFalse(CTInAppWebView(appCtx, 0, 0, 100, 100).fontScalingEnabled)
+    fun `font scaling follows the value the in-app passes in`() {
+        assertTrue(newWebView(fontScaling = true).fontScalingEnabled)
+        assertFalse(newWebView(fontScaling = false).fontScalingEnabled)
     }
 
     @Test
