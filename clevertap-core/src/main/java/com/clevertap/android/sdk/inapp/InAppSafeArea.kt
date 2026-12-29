@@ -120,7 +120,8 @@ internal data class SafeAreaInsetsCss(
  *
  * What the script does, as on iOS:
  * - Sets `--ct-safe-area-inset-top/-right/-bottom/-left` (whole CSS px), `--ct-safe-area-mode` (0 content, 1 full, 2
- *   none), `--ct-inapp-fullscreen` and the view size on the root element, in every mode, so a creative can use them.
+ *   none), `--ct-inapp-fullscreen` and the view size on the root element whenever the in-app is drawn edge to edge
+ *   (every mode except [SafeAreaMode.NONE] in portrait, which gets no script), so a creative can use them.
  * - In [SafeAreaMode.CONTENT] only, measures the on-screen boxes of the direct children of `#elementsContainer`. When
  *   the topmost one reaches more than [INTRUSION_TOLERANCE_PX] under the top inset, the container is moved down just
  *   far enough to clear it, never more than the inset: `--ct-el-top` / `--ct-el-shift` are set and `data-ct-safe-area`

@@ -1,6 +1,9 @@
 package com.clevertap.android.sdk.inapp
 
 import android.os.Parcel
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
+import com.clevertap.android.sdk.inapp.fragment.CTInAppHtmlCoverFragment
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -292,6 +295,61 @@ class InAppSafeAreaTest {
 
         // The retry budget is part of the wait condition, so once it is spent the check below runs.
         assertTrue(script.contains("if(vw>0&&vh>0&&n<32&&"))
+    }
+
+    // endregion
+
+    // region CTInAppHtmlCoverFragment insets
+
+    @Test
+    @Config(sdk = [33])
+    fun `hidden 3-button navigation bar in landscape is not avoided`() {
+        val insets =
+            WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.tappableElement(), Insets.of(0, 0, 126, 0))
+                .setVisible(WindowInsetsCompat.Type.navigationBars(), false)
+                .build()
+
+        assertEquals(Insets.NONE, CTInAppHtmlCoverFragment.visibleControlInsets(insets))
+    }
+
+    @Test
+    @Config(sdk = [33])
+    fun `visible 3-button navigation bar is avoided`() {
+        val insets =
+            WindowInsetsCompat.Builder()
+                .setInsets(WindowInsetsCompat.Type.tappableElement(), Insets.of(0, 0, 0, 126))
+                .setVisible(WindowInsetsCompat.Type.navigationBars(), true)
+                .build()
+
+        assertEquals(Insets.of(0, 0, 0, 126), CTInAppHtmlCoverFragment.visibleControlInsets(insets))
+    }
+
+    @Test
+    fun `content mode never publishes a negative side inset`() {
+        val published =
+            CTInAppHtmlCoverFragment.publishedInsets(
+                mode = SafeAreaMode.CONTENT,
+                safe = Insets.of(0, 0, 0, 0),
+                controls = Insets.of(0, 0, 126, 0),
+            )
+
+        assertEquals(Insets.NONE, published)
+    }
+
+    @Test
+    fun `content mode leaves out a side bar the WebView already clears, other modes publish the safe area`() {
+        val safe = Insets.of(0, 63, 126, 0)
+        val controls = Insets.of(0, 0, 126, 0)
+
+        assertEquals(
+            Insets.of(0, 63, 0, 0),
+            CTInAppHtmlCoverFragment.publishedInsets(mode = SafeAreaMode.CONTENT, safe = safe, controls = controls),
+        )
+        assertEquals(
+            safe,
+            CTInAppHtmlCoverFragment.publishedInsets(mode = SafeAreaMode.FULL, safe = safe, controls = controls),
+        )
     }
 
     // endregion

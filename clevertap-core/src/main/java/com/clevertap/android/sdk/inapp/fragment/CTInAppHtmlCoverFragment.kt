@@ -94,7 +94,7 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
         ViewCompat.setOnApplyWindowInsetsListener(inAppView) { _, windowInsets ->
             val safe =
                 windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val tappable = windowInsets.getInsets(WindowInsetsCompat.Type.tappableElement())
+            val tappable = visibleControlInsets(windowInsets)
             if (safe != safeInsets || tappable != tappableInsets) {
                 safeInsets = safe
                 tappableInsets = tappable
@@ -167,17 +167,37 @@ internal class CTInAppHtmlCoverFragment : CTInAppBaseFullHtmlFragment() {
         webView.evaluateJavascript(InAppSafeAreaScript.build(mode = mode, insets = insetsCss), null)
     }
 
-    /**
-     * The safe-area insets as the WebView sees them, like the iOS `webView.safeAreaInsets`. In content mode the WebView
-     * already sits clear of a side 3-button navigation bar, so that part of the side inset is left out.
-     */
     private fun publishedInsets(mode: SafeAreaMode): Insets =
-        if (mode == SafeAreaMode.CONTENT) {
-            Insets.subtract(safeInsets, Insets.of(tappableInsets.left, 0, tappableInsets.right, 0))
-        } else {
-            safeInsets
-        }
+        publishedInsets(mode = mode, safe = safeInsets, controls = tappableInsets)
 
     private fun closeButtonMargin(): Int =
         getScaledPixels(Constants.INAPP_CLOSE_IV_TOUCH_TARGET_WIDTH) / CLOSE_BUTTON_MARGIN_DIVISOR
+
+    internal companion object {
+        /**
+         * The system controls that take taps (a 3-button navigation bar), or none while the navigation bar is hidden.
+         * In landscape the activity hides the system bars, but `tappableElement` still reports the hidden bar's size.
+         *
+         * Example: landscape, 3-button navigation, bars hidden → [Insets.NONE]; portrait, 3-button navigation → the
+         * bar's 126 px at the bottom.
+         */
+        fun visibleControlInsets(windowInsets: WindowInsetsCompat): Insets =
+            if (windowInsets.isVisible(WindowInsetsCompat.Type.navigationBars())) {
+                windowInsets.getInsets(WindowInsetsCompat.Type.tappableElement())
+            } else {
+                Insets.NONE
+            }
+
+        /**
+         * The safe-area insets as the WebView sees them, like the iOS `webView.safeAreaInsets`. In content mode the
+         * WebView already sits clear of a side 3-button navigation bar, so that part of the side inset is left out.
+         * Never below 0, so a creative's `padding: var(--ct-safe-area-inset-right)` stays valid.
+         */
+        fun publishedInsets(mode: SafeAreaMode, safe: Insets, controls: Insets): Insets =
+            if (mode == SafeAreaMode.CONTENT) {
+                Insets.max(Insets.NONE, Insets.subtract(safe, Insets.of(controls.left, 0, controls.right, 0)))
+            } else {
+                safe
+            }
+    }
 }
