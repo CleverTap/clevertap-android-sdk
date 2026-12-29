@@ -29,7 +29,8 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
-# @Variable and @JavascriptInterface are read at runtime, so R8 must keep the runtime annotation attributes.
+# @Variable and @JavascriptInterface are read at runtime, so R8 must keep RuntimeVisibleAnnotations, plus
+# AnnotationDefault for the default values of the group and name of @Variable.
 # The SDK does not set -keepattributes itself. They are kept by proguard-android.txt, by
 # proguard-android-optimize.txt and by the consumer rules of lifecycle-runtime, a dependency of the SDK.
 # An app that uses none of these must keep them in its own rules.
