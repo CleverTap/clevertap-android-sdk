@@ -1,12 +1,13 @@
 # For CleverTap SDK's
-# The SDK loads these classes by name (Class.forName), so the names must stay. Members can be shrunk.
--keepnames class com.google.firebase.messaging.FirebaseMessagingService
--keepnames class com.clevertap.android.sdk.pushnotification.CTNotificationIntentService
--keepnames class androidx.media3.exoplayer.ExoPlayer
--keepnames class androidx.media3.exoplayer.hls.HlsMediaSource
--keepnames class androidx.media3.ui.PlayerView
--keepnames class com.google.android.gms.common.GooglePlayServicesUtil
--keepnames class com.google.android.play.core.review.ReviewManagerFactory
+# The SDK looks these classes up by name (Class.forName). R8 cannot see that use, so keep the class and its name.
+# Members are not kept. -keepnames would keep the name but still allow R8 to remove the class.
+-keep class com.google.firebase.messaging.FirebaseMessagingService
+-keep class com.clevertap.android.sdk.pushnotification.CTNotificationIntentService
+-keep class androidx.media3.exoplayer.ExoPlayer
+-keep class androidx.media3.exoplayer.hls.HlsMediaSource
+-keep class androidx.media3.ui.PlayerView
+-keep class com.google.android.gms.common.GooglePlayServicesUtil
+-keep class com.google.android.play.core.review.ReviewManagerFactory
 # PushProviders creates the provider with getConstructor(listener, context, config).
 -keep class com.clevertap.android.sdk.pushnotification.fcm.FcmPushProvider {
     <init>(com.clevertap.android.sdk.pushnotification.CTPushProviderListener, android.content.Context, com.clevertap.android.sdk.CleverTapInstanceConfig);
@@ -28,6 +29,9 @@
 # cannot be read by a later build. So keep their names (-keepnames does not stop R8 from removing unused classes).
 # Also keep their CREATOR field. The default Android rules keep it, but an app may not use them.
 -keepnames class com.clevertap.** implements android.os.Parcelable
+# SDK-2293: InAppNotificationActivity crashed with BadParcelableException (ClassNotFoundException when unmarshalling
+# androidx.fragment.app.FragmentManagerState). Keeping the names of the androidx.fragment Parcelables was the fix.
+-keepnames class androidx.fragment.app.** implements android.os.Parcelable
 -keepclassmembers class com.clevertap.** implements android.os.Parcelable {
     public static final ** CREATOR;
 }
