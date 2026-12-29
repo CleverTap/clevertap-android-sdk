@@ -235,6 +235,10 @@ public object Constants {
     public const val INAPP_ELEMENT_ID_DISMISS_API: String = "dismissApi"
     public const val INAPP_CTA_DISMISS_PIP_API: String = "Dismiss PiP API"
 
+    // PIP closed because the user left its screen (campaign option closeOnPageSwitch). Same values on iOS.
+    public const val INAPP_ELEMENT_ID_PAGE_SWITCH: String = "pageSwitch"
+    public const val INAPP_CTA_DISMISS_PIP_PAGE_SWITCH: String = "Dismiss PiP on Page Switch"
+
     // wzrk_data literal value for a close action
     public const val INAPP_WZRK_DATA_CLOSE: String = "close"
 

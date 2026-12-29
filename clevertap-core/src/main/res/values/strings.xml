@@ -24,4 +24,7 @@
     <string name="ct_pip_pause_button_content_description">Pause</string>
     <string name="ct_pip_expand_button_content_description">Expand</string>
     <string name="ct_pip_collapse_button_content_description">Collapse</string>
+    <string name="ct_pip_content_description">Picture-in-picture</string>
+    <string name="ct_pip_show_controls_action">Show controls</string>
+    <string name="ct_pip_open_action">Open</string>
 </resources>
