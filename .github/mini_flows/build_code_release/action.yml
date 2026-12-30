@@ -22,13 +22,15 @@ runs:
       shell: bash
       run: ./gradlew :clevertap-core:verifyReleaseHasNoDebugTimeControl --build-cache
 
+    # Runs only when the verify step passed. The same job can also build debug AARs into these folders
+    # (manually_validate.yml), so they are left out of the release artifact.
     - name: Upload All AAR Files
-      if: always()
       uses: actions/upload-artifact@v4
       with:
         name: release-aars
         path: |
-          clevertap-core/build/outputs/aar
-          clevertap-geofence/build/outputs/aar
-          clevertap-hms/build/outputs/aar
-          clevertap-pushtemplates/build/outputs/aar
+          clevertap-core/build/outputs/aar/*.aar
+          clevertap-geofence/build/outputs/aar/*.aar
+          clevertap-hms/build/outputs/aar/*.aar
+          clevertap-pushtemplates/build/outputs/aar/*.aar
+          !**/*-debug*.aar
