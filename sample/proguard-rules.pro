@@ -23,12 +23,6 @@
 -keep class com.xiaomi.mipush.**{*;}
 -keep class com.huawei.**{*;}
 
--keepattributes *Annotation*
--keepattributes Exceptions
--keepattributes InnerClasses
--keepattributes Signature
--keepattributes SourceFile,LineNumberTable
 -keep class com.hianalytics.android.**{*;}
 -keep class com.huawei.updatesdk.**{*;}
 -keep class com.huawei.hms.**{*;}
--keep class com.clevertap.demo.ExampleVariables {*;}

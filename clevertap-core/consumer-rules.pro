@@ -14,8 +14,6 @@
     public static final ** CREATOR;
 }
 -dontwarn com.clevertap.android.sdk.**
--keepattributes Exceptions,InnerClasses,Signature,Deprecated,
-                SourceFile,LineNumberTable,*Annotation*,EnclosingMethod
 # WorkManager 2.10.x brings Room 2.6.1, whose rule keeps RoomDatabase subclasses but not their constructor. R8 in AGP 9 removes it and the app crashes at start (SDK-6284).
 -keep class * extends androidx.room.RoomDatabase { void <init>(); }
 # SDK-6379: Product Experiences variables. Parser reads @Variable fields reflectively and uses the
@@ -31,4 +29,8 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
-# The annotation itself is kept by *Annotation* above.
+# @Variable and @JavascriptInterface are read at runtime, so R8 must keep RuntimeVisibleAnnotations.
+-keepattributes RuntimeVisibleAnnotations
+# @Variable also needs AnnotationDefault, for the default values of its group and name. The SDK does not set it.
+# It is kept by proguard-android.txt, by proguard-android-optimize.txt and by the consumer rules of
+# lifecycle-runtime, a dependency of the SDK. An app that uses none of these must keep it in its own rules.
