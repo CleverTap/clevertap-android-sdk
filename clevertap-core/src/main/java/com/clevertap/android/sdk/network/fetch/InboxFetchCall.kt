@@ -37,7 +37,7 @@ internal class InboxFetchCall(
     private val coreMetaData: CoreMetaData,
     private val packageName: String,
     private val logger: ILogger,
-    private val clock: Clock = Clock.SYSTEM,
+    private val clock: Clock = Clock.REAL, // stamps `ep` on requests to the backend, so device time
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : EndpointCall<JSONObject> {
 

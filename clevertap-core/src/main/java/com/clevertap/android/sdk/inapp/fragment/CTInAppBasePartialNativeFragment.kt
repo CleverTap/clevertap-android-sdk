@@ -24,6 +24,9 @@ import kotlin.math.abs
 internal abstract class CTInAppBasePartialNativeFragment :
     CTInAppBasePartialFragment(), OnTouchListener, OnLongClickListener {
 
+    override val scalesNativeText: Boolean
+        get() = true
+
     companion object {
         private const val SWIPE_MIN_DISTANCE = 120
         private const val SWIPE_THRESHOLD_VELOCITY = 200

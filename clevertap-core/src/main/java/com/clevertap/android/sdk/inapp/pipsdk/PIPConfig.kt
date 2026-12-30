@@ -44,6 +44,10 @@ internal constructor(
     val showMuteButton: Boolean = true,
     val showExpandCollapseButton: Boolean = true,
 
+    // Tap behaviour and navigation (from server "onTap" and "closeOnPageSwitch")
+    val onTap: PIPOnTapAction = PIPOnTapAction.CONTROLS,
+    val closeOnPageSwitch: Boolean = false, // true = dismiss when the user leaves the PIP's screen
+
     // Border & corner radius (image/GIF only; ignored for video)
     val cornerRadiusDp: Int = 0,
     val borderEnabled: Boolean = false,

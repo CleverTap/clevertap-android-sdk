@@ -65,6 +65,24 @@ internal class PIPInAppCallbacksBridge(
         )
     }
 
+    /**
+     * PIP closed because the user left its screen (campaign option `closeOnPageSwitch`). Raises a "Notification
+     * Clicked" event with the page-switch descriptors (`wzrk_element_id = pageSwitch`, `wzrk_c2a = Dismiss PiP on Page
+     * Switch`, `wzrk_action = close`), the same values as iOS. Only for a PIP that was shown, so it always follows a
+     * Viewed. The dismiss itself is reported separately via the [onClose] that follows.
+     */
+    override fun onPageSwitchDismiss() {
+        logger.debug(LOG_TAG, "PIP onPageSwitchDismiss for campaign: ${inAppNotification.campaignId}")
+        val extras = Bundle().apply { putString(Constants.KEY_WZRK_ELEMENT_ID, Constants.INAPP_ELEMENT_ID_PAGE_SWITCH) }
+        inAppListener.inAppNotificationActionTriggered(
+            inAppNotification = inAppNotification,
+            action = CTInAppAction.createCloseAction(),
+            callToAction = Constants.INAPP_CTA_DISMISS_PIP_PAGE_SWITCH,
+            additionalData = extras,
+            activityContext = null,
+        )
+    }
+
     override fun onAction() {
         val onClick = inAppNotification.pipConfigJson?.optJSONObject("onClick")
         val action = CTInAppAction.createFromJson(onClick) ?: return

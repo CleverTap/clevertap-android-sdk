@@ -235,6 +235,10 @@ public object Constants {
     public const val INAPP_ELEMENT_ID_DISMISS_API: String = "dismissApi"
     public const val INAPP_CTA_DISMISS_PIP_API: String = "Dismiss PiP API"
 
+    // PIP closed because the user left its screen (campaign option closeOnPageSwitch). Same values on iOS.
+    public const val INAPP_ELEMENT_ID_PAGE_SWITCH: String = "pageSwitch"
+    public const val INAPP_CTA_DISMISS_PIP_PAGE_SWITCH: String = "Dismiss PiP on Page Switch"
+
     // wzrk_data literal value for a close action
     public const val INAPP_WZRK_DATA_CLOSE: String = "close"
 
@@ -363,6 +367,36 @@ public object Constants {
     public const val LIVE_UPDATE_STATE_UPDATED: String = "Updated"
     public const val LIVE_UPDATE_STATE_ENDED: String = "Ended"
     public const val LIVE_UPDATE_STATE_DISMISSED: String = "Dismissed"
+    // Live Updates: broadcast mode
+    /** "1" = broadcast, "0" or absent = 1:1. Analytics only; topic handling is driven by [WZRK_TOPIC_ACTION]. */
+    public const val WZRK_LIVE_UPDATE_ACTIVITY_TYPE: String = "wzrk_activityType"
+    public const val LIVE_UPDATE_ACTIVITY_TYPE_BROADCAST: String = "1"
+    /** FCM topic of a broadcast run; a new one per run. */
+    public const val WZRK_LIVE_UPDATE_TOPIC: String = "wzrk_topic"
+    /**
+     * [TOPIC_ACTION_SUBSCRIBE] or [TOPIC_ACTION_UNSUBSCRIBE] for `wzrk_topic`. May ride a Live Update or come alone, in
+     * which case it is never rendered.
+     */
+    public const val WZRK_TOPIC_ACTION: String = "wzrk_topic_action"
+    public const val TOPIC_ACTION_SUBSCRIBE: String = "subscribe"
+    public const val TOPIC_ACTION_UNSUBSCRIBE: String = "unsubscribe"
+    /**
+     * A swipe unsubscribes the run's topic by default; "false" on the `subscribe` keeps it, so later updates re-post
+     * the notification. Swipe is not detected for `pt_manual_carousel` or product display, which set their own delete
+     * intent.
+     */
+    public const val WZRK_TOPIC_UNSUB_ON_DISMISS: String = "wzrk_topic_unsub_on_dismiss"
+    /**
+     * Epoch seconds after which the run's topic is unsubscribed: on its next push or `subscribe`, or on time with the
+     * expiry worker. The notification is untouched.
+     */
+    public const val WZRK_LIVE_UPDATE_DISMISSAL_DATE: String = "dismissal_date"
+    /** Fallback topic lifetime when dismissal_date is absent/invalid: START + 12h. */
+    public const val LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS: Long = 12L * 60 * 60
+    /** Optional per-activity sequence that orders Live Updates; [LIVE_UPDATE_TIMESTAMP] is the fallback. */
+    public const val WZRK_LIVE_UPDATE_SEQ: String = "wzrk_la_seq"
+    /** Epoch seconds the backend stamped on the push; the ordering fallback. */
+    public const val LIVE_UPDATE_TIMESTAMP: String = "timestamp"
     // Note: a missing Live Update channel falls back to the shared push fallback channel
     // (FCM_FALLBACK_NOTIFICATION_CHANNEL_ID via CTXtensions.getOrCreateChannel), not a bespoke one.
 

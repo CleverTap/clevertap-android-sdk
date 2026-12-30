@@ -14,7 +14,9 @@ import org.jetbrains.annotations.TestOnly
  */
 // todo lp Remove context dependency from here
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
-public open class ManifestInfo(
+public open class ManifestInfo
+@JvmOverloads
+constructor(
     public val accountId: String?,
     public val accountToken: String?,
     accountRegion: String?,
@@ -44,6 +46,13 @@ public open class ManifestInfo(
      * `CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS` manifest flag; only set from the manifest.
      */
     @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isFragmentlessInAppBannersEnabled: Boolean = false,
+    /**
+     * Whether in-apps follow the system font size (up to 200%). On by default, set with the
+     * `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` manifest flag. The value `0` or `false` turns it off. When it is on, HTML
+     * in-apps also scale every `rem` length (padding, widths, heights), which can change a campaign that was built with
+     * `rem`.
+     */
+    @get:RestrictTo(RestrictTo.Scope.LIBRARY_GROUP) public val isInAppFontScalingEnabled: Boolean = true,
 ) {
 
     @get:RestrictTo(RestrictTo.Scope.LIBRARY)
@@ -117,6 +126,9 @@ public open class ManifestInfo(
         // overlay when the host Activity is not a FragmentActivity. Enabled by the gaming wrapper SDKs
         // (Unreal/Unity) via their merged manifest; regular integrations never set it.
         private const val LABEL_INAPP_FRAGMENTLESS_BANNERS = "CLEVERTAP_INAPP_FRAGMENTLESS_BANNERS"
+
+        // Default on: lets in-apps follow the system font size. `0` or `false` turns it off, see InAppWebFontScale.
+        private const val LABEL_INAPP_FONT_SCALE_ENABLED = "CLEVERTAP_INAPP_FONT_SCALE_ENABLED"
 
         // Module versions from manifest meta-data, sent in af even if the app never uses the module
         public const val LABEL_MODULE_SDK_VERSION_PREFIX: String = "com.clevertap.sdk.version."
@@ -199,6 +211,7 @@ public open class ManifestInfo(
                     packageName = value(LABEL_PACKAGE_NAME),
                     beta = flag(LABEL_BETA),
                     isFragmentlessInAppBannersEnabled = flag(LABEL_INAPP_FRAGMENTLESS_BANNERS),
+                    isInAppFontScalingEnabled = isOnUnlessOff(value(LABEL_INAPP_FONT_SCALE_ENABLED)),
                     intentServiceName = value(LABEL_INTENT_SERVICE),
                     devDefaultPushChannelId = value(LABEL_DEFAULT_CHANNEL_ID),
                     profileKeys = parseProfileKeys(value(Constants.CLEVERTAP_IDENTIFIER)),
@@ -241,6 +254,12 @@ public open class ManifestInfo(
             } else {
                 Constants.NULL_STRING_ARRAY
             }
+
+        /** A manifest flag that is on unless the app sets it to `0` or `false`, also when the flag is missing. */
+        private fun isOnUnlessOff(value: String?): Boolean {
+            val flag = value?.trim()
+            return flag == null || (flag != "0" && !flag.equals("false", true))
+        }
 
         /**
          * This returns string representation of int,boolean,string,float value of given key

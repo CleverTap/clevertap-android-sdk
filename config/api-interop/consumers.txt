@@ -25,12 +25,15 @@ com.clevertap.android:push-templates:2.4.0 aar replaces=clevertap-pushtemplates
 com.clevertap.android:push-templates:2.5.0 aar replaces=clevertap-pushtemplates
 com.clevertap.android:push-templates:2.6.0 aar replaces=clevertap-pushtemplates
 com.clevertap.android:push-templates:2.7.0 aar replaces=clevertap-pushtemplates
+com.clevertap.android:push-templates:2.8.0 aar replaces=clevertap-pushtemplates
+com.clevertap.android:push-templates:2.8.1 aar replaces=clevertap-pushtemplates
 
 # Huawei push
 com.clevertap.android:clevertap-hms-sdk:1.3.4 aar replaces=clevertap-hms
 com.clevertap.android:clevertap-hms-sdk:1.4.0 aar replaces=clevertap-hms
 com.clevertap.android:clevertap-hms-sdk:1.5.0 aar replaces=clevertap-hms
 com.clevertap.android:clevertap-hms-sdk:1.5.1 aar replaces=clevertap-hms
+com.clevertap.android:clevertap-hms-sdk:1.6.0 aar replaces=clevertap-hms
 
 # Geofence
 com.clevertap.android:clevertap-geofence-sdk:1.0.0 aar replaces=clevertap-geofence
@@ -40,6 +43,7 @@ com.clevertap.android:clevertap-geofence-sdk:1.1.0 aar replaces=clevertap-geofen
 com.clevertap.android:clevertap-geofence-sdk:1.2.0 aar replaces=clevertap-geofence
 com.clevertap.android:clevertap-geofence-sdk:1.3.0 aar replaces=clevertap-geofence
 com.clevertap.android:clevertap-geofence-sdk:1.4.0 aar replaces=clevertap-geofence
+com.clevertap.android:clevertap-geofence-sdk:1.5.0 aar replaces=clevertap-geofence
 
 # Leanplum (CleverTap migration path: LocalDataStore, CoreMetaData, CTExecutorFactory, ...)
 com.leanplum:leanplum-core:7.8.0 aar

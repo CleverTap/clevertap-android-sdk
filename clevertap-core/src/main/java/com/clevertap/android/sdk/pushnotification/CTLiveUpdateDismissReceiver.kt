@@ -34,5 +34,8 @@ internal class CTLiveUpdateDismissReceiver : BroadcastReceiver() {
 
     companion object {
         const val TYPE_DISMISS = "com.clevertap.LIVE_ACTIVITY_DISMISS"
+
+        /** When the card's auto-dismiss timeout removes it (device time, ms); absent when it has none. */
+        const val EXTRA_TIMEOUT_AT_MILLIS = "ct_timeout_at"
     }
 }

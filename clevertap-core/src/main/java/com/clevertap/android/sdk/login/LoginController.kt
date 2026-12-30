@@ -71,6 +71,18 @@ internal open class LoginController(
                 coreMetaData.isCurrentUserOptedOut = false
                 // unregister the device token on the current user
                 checkNotNull(pushProviders).forcePushDeviceToken(false)
+                // Topic pushes reach every subscribed install, so the previous user's broadcast runs end here, with
+                // Ended recorded before the flush below so it goes out under that user. A failure here must not stop
+                // the switch: the device token is already unregistered and the new user still has to be set up.
+                try {
+                    pushProviders.endLiveUpdateBroadcastRuns(reason = "user_switch")
+                } catch (e: Exception) {
+                    config.logger.verbose(
+                        config.accountId,
+                        "Failed to end Live Update broadcast runs on user switch",
+                        e,
+                    )
+                }
 
                 // try and flush and then reset the queues
                 baseEventQueueManager.flushQueueSync(

@@ -535,6 +535,8 @@ class CleverTapAPITest : BaseTestCase() {
             coreState.deviceInfo.saveOptOutState(true)
             coreState.deviceInfo.saveAllowedSystemEventsState(false)
         }
+        // Like iOS, opting out leaves open Live Updates running.
+        verify(exactly = 0) { coreState.pushProviders.endLiveUpdateBroadcastRuns(any()) }
     }
 
     @Test
