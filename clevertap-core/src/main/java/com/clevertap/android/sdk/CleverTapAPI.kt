@@ -3931,8 +3931,8 @@ internal constructor(
         /**
          * Opt-in cleanup: each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes the
          * run's FCM topic at its `dismissal_date`, even if the app isn't running. Off by default, when an expired topic
-         * is unsubscribed on its next push or the next `subscribe`; late pushes are dropped either way. Call it in
-         * [Application.onCreate].
+         * is unsubscribed as its card is removed, on its next push or on the next `subscribe`; late pushes are dropped
+         * either way. Call it in [Application.onCreate].
          *
          * @param enabled `true` to schedule the unsubscribe job
          */

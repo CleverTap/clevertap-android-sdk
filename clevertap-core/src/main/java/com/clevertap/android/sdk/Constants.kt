@@ -387,8 +387,8 @@ public object Constants {
      */
     public const val WZRK_TOPIC_UNSUB_ON_DISMISS: String = "wzrk_topic_unsub_on_dismiss"
     /**
-     * Epoch seconds after which the run's topic is unsubscribed: on its next push or `subscribe`, or on time with the
-     * expiry worker. The notification is untouched.
+     * Epoch seconds when the Live Update ends: Android 8+ removes its card then, and a broadcast run's topic is
+     * unsubscribed when the card goes, on the run's next push or `subscribe`, or by the optional expiry worker.
      */
     public const val WZRK_LIVE_UPDATE_DISMISSAL_DATE: String = "dismissal_date"
     /** Fallback topic lifetime when dismissal_date is absent/invalid: START + 12h. */
