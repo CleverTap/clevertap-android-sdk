@@ -18,9 +18,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Fires at a broadcast Live Update's `dismissal_date` and unsubscribes this install from the run's FCM topic. Opt-in
- * via CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled, and cleanup only: late pushes are dropped and the
- * card is removed at `dismissal_date` without it. A no-op when the run already closed. Inexact by design (Doze/standby
- * may delay it). It never creates a CleverTap instance, since it may run in a process started just for it.
+ * via CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled, and cleanup only: late pushes are dropped without
+ * it. A no-op when the run already closed. Inexact by design (Doze/standby may delay it). It never creates a CleverTap
+ * instance, since it may run in a process started just for it.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters) : Worker(context, params) {

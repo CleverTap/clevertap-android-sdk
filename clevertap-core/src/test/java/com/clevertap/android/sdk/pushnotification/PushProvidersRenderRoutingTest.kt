@@ -26,7 +26,6 @@ import io.mockk.runs
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -398,50 +397,6 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
         sut._createNotification(appCtx, unsubscribe, Constants.EMPTY_NOTIFICATION_ID)
 
         verify(exactly = 1) { CTLiveUpdateExpiryWork.cancel(appCtx, "ct_la_topic_1") }
-    }
-
-    @Test
-    fun `Mode A Live Update with dismissal_date - Android removes the card at that time`() {
-        createChannel("la_ch")
-        mockkObject(CleverTapAPI.Companion)
-        val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
-        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
-        every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
-        val extras =
-            baseBundle().apply {
-                putString(Constants.WZRK_LIVE_UPDATE, "true")
-                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-                putString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE, "100")
-                putString("wzrk_cid", "la_ch")
-            }
-
-        // The relaxed Clock reads 0 s, so dismissal_date 100 is 100 s away.
-        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
-
-        val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val cardId = checkNotNull(LiveUpdateRouter.stableId("order_1"))
-        assertEquals(100_000L, nm.activeNotifications.single { it.id == cardId }.notification.timeoutAfter)
-    }
-
-    @Test
-    fun `Mode A Live Update with no dismissal_date - no timeout`() {
-        createChannel("la_ch")
-        mockkObject(CleverTapAPI.Companion)
-        val factory = mockk<ICleverTapLiveUpdateNotificationFactory>()
-        every { CleverTapAPI.getLiveUpdateNotificationFactory() } returns factory
-        every { factory.onCreateNotification(any(), any()) } returns factoryNotification("la_ch")
-        val extras =
-            baseBundle().apply {
-                putString(Constants.WZRK_LIVE_UPDATE, "true")
-                putString(Constants.WZRK_LIVE_UPDATE_ID, "order_1")
-                putString("wzrk_cid", "la_ch")
-            }
-
-        buildSut()._createNotification(appCtx, extras, Constants.EMPTY_NOTIFICATION_ID)
-
-        val nm = appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val cardId = checkNotNull(LiveUpdateRouter.stableId("order_1"))
-        assertEquals(0L, nm.activeNotifications.single { it.id == cardId }.notification.timeoutAfter)
     }
 
     @Test
