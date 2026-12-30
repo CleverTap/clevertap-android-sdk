@@ -1,5 +1,5 @@
 ## CleverTap Android SDK CHANGE LOG
-### Version 9.1.0 (December 24, 2026)
+### Version 9.1.0 (December 30, 2026)
 
 #### New Features
 * **Broadcast Live Updates:** Live Updates can now reach many users at once. The SDK joins and leaves each campaign's updates automatically: it leaves when the campaign ends or its end time passes, when the user swipes the notification away, and when a different user logs in with `onUserLogin`. No code changes are needed. If your Live Update factory sets its own `deleteIntent`, keep calling `CleverTapAPI.handleLiveUpdateDismissed()` from it. See [Live Updates](CTLIVEUPDATES.md).
