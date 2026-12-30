@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.clevertap.android.sdk.CleverTapAPI
+import com.clevertap.android.sdk.CleverTapInstanceStore
 import com.clevertap.android.sdk.Logger
 import com.clevertap.android.sdk.StorageHelper
 import com.clevertap.android.sdk.pushnotification.FcmLiveUpdateTopicSubscriber
@@ -29,12 +30,10 @@ internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters
         val topic = inputData.getString(KEY_TOPIC) ?: return Result.success()
         val accountId = inputData.getString(KEY_ACCOUNT_ID).orEmpty()
         try {
+            // Only an instance that already exists: getAvailableInstances would build the default one when none does.
             val manager =
-                CleverTapAPI.getAvailableInstances(applicationContext)
-                    .firstOrNull { it.accountId == accountId }
-                    ?.coreState
-                    ?.pushProviders
-                    ?.liveUpdateBroadcastManager ?: standaloneManager(accountId)
+                CleverTapInstanceStore.get(accountId)?.coreState?.pushProviders?.liveUpdateBroadcastManager
+                    ?: standaloneManager(accountId)
             manager.expire(topic)
         } catch (t: Throwable) {
             Logger.v(TAG, "Failed to expire Live Update broadcast $topic", t)
