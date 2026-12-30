@@ -1,6 +1,8 @@
 ## CHANGE LOG.
-### December 24, 2026
+### December 30, 2026
 * [CleverTap Android SDK v9.1.0](docs/CTCORECHANGELOG.md).
+
+### December 24, 2026
 * [CleverTap Push Templates SDK v2.8.1](docs/CTPUSHTEMPLATESCHANGELOG.md).
 
 ### December 11, 2026

@@ -29,11 +29,16 @@ internal object LiveUpdateBroadcast {
     fun unsubscribeOnDismiss(extras: Bundle?): Boolean =
         !"false".equals(extras?.getString(Constants.WZRK_TOPIC_UNSUB_ON_DISMISS), ignoreCase = true)
 
-    /** `dismissal_date` when valid, else the push's `timestamp` (or [nowSeconds]) + 12h. */
+    /**
+     * `dismissal_date` when valid, else the push's `timestamp` (or [nowSeconds]) + 12h. Either way the run ends at most
+     * as long as closed runs are remembered ([LiveUpdateBroadcastManager.CLOSED_MARKER_SECONDS]) from now, so a value
+     * sent in milliseconds can't hold the topic for ever.
+     */
     @JvmStatic
     fun expiresAtSeconds(extras: Bundle?, nowSeconds: Long): Long {
         val dismissal = extras?.getString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE)?.toLongOrNull()?.takeIf { it > 0 }
         val start = extras?.getString(Constants.LIVE_UPDATE_TIMESTAMP)?.toLongOrNull() ?: nowSeconds
-        return dismissal ?: (start + Constants.LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS)
+        val expiresAt = dismissal ?: (start + Constants.LIVE_UPDATE_DEFAULT_LIFETIME_SECONDS)
+        return expiresAt.coerceAtMost(nowSeconds + LiveUpdateBroadcastManager.CLOSED_MARKER_SECONDS)
     }
 }

@@ -1,33 +1,32 @@
 ## CleverTap Android SDK CHANGE LOG
-### Version 9.1.0 (December 24, 2026)
+### Version 9.1.0 (December 30, 2026)
 
 #### New Features
-* **PIP In-App, What A Tap Does:** The campaign now chooses what a tap on the PIP does: show the controls (the default, as before), run the click action (Redirect), or open the full-screen view (Expand). With Redirect or Expand the controls stay on screen and do not hide. With Redirect and no click action, a tap does nothing.
-* **PIP In-App, Close On Screen Change:** The campaign can close the PIP when the user moves to another screen (Activity) of the app, for example from Home to a product page, Back to the previous screen, or a deep link. Home, another app, the lock screen and rotation keep the PIP. Screen changes inside one Activity (Fragments, Jetpack Compose, React Native, Flutter) are not detected: call `dismissPipInApp()` when your app changes screen. See [Dismissing a PIP In-App](EXAMPLES.md#dismissing-a-picture-in-picture-pip-in-app-notification).
-* **In-App Font Size (On By Default):** HTML In-Apps now follow the system font size up to 200%. Advanced-builder In-Apps get the same style, but their text does not grow yet, because it is sized in `px`. Native In-App text already followed the system font size, and from Android 10 it now stops growing at 200%, and text that does not fit ends with "…". For HTML In-Apps, text sized in `rem` (and in `em`, when no parent sets a `px` size) grows, and text sized in `px` does not. On Android 14 and above the size follows the system's own curve, so body text (16px) matches native In-Apps. Smaller text grows a little less and bigger text a little more than native. At 100% or below nothing changes. **Behaviour change:** this is on by default, and in HTML In-Apps every other length in `rem` (padding, widths, heights) grows with it, so check your In-Apps at 150% and 200%. To turn it off, set the `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` manifest flag to `0` or `false`, or call `setInAppFontScalingEnabled(false)` on the `CleverTapInstanceConfig` (the value set in code wins over the manifest). Turning it off also turns off the native 200% limit and the "…" ending. See [In-App Font Size](InAppFontSize.md).
-* **In-App Font Size, Footer:** When the system font is bigger than 100%, the Footer In-App buttons lose their top and bottom padding and the title and message top margins are halved, so the larger text and button labels fit in the fixed Footer height.
-* **Full-Screen Advanced Builder In-Apps Run Edge To Edge:** Full-screen In-Apps made with the Advanced In-App Builder now draw behind the status bar, the navigation bar and the camera cutout, as on iOS. The campaign chooses how with the `safeArea` setting:
-  * `content` (the default, also when the setting is missing or unknown): the SDK moves the creative's text, images and buttons clear of the system UI, but only at an edge where one would otherwise be covered: the status bar and camera at the top, and a 3-button navigation bar at the bottom or side. The gesture navigation handle lets taps through, so nothing is moved for it. The background still fills the screen.
-  * `full`: nothing is moved; the creative uses the `--ct-safe-area-inset-top/-right/-bottom/-left` CSS variables itself.
-  * `none`: in portrait the In-App stays between the system bars, as before; in landscape it fills the screen, as on iOS.
+* **Broadcast Live Updates:** Live Updates can now reach many users at once. The SDK joins and leaves each campaign's updates automatically: it leaves when the campaign ends or its end time passes, when the user swipes the notification away, and when a different user logs in with `onUserLogin`. No code changes are needed. If your Live Update factory sets its own `deleteIntent`, keep calling `CleverTapAPI.handleLiveUpdateDismissed()` from it. See [Live Updates](CTLIVEUPDATES.md).
+* **PIP In-App Tap Action:** Campaigns can now choose what a tap on the PIP does: show the controls (the default, as before), open the click action, or expand to full screen. With the last two, the controls stay on screen, and the button that would repeat the tap (the link button, or the expand and collapse buttons) is hidden to keep the PIP clean.
+* **PIP In-App Close On Screen Change:** Campaigns can close the PIP when the user moves to another Activity of the app. Apps that change screens within one Activity (Fragments, Jetpack Compose, React Native, Flutter) can call `dismissPipInApp()` when the screen changes. See [Dismissing a PIP In-App](EXAMPLES.md#dismissing-a-picture-in-picture-pip-in-app-notification).
+* **In-App Font Size:** HTML In-Apps now follow the user's preferred system font size, up to 200%, and native In-App text now grows up to 200%, ending with "…" when it needs more room. In HTML In-Apps, text sized in `rem` scales and text sized in `px` keeps its size, so Advanced In-App Builder In-Apps, which use `px`, keep their designed size for now. To turn this off, set the `CLEVERTAP_INAPP_FONT_SCALE_ENABLED` manifest flag to `false`, or call `setInAppFontScalingEnabled(false)` on `CleverTapInstanceConfig`. HTML In-Apps then keep their designed size, and native In-App text follows the system font size as in earlier versions. See [In-App Font Size](InAppFontSize.md).
+* **Edge-To-Edge Full-Screen In-Apps:** Full-screen In-Apps from the Advanced In-App Builder, with JavaScript enabled, now use the whole screen, drawing behind the status and navigation bars as on iOS, with their content kept clear of the system UI. The campaign's safe area setting controls this. Header, footer, custom HTML and URL In-Apps keep their current layout.
 
-  The In-App needs JavaScript enabled; without it, it stays between the system bars. Headers, footers, In-Apps from the custom HTML editor and URL In-Apps are not affected.
+#### Behavior Changes
+* **In-App Font Size On By Default:** HTML In-Apps match the user's text size out of the box. We recommend previewing your In-Apps at 150% and 200% system font size. In HTML In-Apps, `rem` lengths such as padding, widths and heights scale along with the text, so `rem` works best for `font-size` alone.
+* **Full-Screen Advanced In-App Builder In-Apps:** Live campaigns run edge to edge after the update, matching iOS. To keep the previous layout in portrait, change the campaign's safe area setting.
+* **Live Updates:** The notification always shows the latest update, even when updates arrive out of order, and each update now records its own `Notification Viewed` for more complete reporting.
+
+#### API Changes
+* **New:** Adds the following public APIs:
+  * `CleverTapInstanceConfig.setInAppFontScalingEnabled(boolean)` / `isInAppFontScalingEnabled()`: Turn In-App font scaling on or off for an instance. Takes priority over the manifest flag.
+  * `CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled(boolean)` / `isLiveUpdateBroadcastUnsubscribeWorkerEnabled()`: Optional. Leaves a broadcast Live Update at its end time, even when the app is not running. Off by default.
 
 #### Improvements
-* **PIP In-App, Close Button:** The close button now stays on screen while the other controls are hidden, so the PIP can always be closed with one tap.
-* **PIP In-App, Accessibility:** TalkBack now reads the PIP as one item, using the campaign's alt text, and says what a double tap does, for example "Double-tap to Show controls". On Android 10 and above the controls stay on screen longer when the user's accessibility settings ask for more time, for example 10 seconds with TalkBack on. For everyone else they still hide after 3 seconds.
-
-#### Bug Fixes
-* **PIP In-App, Swipe Handled As A Tap:** Fixes a swipe, or a system gesture such as Back, that starts on the PIP being handled as a tap. It no longer shows the controls or runs the tap action.
-* **PIP In-App, Viewed After Close:** Fixes `Notification Viewed` being sent for a PIP that closed while it was still appearing, for example when the app's screen closed during the PIP's entry animation.
-* **Full-Screen Advanced Builder In-Apps Letterboxed:** Full-screen Advanced Builder In-Apps were shown between the status bar and the navigation bar, with bars of empty space above and below, while iOS shows them edge to edge. They now run edge to edge on Android too, including campaigns that are already live, which use `content`. Choose `none` in the campaign to keep the previous layout in portrait.
+* **PIP In-App Close Button:** The close button now stays visible while the other controls are hidden, so the PIP can always be closed with one tap.
+* **PIP In-App Accessibility:** TalkBack reads the PIP as one item using the campaign's alt text, and the controls stay on screen longer when the user's accessibility settings ask for more time.
+* **PIP In-App Gestures:** Swipes and the system Back gesture that start on the PIP are now handled as gestures, separate from taps.
+* **PIP In-App Viewed Tracking:** `Notification Viewed` is now recorded once the PIP is shown to the user.
 
 #### Notes
-* **In-App Layout Above 100%:** When the font size is above 100%, the line limits of the In-App layouts are removed and the text is fitted to the space instead. For example, an Interstitial title that is one line at 100% can wrap to more lines at 110%. So the layout changes at any font size above 100%, not only near 200%.
-* **Button Text Above 100%:** When the font size is above 100%, button text is limited to one line and ends with "…" if it does not fit, even where two lines fitted before.
-* **Android 9 And Older:** Before Android 10 the 200% limit is not applied, because the SDK cannot copy the app's theme to the limited font size there. At a font size above 200% the text still fits the space and ends with "…", but it can be bigger than 200%.
-* **Alert In-Apps:** The alert-style In-App (a system dialog) is not capped and keeps the system font size. The dialog scrolls.
-* **`rem` Lengths Grow Too:** With the flag on, every `rem` length grows, not only text: padding, margins, widths, heights and button sizes. Keep layout in `px`, `vw` or `%` and use `rem` only for `font-size`. Text with no font size of its own (for example `<h1>` and `<p>`), font sizes in `%` and the default margins of `<p>` and `<h1>` grow too. Test your HTML In-Apps at a large font size before you release your app with this version.
+* **Font Size On Android 9 And Below:** The 200% limit applies from Android 10. On earlier versions, longer text is shortened with "…" to fit.
+* **Alert In-Apps:** Alert In-Apps use the system dialog, which follows the system font size and scrolls when needed.
 
 ### Version 9.0.1 (December 11, 2026)
 
