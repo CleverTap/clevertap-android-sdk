@@ -22,6 +22,9 @@ private const val REFERENCE_DPI = 480.0f
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal abstract class CTInAppBaseFullNativeFragment : CTInAppBaseFullFragment() {
 
+    override val scalesNativeText: Boolean
+        get() = true
+
     fun setupInAppButton(
         inAppButton: Button,
         inAppNotificationButton: CTInAppNotificationButton?,

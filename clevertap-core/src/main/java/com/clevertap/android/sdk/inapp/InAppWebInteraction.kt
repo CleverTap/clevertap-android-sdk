@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.inapp
 
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.annotation.RestrictTo
 
 /**
@@ -25,4 +26,10 @@ internal interface InAppWebInteraction {
 
     /** Triggered from the JS bridge ([com.clevertap.android.sdk.CTWebInterface.dismissInAppNotification]). */
     fun didDismiss(data: Bundle?)
+
+    /**
+     * Triggered each time the in-app's page finishes loading, including the reload after a configuration change (see
+     * [InAppWebViewClient]). Does nothing unless the host needs it.
+     */
+    fun onInAppPageFinished(view: WebView) {}
 }

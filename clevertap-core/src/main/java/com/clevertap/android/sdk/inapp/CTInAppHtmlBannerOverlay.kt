@@ -125,6 +125,7 @@ internal class CTInAppHtmlBannerOverlay(
                     widthPercentage = notification.widthPercentage,
                     heightPercentage = notification.heightPercentage,
                     aspectRatio = notification.aspectRatio,
+                    fontScalingEnabled = config.isInAppFontScalingEnabled(),
                 )
             this.webView = webView
             webView.setWebViewClient(InAppWebViewClient(host))
