@@ -15,6 +15,7 @@ import com.clevertap.android.sdk.validation.ValidationResultStack
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.verifyOrder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -62,6 +63,32 @@ class QueueHeaderBuilderTest {
 
         assertNotNull(header)
         assertEquals(caller, header!!.optString(Constants.D_SRC))
+    }
+
+    @Test
+    fun `buildHeader refreshes the push status before reading the app fields`() {
+        builder.buildHeader(null)
+
+        verifyOrder {
+            deviceInfo.refreshPushStatus(any())
+            deviceInfo.appLaunchedFields
+        }
+    }
+
+    @Test
+    fun `buildHeader keeps the device spec fields in every header`() {
+        every { deviceInfo.appLaunchedFields } answers
+            {
+                JSONObject().put("Make", "Google").put("ram", 8).put("exitRsn", 6)
+            }
+
+        val first = builder.buildHeader(null)!!.getJSONObject("af")
+        val second = builder.buildHeader(null)!!.getJSONObject("af")
+
+        listOf(first, second).forEach {
+            assertEquals(8, it.getInt("ram"))
+            assertEquals(6, it.getInt("exitRsn"))
+        }
     }
 
     @Test

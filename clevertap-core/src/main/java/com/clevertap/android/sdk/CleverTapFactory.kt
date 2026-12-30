@@ -707,6 +707,7 @@ internal object CleverTapFactory {
                 executors = executors,
                 clock = SYSTEM,
                 inboxV2Bridge = inboxV2Bridge,
+                deviceInfo = deviceInfo,
             )
 
         AppBackgroundObserver(

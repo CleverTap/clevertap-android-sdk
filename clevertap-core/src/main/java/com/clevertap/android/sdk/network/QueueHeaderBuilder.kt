@@ -49,11 +49,13 @@ internal class QueueHeaderBuilder(
             addCaller(header, caller)
             addDeviceId(header)
             addType(header)
-            addAppFields(header)
+            // One read of the notification setting per header, shared by pushStatus in af and ddnd.
+            val notificationsEnabled = context.areAppNotificationsEnabled()
+            addAppFields(header, notificationsEnabled)
             addIJ(header)
             addConfigFields(header)
             addIdentities(header)
-            addDoNotDisturb(header)
+            addDoNotDisturb(header, notificationsEnabled)
             addBackgroundPing(header)
             addRenderedTargetList(header)
             addInstallReferrerData(header)
@@ -94,7 +96,8 @@ internal class QueueHeaderBuilder(
         header.put("type", "meta")
     }
 
-    private fun addAppFields(header: JSONObject) {
+    private fun addAppFields(header: JSONObject, notificationsEnabled: Boolean) {
+        deviceInfo.refreshPushStatus(notificationsEnabled)
         val appFields = deviceInfo.appLaunchedFields
         if (coreMetaData.isWebInterfaceInitializedExternally) {
             appFields.put("wv_init", true)
@@ -128,11 +131,10 @@ internal class QueueHeaderBuilder(
         header.put("ct_pi", IdentityRepoFactory.getRepo(context, config, validationResultStack).identitySet.toString())
     }
 
-    private fun addDoNotDisturb(header: JSONObject) {
+    private fun addDoNotDisturb(header: JSONObject, notificationsEnabled: Boolean) {
         header.put(
             "ddnd",
-            !(context.areAppNotificationsEnabled() &&
-                (controllerManager.pushProviders?.isNotificationSupported ?: true)),
+            !(notificationsEnabled && (controllerManager.pushProviders?.isNotificationSupported ?: true)),
         )
     }
 
