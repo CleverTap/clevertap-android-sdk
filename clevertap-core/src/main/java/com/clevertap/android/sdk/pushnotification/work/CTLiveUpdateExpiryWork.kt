@@ -8,52 +8,31 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.clevertap.android.sdk.CleverTapAPI
-import com.clevertap.android.sdk.CleverTapInstanceStore
 import com.clevertap.android.sdk.Logger
-import com.clevertap.android.sdk.StorageHelper
-import com.clevertap.android.sdk.pushnotification.FcmLiveUpdateTopicSubscriber
-import com.clevertap.android.sdk.pushnotification.LiveUpdateBroadcastManager
-import com.clevertap.android.sdk.pushnotification.LiveUpdateTopicStore
-import com.clevertap.android.sdk.utils.Clock
 import java.util.concurrent.TimeUnit
 
 /**
  * Fires at a broadcast Live Update's `dismissal_date` and unsubscribes this install from the run's FCM topic. Opt-in
- * via CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled, and cleanup only: late pushes are dropped without
- * it. A no-op when the run already closed. Inexact by design (Doze/standby may delay it). It never creates a CleverTap
- * instance, since it may run in a process started just for it.
+ * via CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled. A no-op when End already closed the run. Inexact by
+ * design (Doze/standby may delay it).
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
         val topic = inputData.getString(KEY_TOPIC) ?: return Result.success()
-        val accountId = inputData.getString(KEY_ACCOUNT_ID).orEmpty()
+        val accountId = inputData.getString(KEY_ACCOUNT_ID)
         try {
-            // Only an instance that already exists: getAvailableInstances would build the default one when none does.
-            val manager =
-                CleverTapInstanceStore.get(accountId)?.coreState?.pushProviders?.liveUpdateBroadcastManager
-                    ?: standaloneManager(accountId)
-            manager.expire(topic)
+            val instances = CleverTapAPI.getAvailableInstances(applicationContext).filterNotNull()
+            val instance =
+                instances.firstOrNull { it.accountId == accountId }
+                    ?: CleverTapAPI.getDefaultInstance(applicationContext)
+                    ?: return Result.success()
+            instance.coreState.pushProviders.liveUpdateBroadcastManager.expire(topic)
         } catch (t: Throwable) {
             Logger.v(TAG, "Failed to expire Live Update broadcast $topic", t)
         }
         return Result.success()
-    }
-
-    /** The topic store and FCM directly, without initializing CleverTap. */
-    private fun standaloneManager(accountId: String): LiveUpdateBroadcastManager {
-        val logger = Logger(CleverTapAPI.getDebugLevel())
-        return LiveUpdateBroadcastManager(
-            store =
-                LiveUpdateTopicStore(
-                    StorageHelper.getPreferences(applicationContext, LiveUpdateTopicStore.PREFS_NAMESPACE),
-                ),
-            subscriber = FcmLiveUpdateTopicSubscriber(accountId = accountId, logger = logger),
-            clock = Clock.SYSTEM,
-            accountId = accountId,
-            logger = logger,
-        )
     }
 
     companion object {
