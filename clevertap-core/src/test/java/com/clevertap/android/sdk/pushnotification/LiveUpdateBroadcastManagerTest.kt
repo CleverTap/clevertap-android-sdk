@@ -143,10 +143,12 @@ class LiveUpdateBroadcastManagerTest {
         val expired = entry("old", expiresAt = NOW - 1)
         val oldest = entry("a", subscribedAt = 1)
         val newer = entry("b", subscribedAt = 2)
-        every { store.all() } returnsMany listOf(listOf(expired, oldest, newer), listOf(oldest, newer))
+        every { store.all() } returns listOf(expired, oldest, newer)
         every { store.remove(any()) } answers { entry(firstArg()) }
 
         manager.onReceived(push(action = "subscribe"))
+
+        verify(exactly = 1) { store.all() }
 
         verify { subscriber.unsubscribe("old") }
         verify { subscriber.unsubscribe("a") }

@@ -9,30 +9,52 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.clevertap.android.sdk.CleverTapAPI
 import com.clevertap.android.sdk.Logger
+import com.clevertap.android.sdk.StorageHelper
+import com.clevertap.android.sdk.pushnotification.FcmLiveUpdateTopicSubscriber
+import com.clevertap.android.sdk.pushnotification.LiveUpdateBroadcastManager
+import com.clevertap.android.sdk.pushnotification.LiveUpdateTopicStore
+import com.clevertap.android.sdk.utils.Clock
 import java.util.concurrent.TimeUnit
 
 /**
  * Fires at a broadcast Live Update's `dismissal_date` and unsubscribes this install from the run's FCM topic. Opt-in
- * via CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled. A no-op when End already closed the run. Inexact by
- * design (Doze/standby may delay it).
+ * via CleverTapAPI.setLiveUpdateBroadcastUnsubscribeWorkerEnabled, and cleanup only: late pushes are dropped and the
+ * card is removed at `dismissal_date` without it. A no-op when the run already closed. Inexact by design (Doze/standby
+ * may delay it). It never creates a CleverTap instance, since it may run in a process started just for it.
  */
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
         val topic = inputData.getString(KEY_TOPIC) ?: return Result.success()
-        val accountId = inputData.getString(KEY_ACCOUNT_ID)
+        val accountId = inputData.getString(KEY_ACCOUNT_ID).orEmpty()
         try {
-            val instances = CleverTapAPI.getAvailableInstances(applicationContext).filterNotNull()
-            val instance =
-                instances.firstOrNull { it.accountId == accountId }
-                    ?: CleverTapAPI.getDefaultInstance(applicationContext)
-                    ?: return Result.success()
-            instance.coreState.pushProviders.liveUpdateBroadcastManager.expire(topic)
+            val manager =
+                CleverTapAPI.getAvailableInstances(applicationContext)
+                    .firstOrNull { it.accountId == accountId }
+                    ?.coreState
+                    ?.pushProviders
+                    ?.liveUpdateBroadcastManager ?: standaloneManager(accountId)
+            manager.expire(topic)
         } catch (t: Throwable) {
             Logger.v(TAG, "Failed to expire Live Update broadcast $topic", t)
         }
         return Result.success()
+    }
+
+    /** The topic store and FCM directly, without initializing CleverTap. */
+    private fun standaloneManager(accountId: String): LiveUpdateBroadcastManager {
+        val logger = Logger(CleverTapAPI.getDebugLevel())
+        return LiveUpdateBroadcastManager(
+            store =
+                LiveUpdateTopicStore(
+                    StorageHelper.getPreferences(applicationContext, LiveUpdateTopicStore.PREFS_NAMESPACE),
+                ),
+            subscriber = FcmLiveUpdateTopicSubscriber(accountId = accountId, logger = logger),
+            clock = Clock.SYSTEM,
+            accountId = accountId,
+            logger = logger,
+        )
     }
 
     companion object {
@@ -52,10 +74,21 @@ internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters
                 // Unique per topic: a re-delivered START replaces, not stacks, the expiry.
                 // Java accessor, so this also works on WorkManager older than 2.10.
                 CTWorkManagerAccessor.getInstance(context)
-                    .enqueueUniqueWork("ct_la_expiry_$topic", ExistingWorkPolicy.REPLACE, request)
+                    .enqueueUniqueWork(workName(topic), ExistingWorkPolicy.REPLACE, request)
             } catch (t: Throwable) {
                 Logger.v(TAG, "Failed to schedule Live Update expiry for $topic", t)
             }
         }
+
+        /** Cancels the job of a run that closed before its `dismissal_date`, so it doesn't wake the app for nothing. */
+        fun cancel(context: Context, topic: String) {
+            try {
+                CTWorkManagerAccessor.getInstance(context).cancelUniqueWork(workName(topic))
+            } catch (t: Throwable) {
+                Logger.v(TAG, "Failed to cancel Live Update expiry for $topic", t)
+            }
+        }
+
+        private fun workName(topic: String) = "ct_la_expiry_$topic"
     }
 }

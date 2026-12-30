@@ -18,6 +18,9 @@ internal class LiveUpdateOrderGuard(
     private val clock: Clock,
 ) {
 
+    /** Device time entries were last pruned; they live for 48 h, so pruning on every write is wasted work. */
+    private var lastPruneAtSeconds = 0L
+
     /** Returns whether the Live Update push should be rendered. */
     @WorkerThread
     fun accept(extras: Bundle): Boolean =
@@ -56,13 +59,16 @@ internal class LiveUpdateOrderGuard(
     private fun read(activityId: String): Entry? = prefs.getString(activityId, null)?.let { parse(it) }
 
     private fun write(activityId: String, entry: Entry) {
-        val cutoff = clock.currentTimeSeconds() - RETENTION_SECONDS
         val editor = prefs.edit()
-        prefs.all.forEach { (key, value) ->
-            val saved = (value as? String)?.let { parse(it) }
-            if (saved == null || saved.savedAtSeconds < cutoff) {
-                editor.remove(key)
-            }
+        if (entry.savedAtSeconds - lastPruneAtSeconds >= PRUNE_INTERVAL_SECONDS) {
+            lastPruneAtSeconds = entry.savedAtSeconds
+            val cutoff = entry.savedAtSeconds - RETENTION_SECONDS
+            prefs.all
+                .filter { (_, value) ->
+                    ((value as? String)?.let { parse(it) }?.savedAtSeconds ?: Long.MIN_VALUE) < cutoff
+                }
+                .keys
+                .forEach { editor.remove(it) }
         }
         editor.putString(
             activityId,
@@ -99,6 +105,9 @@ internal class LiveUpdateOrderGuard(
     companion object {
         const val PREFS_NAMESPACE = "live_update_order"
         const val RETENTION_SECONDS = 48L * 60 * 60
+
+        /** Expired entries are pruned at most this often; a read already ignores them. */
+        const val PRUNE_INTERVAL_SECONDS = 60L * 60
 
         /** Stored as "seq|timestamp|ended|savedAtSeconds"; seq or timestamp may be empty. */
         private const val ENTRY_FIELDS = 4

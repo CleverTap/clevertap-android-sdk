@@ -154,7 +154,7 @@ class LoginControllerTest : BaseTestCase() {
 
         // Ended is recorded and flushed under the previous user, before the device id changes.
         verifyOrder {
-            pushProviders.endLiveUpdateBroadcastRuns("user_switch", true)
+            pushProviders.endLiveUpdateBroadcastRuns("user_switch")
             baseEventQueueManager.flushQueueSync(context, EventGroup.PUSH_NOTIFICATION_VIEWED, null, true)
             deviceInfo.forceUpdateDeviceId("12345")
         }

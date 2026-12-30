@@ -22,6 +22,8 @@ internal class LiveUpdateBroadcastManager(
     private val softCap: Int = DEFAULT_SOFT_CAP,
     /** Whether this install shows the card of a `wzrk_activityId`. */
     private val isShowing: (activityId: String) -> Boolean = { false },
+    /** Called after a run closes, with the reason. */
+    private val onClosed: (topic: String, reason: String) -> Unit = { _, _ -> },
 ) {
 
     /**
@@ -52,8 +54,8 @@ internal class LiveUpdateBroadcastManager(
     }
 
     /**
-     * Closes every run of this account, e.g. on a user switch or opt-out: topic pushes can't be filtered per user.
-     * Returns the runs it closed, including expired ones whose card may still show.
+     * Closes every run of this account on a user switch: topic pushes can't be filtered per user. Returns the runs it
+     * closed, including expired ones whose card may still show.
      */
     @WorkerThread
     fun closeAll(reason: String): List<LiveUpdateTopicEntry> =
@@ -65,18 +67,20 @@ internal class LiveUpdateBroadcastManager(
      */
     @WorkerThread
     fun timeoutAtMillis(extras: Bundle, postTimeoutAtMillis: Long?): Long? {
-        val entry = LiveUpdateBroadcast.topic(extras)?.let { store.get(it) }
+        val topic = LiveUpdateBroadcast.topic(extras)
         return when {
-            entry == null -> postTimeoutAtMillis
-            postTimeoutAtMillis == null -> entry.timeoutAtMillis
-            else -> postTimeoutAtMillis.also { store.put(entry.copy(timeoutAtMillis = it)) }
+            topic == null -> postTimeoutAtMillis
+            postTimeoutAtMillis != null ->
+                postTimeoutAtMillis.also { deadline -> store.update(topic) { it.copy(timeoutAtMillis = deadline) } }
+            // A deadline already past no longer applies: a timeout still pending then would have removed the card.
+            else -> store.get(topic)?.timeoutAtMillis?.takeIf { it > clock.currentTimeMillis() }
         }
     }
 
     /** Called once the run's `end` push is shown, so ending the run later doesn't record Ended again. */
     @WorkerThread
     fun markEnded(topic: String) {
-        store.get(topic)?.let { store.put(it.copy(ended = true)) }
+        store.update(topic) { it.copy(ended = true) }
     }
 
     /** When the open run on [topic] expires, or null if there is none. */
@@ -190,13 +194,18 @@ internal class LiveUpdateBroadcastManager(
 
     /**
      * Called when a notification that carries `wzrk_topic` is removed. Android fires the same intent when the card's
-     * auto-dismiss timeout removes it; that is not a swipe, so it doesn't unsubscribe.
+     * timeout removes it. That is not a swipe, so it unsubscribes only once the run is past `dismissal_date`.
      */
     @WorkerThread
     fun onDismissed(extras: Bundle) {
         val topic = LiveUpdateBroadcast.topic(extras) ?: return
-        if (store.get(topic)?.unsubscribeOnDismiss == true && !isTimeout(extras)) {
-            close(topic, "dismiss")
+        val entry = store.get(topic) ?: return
+        val timedOut = isTimeout(extras)
+        when {
+            !timedOut && entry.unsubscribeOnDismiss -> close(topic, "dismiss")
+            timedOut &&
+                entry.expiresAtSeconds * MILLIS_PER_SECOND <= clock.currentTimeMillis() + TIMEOUT_SLACK_MILLIS ->
+                close(topic, "expired")
         }
     }
 
@@ -205,16 +214,14 @@ internal class LiveUpdateBroadcastManager(
         return extras.containsKey(key) && clock.currentTimeMillis() >= extras.getLong(key) - TIMEOUT_SLACK_MILLIS
     }
 
-    /** Unsubscribes every run whose expiry has passed. */
-    @WorkerThread
-    fun pruneExpired() {
-        val now = clock.currentTimeSeconds()
-        store.all().filter { it.expiresAtSeconds <= now }.forEach { close(it.topic, "expired") }
-    }
-
+    /** Closes expired runs, then the oldest live ones over [softCap], from one read of the store. */
     private fun openRun(entry: LiveUpdateTopicEntry) {
-        pruneExpired()
-        evictOverCap()
+        val now = clock.currentTimeSeconds()
+        val (expired, live) = store.all().partition { it.expiresAtSeconds <= now }
+        expired.forEach { close(it.topic, "expired") }
+        if (live.size >= softCap) {
+            live.sortedBy { it.subscribedAtSeconds }.take(live.size - softCap + 1).forEach { close(it.topic, "cap") }
+        }
         store.clearClosed(entry.topic)
         store.put(entry)
         subscriber.subscribe(entry.topic)
@@ -248,14 +255,6 @@ internal class LiveUpdateBroadcastManager(
             .mapNotNull { key -> extras.getString(key)?.let { key to it } }
             .toMap()
 
-    private fun evictOverCap() {
-        val entries = store.all()
-        if (entries.size < softCap) {
-            return
-        }
-        entries.sortedBy { it.subscribedAtSeconds }.take(entries.size - softCap + 1).forEach { close(it.topic, "cap") }
-    }
-
     /**
      * Closes a run once; [force] unsubscribes even when there is no record of it. The close's backend time is
      * [sentAtSeconds] (the closing push), else the run's own `subscribe`, so only an older or repeated START is
@@ -277,17 +276,23 @@ internal class LiveUpdateBroadcastManager(
             pruneBeforeSeconds = now - CLOSED_MARKER_SECONDS,
         )
         subscriber.unsubscribe(topic)
+        onClosed(topic, reason)
     }
 
     companion object {
-        /** Well under FCM's 2,000 per-install limit, leaving room for the app's own topics. */
-        const val DEFAULT_SOFT_CAP = 500
+        /**
+         * Far more concurrent runs than a device needs, and well under FCM's 2,000 topics per install. It also keeps
+         * the store, which SharedPreferences rewrites whole on each change, small.
+         */
+        const val DEFAULT_SOFT_CAP = 50
 
         /** How long a closed run's late pushes are dropped; a newer `subscribe` for the topic clears it sooner. */
         const val CLOSED_MARKER_SECONDS = 7L * 24 * 60 * 60
 
         /** A removal this close to the card's timeout is taken as the timeout. */
         private const val TIMEOUT_SLACK_MILLIS = 1_000L
+
+        private const val MILLIS_PER_SECOND = 1_000L
 
         /** FCM's topic name rule. */
         private val VALID_TOPIC = Regex("[a-zA-Z0-9-_.~%]{1,900}")

@@ -88,6 +88,12 @@ internal constructor(
             accountId = config.accountId,
             logger = config.logger,
             isShowing = { activityId -> isNotificationShowing(LiveUpdateRouter.stableId(activityId)) },
+            onClosed = { topic, reason ->
+                // A run that closed early would otherwise keep its expiry job, which wakes the app for nothing.
+                if (reason != "expired" && CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled()) {
+                    CTLiveUpdateExpiryWork.cancel(context, topic)
+                }
+            },
         )
     }
 
@@ -98,33 +104,28 @@ internal constructor(
     }
 
     /**
-     * Ends this account's open broadcast runs, e.g. on a user switch or opt-out: unsubscribes each topic, cancels its
-     * notification and records Ended, unless the run had expired or its `end` was already shown. [recordEndedNow] adds
-     * Ended on the calling thread (the SDK's serial executor), so a user switch records it under the previous user,
-     * before the device id changes.
+     * Ends this account's open broadcast runs on a user switch: unsubscribes each topic, cancels its notification and
+     * records Ended, unless the run had expired or its `end` was already shown. Ended is added on the calling thread
+     * (the SDK's serial executor), so it goes out under the previous user, before the device id changes.
      */
     @WorkerThread
-    fun endLiveUpdateBroadcastRuns(reason: String, recordEndedNow: Boolean) {
+    fun endLiveUpdateBroadcastRuns(reason: String) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         liveUpdateBroadcastManager.closeAll(reason).forEach { run ->
             LiveUpdateRouter.stableId(run.activityId)?.let { notificationManager?.cancel(it) }
             if (!run.ended && run.expiresAtSeconds > clock.currentTimeSeconds()) {
-                recordBroadcastRunEnded(run, recordEndedNow)
+                recordBroadcastRunEnded(run)
             }
         }
     }
 
-    private fun recordBroadcastRunEnded(run: LiveUpdateTopicEntry, now: Boolean) {
+    private fun recordBroadcastRunEnded(run: LiveUpdateTopicEntry) {
         val extras =
             Bundle().apply {
                 run.wzrk.forEach { (key, value) -> putString(key, value) }
                 putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_END)
             }
-        if (now) {
-            analyticsManager.raiseLiveUpdateLifecycleEventNow(extras, Constants.LIVE_UPDATE_STATE_ENDED)
-        } else {
-            analyticsManager.raiseLiveUpdateLifecycleEvent(extras, Constants.LIVE_UPDATE_STATE_ENDED)
-        }
+        analyticsManager.raiseLiveUpdateLifecycleEventNow(extras, Constants.LIVE_UPDATE_STATE_ENDED)
     }
 
     /** Drops stale / out-of-order Live Updates (FCM guarantees no delivery order). */
@@ -1046,11 +1047,14 @@ internal constructor(
         // template renderer can return null if template type is null
         val builtNb = iNotificationRenderer.renderNotification(extras, context, nb, config, notifId) ?: return
 
-        val n = builtNb.build()
+        var n = builtNb.build()
 
         // Live Update Mode B (SDK-rendered): attach the dismissal delete intent so swipe-away
         // raises the "Dismissed" event — respecting any delete intent a Push Template already set.
         if (LiveUpdateRouter.isLiveUpdate(extras)) {
+            liveUpdateTimeoutMillis(extras, NotificationCompat.getTimeoutAfter(n))?.let {
+                n = builtNb.setTimeoutAfter(it).build()
+            }
             applyLiveUpdateDismissIntent(context = context, notification = n, extras = extras, notificationId = notifId)
         }
 
@@ -1119,6 +1123,7 @@ internal constructor(
         // Guarantee the notification lands in a real channel (same fallback as core push). This may
         // rebuild the notification, so resolve the channel BEFORE attaching the dismiss intent.
         notification = ensureLiveUpdateChannel(context, notification, notificationManager)
+        notification = withLiveUpdateTimeout(context, notification, extras)
 
         // Respect a user-blocked channel: don't post (or record lifecycle/Viewed) for a notification
         // nobody will see — same gate triggerNotification applies to core pushes.
@@ -1187,6 +1192,33 @@ internal constructor(
             }
         }
         return result
+    }
+
+    /**
+     * Milliseconds until a Live Update's card should leave the tray, as iOS removes an activity at its dismissal date:
+     * its `dismissal_date`, else its broadcast run's expiry. Null when neither applies, it has passed (a late `end`
+     * then stays as a finished card), or [currentTimeoutMillis] (0 = none) already removes the card sooner.
+     */
+    private fun liveUpdateTimeoutMillis(extras: Bundle, currentTimeoutMillis: Long): Long? {
+        val dismissalAtSeconds =
+            extras.getString(Constants.WZRK_LIVE_UPDATE_DISMISSAL_DATE)?.toLongOrNull()?.takeIf { it > 0 }
+                ?: LiveUpdateBroadcast.topic(extras)?.let { liveUpdateBroadcastManager.expiresAtSeconds(it) }
+        val timeoutMillis = dismissalAtSeconds?.let { (it - clock.currentTimeSeconds()) * 1000 }?.takeIf { it > 0 }
+        return timeoutMillis?.takeIf { currentTimeoutMillis <= 0 || it < currentTimeoutMillis }
+    }
+
+    /** Mode A: the factory's notification, rebuilt with the [liveUpdateTimeoutMillis] timeout when one applies. */
+    private fun withLiveUpdateTimeout(context: Context, notification: Notification, extras: Bundle): Notification {
+        if (VERSION.SDK_INT < VERSION_CODES.O) {
+            return notification // setTimeoutAfter needs Android 8
+        }
+        val timeoutMillis = liveUpdateTimeoutMillis(extras, notification.timeoutAfter) ?: return notification
+        return try {
+            Notification.Builder.recoverBuilder(context, notification).setTimeoutAfter(timeoutMillis).build()
+        } catch (t: Throwable) {
+            config.logger.debug(config.accountId, "Live Update: failed to set the dismissal_date timeout.", t)
+            notification
+        }
     }
 
     /** With the opt-in expiry worker on, schedules a `subscribe`'s topic unsubscription at its `dismissal_date`. */

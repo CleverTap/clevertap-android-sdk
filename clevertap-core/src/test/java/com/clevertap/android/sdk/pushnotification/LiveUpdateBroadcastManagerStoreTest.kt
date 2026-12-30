@@ -34,6 +34,7 @@ class LiveUpdateBroadcastManagerStoreTest {
             every { currentTimeMillis() } answers { now * 1000 }
         }
     private val showing = mutableSetOf<String>()
+    private val closed = mutableListOf<Pair<String, String>>()
     private val manager =
         LiveUpdateBroadcastManager(
             store = store,
@@ -42,6 +43,7 @@ class LiveUpdateBroadcastManagerStoreTest {
             accountId = "acc",
             logger = mockk<ILogger>(relaxed = true),
             isShowing = { it in showing },
+            onClosed = { topic, reason -> closed += topic to reason },
         )
 
     private fun push(action: String? = null, timestamp: Long, dismissal: Long = START + 60, event: String? = null) =
@@ -200,17 +202,75 @@ class LiveUpdateBroadcastManagerStoreTest {
     fun `a post with no timeout keeps the run's last timeout deadline`() {
         manager.onReceived(push(action = "subscribe", timestamp = START))
         val update = push(timestamp = START + 1)
+        val first = (now + 5) * 1000
+        val second = (now + 9) * 1000
 
-        assertEquals(5_000L, manager.timeoutAtMillis(update, 5_000L))
-        assertEquals(5_000L, manager.timeoutAtMillis(update, null))
-        assertEquals(9_000L, manager.timeoutAtMillis(update, 9_000L))
-        assertEquals(9_000L, manager.timeoutAtMillis(update, null))
+        assertEquals(first, manager.timeoutAtMillis(update, first))
+        assertEquals(first, manager.timeoutAtMillis(update, null))
+        assertEquals(second, manager.timeoutAtMillis(update, second))
+        assertEquals(second, manager.timeoutAtMillis(update, null))
     }
 
     @Test
     fun `a push with no run keeps its own timeout deadline`() {
         assertEquals(null, manager.timeoutAtMillis(push(timestamp = START), null))
         assertEquals(5_000L, manager.timeoutAtMillis(push(timestamp = START), 5_000L))
+    }
+
+    @Test
+    fun `a timeout deadline already past is not carried to the next post`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        val update = push(timestamp = START + 1)
+        manager.timeoutAtMillis(update, (now + 10) * 1000)
+
+        now += 11
+        assertNull(manager.timeoutAtMillis(update, null))
+    }
+
+    @Test
+    fun `a removal at the timeout after dismissal_date closes the run`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+
+        now = START + 60
+        manager.onDismissed(
+            push(timestamp = START).apply { putLong(CTLiveUpdateDismissReceiver.EXTRA_TIMEOUT_AT_MILLIS, now * 1000) },
+        )
+
+        assertNull(store.get(TOPIC))
+        assertEquals(listOf(TOPIC to "expired"), closed)
+    }
+
+    @Test
+    fun `marking a run that just closed doesn't bring it back`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        manager.onReceived(push(action = "unsubscribe", timestamp = START + 1))
+
+        manager.markEnded(TOPIC)
+        manager.timeoutAtMillis(push(timestamp = START + 2), 5_000L)
+
+        assertNull(store.get(TOPIC))
+    }
+
+    @Test
+    fun `onClosed reports each close with its reason`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        manager.onReceived(push(action = "unsubscribe", timestamp = START + 1))
+
+        assertEquals(listOf(TOPIC to "unsubscribe"), closed)
+    }
+
+    @Test
+    fun `closed markers are pruned at most once per interval`() {
+        manager.onReceived(push(action = "subscribe", timestamp = START))
+        manager.expire(TOPIC)
+        val other = "other_topic"
+
+        now = START + LiveUpdateBroadcastManager.CLOSED_MARKER_SECONDS + 1
+        store.markClosed(other, closedAtSeconds = now, sentAtSeconds = null, pruneBeforeSeconds = now - 10)
+        assertNull(store.closedAt(TOPIC))
+
+        store.markClosed(TOPIC, closedAtSeconds = now, sentAtSeconds = null, pruneBeforeSeconds = now + 10)
+        assertTrue(store.closedAt(other) != null)
     }
 
     private companion object {
