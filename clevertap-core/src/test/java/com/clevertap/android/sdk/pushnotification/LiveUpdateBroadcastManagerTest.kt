@@ -73,6 +73,17 @@ class LiveUpdateBroadcastManagerTest {
     }
 
     @Test
+    fun `subscribe with dismissal_date in milliseconds expires at most 7 days from now`() {
+        every { store.all() } returns emptyList()
+        val saved = slot<LiveUpdateTopicEntry>()
+
+        manager.onReceived(push(action = "subscribe", laEvent = "start", dismissal = "${(NOW + 60) * 1000}"))
+
+        verify { store.put(capture(saved)) }
+        assertEquals(NOW + LiveUpdateBroadcastManager.CLOSED_MARKER_SECONDS, saved.captured.expiresAtSeconds)
+    }
+
+    @Test
     fun `subscribe without dismissal_date expires at timestamp plus 12h`() {
         every { store.all() } returns emptyList()
         val saved = slot<LiveUpdateTopicEntry>()
@@ -143,10 +154,12 @@ class LiveUpdateBroadcastManagerTest {
         val expired = entry("old", expiresAt = NOW - 1)
         val oldest = entry("a", subscribedAt = 1)
         val newer = entry("b", subscribedAt = 2)
-        every { store.all() } returnsMany listOf(listOf(expired, oldest, newer), listOf(oldest, newer))
+        every { store.all() } returns listOf(expired, oldest, newer)
         every { store.remove(any()) } answers { entry(firstArg()) }
 
         manager.onReceived(push(action = "subscribe"))
+
+        verify(exactly = 1) { store.all() }
 
         verify { subscriber.unsubscribe("old") }
         verify { subscriber.unsubscribe("a") }

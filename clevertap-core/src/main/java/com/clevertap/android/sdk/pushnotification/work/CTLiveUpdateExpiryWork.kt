@@ -52,10 +52,21 @@ internal class CTLiveUpdateExpiryWork(context: Context, params: WorkerParameters
                 // Unique per topic: a re-delivered START replaces, not stacks, the expiry.
                 // Java accessor, so this also works on WorkManager older than 2.10.
                 CTWorkManagerAccessor.getInstance(context)
-                    .enqueueUniqueWork("ct_la_expiry_$topic", ExistingWorkPolicy.REPLACE, request)
+                    .enqueueUniqueWork(workName(topic), ExistingWorkPolicy.REPLACE, request)
             } catch (t: Throwable) {
                 Logger.v(TAG, "Failed to schedule Live Update expiry for $topic", t)
             }
         }
+
+        /** Cancels the job of a run that closed before its `dismissal_date`, so it doesn't wake the app for nothing. */
+        fun cancel(context: Context, topic: String) {
+            try {
+                CTWorkManagerAccessor.getInstance(context).cancelUniqueWork(workName(topic))
+            } catch (t: Throwable) {
+                Logger.v(TAG, "Failed to cancel Live Update expiry for $topic", t)
+            }
+        }
+
+        private fun workName(topic: String) = "ct_la_expiry_$topic"
     }
 }

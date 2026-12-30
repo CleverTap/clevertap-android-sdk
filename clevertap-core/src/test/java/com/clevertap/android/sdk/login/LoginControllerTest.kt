@@ -154,9 +154,28 @@ class LoginControllerTest : BaseTestCase() {
 
         // Ended is recorded and flushed under the previous user, before the device id changes.
         verifyOrder {
-            pushProviders.endLiveUpdateBroadcastRuns("user_switch", true)
+            pushProviders.endLiveUpdateBroadcastRuns("user_switch")
             baseEventQueueManager.flushQueueSync(context, EventGroup.PUSH_NOTIFICATION_VIEWED, null, true)
             deviceInfo.forceUpdateDeviceId("12345")
+        }
+    }
+
+    @Test
+    fun `asyncProfileSwitchUser finishes the switch when ending the broadcast runs fails`() {
+        every { pushProviders.endLiveUpdateBroadcastRuns(any()) } throws IllegalStateException("boom")
+
+        mockkStatic(CTExecutorFactory::class) {
+            every { CTExecutorFactory.executors(any()) } returns MockCTExecutors(cleverTapInstanceConfig)
+
+            loginController.asyncProfileSwitchUser(mapOf("Name" to "John Doe"), "12345", "54321")
+        }
+
+        verifyOrder {
+            pushProviders.endLiveUpdateBroadcastRuns("user_switch")
+            baseEventQueueManager.flushQueueSync(context, EventGroup.PUSH_NOTIFICATION_VIEWED, null, true)
+            deviceInfo.forceUpdateDeviceId("12345")
+            analyticsManager.forcePushAppLaunchedEvent()
+            pushProviders.forcePushDeviceToken(true)
         }
     }
 

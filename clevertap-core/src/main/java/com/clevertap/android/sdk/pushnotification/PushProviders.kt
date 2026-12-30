@@ -88,6 +88,12 @@ internal constructor(
             accountId = config.accountId,
             logger = config.logger,
             isShowing = { activityId -> isNotificationShowing(LiveUpdateRouter.stableId(activityId)) },
+            onClosed = { topic, reason ->
+                // A run that closed early would otherwise keep its expiry job, which wakes the app for nothing.
+                if (reason != "expired" && CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled()) {
+                    CTLiveUpdateExpiryWork.cancel(context, topic)
+                }
+            },
         )
     }
 
@@ -98,33 +104,28 @@ internal constructor(
     }
 
     /**
-     * Ends this account's open broadcast runs, e.g. on a user switch or opt-out: unsubscribes each topic, cancels its
-     * notification and records Ended, unless the run had expired or its `end` was already shown. [recordEndedNow] adds
-     * Ended on the calling thread (the SDK's serial executor), so a user switch records it under the previous user,
-     * before the device id changes.
+     * Ends this account's open broadcast runs on a user switch: unsubscribes each topic, cancels its notification and
+     * records Ended, unless the run had expired or its `end` was already shown. Ended is added on the calling thread
+     * (the SDK's serial executor), so it goes out under the previous user, before the device id changes.
      */
     @WorkerThread
-    fun endLiveUpdateBroadcastRuns(reason: String, recordEndedNow: Boolean) {
+    fun endLiveUpdateBroadcastRuns(reason: String) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         liveUpdateBroadcastManager.closeAll(reason).forEach { run ->
             LiveUpdateRouter.stableId(run.activityId)?.let { notificationManager?.cancel(it) }
             if (!run.ended && run.expiresAtSeconds > clock.currentTimeSeconds()) {
-                recordBroadcastRunEnded(run, recordEndedNow)
+                recordBroadcastRunEnded(run)
             }
         }
     }
 
-    private fun recordBroadcastRunEnded(run: LiveUpdateTopicEntry, now: Boolean) {
+    private fun recordBroadcastRunEnded(run: LiveUpdateTopicEntry) {
         val extras =
             Bundle().apply {
                 run.wzrk.forEach { (key, value) -> putString(key, value) }
                 putString(Constants.WZRK_LIVE_UPDATE_EVENT, Constants.WZRK_LIVE_UPDATE_EVENT_END)
             }
-        if (now) {
-            analyticsManager.raiseLiveUpdateLifecycleEventNow(extras, Constants.LIVE_UPDATE_STATE_ENDED)
-        } else {
-            analyticsManager.raiseLiveUpdateLifecycleEvent(extras, Constants.LIVE_UPDATE_STATE_ENDED)
-        }
+        analyticsManager.raiseLiveUpdateLifecycleEventNow(extras, Constants.LIVE_UPDATE_STATE_ENDED)
     }
 
     /** Drops stale / out-of-order Live Updates (FCM guarantees no delivery order). */

@@ -2125,10 +2125,6 @@ internal constructor(
             // persist the new optOut state
             coreState.deviceInfo.saveOptOutState(userOptOut)
             coreState.deviceInfo.saveAllowedSystemEventsState(resolvedAllowSystemEvents)
-            if (userOptOut) {
-                // Topic pushes can't be filtered per user on the server, so end this user's broadcast runs.
-                coreState.pushProviders.endLiveUpdateBroadcastRuns(reason = "opt_out", recordEndedNow = false)
-            }
             null
         }
     }
@@ -3933,9 +3929,10 @@ internal constructor(
             liveUpdateNotificationFactory
 
         /**
-         * Opt-in: each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes the run's FCM
-         * topic at its `dismissal_date`, even if the app isn't running. Off by default, when an expired topic is
-         * unsubscribed on its next push or the next `subscribe`. Call it in [Application.onCreate].
+         * Opt-in cleanup: each broadcast Live Update `subscribe` schedules a WorkManager job that unsubscribes the
+         * run's FCM topic at its `dismissal_date`, even if the app isn't running. Off by default, when an expired topic
+         * is unsubscribed on its next push or the next `subscribe`; late pushes are dropped either way. Call it in
+         * [Application.onCreate].
          *
          * @param enabled `true` to schedule the unsubscribe job
          */

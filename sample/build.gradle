@@ -23,7 +23,7 @@ android {
         applicationId "com.clevertap.demo"
         minSdkVersion 23
         targetSdkVersion 37
-        versionCode 9000100
+        versionCode 9010000
         versionName "9.1.0"
         multiDexEnabled true
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"

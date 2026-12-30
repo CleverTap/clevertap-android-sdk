@@ -370,6 +370,7 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
         every { CleverTapAPI.isLiveUpdateBroadcastUnsubscribeWorkerEnabled() } returns true
         mockkObject(CTLiveUpdateExpiryWork.Companion)
         every { CTLiveUpdateExpiryWork.schedule(any(), any(), any(), any()) } just runs
+        every { CTLiveUpdateExpiryWork.cancel(any(), any()) } just runs
     }
 
     @Test
@@ -381,6 +382,21 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
 
         verify(exactly = 1) { CTLiveUpdateExpiryWork.schedule(appCtx, "ct_la_topic_1", any(), 100_000L) }
         verify(exactly = 0) { renderer.getMessage(any()) }
+    }
+
+    @Test
+    fun `run closed before dismissal_date with the expiry worker on - cancels its expiry job`() {
+        enableExpiryWorker()
+        val sut = buildSut()
+        sut._createNotification(appCtx, pureSubscribe(dismissalDate = 100), Constants.EMPTY_NOTIFICATION_ID)
+        val unsubscribe =
+            pureSubscribe(dismissalDate = 100).apply {
+                putString(Constants.WZRK_TOPIC_ACTION, Constants.TOPIC_ACTION_UNSUBSCRIBE)
+            }
+
+        sut._createNotification(appCtx, unsubscribe, Constants.EMPTY_NOTIFICATION_ID)
+
+        verify(exactly = 1) { CTLiveUpdateExpiryWork.cancel(appCtx, "ct_la_topic_1") }
     }
 
     @Test
@@ -397,7 +413,7 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
             }
         sut._createNotification(appCtx, subscribe, Constants.EMPTY_NOTIFICATION_ID)
 
-        sut.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
+        sut.endLiveUpdateBroadcastRuns(reason = "user_switch")
 
         assertTrue(nm.activeNotifications.none { it.id == cardId })
         verify(exactly = 1) {
@@ -424,7 +440,7 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
         sut._createNotification(appCtx, subscribe, Constants.EMPTY_NOTIFICATION_ID)
 
         nowSeconds = 101
-        sut.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
+        sut.endLiveUpdateBroadcastRuns(reason = "user_switch")
 
         assertTrue(nm.activeNotifications.none { it.id == cardId })
         verify(exactly = 0) { analyticsManager.raiseLiveUpdateLifecycleEventNow(any(), any()) }
@@ -443,7 +459,7 @@ class PushProvidersRenderRoutingTest : BaseTestCase() {
         val end = broadcastLiveUpdate(Constants.WZRK_LIVE_UPDATE_EVENT_END).apply { putString("wzrk_cid", "la_ch") }
         sut._createNotification(appCtx, end, Constants.EMPTY_NOTIFICATION_ID)
 
-        sut.endLiveUpdateBroadcastRuns(reason = "user_switch", recordEndedNow = true)
+        sut.endLiveUpdateBroadcastRuns(reason = "user_switch")
 
         verify(exactly = 1) { analyticsManager.raiseLiveUpdateLifecycleEvent(end, Constants.LIVE_UPDATE_STATE_ENDED) }
         verify(exactly = 0) { analyticsManager.raiseLiveUpdateLifecycleEventNow(any(), any()) }

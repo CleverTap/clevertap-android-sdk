@@ -1,6 +1,7 @@
 package com.clevertap.android.sdk.pushnotification
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.Bundle
 import com.clevertap.android.sdk.Constants
 import com.clevertap.android.sdk.utils.Clock
@@ -19,11 +20,12 @@ class LiveUpdateOrderGuardTest : BaseTestCase() {
 
     private var now = 1_000_000L
     private lateinit var guard: LiveUpdateOrderGuard
+    private lateinit var prefs: SharedPreferences
 
     @Before
     override fun setUp() {
         super.setUp()
-        val prefs = appCtx.getSharedPreferences("order_guard_test", Context.MODE_PRIVATE)
+        prefs = appCtx.getSharedPreferences("order_guard_test", Context.MODE_PRIVATE)
         prefs.edit().clear().commit()
         val clock = mockk<Clock> { every { currentTimeSeconds() } answers { now } }
         guard = LiveUpdateOrderGuard(prefs = prefs, clock = clock)
@@ -110,5 +112,23 @@ class LiveUpdateOrderGuardTest : BaseTestCase() {
         // Writing another activity prunes the stale one, so an old seq is accepted again.
         assertTrue(guard.accept(push(seq = 1, activityId = "other")))
         assertTrue(guard.accept(push(seq = 1)))
+    }
+
+    @Test
+    fun `stale entries are pruned at most once per interval`() {
+        val start = now
+        guard.accept(push(seq = 1, activityId = "a"))
+        now = start + LiveUpdateOrderGuard.RETENTION_SECONDS - 1_800
+        guard.accept(push(seq = 1, activityId = "b"))
+
+        // "a" is now stale, but the last prune was only 30 minutes ago.
+        now = start + LiveUpdateOrderGuard.RETENTION_SECONDS + 60
+        guard.accept(push(seq = 1, activityId = "c"))
+        assertTrue(prefs.contains("a"))
+
+        now = start + LiveUpdateOrderGuard.RETENTION_SECONDS - 1_800 + LiveUpdateOrderGuard.PRUNE_INTERVAL_SECONDS
+        guard.accept(push(seq = 1, activityId = "d"))
+        assertFalse(prefs.contains("a"))
+        assertTrue(prefs.contains("b"))
     }
 }

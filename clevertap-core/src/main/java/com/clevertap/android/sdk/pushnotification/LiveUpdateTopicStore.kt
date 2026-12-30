@@ -32,6 +32,16 @@ internal data class LiveUpdateTopicEntry(
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
 
+    /** Device time closed markers were last pruned; they live for days, so pruning on every close is wasted work. */
+    private var lastPruneAtSeconds = 0L
+
+    /** Replaces [topic]'s entry with [transform] of it, in one locked step; a no-op when there is none. */
+    @Synchronized
+    fun update(topic: String, transform: (LiveUpdateTopicEntry) -> LiveUpdateTopicEntry) {
+        val entry = get(topic) ?: return
+        transform(entry).takeIf { it != entry }?.let { put(it) }
+    }
+
     @Synchronized
     fun put(entry: LiveUpdateTopicEntry) {
         val json =
@@ -66,15 +76,14 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
      * Remembers that [topic]'s run closed, so its late pushes are dropped instead of being adopted as a new run.
      * [closedAtSeconds] is device time and only ages the marker; [sentAtSeconds] is the backend time of the close, for
      * comparing with later push timestamps. Markers are longs, which [all] skips; those closed before
-     * [pruneBeforeSeconds] are removed here.
+     * [pruneBeforeSeconds] are removed here, at most once per [PRUNE_INTERVAL_SECONDS].
      */
     @Synchronized
     fun markClosed(topic: String, closedAtSeconds: Long, sentAtSeconds: Long?, pruneBeforeSeconds: Long) {
         val editor = prefs.edit()
-        prefs.all.forEach { (key, value) ->
-            if (key.startsWith(CLOSED_PREFIX) && (value as? Long ?: 0) < pruneBeforeSeconds) {
-                editor.remove(key).remove(CLOSED_SENT_PREFIX + key.removePrefix(CLOSED_PREFIX))
-            }
+        if (closedAtSeconds - lastPruneAtSeconds >= PRUNE_INTERVAL_SECONDS) {
+            lastPruneAtSeconds = closedAtSeconds
+            pruneClosedMarkers(editor = editor, beforeSeconds = pruneBeforeSeconds)
         }
         editor.putLong(CLOSED_PREFIX + topic, closedAtSeconds)
         if (sentAtSeconds != null) {
@@ -83,6 +92,13 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
             editor.remove(CLOSED_SENT_PREFIX + topic)
         }
         editor.apply()
+    }
+
+    private fun pruneClosedMarkers(editor: SharedPreferences.Editor, beforeSeconds: Long) {
+        prefs.all
+            .filter { (key, value) -> key.startsWith(CLOSED_PREFIX) && (value as? Long ?: 0) < beforeSeconds }
+            .keys
+            .forEach { editor.remove(it).remove(CLOSED_SENT_PREFIX + it.removePrefix(CLOSED_PREFIX)) }
     }
 
     /** Device time [topic]'s run closed, or null if it has no marker. */
@@ -132,6 +148,9 @@ internal class LiveUpdateTopicStore(private val prefs: SharedPreferences) {
         private const val KEY_WZRK = "w"
         private const val KEY_ENDED = "x"
         private const val KEY_TIMEOUT_AT = "o"
+
+        /** Closed markers are pruned at most this often. */
+        const val PRUNE_INTERVAL_SECONDS = 60L * 60
 
         /** `:` is not allowed in an FCM topic name, so a marker key can never collide with a topic. */
         private const val CLOSED_PREFIX = "closed:"
