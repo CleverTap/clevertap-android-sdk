@@ -71,13 +71,70 @@ class InAppDownloadSizeLimitTest {
     }
 
     @Test
-    fun `only the in-app image operation has a size limit`() {
+    fun `only the in-app image, gif and file operations have a size limit`() {
         assertEquals(
             Pair(true, MemoryCreator.IN_APP_IMAGE_MAX_BYTES),
             HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_INAPP_IMAGE),
         )
+        assertEquals(
+            Pair(true, MemoryCreator.IN_APP_GIF_MAX_BYTES),
+            HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_INAPP_GIF),
+        )
+        assertEquals(
+            Pair(true, MemoryCreator.IN_APP_FILE_MAX_BYTES),
+            HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_BYTES),
+        )
+        // The public Utils.getBitmapFromURL, push images and push bytes keep no limit
         assertEquals(Pair(false, 0), HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_INAPP_BITMAP))
-        assertEquals(Pair(false, 0), HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_BYTES))
+        assertEquals(
+            Pair(false, 0),
+            HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_BYTES_WITH_TIME_LIMIT),
+        )
+        assertEquals(Pair(false, 0), HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_NOTIFICATION_BITMAP))
+        assertEquals(Pair(false, 0), HttpBitmapLoader.inAppSizeLimit(HttpBitmapOperation.DOWNLOAD_ANY_BITMAP))
+    }
+
+    @Test
+    fun `gif and file limits are the biggest size their real disk caches accept`() {
+        val gifDisk = MemoryCreator.createInAppGifMemoryV1(temp.newFolder(), null).createDiskMemory()
+        gifDisk.addAndReturnFileInstance("gif-at-limit", ByteArray(MemoryCreator.IN_APP_GIF_MAX_BYTES))
+        assertFailsWith<IllegalArgumentException> {
+            gifDisk.addAndReturnFileInstance("gif-over-limit", ByteArray(MemoryCreator.IN_APP_GIF_MAX_BYTES + 1))
+        }
+
+        val fileDisk = MemoryCreator.createFileMemoryV2(temp.newFolder(), null).createDiskMemory()
+        fileDisk.addAndReturnFileInstance("file-at-limit", ByteArray(MemoryCreator.IN_APP_FILE_MAX_BYTES))
+        assertFailsWith<IllegalArgumentException> {
+            fileDisk.addAndReturnFileInstance("file-over-limit", ByteArray(MemoryCreator.IN_APP_FILE_MAX_BYTES + 1))
+        }
+    }
+
+    @Test
+    fun `gif and file readers stop one byte over their limit and keep the bytes at the limit`() {
+        val gif = HttpBitmapLoader.inAppBitmapReader(HttpBitmapOperation.DOWNLOAD_INAPP_GIF)
+        val gifAt =
+            gif.readInputStream(ByteArrayInputStream(ByteArray(MemoryCreator.IN_APP_GIF_MAX_BYTES)), connection, 0L)
+        val gifOver =
+            gif.readInputStream(ByteArrayInputStream(ByteArray(MemoryCreator.IN_APP_GIF_MAX_BYTES + 1)), connection, 0L)
+        assertNotEquals(Status.SIZE_LIMIT_EXCEEDED, gifAt.status)
+        assertEquals(Status.SIZE_LIMIT_EXCEEDED, gifOver.status)
+
+        val file =
+            SizeLimitedBitmapInputStreamDecoder(
+                saveBitmap = false,
+                saveBytes = true,
+                maxBytes = MemoryCreator.IN_APP_FILE_MAX_BYTES,
+            )
+        val fileAt =
+            file.readInputStream(ByteArrayInputStream(ByteArray(MemoryCreator.IN_APP_FILE_MAX_BYTES)), connection, 0L)
+        val fileOver =
+            file.readInputStream(
+                ByteArrayInputStream(ByteArray(MemoryCreator.IN_APP_FILE_MAX_BYTES + 1)),
+                connection,
+                0L,
+            )
+        assertEquals(Status.SUCCESS, fileAt.status)
+        assertEquals(Status.SIZE_LIMIT_EXCEEDED, fileOver.status)
     }
 
     @Test
@@ -123,7 +180,7 @@ class InAppDownloadSizeLimitTest {
     }
 
     @Test
-    fun `plain readers used by gifs and files have no limit`() {
+    fun `plain reader has no limit, it is used by the public Utils getBitmapFromURL`() {
         val big = ByteArray(MemoryCreator.IN_APP_IMAGE_MAX_BYTES + 100_000)
 
         val result =

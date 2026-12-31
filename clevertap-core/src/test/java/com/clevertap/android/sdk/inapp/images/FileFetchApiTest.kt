@@ -45,12 +45,12 @@ class FileFetchApiTest {
     }
 
     @Test
-    fun `gif keeps the full size bitmap operation`() {
-        assertEquals(HttpBitmapOperation.DOWNLOAD_INAPP_BITMAP, operationFor(CtCacheType.GIF))
+    fun `gif uses the size limited operation`() {
+        assertEquals(HttpBitmapOperation.DOWNLOAD_INAPP_GIF, operationFor(CtCacheType.GIF))
     }
 
     @Test
-    fun `files keep the bytes only operation`() {
+    fun `files use the bytes only operation`() {
         assertEquals(HttpBitmapOperation.DOWNLOAD_BYTES, operationFor(CtCacheType.FILES))
     }
 }

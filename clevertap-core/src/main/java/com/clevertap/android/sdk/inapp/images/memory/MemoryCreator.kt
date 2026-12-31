@@ -24,6 +24,12 @@ internal object MemoryCreator {
      */
     const val IN_APP_IMAGE_MAX_BYTES: Int = ((IMAGE_SIZE_MAX_DISK + 1) * 1024 - 1).toInt()
 
+    /** The biggest in-app GIF, in bytes, that the GIF disk cache accepts (same rule as [IN_APP_IMAGE_MAX_BYTES]). */
+    const val IN_APP_GIF_MAX_BYTES: Int = ((IMAGE_SIZE_MAX_DISK + 1) * 1024 - 1).toInt()
+
+    /** The biggest in-app file, in bytes, that the file disk cache accepts (same rule as [IN_APP_IMAGE_MAX_BYTES]). */
+    const val IN_APP_FILE_MAX_BYTES: Int = ((FILE_SIZE_MAX_DISK + 1) * 1024 - 1).toInt()
+
     /**
      * Creates a [InAppGifMemoryV1] object for storing GIF images.
      *
