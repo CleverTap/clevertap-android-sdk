@@ -1,4 +1,9 @@
 ## CleverTap Push Templates SDK CHANGE LOG
+### Version X.Y.Z (Date to be set by the release owner)
+
+#### Improvements
+* Consumer rules now keep only the `ProgressStyle` members the SDK reads on Android 16, not whole classes.
+
 ### Version 2.8.1 (December 24, 2026)
 
 #### Bug Fixes
