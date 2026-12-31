@@ -1,4 +1,13 @@
 ## CleverTap Android SDK CHANGE LOG
+### Version X.Y.Z (Date to be set by the release owner)
+
+#### Improvements
+* **Smaller Keep Rules In The Consumer ProGuard/R8 Rules:** The SDK no longer asks your app to keep whole packages or all members of the classes it looks up by name. It now keeps only the classes (and, where needed, the exact members) it reads at runtime. Apps that build with R8 can now shrink and optimize more of the SDK code. Check your release build and tests after updating. If your app relied on one of the removed broad keeps, add your own rule.
+* **No Global `-keepattributes` From The SDK:** The SDK no longer ships `-keepattributes Exceptions,InnerClasses,Signature,Deprecated,SourceFile,LineNumberTable,*Annotation*,EnclosingMethod` to every app. It now asks R8 to keep only `RuntimeVisibleAnnotations`, which `@Variable` and `@JavascriptInterface` need. If your app needs stack traces with line numbers or other attributes, keep them in your own rules, as the default Android rules already do.
+* **One `-dontwarn` Per Optional Class:** The SDK-wide `-dontwarn com.clevertap.android.sdk.**` is replaced by one `-dontwarn` per optional dependency class (Glide, Media3, Firebase Messaging, Play Services, Play Store Review, Material). Warnings about missing classes of the SDK itself are no longer hidden.
+* **Geofence And Push Templates Rules:** The geofence module keeps only the classes it looks up by name, without their members. Push Templates keeps only the exact `ProgressStyle` members it reads on Android 16, so Live Updates still use the native style.
+* **Docs:** The ProGuard section is removed from the Geofence guide. The geofence module ships its own rules.
+
 ### Version 9.0.1 (December 11, 2026)
 
 #### Bug Fixes
