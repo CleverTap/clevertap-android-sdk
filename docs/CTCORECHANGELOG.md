@@ -1,4 +1,12 @@
 ## CleverTap Android SDK CHANGE LOG
+### Version X.Y.Z (Date to be set by the release owner)
+
+#### Improvements
+* **Smaller Keep Rules:** The consumer rules now keep only the classes and members the SDK reads by name, not whole packages. The SDK also no longer keeps the class names of every `Parcelable` in your app, only its own and `androidx.fragment.app`. If you need stable names for your own `Parcelable` classes, add your own rule. Check your release build after updating.
+* **No Global `-keepattributes`:** The SDK no longer ships a global `-keepattributes` rule. It keeps only `RuntimeVisibleAnnotations`, which `@Variable` and `@JavascriptInterface` need. Keep other attributes, such as line numbers, in your own rules.
+* **One `-dontwarn` Per Optional Class:** The SDK-wide `-dontwarn com.clevertap.android.sdk.**` is replaced by one `-dontwarn` for each optional dependency class.
+* **Geofence And Push Templates:** They are released separately. See their own change logs for their rule changes.
+
 ### Version 9.0.1 (December 11, 2026)
 
 #### Bug Fixes

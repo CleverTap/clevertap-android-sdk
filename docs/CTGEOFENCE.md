@@ -168,17 +168,6 @@ CTGeofenceAPI.getInstance(getApplicationContext()).deactivate();
 
 **Note:** Deactivation will remove all callbacks/listeners as well. 
 
-## 📜 Proguard 
-[(Back to top)](#-table-of-contents)
-
-If you're using ProGuard to minify your app builds, use the following rules for a smooth working of the CleverTap Android Geofence SDK
-
-```proguard
--keep class com.google.android.gms.common.*
--keep class com.google.android.gms.location.*
--keep class androidx.concurrent.futures.*
-```
-
 ## 𝌡 Example Usage
 [(Back to top)](#-table-of-contents)
 

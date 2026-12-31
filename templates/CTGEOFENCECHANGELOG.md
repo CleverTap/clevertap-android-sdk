@@ -1,5 +1,9 @@
 ## CleverTap Geofence SDK CHANGE LOG
 
+### Version X.Y.Z (Date to be set by the release owner)
+* Consumer rules now keep only the classes the SDK looks up by name, without their members.
+* Removes the ProGuard section from the Geofence guide.
+
 ### Version 1.5.0 (December 3, 2026)
 * Adds support for Android 17, making it compliant with Android 17 requirements. Details [here](https://developer.android.com/about/versions/17/summary)
 * Updates Minimum Android SDK version to API 23 (Android 6.0)
