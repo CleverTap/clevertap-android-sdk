@@ -2,8 +2,10 @@ package com.clevertap.android.sdk.bitmap
 
 import androidx.annotation.RestrictTo
 import com.clevertap.android.sdk.Constants
+import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_BYTES
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_GZIP_NOTIFICATION_BITMAP_WITH_TIME_LIMIT
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_BITMAP
+import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_GIF
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_INAPP_IMAGE
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_NOTIFICATION_BITMAP
 import com.clevertap.android.sdk.bitmap.HttpBitmapLoader.HttpBitmapOperation.DOWNLOAD_SIZE_CONSTRAINED_GZIP_NOTIFICATION_BITMAP
@@ -48,6 +50,8 @@ public object HttpBitmapLoader {
         DOWNLOAD_BYTES_WITH_TIME_LIMIT,
         /** Same as [DOWNLOAD_INAPP_BITMAP], but the bitmap is decoded no bigger than the screen needs. */
         DOWNLOAD_INAPP_IMAGE,
+        /** Same as [DOWNLOAD_INAPP_BITMAP], but the download is stopped at the size the GIF disk cache accepts. */
+        DOWNLOAD_INAPP_GIF,
     }
 
     @JvmStatic
@@ -123,7 +127,9 @@ public object HttpBitmapLoader {
             }
 
             DOWNLOAD_INAPP_BITMAP,
-            DOWNLOAD_INAPP_IMAGE -> {
+            DOWNLOAD_INAPP_IMAGE,
+            DOWNLOAD_INAPP_GIF,
+            DOWNLOAD_BYTES -> {
                 BitmapDownloadRequestHandler(
                         bitmapDownloader =
                             BitmapDownloader(
@@ -146,18 +152,6 @@ public object HttpBitmapLoader {
                     .handleRequest(bitmapDownloadRequest)
             }
 
-            HttpBitmapOperation.DOWNLOAD_BYTES -> {
-                BitmapDownloadRequestHandler(
-                        bitmapDownloader =
-                            BitmapDownloader(
-                                httpUrlConnectionParams = inAppStandardHttpUrlConnectionParams,
-                                bitmapInputStreamReader =
-                                    BitmapInputStreamDecoder(saveBitmap = false, saveBytes = true),
-                            ),
-                    )
-                    .handleRequest(bitmapDownloadRequest)
-            }
-
             HttpBitmapOperation.DOWNLOAD_BYTES_WITH_TIME_LIMIT -> {
                 BitmapDownloadRequestHandlerWithTimeLimit(
                         BitmapDownloadRequestHandler(
@@ -174,18 +168,30 @@ public object HttpBitmapLoader {
         }
     }
 
-    /** Only in-app images have a size limit; it is the same limit the disk cache uses. */
+    /** In-app images, GIFs and files have the size limit of their disk cache. Nothing else has a limit. */
     internal fun inAppSizeLimit(bitmapOperation: HttpBitmapOperation): Pair<Boolean, Int> =
-        if (bitmapOperation == DOWNLOAD_INAPP_IMAGE) {
-            Pair(true, MemoryCreator.IN_APP_IMAGE_MAX_BYTES)
-        } else {
-            Pair(false, 0)
+        when (bitmapOperation) {
+            DOWNLOAD_INAPP_IMAGE -> Pair(true, MemoryCreator.IN_APP_IMAGE_MAX_BYTES)
+            DOWNLOAD_INAPP_GIF -> Pair(true, MemoryCreator.IN_APP_GIF_MAX_BYTES)
+            DOWNLOAD_BYTES -> Pair(true, MemoryCreator.IN_APP_FILE_MAX_BYTES)
+            else -> Pair(false, 0)
         }
 
     internal fun inAppBitmapReader(bitmapOperation: HttpBitmapOperation): IBitmapInputStreamReader =
-        if (bitmapOperation == DOWNLOAD_INAPP_IMAGE) {
-            InAppBitmapInputStreamDecoder()
-        } else {
-            BitmapInputStreamDecoder(saveBytes = true)
+        when (bitmapOperation) {
+            DOWNLOAD_INAPP_IMAGE -> InAppBitmapInputStreamDecoder()
+            DOWNLOAD_INAPP_GIF ->
+                SizeLimitedBitmapInputStreamDecoder(
+                    saveBitmap = true,
+                    saveBytes = true,
+                    maxBytes = MemoryCreator.IN_APP_GIF_MAX_BYTES,
+                )
+            DOWNLOAD_BYTES ->
+                SizeLimitedBitmapInputStreamDecoder(
+                    saveBitmap = false,
+                    saveBytes = true,
+                    maxBytes = MemoryCreator.IN_APP_FILE_MAX_BYTES,
+                )
+            else -> BitmapInputStreamDecoder(saveBytes = true)
         }
 }
